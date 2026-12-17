@@ -131,6 +131,7 @@ export {
   GodotTsEditorPlugin,
   GodotTsInspectorPlugin,
   asScript,
+  assertFast,
   fast,
   gdclass,
   gdcomp,

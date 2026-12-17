@@ -76,6 +76,7 @@ function decodeUtf8CString(memory, ptr) {
 const COLOCATED_EXPORT_NAMES = [
   "jb_hu_init",
   "jb_hu_dispose",
+  "jb_hu_run_gc",
   "jb_hu_alloc",
   "jb_hu_free",
   "jb_hu_get_node_pos3d_buffer",
@@ -527,6 +528,14 @@ class MiniGameDualHotUpdateVm {
     const ptr = this.exports.jb_hu_get_node_pos3d_buffer();
     if (!ptr) return null;
     return new Float32Array(this.exports.memory.buffer, ptr >>> 0, nodeCount * 3);
+  }
+
+  runGc() {
+    if (typeof this.exports.jb_hu_run_gc === "function") {
+      this.exports.jb_hu_run_gc();
+      return true;
+    }
+    return false;
   }
 
   dispose() {

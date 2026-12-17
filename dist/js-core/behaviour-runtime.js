@@ -376,7 +376,13 @@ export class GodotBehaviour {
         return this.getNativeNode();
     }
     getNativeNode() {
+        if (this.node instanceof GodotObjectRef) {
+            return this.node.nativeObject;
+        }
         const holder = this.node;
+        if (holder && typeof holder.getDirectNativeObject === "function") {
+            return this.node;
+        }
         return (holder && holder.nativeObject !== undefined ? holder.nativeObject : this.node);
     }
     /**
@@ -1869,6 +1875,10 @@ export function gdclass(nameOrOptions, _context) {
         if (!entry.name && typeof ctor.name === "string") {
             entry.name = ctor.name;
         }
+        const g = globalThis;
+        if (entry.name && typeof g.__jb_gdclasses === "object" && g.__jb_gdclasses !== null) {
+            g.__jb_gdclasses[entry.name] = ctor;
+        }
     };
     if (typeof nameOrOptions === "function") {
         apply(nameOrOptions, undefined);
@@ -1951,6 +1961,11 @@ export function fast(targetOrOptsOrFn, propertyKey, descriptor) {
     };
 }
 export const hotpath = fast;
+export function assertFast(cond, code = 1) {
+    if (!cond) {
+        throw new Error(`JB_ASSERT_FAST_FAILED:${code}`);
+    }
+}
 export function gdexport(typeOrOptions, propertyKey) {
     const recordProp = (owner, key, spec) => {
         if (typeof key !== "string" && typeof key !== "symbol")

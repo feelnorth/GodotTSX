@@ -7,6 +7,14 @@
 #include "../../generated/godot_builtin_method_bindings.h"
 #include "../../generated/godot_typed_bindings.h"
 #include "../../generated/godot_typed_binding_ids.h"
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+#include "../../generated/godot_ptrcall_bindings.h"
+#include "../../web/godottsx_typed_abi_v2.h"
+#include "../../web/web_compact_bindings.h"
+#ifndef GODOTTSX_COLOCATED_QJS_FAST_PATH
+#define GODOTTSX_COLOCATED_QJS_FAST_PATH 1
+#endif
+#endif
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -54,8 +62,10 @@ namespace {
 
 JSClassID g_quickjs_typed_godot_object_class_id = 0;
 JSClassID g_quickjs_typed_rid_class_id = 0;
+JSClassID g_quickjs_typed_callable_class_id = 0;
 JSClassID g_quickjs_variant_cell_array_class_id = 0;
 JSClassID g_quickjs_variant_cell_dictionary_class_id = 0;
+QuickJsColocatedSignalHook g_quickjs_colocated_signal_hook = nullptr;
 std::array<JSClassID, Variant::VARIANT_MAX> g_quickjs_packed_array_class_ids = {};
 constexpr std::array<Variant::Type, 10> k_quickjs_packed_array_types = {
     Variant::PACKED_BYTE_ARRAY,
@@ -83,6 +93,28 @@ struct QuickJsTypedArrayIntrinsicCache {
 struct QuickJsTypedRidOpaque {
   RID rid;
 };
+struct QuickJsTypedCallableOpaque {
+  Callable callable;
+};
+struct QuickJsMathProtoCache {
+  JSContext *context = nullptr;
+  JSValue vec2_proto = JS_UNDEFINED;
+  JSValue vec3_proto = JS_UNDEFINED;
+  JSValue color_proto = JS_UNDEFINED;
+  JSValue wrap_native_fn = JS_UNDEFINED;
+  JSAtom atom_x = JS_ATOM_NULL;
+  JSAtom atom_y = JS_ATOM_NULL;
+  JSAtom atom_z = JS_ATOM_NULL;
+  JSAtom atom_w = JS_ATOM_NULL;
+  JSAtom atom_r = JS_ATOM_NULL;
+  JSAtom atom_g = JS_ATOM_NULL;
+  JSAtom atom_b = JS_ATOM_NULL;
+  JSAtom atom_a = JS_ATOM_NULL;
+  JSAtom atom_godot_type = JS_ATOM_NULL;
+  JSAtom atom_native_object = JS_ATOM_NULL;
+};
+std::vector<QuickJsMathProtoCache> g_quickjs_math_proto_caches;
+QuickJsMathProtoCache *g_quickjs_last_math_proto_cache = nullptr;
 struct QuickJsVariantCellOpaque {
   GodotTSXTypedBindingRegistry *registry = nullptr;
   std::shared_ptr<GodotTSXVariantCellReleaseQueue> release_queue;
@@ -280,6 +312,8 @@ void drain_quickjs_function_callable_releases(GodotTSXTypedBindingRegistry *regi
 bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Variant &out_value);
 String quickjs_value_to_godot_string(JSContext *ctx, JSValueConst value);
 JSValue make_quickjs_typed_rid_object(JSContext *ctx, const RID &rid);
+JSValue make_quickjs_typed_callable_object(JSContext *ctx, const Callable &callable);
+QuickJsMathProtoCache *ensure_quickjs_math_proto_cache(JSContext *ctx);
 JSValue make_quickjs_variant_cell_object(
     JSContext *ctx,
     GodotTSXTypedBindingRegistry *registry,
@@ -304,7 +338,39 @@ void ensure_generated_bindings_registered(GodotTSXTypedBindingRegistry *registry
   }
 
   register_generated_godot_typed_bindings(*registry);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  register_generated_godot_ptrcall_bindings(*registry);
+#endif
   g_quickjs_bootstrapped_registries.push_back(registry);
+}
+
+QuickJsMathProtoCache *ensure_quickjs_math_proto_cache(JSContext *ctx) {
+  if (ctx == nullptr) return nullptr;
+  if (g_quickjs_last_math_proto_cache != nullptr && g_quickjs_last_math_proto_cache->context == ctx) {
+    return g_quickjs_last_math_proto_cache;
+  }
+  std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
+  for (QuickJsMathProtoCache &entry : g_quickjs_math_proto_caches) {
+    if (entry.context == ctx) {
+      g_quickjs_last_math_proto_cache = &entry;
+      return &entry;
+    }
+  }
+  QuickJsMathProtoCache entry;
+  entry.context = ctx;
+  entry.atom_x = JS_NewAtom(ctx, "x");
+  entry.atom_y = JS_NewAtom(ctx, "y");
+  entry.atom_z = JS_NewAtom(ctx, "z");
+  entry.atom_w = JS_NewAtom(ctx, "w");
+  entry.atom_r = JS_NewAtom(ctx, "r");
+  entry.atom_g = JS_NewAtom(ctx, "g");
+  entry.atom_b = JS_NewAtom(ctx, "b");
+  entry.atom_a = JS_NewAtom(ctx, "a");
+  entry.atom_godot_type = JS_NewAtom(ctx, "__godotType");
+  entry.atom_native_object = JS_NewAtom(ctx, "nativeObject");
+  g_quickjs_math_proto_caches.push_back(entry);
+  g_quickjs_last_math_proto_cache = &g_quickjs_math_proto_caches.back();
+  return g_quickjs_last_math_proto_cache;
 }
 
 void remember_quickjs_context_registry(JSContext *ctx, GodotTSXTypedBindingRegistry *registry) {
@@ -1370,7 +1436,9 @@ void invalidate_quickjs_function_callables(GodotTSXTypedBindingRegistry *registr
 class QuickJsFunctionCallable : public CallableCustom {
 public:
   QuickJsFunctionCallable(JSContext *p_ctx, GodotTSXTypedBindingRegistry *p_registry, JSValueConst p_function) :
-      state(std::make_shared<QuickJsFunctionCallableState>()) {
+      state(std::make_shared<QuickJsFunctionCallableState>()),
+      cached_ctx(p_ctx),
+      cached_fn_ptr(JS_VALUE_GET_PTR(p_function)) {
     state->context = p_ctx;
     state->registry = p_registry;
     state->owner_thread = std::this_thread::get_id();
@@ -1387,19 +1455,38 @@ public:
   }
 
   uint32_t hash() const override {
-    return uint32_t(reinterpret_cast<uintptr_t>(this));
+    const uintptr_t a = reinterpret_cast<uintptr_t>(cached_ctx);
+    const uintptr_t b = reinterpret_cast<uintptr_t>(cached_fn_ptr);
+    const uint64_t mixed = (uint64_t(a) * 2654435761ull) ^ (uint64_t(b) * 2246822519ull);
+    return uint32_t(mixed ^ (mixed >> 32u));
   }
 
   String get_as_text() const override {
     return "GodotTSX QuickJS JS Function Callable";
   }
 
+  static bool compare_equal_fn(const CallableCustom *p_a, const CallableCustom *p_b) {
+    if (p_a == p_b) return true;
+    const auto *a = static_cast<const QuickJsFunctionCallable *>(p_a);
+    const auto *b = static_cast<const QuickJsFunctionCallable *>(p_b);
+    return a->cached_ctx == b->cached_ctx && a->cached_fn_ptr == b->cached_fn_ptr;
+  }
+
+  static bool compare_less_fn(const CallableCustom *p_a, const CallableCustom *p_b) {
+    const auto *a = static_cast<const QuickJsFunctionCallable *>(p_a);
+    const auto *b = static_cast<const QuickJsFunctionCallable *>(p_b);
+    if (a->cached_ctx != b->cached_ctx) {
+      return reinterpret_cast<uintptr_t>(a->cached_ctx) < reinterpret_cast<uintptr_t>(b->cached_ctx);
+    }
+    return reinterpret_cast<uintptr_t>(a->cached_fn_ptr) < reinterpret_cast<uintptr_t>(b->cached_fn_ptr);
+  }
+
   CompareEqualFunc get_compare_equal_func() const override {
-    return nullptr;
+    return &compare_equal_fn;
   }
 
   CompareLessFunc get_compare_less_func() const override {
-    return nullptr;
+    return &compare_less_fn;
   }
 
   ObjectID get_object() const override {
@@ -1422,35 +1509,60 @@ public:
     r_call_error.expected = 0;
     r_return_value = Variant();
 
-    const std::shared_ptr<QuickJsFunctionCallableState> retained_state = state;
-    std::lock_guard<std::mutex> state_lock(retained_state->mutex);
-    if (!retained_state->callable_valid ||
-        std::this_thread::get_id() != retained_state->owner_thread ||
-        retained_state->context == nullptr ||
-        JS_IsUndefined(retained_state->function) ||
-        !JS_IsFunction(retained_state->context, retained_state->function)) {
-      r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-      return;
+    JSContext *ctx = nullptr;
+    GodotTSXTypedBindingRegistry *registry = nullptr;
+    JSValue fn_dup = JS_UNDEFINED;
+    {
+      const std::shared_ptr<QuickJsFunctionCallableState> retained_state = state;
+      std::lock_guard<std::mutex> state_lock(retained_state->mutex);
+      if (!retained_state->callable_valid ||
+          std::this_thread::get_id() != retained_state->owner_thread ||
+          retained_state->context == nullptr ||
+          JS_IsUndefined(retained_state->function) ||
+          !JS_IsFunction(retained_state->context, retained_state->function)) {
+        r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+        return;
+      }
+      ctx = retained_state->context;
+      registry = retained_state->registry;
+      fn_dup = JS_DupValue(ctx, retained_state->function);
     }
-
-    JSContext *ctx = retained_state->context;
-    GodotTSXTypedBindingRegistry *registry = retained_state->registry;
-    JSValueConst function = retained_state->function;
 
     std::vector<JSValue> argv;
     argv.reserve(p_argcount > 0 ? size_t(p_argcount) : 0);
+    QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+    const bool has_wrapper = cache != nullptr && JS_IsFunction(ctx, cache->wrap_native_fn);
     for (int index = 0; index < p_argcount; index += 1) {
       const Variant argument = p_arguments[index] == nullptr ? Variant() : *p_arguments[index];
-      argv.push_back(variant_to_quickjs_value(ctx, registry, argument));
+      JSValue js_arg = variant_to_quickjs_value(ctx, registry, argument);
+      if (has_wrapper && JS_IsObject(js_arg)) {
+        QuickJsTypedGodotObjectOpaque *op =
+            static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(js_arg, g_quickjs_typed_godot_object_class_id));
+        if (op != nullptr && op->object_handle != 0) {
+          JSValue wargs[2] = { js_arg, JS_NewUint32(ctx, op->class_id) };
+          JSValue wrapped = JS_Call(ctx, cache->wrap_native_fn, JS_UNDEFINED, 2, wargs);
+          if (!JS_IsException(wrapped) && JS_IsObject(wrapped)) {
+            JS_FreeValue(ctx, js_arg);
+            js_arg = wrapped;
+          } else {
+            if (JS_IsException(wrapped)) clear_quickjs_pending_exception(ctx);
+            else JS_FreeValue(ctx, wrapped);
+          }
+        }
+      }
+      argv.push_back(js_arg);
     }
 
     JSValue global = JS_GetGlobalObject(ctx);
-    JSValue result = JS_Call(ctx, function, global, p_argcount, argv.empty() ? nullptr : argv.data());
+    JSValue result = JS_Call(ctx, fn_dup, global, p_argcount, argv.empty() ? nullptr : argv.data());
     JS_FreeValue(ctx, global);
+    JS_FreeValue(ctx, fn_dup);
     for (JSValue &argument : argv) {
       JS_FreeValue(ctx, argument);
     }
     if (JS_IsException(result)) {
+      JSValue ex = JS_GetException(ctx);
+      JS_FreeValue(ctx, ex);
       r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
       return;
     }
@@ -1460,10 +1572,23 @@ public:
       r_return_value = converted_result;
     }
     JS_FreeValue(ctx, result);
+
+    JSRuntime *rt = JS_GetRuntime(ctx);
+    JSContext *pctx = nullptr;
+    int job_guard = 0;
+    while (JS_IsJobPending(rt) && job_guard < 1024) {
+      if (JS_ExecutePendingJob(rt, &pctx) < 0) {
+        if (pctx != nullptr) clear_quickjs_pending_exception(pctx);
+        break;
+      }
+      ++job_guard;
+    }
   }
 
 private:
   std::shared_ptr<QuickJsFunctionCallableState> state;
+  JSContext *cached_ctx = nullptr;
+  void *cached_fn_ptr = nullptr;
 };
 
 bool quickjs_typed_object_to_variant(JSContext *ctx, JSValueConst value, Variant &out_value) {
@@ -2375,6 +2500,14 @@ bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Vari
   if (quickjs_typed_object_to_variant(ctx, value, out_value)) {
     return true;
   }
+  if (g_quickjs_typed_callable_class_id != 0) {
+    QuickJsTypedCallableOpaque *typed_callable =
+        static_cast<QuickJsTypedCallableOpaque *>(JS_GetOpaque(value, g_quickjs_typed_callable_class_id));
+    if (typed_callable != nullptr) {
+      out_value = typed_callable->callable;
+      return true;
+    }
+  }
 
   String godot_type;
   const bool has_godot_type = read_quickjs_string_property(ctx, value, "__godotType", godot_type);
@@ -2644,6 +2777,17 @@ GodotTSXTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
     return GodotTSXTypedValueCodec::encode_string(quickjs_value_to_godot_string(ctx, value));
   }
   if (JS_IsObject(value)) {
+    if (JS_IsFunction(ctx, value)) {
+      Callable fn_callable(memnew(QuickJsFunctionCallable(ctx, quickjs_registry_for_context(ctx), value)));
+      return GodotTSXTypedValueCodec::encode_variant(fn_callable);
+    }
+    if (g_quickjs_typed_callable_class_id != 0) {
+      QuickJsTypedCallableOpaque *typed_callable =
+          static_cast<QuickJsTypedCallableOpaque *>(JS_GetOpaque(value, g_quickjs_typed_callable_class_id));
+      if (typed_callable != nullptr) {
+        return GodotTSXTypedValueCodec::encode_variant(typed_callable->callable);
+      }
+    }
     const int typed_array_type = JS_GetTypedArrayType(value);
     if (typed_array_type >= 0 || JS_IsDataView(value)) {
       GodotTSXTypedValue typed_array_value;
@@ -2888,6 +3032,7 @@ JSValue make_quickjs_typed_godot_object(
   object_opaque->object_handle = object_handle;
   object_opaque->owns_handle = owns_handle;
   JS_SetOpaque(object, object_opaque);
+#if !(defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH)
   const int readonly_flags = JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE;
   JS_DefinePropertyValueStr(ctx, object, "typedClassId", JS_NewUint32(ctx, class_id), readonly_flags);
   JS_DefinePropertyValueStr(ctx, object, "classId", JS_NewUint32(ctx, class_id), readonly_flags);
@@ -2895,6 +3040,20 @@ JSValue make_quickjs_typed_godot_object(
   JS_DefinePropertyValueStr(ctx, object, "objectHandle", JS_NewInt64(ctx, int64_t(object_handle)), readonly_flags);
   JS_DefinePropertyValueStr(ctx, object, "handle", JS_NewInt64(ctx, int64_t(object_handle)), readonly_flags);
   JS_DefinePropertyValueStr(ctx, object, "__godotType", JS_NewString(ctx, "TypedObjectRef"), readonly_flags);
+#endif
+  return object;
+}
+
+JSValue make_quickjs_typed_callable_object(JSContext *ctx, const Callable &callable) {
+  ensure_quickjs_typed_class(ctx);
+  JSValue object = JS_NewObjectClass(ctx, g_quickjs_typed_callable_class_id);
+  if (JS_IsException(object)) {
+    return object;
+  }
+  QuickJsTypedCallableOpaque *opaque = new QuickJsTypedCallableOpaque;
+  opaque->callable = callable;
+  JS_SetOpaque(object, opaque);
+  JS_SetPropertyStr(ctx, object, "__godotType", JS_NewString(ctx, "Callable"));
   return object;
 }
 
@@ -3073,6 +3232,14 @@ JSValue variant_to_quickjs_snapshot_value(
 }
 
 JSValue make_quickjs_vector2_object(JSContext *ctx, real_t x, real_t y) {
+  QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+  if (cache != nullptr && !JS_IsUndefined(cache->vec2_proto)) {
+    JSValue object = JS_NewObjectProto(ctx, cache->vec2_proto);
+    JS_SetProperty(ctx, object, cache->atom_godot_type, JS_NewStringLen(ctx, "Vector2", 7));
+    JS_SetProperty(ctx, object, cache->atom_x, JS_NewFloat64(ctx, x));
+    JS_SetProperty(ctx, object, cache->atom_y, JS_NewFloat64(ctx, y));
+    return object;
+  }
   JSValue object = JS_NewObject(ctx);
   set_quickjs_godot_type(ctx, object, "Vector2");
   JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, x));
@@ -3089,6 +3256,15 @@ JSValue make_quickjs_vector2i_object(JSContext *ctx, int32_t x, int32_t y) {
 }
 
 JSValue make_quickjs_vector3_object(JSContext *ctx, real_t x, real_t y, real_t z) {
+  QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+  if (cache != nullptr && !JS_IsUndefined(cache->vec3_proto)) {
+    JSValue object = JS_NewObjectProto(ctx, cache->vec3_proto);
+    JS_SetProperty(ctx, object, cache->atom_godot_type, JS_NewStringLen(ctx, "Vector3", 7));
+    JS_SetProperty(ctx, object, cache->atom_x, JS_NewFloat64(ctx, x));
+    JS_SetProperty(ctx, object, cache->atom_y, JS_NewFloat64(ctx, y));
+    JS_SetProperty(ctx, object, cache->atom_z, JS_NewFloat64(ctx, z));
+    return object;
+  }
   JSValue object = JS_NewObject(ctx);
   set_quickjs_godot_type(ctx, object, "Vector3");
   JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, x));
@@ -3133,6 +3309,16 @@ JSValue make_quickjs_quaternion_object(JSContext *ctx, real_t x, real_t y, real_
 }
 
 JSValue make_quickjs_color_object(JSContext *ctx, real_t r, real_t g, real_t b, real_t a) {
+  QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+  if (cache != nullptr && !JS_IsUndefined(cache->color_proto)) {
+    JSValue object = JS_NewObjectProto(ctx, cache->color_proto);
+    JS_SetProperty(ctx, object, cache->atom_godot_type, JS_NewStringLen(ctx, "Color", 5));
+    JS_SetProperty(ctx, object, cache->atom_r, JS_NewFloat64(ctx, r));
+    JS_SetProperty(ctx, object, cache->atom_g, JS_NewFloat64(ctx, g));
+    JS_SetProperty(ctx, object, cache->atom_b, JS_NewFloat64(ctx, b));
+    JS_SetProperty(ctx, object, cache->atom_a, JS_NewFloat64(ctx, a));
+    return object;
+  }
   JSValue object = JS_NewObject(ctx);
   set_quickjs_godot_type(ctx, object, "Color");
   JS_SetPropertyStr(ctx, object, "r", JS_NewFloat64(ctx, r));
@@ -3339,9 +3525,11 @@ JSValue variant_to_quickjs_value(
       return make_quickjs_int64_value(ctx, int64_t(value));
     case Variant::FLOAT:
       return JS_NewFloat64(ctx, double(value));
-    case Variant::STRING: {
+    case Variant::STRING:
+    case Variant::STRING_NAME:
+    case Variant::NODE_PATH: {
       CharString text = String(value).utf8();
-      return JS_NewString(ctx, text.get_data());
+      return JS_NewStringLen(ctx, text.get_data(), size_t(std::max<int64_t>(0, text.length())));
     }
     case Variant::VECTOR2: {
       Vector2 vector = value;
@@ -3409,6 +3597,9 @@ JSValue variant_to_quickjs_value(
     }
     case Variant::RID: {
       return make_quickjs_typed_rid_object(ctx, RID(value));
+    }
+    case Variant::CALLABLE: {
+      return make_quickjs_typed_callable_object(ctx, Callable(value));
     }
     case Variant::ARRAY:
     case Variant::DICTIONARY:
@@ -3618,11 +3809,50 @@ JSValue quickjs_construct_typed_godot_object_for_class(
     return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot constructor registry is missing.");
   }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  GodotTSXTypedCallResult result = web_compact_call_constructor(*registry, class_id);
+#else
   GodotTSXTypedCallResult result = registry->call_constructor(class_id);
+#endif
   if (result.error != GodotTSXTypedError::OK) {
     return throw_typed_call_error(ctx, result);
   }
   return typed_return_to_quickjs_value(ctx, registry, result.value);
+}
+
+std::mutex g_quickjs_large_ctor_mutex;
+std::vector<uint32_t> g_quickjs_large_ctor_class_ids;
+std::unordered_map<uint32_t, int> g_quickjs_large_ctor_magic_by_class_id;
+
+int encode_quickjs_ctor_class_magic(uint32_t class_id) {
+  if (class_id <= 32767u) {
+    return static_cast<int>(class_id);
+  }
+  std::lock_guard<std::mutex> lock(g_quickjs_large_ctor_mutex);
+  auto it = g_quickjs_large_ctor_magic_by_class_id.find(class_id);
+  if (it != g_quickjs_large_ctor_magic_by_class_id.end()) {
+    return it->second;
+  }
+  const size_t slot = g_quickjs_large_ctor_class_ids.size();
+  if (slot >= 32767u) {
+    return 0;
+  }
+  g_quickjs_large_ctor_class_ids.push_back(class_id);
+  const int magic = -1 - static_cast<int>(slot);
+  g_quickjs_large_ctor_magic_by_class_id.emplace(class_id, magic);
+  return magic;
+}
+
+uint32_t decode_quickjs_ctor_class_magic(int magic) {
+  if (magic >= 0) {
+    return static_cast<uint32_t>(magic);
+  }
+  const size_t slot = static_cast<size_t>(-1 - magic);
+  std::lock_guard<std::mutex> lock(g_quickjs_large_ctor_mutex);
+  if (slot < g_quickjs_large_ctor_class_ids.size()) {
+    return g_quickjs_large_ctor_class_ids[slot];
+  }
+  return 0u;
 }
 
 JSValue quickjs_typed_construct_godot_object(
@@ -3634,7 +3864,10 @@ JSValue quickjs_typed_construct_godot_object(
   (void)new_target;
   (void)argc;
   (void)argv;
-  return quickjs_construct_typed_godot_object_for_class(ctx, quickjs_registry_for_context(ctx), uint32_t(magic));
+  return quickjs_construct_typed_godot_object_for_class(
+      ctx,
+      quickjs_registry_for_context(ctx),
+      decode_quickjs_ctor_class_magic(magic));
 }
 
 JSValue quickjs_construct_typed_godot_object(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
@@ -3701,10 +3934,76 @@ JSValue quickjs_call_singleton_typed_method(JSContext *ctx, JSValueConst this_va
     return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed singleton arguments must be an array.");
   }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  GodotTSXTypedCallResult result = web_compact_call_method(
+      *namespace_opaque->registry,
+      class_id,
+      method_id,
+      0,
+      typed_args,
+      GodotTSXTypedMethodCallKind::SINGLETON);
+#else
   GodotTSXTypedCallResult result = namespace_opaque->registry->call_singleton_typed_method_v2(
       class_id,
       method_id,
       typed_args);
+#endif
+  if (result.error != GodotTSXTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+  if (typed_args.has_output_descriptors()) {
+    JSValue empty_args = JS_UNDEFINED;
+    JSValueConst original_args = argc >= 3 ? argv[2] : (empty_args = JS_NewArray(ctx));
+    JSValue outcome = make_quickjs_call_outcome(ctx, namespace_opaque->registry, result, typed_args, original_args);
+    JS_FreeValue(ctx, empty_args);
+    return outcome;
+  }
+  return typed_return_to_quickjs_value(ctx, namespace_opaque->registry, result.value);
+}
+
+JSValue quickjs_call_static_typed_method(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *namespace_opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot static namespace is missing.");
+  }
+  if (argc < 2) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot static call requires class and method ids.");
+  }
+
+  uint32_t class_id = 0;
+  uint32_t method_id = 0;
+  if (JS_ToUint32(ctx, &class_id, argv[0]) != 0 || JS_ToUint32(ctx, &method_id, argv[1]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot static class and method ids must be numeric.");
+  }
+
+  GodotTSXTypedCallFrame typed_args;
+  if (argc >= 3 && !quickjs_array_to_typed_call_frame(
+          ctx,
+          namespace_opaque->registry,
+          argv[2],
+          typed_args,
+          namespace_opaque->registry->typed_method_packed_array_signature(class_id, method_id))) {
+    if (JS_HasException(ctx)) {
+      return JS_EXCEPTION;
+    }
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed static arguments must be an array.");
+  }
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  GodotTSXTypedCallResult result = web_compact_call_method(
+      *namespace_opaque->registry,
+      class_id,
+      method_id,
+      0,
+      typed_args,
+      GodotTSXTypedMethodCallKind::STATIC);
+#else
+  GodotTSXTypedCallResult result = namespace_opaque->registry->call_static_typed_method_v2(
+      class_id,
+      method_id,
+      typed_args);
+#endif
   if (result.error != GodotTSXTypedError::OK) {
     return throw_typed_call_error(ctx, result);
   }
@@ -3800,6 +4099,144 @@ JSValue quickjs_call_builtin_typed_method(JSContext *ctx, JSValueConst this_valu
   return typed_return_to_quickjs_value(ctx, namespace_opaque->registry, result.value);
 }
 
+JSValue quickjs_call_static_builtin_typed_method(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *namespace_opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot static builtin namespace is missing.");
+  }
+  if (argc < 2) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot static builtin call requires builtin class id and method id.");
+  }
+
+  uint32_t builtin_class_id = 0;
+  uint32_t method_id = 0;
+  if (JS_ToUint32(ctx, &builtin_class_id, argv[0]) != 0 || JS_ToUint32(ctx, &method_id, argv[1]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot static builtin class and method ids must be numeric.");
+  }
+
+  const GodotTSXGeneratedBuiltinMethodBinding *binding = find_generated_godot_builtin_method_binding(
+      builtin_class_id,
+      method_id);
+  if (binding == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Generated static builtin method signature is missing.");
+  }
+
+  GodotTSXTypedCallFrame typed_args;
+  if (argc >= 3 && !quickjs_array_to_typed_call_frame(
+          ctx,
+          namespace_opaque->registry,
+          argv[2],
+          typed_args,
+          binding->packed_array_signature)) {
+    if (JS_HasException(ctx)) {
+      return JS_EXCEPTION;
+    }
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed static builtin arguments must be an array.");
+  }
+
+  GodotTSXTypedCallResult result = namespace_opaque->registry->call_static_builtin_method_v2(
+      builtin_class_id,
+      method_id,
+      typed_args);
+  if (result.error != GodotTSXTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+  return typed_return_to_quickjs_value(ctx, namespace_opaque->registry, result.value);
+}
+
+JSValue quickjs_create_callable_from_function(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *namespace_opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot callable namespace is missing.");
+  }
+  if (argc < 1 || !JS_IsFunction(ctx, argv[0])) {
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "createCallableFromFunction requires a JS function.");
+  }
+  Callable callable(memnew(QuickJsFunctionCallable(ctx, namespace_opaque->registry, argv[0])));
+  return make_quickjs_typed_callable_object(ctx, callable);
+}
+
+JSValue quickjs_get_parent_class_id(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  if (argc < 1) return JS_NewUint32(ctx, 0);
+  uint32_t class_id = 0;
+  if (JS_ToUint32(ctx, &class_id, argv[0]) != 0) return JS_NewUint32(ctx, 0);
+  return JS_NewUint32(ctx, generated_godot_typed_parent_class_id(class_id));
+}
+
+JSValue quickjs_register_math_prototypes(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+  if (cache == nullptr) return JS_UNDEFINED;
+  if (argc >= 1 && JS_IsObject(argv[0])) {
+    JS_FreeValue(ctx, cache->vec2_proto);
+    cache->vec2_proto = JS_DupValue(ctx, argv[0]);
+  }
+  if (argc >= 2 && JS_IsObject(argv[1])) {
+    JS_FreeValue(ctx, cache->vec3_proto);
+    cache->vec3_proto = JS_DupValue(ctx, argv[1]);
+  }
+  if (argc >= 3 && JS_IsObject(argv[2])) {
+    JS_FreeValue(ctx, cache->color_proto);
+    cache->color_proto = JS_DupValue(ctx, argv[2]);
+  }
+  if (argc >= 4 && JS_IsFunction(ctx, argv[3])) {
+    JS_FreeValue(ctx, cache->wrap_native_fn);
+    cache->wrap_native_fn = JS_DupValue(ctx, argv[3]);
+  }
+  return JS_UNDEFINED;
+}
+
+void quickjs_typed_callable_finalizer(JSRuntime *runtime, JSValueConst value) {
+  (void)runtime;
+  QuickJsTypedCallableOpaque *opaque =
+      static_cast<QuickJsTypedCallableOpaque *>(JS_GetOpaque(value, g_quickjs_typed_callable_class_id));
+  delete opaque;
+}
+
+JSValue quickjs_typed_callable_is_valid(JSContext *ctx, JSValueConst this_value, int, JSValueConst *) {
+  QuickJsTypedCallableOpaque *opaque =
+      static_cast<QuickJsTypedCallableOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_callable_class_id));
+  return JS_NewBool(ctx, opaque != nullptr && opaque->callable.is_valid());
+}
+
+JSValue quickjs_typed_callable_call(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedCallableOpaque *opaque =
+      static_cast<QuickJsTypedCallableOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_callable_class_id));
+  if (opaque == nullptr || !opaque->callable.is_valid()) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Callable is invalid or disposed.");
+  }
+  Array args_array;
+  args_array.resize(argc);
+  for (int i = 0; i < argc; ++i) {
+    Variant v;
+    if (!quickjs_value_to_variant_slow_path(ctx, argv[i], v)) {
+      return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Callable.call argument conversion failed.");
+    }
+    args_array[i] = v;
+  }
+  const Variant ret = opaque->callable.callv(args_array);
+  return variant_to_quickjs_value(ctx, quickjs_registry_for_context(ctx), ret);
+}
+
+JSValue quickjs_typed_callable_callv(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedCallableOpaque *opaque =
+      static_cast<QuickJsTypedCallableOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_callable_class_id));
+  if (opaque == nullptr || !opaque->callable.is_valid()) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Callable is invalid or disposed.");
+  }
+  Array args_array;
+  if (argc >= 1 && !JS_IsUndefined(argv[0]) && !JS_IsNull(argv[0])) {
+    Variant v;
+    if (!quickjs_value_to_variant_slow_path(ctx, argv[0], v) || v.get_type() != Variant::ARRAY) {
+      return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Callable.callv requires an Array argument.");
+    }
+    args_array = v;
+  }
+  const Variant ret = opaque->callable.callv(args_array);
+  return variant_to_quickjs_value(ctx, quickjs_registry_for_context(ctx), ret);
+}
+
 void quickjs_typed_godot_object_finalizer(JSRuntime *runtime, JSValueConst value) {
   (void)runtime;
   QuickJsTypedGodotObjectOpaque *opaque =
@@ -3834,6 +4271,115 @@ void quickjs_variant_cell_finalizer(JSRuntime *runtime, JSValueConst value) {
   delete opaque;
 }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
+JSValue quickjs_fast_error_to_exception(JSContext *ctx, int32_t status) {
+  if (status == JSB_TYPED_ABI_OBJECT_DISPOSED) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is disposed.");
+  }
+  if (status == JSB_TYPED_ABI_TYPE_MISMATCH) {
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed Godot argument or receiver type mismatch.");
+  }
+  return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot member is not bound.");
+}
+
+JSValue quickjs_fast_abi_return_to_js(
+    JSContext *ctx,
+    GodotTSXTypedBindingRegistry *registry,
+    int32_t fast_rc,
+    const double *out_f64,
+    const uint8_t *str_buf,
+    const Variant &slow_var,
+    uint8_t slow_tag,
+    uint32_t slow_cid,
+    bool slow_obj_ret_var) {
+  if (fast_rc < 0) {
+    return quickjs_fast_error_to_exception(ctx, fast_rc);
+  }
+  switch (fast_rc) {
+    case 0:
+      return JS_UNDEFINED;
+    case 1:
+      return JS_NewBool(ctx, out_f64[0] != 0.0);
+    case 2:
+      return make_quickjs_int64_value(ctx, static_cast<int64_t>(out_f64[0]));
+    case 3:
+      return JS_NewFloat64(ctx, out_f64[0]);
+    case 4:
+      return make_quickjs_vector2_object(ctx, real_t(out_f64[0]), real_t(out_f64[1]));
+    case 5:
+      return make_quickjs_vector3_object(ctx, real_t(out_f64[0]), real_t(out_f64[1]), real_t(out_f64[2]));
+    case 6: {
+      const uint64_t h = uint64_t(static_cast<uint32_t>(out_f64[0])) |
+          (uint64_t(static_cast<uint32_t>(out_f64[1])) << 32u);
+      const uint32_t cid = static_cast<uint32_t>(out_f64[2]);
+      return h == 0 ? JS_NULL : make_quickjs_typed_godot_object(ctx, registry, cid, h, true);
+    }
+    case 8:
+      return make_quickjs_vector4_object(ctx, real_t(out_f64[0]), real_t(out_f64[1]), real_t(out_f64[2]), real_t(out_f64[3]));
+    case 9:
+      return make_quickjs_quaternion_object(ctx, real_t(out_f64[0]), real_t(out_f64[1]), real_t(out_f64[2]), real_t(out_f64[3]));
+    case 10:
+      return make_quickjs_color_object(ctx, real_t(out_f64[0]), real_t(out_f64[1]), real_t(out_f64[2]), real_t(out_f64[3]));
+    case 11: {
+      const size_t len = static_cast<size_t>(out_f64[0]);
+      return JS_NewStringLen(ctx, reinterpret_cast<const char *>(str_buf), len);
+    }
+    case kWebFastRetNullObject:
+      return JS_NULL;
+    case kWebFastRetSlowVariant: {
+      GodotTSXTypedCallResult encoded = web_compact_encode_slow_return(
+          slow_var, slow_tag, slow_cid, slow_obj_ret_var);
+      return typed_return_to_quickjs_value(ctx, registry, encoded.value);
+    }
+    default:
+      return JS_UNDEFINED;
+  }
+}
+
+bool quickjs_read_atom_f64(JSContext *ctx, JSValueConst obj, JSAtom atom, double &out_val) {
+  JSValue prop = JS_GetProperty(ctx, obj, atom);
+  const bool ok = JS_IsNumber(prop) && JS_ToFloat64(ctx, &out_val, prop) == 0;
+  JS_FreeValue(ctx, prop);
+  return ok;
+}
+
+QuickJsTypedGodotObjectOpaque *quickjs_unwrap_typed_object_opaque(JSContext *ctx, JSValueConst value) {
+  if (!JS_IsObject(value)) return nullptr;
+  QuickJsTypedGodotObjectOpaque *direct =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
+  if (direct != nullptr && direct->object_handle != 0) return direct;
+  QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+  if (cache != nullptr && cache->atom_native_object != JS_ATOM_NULL) {
+    JSValue inner = JS_GetProperty(ctx, value, cache->atom_native_object);
+    if (JS_IsObject(inner)) {
+      QuickJsTypedGodotObjectOpaque *wrapped =
+          static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(inner, g_quickjs_typed_godot_object_class_id));
+      JS_FreeValue(ctx, inner);
+      if (wrapped != nullptr && wrapped->object_handle != 0) return wrapped;
+    } else {
+      JS_FreeValue(ctx, inner);
+    }
+  }
+  return nullptr;
+}
+
+JSValue quickjs_typed_obj_get_class_id(JSContext *ctx, JSValueConst this_val) {
+  QuickJsTypedGodotObjectOpaque *opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_val, g_quickjs_typed_godot_object_class_id));
+  return opaque != nullptr ? JS_NewUint32(ctx, opaque->class_id) : JS_UNDEFINED;
+}
+
+JSValue quickjs_typed_obj_get_handle(JSContext *ctx, JSValueConst this_val) {
+  QuickJsTypedGodotObjectOpaque *opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_val, g_quickjs_typed_godot_object_class_id));
+  return opaque != nullptr ? JS_NewInt64(ctx, int64_t(opaque->object_handle)) : JS_UNDEFINED;
+}
+
+JSValue quickjs_typed_obj_get_godot_type(JSContext *ctx, JSValueConst) {
+  return JS_NewStringLen(ctx, "TypedObjectRef", 14);
+}
+#endif
+
 JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
   QuickJsTypedGodotObjectOpaque *opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
@@ -3852,8 +4398,104 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
     return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot method id must be numeric.");
   }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
+  {
+    double out_f64[4] = {};
+    uint8_t str_buf[256];
+    Variant slow_var;
+    uint8_t slow_tag = 0;
+    uint32_t slow_cid = 0;
+    bool slow_obj_ret_var = false;
+    int32_t fast_rc = kWebFastRetNeedSlowPath;
+
+    if (argc == 1) {
+      fast_rc = web_compact_fast_call_0(
+          *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+          out_f64, str_buf, sizeof(str_buf),
+          &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+    } else if (argc == 2) {
+      JSValueConst a0 = argv[1];
+      if (JS_IsBool(a0)) {
+        fast_rc = web_compact_fast_call_1_num(
+            *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+            JS_ToBool(ctx, a0) ? 1.0 : 0.0, true, false,
+            out_f64, str_buf, sizeof(str_buf),
+            &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+      } else if (JS_IsNumber(a0)) {
+        double dv = 0.0;
+        if (JS_ToFloat64(ctx, &dv, a0) == 0) {
+          const bool is_int = std::isfinite(dv) && std::trunc(dv) == dv &&
+              std::abs(dv) <= double(GODOTTSX_MAX_SAFE_INTEGER);
+          fast_rc = web_compact_fast_call_1_num(
+              *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+              dv, false, is_int,
+              out_f64, str_buf, sizeof(str_buf),
+              &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+        }
+      } else if (JS_IsString(a0)) {
+        size_t slen = 0;
+        const char *sc = JS_ToCStringLen(ctx, &slen, a0);
+        if (sc != nullptr) {
+          fast_rc = web_compact_fast_call_1_str(
+              *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+              sc, static_cast<uint32_t>(slen),
+              out_f64, str_buf, sizeof(str_buf),
+              &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+          JS_FreeCString(ctx, sc);
+        }
+      } else if (JS_IsNull(a0)) {
+        fast_rc = web_compact_fast_call_1_obj(
+            *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+            0, 0,
+            out_f64, str_buf, sizeof(str_buf),
+            &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+      } else if (JS_IsObject(a0)) {
+        if (QuickJsTypedGodotObjectOpaque *arg_obj = quickjs_unwrap_typed_object_opaque(ctx, a0)) {
+          fast_rc = web_compact_fast_call_1_obj(
+              *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+              arg_obj->class_id, arg_obj->object_handle,
+              out_f64, str_buf, sizeof(str_buf),
+              &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+        } else if (!JS_IsFunction(ctx, a0) && !JS_IsArray(a0)) {
+          QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+          double x = 0.0, y = 0.0, z = 0.0;
+          if (cache != nullptr &&
+              quickjs_read_atom_f64(ctx, a0, cache->atom_x, x) &&
+              quickjs_read_atom_f64(ctx, a0, cache->atom_y, y) &&
+              quickjs_read_atom_f64(ctx, a0, cache->atom_z, z)) {
+            fast_rc = web_compact_fast_call_1_vec3(
+                *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+                x, y, z,
+                out_f64, str_buf, sizeof(str_buf),
+                &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+          }
+        }
+      }
+    } else if (argc == 3 && JS_IsString(argv[1])) {
+      if (QuickJsTypedGodotObjectOpaque *arg_obj = quickjs_unwrap_typed_object_opaque(ctx, argv[2])) {
+        size_t slen = 0;
+        const char *sc = JS_ToCStringLen(ctx, &slen, argv[1]);
+        if (sc != nullptr) {
+          fast_rc = web_compact_fast_call_str_obj(
+              *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+              sc, static_cast<uint32_t>(slen),
+              arg_obj->class_id, arg_obj->object_handle,
+              out_f64, str_buf, sizeof(str_buf),
+              &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+          JS_FreeCString(ctx, sc);
+        }
+      }
+    }
+
+    if (fast_rc != kWebFastRetNeedSlowPath) {
+      return quickjs_fast_abi_return_to_js(
+          ctx, opaque->registry, fast_rc, out_f64, str_buf,
+          slow_var, slow_tag, slow_cid, slow_obj_ret_var);
+    }
+  }
+#endif
+
   GodotTSXTypedCallFrame typed_args;
-  JSValue original_args = JS_NewArray(ctx);
   for (int index = 1; index < argc; index += 1) {
     GodotTSXTypedArgDescriptorV2 descriptor;
     const GodotTSXPackedArrayKind expected_kind = opaque->registry->typed_method_packed_array_kind(
@@ -3861,31 +4503,42 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
         method_id,
         index - 1);
     if (!quickjs_value_to_typed_descriptor(ctx, opaque->registry, argv[index], descriptor, expected_kind) || JS_HasException(ctx)) {
-      JS_FreeValue(ctx, original_args);
       return JS_EXCEPTION;
     }
     if (!typed_args.push_v2(descriptor)) {
-      JS_FreeValue(ctx, original_args);
       return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds GODOTTSX_TYPED_MAX_ARGS.");
     }
-    JS_SetPropertyUint32(ctx, original_args, uint32_t(index - 1), JS_DupValue(ctx, argv[index]));
   }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  GodotTSXTypedCallResult result = web_compact_call_method(
+      *opaque->registry,
+      opaque->class_id,
+      method_id,
+      opaque->object_handle,
+      typed_args,
+      GodotTSXTypedMethodCallKind::INSTANCE);
+#else
   GodotTSXTypedCallResult result = opaque->registry->call_typed_method_v2(
       opaque->class_id,
       method_id,
       opaque->object_handle,
       typed_args);
+#endif
   if (result.error != GodotTSXTypedError::OK) {
-    JS_FreeValue(ctx, original_args);
     return throw_typed_call_error(ctx, result);
   }
 
-  JSValue return_value = typed_args.has_output_descriptors()
-      ? make_quickjs_call_outcome(ctx, opaque->registry, result, typed_args, original_args)
-      : typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
-  JS_FreeValue(ctx, original_args);
-  return return_value;
+  if (typed_args.has_output_descriptors()) {
+    JSValue original_args = JS_NewArray(ctx);
+    for (int index = 1; index < argc; index += 1) {
+      JS_SetPropertyUint32(ctx, original_args, uint32_t(index - 1), JS_DupValue(ctx, argv[index]));
+    }
+    JSValue return_value = make_quickjs_call_outcome(ctx, opaque->registry, result, typed_args, original_args);
+    JS_FreeValue(ctx, original_args);
+    return return_value;
+  }
+  return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
 }
 
 JSValue quickjs_typed_property_get(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
@@ -3906,10 +4559,44 @@ JSValue quickjs_typed_property_get(JSContext *ctx, JSValueConst this_value, int 
     return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot property id must be numeric.");
   }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
+  {
+    double out_f64[4] = {};
+    uint8_t str_buf[256];
+    Variant slow_var;
+    uint8_t slow_tag = 0;
+    uint32_t slow_cid = 0;
+    const int32_t fast_rc = web_compact_fast_get_prop(
+        *opaque->registry,
+        opaque->class_id,
+        property_id,
+        opaque->object_handle,
+        out_f64,
+        str_buf,
+        sizeof(str_buf),
+        &slow_var,
+        &slow_tag,
+        &slow_cid);
+    if (fast_rc != kWebFastRetNeedSlowPath) {
+      return quickjs_fast_abi_return_to_js(
+          ctx, opaque->registry, fast_rc, out_f64, str_buf,
+          slow_var, slow_tag, slow_cid, false);
+    }
+  }
+#endif
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  GodotTSXTypedCallResult result = web_compact_call_property_get(
+      *opaque->registry,
+      opaque->class_id,
+      property_id,
+      opaque->object_handle);
+#else
   GodotTSXTypedCallResult result = opaque->registry->call_typed_property_get(
       opaque->class_id,
       property_id,
       opaque->object_handle);
+#endif
   if (result.error != GodotTSXTypedError::OK) {
     return throw_typed_call_error(ctx, result);
   }
@@ -3935,6 +4622,87 @@ JSValue quickjs_typed_property_set(JSContext *ctx, JSValueConst this_value, int 
     return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot property id must be numeric.");
   }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
+  {
+    JSValueConst val = argv[1];
+    int32_t fast_rc = kWebFastRetNeedSlowPath;
+    if (JS_IsBool(val)) {
+      fast_rc = web_compact_fast_set_bool(
+          *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+          JS_ToBool(ctx, val) != 0);
+    } else if (JS_IsNumber(val)) {
+      double dv = 0.0;
+      if (JS_ToFloat64(ctx, &dv, val) == 0) {
+        const bool is_int = std::isfinite(dv) && std::trunc(dv) == dv &&
+            std::abs(dv) <= double(GODOTTSX_MAX_SAFE_INTEGER);
+        fast_rc = web_compact_fast_set_number(
+            *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+            dv, is_int);
+      }
+    } else if (JS_IsString(val)) {
+      size_t slen = 0;
+      const char *sc = JS_ToCStringLen(ctx, &slen, val);
+      if (sc != nullptr) {
+        fast_rc = web_compact_fast_set_str(
+            *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+            sc, static_cast<uint32_t>(slen));
+        JS_FreeCString(ctx, sc);
+      }
+    } else if (JS_IsNull(val)) {
+      fast_rc = web_compact_fast_set_obj(
+          *opaque->registry, opaque->class_id, property_id, opaque->object_handle, 0, 0);
+    } else if (JS_IsObject(val)) {
+      if (QuickJsTypedGodotObjectOpaque *arg_obj = quickjs_unwrap_typed_object_opaque(ctx, val)) {
+        fast_rc = web_compact_fast_set_obj(
+            *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+            arg_obj->class_id, arg_obj->object_handle);
+      } else if (!JS_IsArray(val) && !JS_IsFunction(ctx, val)) {
+        QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+        if (cache != nullptr) {
+          double a = 0.0, b = 0.0, c = 0.0, d = 1.0;
+          if (quickjs_read_atom_f64(ctx, val, cache->atom_x, a) &&
+              quickjs_read_atom_f64(ctx, val, cache->atom_y, b)) {
+            if (quickjs_read_atom_f64(ctx, val, cache->atom_z, c)) {
+              if (quickjs_read_atom_f64(ctx, val, cache->atom_w, d)) {
+                int32_t kind = 0;
+                JSValue gt = JS_GetProperty(ctx, val, cache->atom_godot_type);
+                if (JS_IsString(gt)) {
+                  const char *gs = JS_ToCString(ctx, gt);
+                  if (gs != nullptr && std::strcmp(gs, "Quaternion") == 0) kind = 1;
+                  if (gs != nullptr) JS_FreeCString(ctx, gs);
+                }
+                JS_FreeValue(ctx, gt);
+                fast_rc = web_compact_fast_set_vec4(
+                    *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+                    a, b, c, d, kind);
+              } else {
+                fast_rc = web_compact_fast_set_vec3(
+                    *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+                    a, b, c);
+              }
+            } else {
+              fast_rc = web_compact_fast_set_vec2(
+                  *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+                  a, b);
+            }
+          } else if (quickjs_read_atom_f64(ctx, val, cache->atom_r, a) &&
+                     quickjs_read_atom_f64(ctx, val, cache->atom_g, b) &&
+                     quickjs_read_atom_f64(ctx, val, cache->atom_b, c)) {
+            if (!quickjs_read_atom_f64(ctx, val, cache->atom_a, d)) d = 1.0;
+            fast_rc = web_compact_fast_set_vec4(
+                *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+                a, b, c, d, 2);
+          }
+        }
+      }
+    }
+    if (fast_rc != kWebFastRetNeedSlowPath) {
+      if (fast_rc < 0) return quickjs_fast_error_to_exception(ctx, fast_rc);
+      return JS_UNDEFINED;
+    }
+  }
+#endif
+
   GodotTSXTypedCallFrame typed_args;
   GodotTSXTypedValue converted;
   const GodotTSXPackedArrayKind expected_kind = opaque->registry->typed_property_packed_array_kind(
@@ -3947,12 +4715,22 @@ JSValue quickjs_typed_property_set(JSContext *ctx, JSValueConst this_value, int 
     return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed property argument count exceeds GODOTTSX_TYPED_MAX_ARGS.");
   }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  GodotTSXTypedCallResult result = web_compact_call_property_set(
+      *opaque->registry,
+      opaque->class_id,
+      property_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+#else
   GodotTSXTypedCallResult result = opaque->registry->call_typed_property_set(
       opaque->class_id,
       property_id,
       opaque->object_handle,
       typed_args.data(),
       typed_args.size());
+#endif
   if (result.error != GodotTSXTypedError::OK) {
     return throw_typed_call_error(ctx, result);
   }
@@ -3987,17 +4765,171 @@ JSValue quickjs_typed_signal_connect(JSContext *ctx, JSValueConst this_value, in
     return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed signal argument count exceeds GODOTTSX_TYPED_MAX_ARGS.");
   }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  GodotTSXTypedCallResult result = web_compact_call_signal_connect(
+      *opaque->registry,
+      opaque->class_id,
+      signal_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+#else
   GodotTSXTypedCallResult result = opaque->registry->call_typed_signal_connect(
       opaque->class_id,
       signal_id,
       opaque->object_handle,
       typed_args.data(),
       typed_args.size());
+#endif
+  if (result.error != GodotTSXTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+
+  if (g_quickjs_colocated_signal_hook != nullptr && JS_IsString(argv[1])) {
+    const char *cb_c = JS_ToCString(ctx, argv[1]);
+    if (cb_c != nullptr) {
+      g_quickjs_colocated_signal_hook(cb_c, true);
+      JS_FreeCString(ctx, cb_c);
+    }
+  }
+
+  return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
+}
+
+JSValue quickjs_typed_signal_disconnect(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (opaque == nullptr || opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot callback registry is missing.");
+  }
+  if (opaque->object_handle == 0) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+  }
+  if (argc < 2) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot signal id and callback id are required.");
+  }
+
+  uint32_t signal_id = 0;
+  if (JS_ToUint32(ctx, &signal_id, argv[0]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot signal id must be numeric.");
+  }
+
+  GodotTSXTypedCallFrame typed_args;
+  const GodotTSXTypedValue converted = quickjs_value_to_typed_value(ctx, argv[1]);
+  if (JS_HasException(ctx)) {
+    return JS_EXCEPTION;
+  }
+  if (!typed_args.push(converted)) {
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed signal argument count exceeds GODOTTSX_TYPED_MAX_ARGS.");
+  }
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  GodotTSXTypedCallResult result = web_compact_call_signal_disconnect(
+      *opaque->registry,
+      opaque->class_id,
+      signal_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+#else
+  GodotTSXTypedCallResult result = opaque->registry->call_typed_signal_disconnect(
+      opaque->class_id,
+      signal_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+#endif
+  if (result.error != GodotTSXTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+
+  if (g_quickjs_colocated_signal_hook != nullptr && JS_IsString(argv[1])) {
+    const char *cb_c = JS_ToCString(ctx, argv[1]);
+    if (cb_c != nullptr) {
+      g_quickjs_colocated_signal_hook(cb_c, false);
+      JS_FreeCString(ctx, cb_c);
+    }
+  }
+
+  return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
+}
+
+JSValue quickjs_typed_signal_is_connected(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (opaque == nullptr || opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot callback registry is missing.");
+  }
+  if (opaque->object_handle == 0) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+  }
+  if (argc < 2) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot signal id and callback id are required.");
+  }
+
+  uint32_t signal_id = 0;
+  if (JS_ToUint32(ctx, &signal_id, argv[0]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot signal id must be numeric.");
+  }
+
+  GodotTSXTypedCallFrame typed_args;
+  const GodotTSXTypedValue converted = quickjs_value_to_typed_value(ctx, argv[1]);
+  if (JS_HasException(ctx)) {
+    return JS_EXCEPTION;
+  }
+  if (!typed_args.push(converted)) {
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed signal argument count exceeds GODOTTSX_TYPED_MAX_ARGS.");
+  }
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  GodotTSXTypedCallResult result = web_compact_call_signal_is_connected(
+      *opaque->registry,
+      opaque->class_id,
+      signal_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+#else
+  GodotTSXTypedCallResult result = opaque->registry->call_typed_signal_is_connected(
+      opaque->class_id,
+      signal_id,
+      opaque->object_handle,
+      typed_args.data(),
+      typed_args.size());
+#endif
   if (result.error != GodotTSXTypedError::OK) {
     return throw_typed_call_error(ctx, result);
   }
 
   return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
+}
+
+JSValue quickjs_typed_object_get_instance_id(JSContext *ctx, JSValueConst this_value, int, JSValueConst *) {
+  QuickJsTypedGodotObjectOpaque *opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (opaque == nullptr || opaque->registry == nullptr || opaque->object_handle == 0) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+  }
+  Object *obj = opaque->registry->resolve_object_ptr(opaque->object_handle, opaque->class_id);
+  if (obj == nullptr) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object has been disposed.");
+  }
+  return make_quickjs_int64_value(ctx, int64_t(obj->get_instance_id()));
+}
+
+JSValue quickjs_typed_object_free(JSContext *ctx, JSValueConst this_value, int, JSValueConst *) {
+  QuickJsTypedGodotObjectOpaque *opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (opaque == nullptr || opaque->registry == nullptr || opaque->object_handle == 0) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+  }
+  const uint64_t handle = opaque->object_handle;
+  opaque->object_handle = 0;
+  opaque->owns_handle = false;
+  if (!opaque->registry->dispose_object(handle)) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object has already been disposed.");
+  }
+  return JS_UNDEFINED;
 }
 
 JSValue quickjs_wrap_typed_godot_object(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
@@ -4059,6 +4991,9 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
   }
   if (g_quickjs_typed_rid_class_id == 0) {
     JS_NewClassID(runtime, &g_quickjs_typed_rid_class_id);
+  }
+  if (g_quickjs_typed_callable_class_id == 0) {
+    JS_NewClassID(runtime, &g_quickjs_typed_callable_class_id);
   }
   if (g_quickjs_variant_cell_array_class_id == 0) {
     JS_NewClassID(runtime, &g_quickjs_variant_cell_array_class_id);
@@ -4122,6 +5057,49 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
       prototype,
       "connectSignal",
       JS_NewCFunction(ctx, quickjs_typed_signal_connect, "connectSignal", 2));
+  JS_SetPropertyStr(
+      ctx,
+      prototype,
+      "disconnectSignal",
+      JS_NewCFunction(ctx, quickjs_typed_signal_disconnect, "disconnectSignal", 2));
+  JS_SetPropertyStr(
+      ctx,
+      prototype,
+      "isSignalConnected",
+      JS_NewCFunction(ctx, quickjs_typed_signal_is_connected, "isSignalConnected", 2));
+  JS_SetPropertyStr(
+      ctx,
+      prototype,
+      "getInstanceId",
+      JS_NewCFunction(ctx, quickjs_typed_object_get_instance_id, "getInstanceId", 0));
+  JS_SetPropertyStr(
+      ctx,
+      prototype,
+      "free",
+      JS_NewCFunction(ctx, quickjs_typed_object_free, "free", 0));
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
+  {
+    auto def_getter = [&](const char *name, JSValue (*fn)(JSContext *, JSValueConst)) {
+      JSCFunctionType gt{};
+      gt.getter = fn;
+      JSAtom atom = JS_NewAtom(ctx, name);
+      JS_DefinePropertyGetSet(
+          ctx,
+          prototype,
+          atom,
+          JS_NewCFunction2(ctx, gt.generic, name, 0, JS_CFUNC_getter, 0),
+          JS_UNDEFINED,
+          JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+      JS_FreeAtom(ctx, atom);
+    };
+    def_getter("typedClassId", quickjs_typed_obj_get_class_id);
+    def_getter("classId", quickjs_typed_obj_get_class_id);
+    def_getter("typedObjectHandle", quickjs_typed_obj_get_handle);
+    def_getter("objectHandle", quickjs_typed_obj_get_handle);
+    def_getter("handle", quickjs_typed_obj_get_handle);
+    def_getter("__godotType", quickjs_typed_obj_get_godot_type);
+  }
+#endif
   JS_SetClassProto(ctx, g_quickjs_typed_godot_object_class_id, prototype);
 
   JSClassDef rid_class_definition = {};
@@ -4130,6 +5108,16 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
   JS_NewClass(runtime, g_quickjs_typed_rid_class_id, &rid_class_definition);
   JSValue rid_prototype = JS_NewObject(ctx);
   JS_SetClassProto(ctx, g_quickjs_typed_rid_class_id, rid_prototype);
+
+  JSClassDef callable_class_definition = {};
+  callable_class_definition.class_name = "GodotTSXTypedCallable";
+  callable_class_definition.finalizer = quickjs_typed_callable_finalizer;
+  JS_NewClass(runtime, g_quickjs_typed_callable_class_id, &callable_class_definition);
+  JSValue callable_prototype = JS_NewObject(ctx);
+  JS_SetPropertyStr(ctx, callable_prototype, "isValid", JS_NewCFunction(ctx, quickjs_typed_callable_is_valid, "isValid", 0));
+  JS_SetPropertyStr(ctx, callable_prototype, "call", JS_NewCFunction(ctx, quickjs_typed_callable_call, "call", 0));
+  JS_SetPropertyStr(ctx, callable_prototype, "callv", JS_NewCFunction(ctx, quickjs_typed_callable_callv, "callv", 1));
+  JS_SetClassProto(ctx, g_quickjs_typed_callable_class_id, callable_prototype);
 
   JSClassDef array_cell_class_definition = {};
   array_cell_class_definition.class_name = "GodotTSXVariantArrayCell";
@@ -4216,7 +5204,7 @@ void register_quickjs_generated_class_constructor(
       info.name,
       0,
       JS_CFUNC_constructor_magic,
-      int(info.class_id));
+      encode_quickjs_ctor_class_magic(info.class_id));
   JS_SetPropertyStr(context->ctx, context->namespace_object, info.name, constructor);
 }
 
@@ -4267,6 +5255,11 @@ void register_typed_godot_bindings(JSContext *ctx, GodotTSXTypedBindingRegistry 
   JS_SetPropertyStr(
       ctx,
       typed_namespace,
+      "callStaticTypedMethod",
+      JS_NewCFunction(ctx, quickjs_call_static_typed_method, "callStaticTypedMethod", 3));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
       "callUtilityFunction",
       JS_NewCFunction(ctx, quickjs_call_utility_function, "callUtilityFunction", 2));
   JS_SetPropertyStr(
@@ -4274,6 +5267,26 @@ void register_typed_godot_bindings(JSContext *ctx, GodotTSXTypedBindingRegistry 
       typed_namespace,
       "callBuiltinMethod",
       JS_NewCFunction(ctx, quickjs_call_builtin_typed_method, "callBuiltinMethod", 4));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "callStaticBuiltinMethod",
+      JS_NewCFunction(ctx, quickjs_call_static_builtin_typed_method, "callStaticBuiltinMethod", 3));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "createCallableFromFunction",
+      JS_NewCFunction(ctx, quickjs_create_callable_from_function, "createCallableFromFunction", 1));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "getParentClassId",
+      JS_NewCFunction(ctx, quickjs_get_parent_class_id, "getParentClassId", 1));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "registerMathPrototypes",
+      JS_NewCFunction(ctx, quickjs_register_math_prototypes, "registerMathPrototypes", 3));
   QuickJsGeneratedClassRegistrationContext class_registration;
   class_registration.ctx = ctx;
   class_registration.namespace_object = typed_namespace;
@@ -4339,6 +5352,104 @@ void dispose_quickjs_typed_array_intrinsics(JSContext *ctx) {
             return true;
           }),
       g_quickjs_typed_array_intrinsic_caches.end());
+  if (g_quickjs_last_math_proto_cache != nullptr && g_quickjs_last_math_proto_cache->context == ctx) {
+    g_quickjs_last_math_proto_cache = nullptr;
+  }
+  g_quickjs_math_proto_caches.erase(
+      std::remove_if(
+          g_quickjs_math_proto_caches.begin(),
+          g_quickjs_math_proto_caches.end(),
+          [ctx](QuickJsMathProtoCache &entry) {
+            if (entry.context != ctx) return false;
+            JS_FreeValue(ctx, entry.vec2_proto);
+            JS_FreeValue(ctx, entry.vec3_proto);
+            JS_FreeValue(ctx, entry.color_proto);
+            JS_FreeValue(ctx, entry.wrap_native_fn);
+            if (entry.atom_x != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_x);
+            if (entry.atom_y != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_y);
+            if (entry.atom_z != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_z);
+            if (entry.atom_w != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_w);
+            if (entry.atom_r != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_r);
+            if (entry.atom_g != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_g);
+            if (entry.atom_b != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_b);
+            if (entry.atom_a != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_a);
+            if (entry.atom_godot_type != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_godot_type);
+            if (entry.atom_native_object != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_native_object);
+            entry.context = nullptr;
+            return true;
+          }),
+      g_quickjs_math_proto_caches.end());
+}
+
+void set_quickjs_colocated_signal_hook(QuickJsColocatedSignalHook hook) {
+  g_quickjs_colocated_signal_hook = hook;
+}
+
+JSValue quickjs_make_typed_godot_object_wrapper(
+    JSContext *ctx,
+    GodotTSXTypedBindingRegistry *registry,
+    uint32_t class_id,
+    uint64_t object_handle,
+    bool owns_handle) {
+  return make_quickjs_typed_godot_object(ctx, registry, class_id, object_handle, owns_handle);
+}
+
+JSValue quickjs_variant_to_js_value(
+    JSContext *ctx,
+    GodotTSXTypedBindingRegistry *registry,
+    const Variant &value) {
+  JSValue js_val = variant_to_quickjs_value(ctx, registry, value);
+  if (JS_IsObject(js_val)) {
+    QuickJsTypedGodotObjectOpaque *op =
+        static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(js_val, g_quickjs_typed_godot_object_class_id));
+    if (op != nullptr && op->object_handle != 0) {
+      QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+      if (cache != nullptr && JS_IsFunction(ctx, cache->wrap_native_fn)) {
+        JSValue wargs[2] = { js_val, JS_NewUint32(ctx, op->class_id) };
+        JSValue wrapped = JS_Call(ctx, cache->wrap_native_fn, JS_UNDEFINED, 2, wargs);
+        if (!JS_IsException(wrapped) && JS_IsObject(wrapped)) {
+          JS_FreeValue(ctx, js_val);
+          return wrapped;
+        }
+        if (JS_IsException(wrapped)) clear_quickjs_pending_exception(ctx);
+        else JS_FreeValue(ctx, wrapped);
+      }
+    }
+  }
+  return js_val;
+}
+
+bool quickjs_extract_typed_godot_object_handle(
+    JSContext *ctx,
+    JSValueConst value,
+    uint32_t &out_class_id,
+    uint64_t &out_object_handle) {
+  if (!JS_IsObject(value) || g_quickjs_typed_godot_object_class_id == 0) {
+    return false;
+  }
+  QuickJsTypedGodotObjectOpaque *direct =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
+  if (direct != nullptr && direct->object_handle != 0) {
+    out_class_id = direct->class_id;
+    out_object_handle = direct->object_handle;
+    return true;
+  }
+  if (ctx != nullptr) {
+    JSValue inner = JS_GetPropertyStr(ctx, value, "nativeObject");
+    if (JS_IsObject(inner)) {
+      QuickJsTypedGodotObjectOpaque *wrapped =
+          static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(inner, g_quickjs_typed_godot_object_class_id));
+      JS_FreeValue(ctx, inner);
+      if (wrapped != nullptr && wrapped->object_handle != 0) {
+        out_class_id = wrapped->class_id;
+        out_object_handle = wrapped->object_handle;
+        return true;
+      }
+    } else {
+      JS_FreeValue(ctx, inner);
+    }
+  }
+  return false;
 }
 
 Dictionary get_quickjs_variant_cell_debug_stats(JSRuntime *runtime) {

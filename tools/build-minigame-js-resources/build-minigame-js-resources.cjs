@@ -425,6 +425,9 @@ function installGodotTSXGodotSdkModules(root, outputDir, resources, options = {}
     ? createMiniGameGeneratedSdkSlimContext(root, outputDir, resources, {
       sourceDir: options.sourceDir,
       projectDir: options.projectDir,
+      extraIdentifiers: options.extraIdentifiers,
+      keepAllMembersOnKeptClasses: options.keepAllMembersOnKeptClasses,
+      keepAllBuiltinFacades: options.keepAllBuiltinFacades,
     })
     : null;
   const ts = require(path.join(root, "node_modules", "typescript"));
@@ -1784,6 +1787,7 @@ function slimTranspiledSdkDirectoryForProject(root, projectDir, sdkParentDir, op
 
 module.exports = {
   buildMiniGameJsResources,
+  installGodotTSXGodotSdkModules,
   materializeSpeedOnlyGeneratedSource,
   resolveBindingProfile,
   rewriteMiniGameGodotTsxSpecifiers,

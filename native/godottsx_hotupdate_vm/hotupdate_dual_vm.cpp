@@ -5,6 +5,7 @@ extern "C" {
 }
 
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+#include "../godottsx_runtime/backends/quickjs/quickjs_typed_bindings.h"
 #include "../godottsx_runtime/web/web_colocated_hotupdate_bridge.h"
 #include "../godottsx_runtime/web/godottsx_typed_abi_v2.h"
 #include "../godottsx_runtime/web/web_compact_bindings.h"
@@ -20,6 +21,10 @@ extern "C" {
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <unordered_set>
+#ifndef GODOTTSX_COLOCATED_QJS_FAST_PATH
+#define GODOTTSX_COLOCATED_QJS_FAST_PATH 1
+#endif
 #endif
 
 #ifndef GODOTTSX_COLOCATED_DIRECT_PTRCALL
@@ -555,6 +560,8 @@ struct DualHotUpdateState {
 
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
   uint32_t godot_runtime_id = 0;
+  bool typed_bindings_installed = false;
+  godot::GodotTSXTypedBindingRegistry *typed_bindings_registry = nullptr;
   std::vector<BoundGodotNodeHandle> godot_node_handles;
   uint32_t bound_godot_node_count = 0;
 
@@ -564,7 +571,14 @@ struct DualHotUpdateState {
 
   std::vector<ColocatedSignalEntry> signal_slots;
   std::unordered_map<std::string, uint32_t> signal_slot_by_id;
+  std::unordered_set<std::string> sdk_signal_callback_ids;
   std::unordered_map<const void *, int32_t> colocated_lifecycle_instances;
+
+  JSValue fn_wrap_native_object = JS_UNDEFINED;
+  JSValue fn_dispatch_sdk_sig0 = JS_UNDEFINED;
+  JSValue fn_dispatch_sdk_sig1 = JS_UNDEFINED;
+  JSValue fn_dispatch_sdk_sigN = JS_UNDEFINED;
+  JSValue fn_create_behaviour_context = JS_UNDEFINED;
 #endif
 };
 
@@ -646,6 +660,111 @@ inline godot::GodotTSXTypedBindingRegistry *colocated_resolve_registry(DualHotUp
     if (rid != 0) st->godot_runtime_id = rid;
   }
   return rid != 0 ? godot::godottsx_web_typed_abi_resolve_registry(rid) : nullptr;
+}
+
+void on_colocated_sdk_signal_hook(const char *callback_id, bool connected) {
+  if (g_vm == nullptr || callback_id == nullptr || callback_id[0] == '\0') return;
+  std::string key(callback_id);
+  if (connected) {
+    if (g_vm->sdk_signal_callback_ids.insert(std::move(key)).second) {
+      ++g_colocated_signal_handler_count;
+    }
+  } else {
+    auto it = g_vm->sdk_signal_callback_ids.find(key);
+    if (it != g_vm->sdk_signal_callback_ids.end()) {
+      g_vm->sdk_signal_callback_ids.erase(it);
+      if (g_colocated_signal_handler_count > 0) --g_colocated_signal_handler_count;
+    }
+  }
+}
+
+void ensure_colocated_typed_bindings_installed(DualHotUpdateState *st) {
+  if (st == nullptr || st->ctx == nullptr) return;
+  godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st);
+  if (reg == nullptr) return;
+  if (st->typed_bindings_installed && st->typed_bindings_registry == reg) return;
+  godot::register_typed_godot_bindings(st->ctx, reg);
+  godot::set_quickjs_colocated_signal_hook(&on_colocated_sdk_signal_hook);
+  st->typed_bindings_installed = true;
+  st->typed_bindings_registry = reg;
+}
+
+void free_colocated_sdk_js_helpers(DualHotUpdateState *st) {
+  if (st == nullptr || st->ctx == nullptr) return;
+  JS_FreeValue(st->ctx, st->fn_wrap_native_object);
+  JS_FreeValue(st->ctx, st->fn_dispatch_sdk_sig0);
+  JS_FreeValue(st->ctx, st->fn_dispatch_sdk_sig1);
+  JS_FreeValue(st->ctx, st->fn_dispatch_sdk_sigN);
+  JS_FreeValue(st->ctx, st->fn_create_behaviour_context);
+  st->fn_wrap_native_object = JS_UNDEFINED;
+  st->fn_dispatch_sdk_sig0 = JS_UNDEFINED;
+  st->fn_dispatch_sdk_sig1 = JS_UNDEFINED;
+  st->fn_dispatch_sdk_sigN = JS_UNDEFINED;
+  st->fn_create_behaviour_context = JS_UNDEFINED;
+}
+
+void refresh_colocated_sdk_js_helpers(DualHotUpdateState *st) {
+  if (st == nullptr || st->ctx == nullptr) return;
+  JSContext *ctx = st->ctx;
+  if (JS_IsFunction(ctx, st->fn_wrap_native_object) &&
+      JS_IsFunction(ctx, st->fn_dispatch_sdk_sig0) &&
+      JS_IsFunction(ctx, st->fn_dispatch_sdk_sig1) &&
+      JS_IsFunction(ctx, st->fn_dispatch_sdk_sigN) &&
+      JS_IsFunction(ctx, st->fn_create_behaviour_context)) {
+    return;
+  }
+  JSValue global = JS_GetGlobalObject(ctx);
+  auto grab = [&](const char *name, JSValue &slot) {
+    if (JS_IsFunction(ctx, slot)) return;
+    JSValue cand = JS_GetPropertyStr(ctx, global, name);
+    if (JS_IsFunction(ctx, cand)) {
+      JS_FreeValue(ctx, slot);
+      slot = cand;
+    } else {
+      JS_FreeValue(ctx, cand);
+    }
+  };
+  grab("__godottsxWrapNativeObject", st->fn_wrap_native_object);
+  grab("__godottsxDispatchSdkSignal0", st->fn_dispatch_sdk_sig0);
+  grab("__godottsxDispatchSdkSignal1", st->fn_dispatch_sdk_sig1);
+  grab("__godottsxDispatchSdkSignalN", st->fn_dispatch_sdk_sigN);
+  grab("__godottsxCreateColocatedBehaviourContext", st->fn_create_behaviour_context);
+  JS_FreeValue(ctx, global);
+}
+
+JSValue make_colocated_sdk_wrapped_object(
+    DualHotUpdateState *st,
+    uint32_t class_id,
+    uint64_t handle,
+    bool retain_first) {
+  if (st == nullptr || st->ctx == nullptr || handle == 0) return JS_NULL;
+  ensure_colocated_typed_bindings_installed(st);
+  godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st);
+  if (reg == nullptr) return JS_NULL;
+  if (retain_first && !reg->retain_object(handle)) {
+    return JS_NULL;
+  }
+  JSValue raw = godot::quickjs_make_typed_godot_object_wrapper(st->ctx, reg, class_id, handle, true);
+  if (JS_IsException(raw) || JS_IsNull(raw)) {
+    if (retain_first) reg->release_object(handle);
+    return raw;
+  }
+  refresh_colocated_sdk_js_helpers(st);
+  if (JS_IsFunction(st->ctx, st->fn_wrap_native_object)) {
+    JSValue wargs[2] = { raw, JS_NewUint32(st->ctx, class_id) };
+    JSValue wrapped = JS_Call(st->ctx, st->fn_wrap_native_object, JS_UNDEFINED, 2, wargs);
+    if (!JS_IsException(wrapped) && JS_IsObject(wrapped)) {
+      JS_FreeValue(st->ctx, raw);
+      return wrapped;
+    }
+    if (JS_IsException(wrapped)) {
+      JSValue ex = JS_GetException(st->ctx);
+      JS_FreeValue(st->ctx, ex);
+    } else {
+      JS_FreeValue(st->ctx, wrapped);
+    }
+  }
+  return raw;
 }
 
 inline bool colocated_lookup_bound_node(
@@ -1098,7 +1217,7 @@ JSValue load_commonjs_module_from_list(
     JSContext *ctx,
     std::vector<HotModuleEntry> &mod_list,
     size_t idx,
-    int magic_offset);
+    bool is_vendor);
 
 JSValue qjs_commonjs_require(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv, int magic) {
   if (g_vm == nullptr || argc < 1) return JS_UNDEFINED;
@@ -1114,11 +1233,16 @@ JSValue qjs_commonjs_require(JSContext *ctx, JSValueConst, int argc, JSValueCons
     if (last_slash != std::string::npos) {
       base_dir = caller_id.substr(0, last_slash);
     }
-  } else if (magic >= 100000 && static_cast<size_t>(magic - 100000) < g_vm->vendor_modules.size()) {
-    const std::string &caller_id = g_vm->vendor_modules[static_cast<size_t>(magic - 100000)].module_id;
-    const size_t last_slash = caller_id.rfind('/');
-    if (last_slash != std::string::npos) {
-      base_dir = caller_id.substr(0, last_slash);
+  } else if (magic < 0) {
+    // QuickJS JS_NewCFunctionMagic stores `magic` in an int16_t (-32768..32767);
+    // encode vendor module indices as negative (-1 - idx) so they never overflow int16_t.
+    const size_t vendor_idx = static_cast<size_t>(-1 - magic);
+    if (vendor_idx < g_vm->vendor_modules.size()) {
+      const std::string &caller_id = g_vm->vendor_modules[vendor_idx].module_id;
+      const size_t last_slash = caller_id.rfind('/');
+      if (last_slash != std::string::npos) {
+        base_dir = caller_id.substr(0, last_slash);
+      }
     }
   }
 
@@ -1134,11 +1258,11 @@ JSValue qjs_commonjs_require(JSContext *ctx, JSValueConst, int argc, JSValueCons
   for (const std::string &cand : candidates) {
     auto it = g_vm->module_index_by_id.find(cand);
     if (it != g_vm->module_index_by_id.end()) {
-      return load_commonjs_module_from_list(ctx, g_vm->modules, it->second, 0);
+      return load_commonjs_module_from_list(ctx, g_vm->modules, it->second, false);
     }
     auto vit = g_vm->vendor_index_by_id.find(cand);
     if (vit != g_vm->vendor_index_by_id.end()) {
-      return load_commonjs_module_from_list(ctx, g_vm->vendor_modules, vit->second, 100000);
+      return load_commonjs_module_from_list(ctx, g_vm->vendor_modules, vit->second, true);
     }
   }
   return JS_ThrowReferenceError(ctx, "HotUpdate module not found: %s", spec.c_str());
@@ -1149,7 +1273,7 @@ JSValue load_commonjs_module_from_list(
     JSContext *ctx,
     std::vector<HotModuleEntry> &mod_list,
     size_t idx,
-    int magic_offset) {
+    bool is_vendor) {
   if (g_vm == nullptr || idx >= mod_list.size()) return JS_UNDEFINED;
   HotModuleEntry &mod = mod_list[idx];
   if (mod.loaded || mod.loading) {
@@ -1175,13 +1299,14 @@ JSValue load_commonjs_module_from_list(
   mod.exports_val = JS_DupValue(ctx, exports_obj);
   mod.loading = true;
 
+  const int req_magic = is_vendor ? (-1 - static_cast<int>(idx)) : static_cast<int>(idx);
   JSValue req_fn = JS_NewCFunctionMagic(
       ctx,
       &qjs_commonjs_require,
       "require",
       1,
       JS_CFUNC_generic_magic,
-      magic_offset + static_cast<int>(idx));
+      req_magic);
 
   std::string dir_str;
   const size_t slash = mod.module_id.rfind('/');
@@ -1219,7 +1344,7 @@ JSValue load_commonjs_module_from_list(
 }
 
 JSValue load_commonjs_module_by_index(JSContext *ctx, size_t idx) {
-  return load_commonjs_module_from_list(ctx, g_vm->modules, idx, 0);
+  return load_commonjs_module_from_list(ctx, g_vm->modules, idx, false);
 }
 
 JSValue qjs_gd_set_pos3d(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
@@ -1367,6 +1492,9 @@ bool extract_qjs_godot_handle(
     uint32_t &out_class_id,
     uint64_t &out_handle) {
   if (g_vm == nullptr) return false;
+  if (godot::quickjs_extract_typed_godot_object_handle(ctx, val, out_class_id, out_handle)) {
+    return out_handle != 0;
+  }
   if (JS_IsObject(val) && g_vm->godot_obj_class_id != 0) {
     void *opaque = JS_GetOpaque(val, g_vm->godot_obj_class_id);
     const uintptr_t raw = reinterpret_cast<uintptr_t>(opaque);
@@ -1618,6 +1746,10 @@ JSValue qjs_gd_get_bound_object(JSContext *ctx, JSValueConst, int argc, JSValueC
   uint32_t cid = 0;
   uint64_t handle = 0;
   if (!colocated_lookup_bound_node(g_vm, slot, cid, handle)) return JS_NULL;
+  ensure_colocated_typed_bindings_installed(g_vm);
+  if (g_vm->typed_bindings_installed) {
+    return make_colocated_sdk_wrapped_object(g_vm, cid, handle, true);
+  }
   return make_qjs_godot_obj(ctx, handle, cid);
 }
 
@@ -1727,9 +1859,11 @@ void cleanup_colocated_signal_state(DualHotUpdateState *st) {
   }
   st->signal_slots.clear();
   st->signal_slot_by_id.clear();
+  st->sdk_signal_callback_ids.clear();
   g_colocated_signal_handler_count = 0;
   st->colocated_lifecycle_instances.clear();
   g_colocated_lifecycle_count = 0;
+  free_colocated_sdk_js_helpers(st);
 }
 #endif
 
@@ -1851,6 +1985,7 @@ int32_t jb_hu_init(uint32_t node_table_capacity) {
     g_vm->atom_jb_inst_id = JS_NewAtom(g_vm->ctx, "__jbInstId");
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
     ensure_qjs_godot_obj_class(g_vm);
+    ensure_colocated_typed_bindings_installed(g_vm);
 #endif
   }
   const size_t cap = node_table_capacity > 0 ? static_cast<size_t>(node_table_capacity) : 16384u;
@@ -1860,6 +1995,12 @@ int32_t jb_hu_init(uint32_t node_table_capacity) {
   return 0;
 }
 
+void jb_hu_run_gc() {
+  if (g_vm != nullptr && g_vm->rt != nullptr) {
+    JS_RunGC(g_vm->rt);
+  }
+}
+
 void jb_hu_dispose() {
   if (g_vm == nullptr) return;
   cleanup_vm_bundle_state(g_vm);
@@ -1867,6 +2008,13 @@ void jb_hu_dispose() {
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
   g_vm->godot_node_handles.clear();
   g_vm->bound_godot_node_count = 0;
+  godot::set_quickjs_colocated_signal_hook(nullptr);
+  if (g_vm->ctx != nullptr) {
+    godot::dispose_quickjs_typed_array_intrinsics(g_vm->ctx);
+  }
+  godot::GodotTSXTypedBindingRegistry *bound_reg = g_vm->typed_bindings_registry;
+  g_vm->typed_bindings_installed = false;
+  g_vm->typed_bindings_registry = nullptr;
 #endif
   if (g_vm->ctx != nullptr) {
     if (g_vm->atom_jb_inst_id != JS_ATOM_NULL) {
@@ -1877,6 +2025,9 @@ void jb_hu_dispose() {
     g_vm->ctx = nullptr;
   }
   if (g_vm->rt != nullptr) {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    godot::dispose_quickjs_typed_godot_bindings(g_vm->rt, bound_reg);
+#endif
     JS_FreeRuntime(g_vm->rt);
     g_vm->rt = nullptr;
   }
@@ -2105,6 +2256,9 @@ int32_t jb_hu_load_jse(const uint8_t *jse_bytes, uint32_t jse_len, const char *e
 
   // Commit atomic swap of hot-update state
   cleanup_vm_bundle_state(g_vm);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  ensure_colocated_typed_bindings_installed(g_vm);
+#endif
   g_vm->manifest_json = std::move(manifest_str);
   g_vm->script_meta_json = std::move(meta_str);
   g_vm->tvm = std::move(parsed_tvm);
@@ -2168,6 +2322,7 @@ int32_t jb_hu_bind_godot_runtime(uint32_t runtime_id) {
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
   if (g_vm == nullptr) return -1;
   g_vm->godot_runtime_id = runtime_id != 0 ? runtime_id : godottsx_typed_abi_runtime_id();
+  ensure_colocated_typed_bindings_installed(g_vm);
   return g_vm->godot_runtime_id != 0 ? 0 : -2;
 #else
   (void)runtime_id;
@@ -2214,9 +2369,12 @@ int32_t jb_hu_clear_godot_node_handles() {
 
 uint32_t jb_hu_get_colocated_capabilities() {
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
-  uint32_t caps = 1u | 2u | 4u; // 1=colocated QJS+TVM, 2=direct Godot handles, 4=direct signals/lifecycles
+  uint32_t caps = 1u | 2u | 4u | 16u; // 1=colocated QJS+TVM, 2=direct Godot handles, 4=direct signals/lifecycles, 16=full typed SDK bindings
 #if GODOTTSX_COLOCATED_DIRECT_PTRCALL
   caps |= 8u; // 8=direct ptrcall fast path (skip Typed ABI encoding)
+#endif
+#if GODOTTSX_COLOCATED_QJS_FAST_PATH
+  caps |= 32u; // 32=colocated QuickJS generic ptrcall fast path
 #endif
   return caps;
 #else
@@ -2296,8 +2454,13 @@ int32_t jb_hu_call_tvm_buf_step(
   return g_vm->tvm.execute(func_id, args_f64, args_i32, bviews, 4u, &bridge, res, 0) ? 0 : -2;
 }
 
-// Instantiate a hot-updated `@gdclass` class and bind its optional Tier-2 fast `_process` / `_physics_process` slots!
-int32_t jb_hu_instantiate_gdclass(const char *class_name, int32_t node_handle, const char *props_json) {
+static int32_t instantiate_gdclass_internal(
+    const char *class_name,
+    int32_t node_handle,
+    const char *props_json,
+    JSValueConst owner_val,
+    JSValueConst behaviour_ctx_val,
+    bool has_owner_args) {
   if (g_vm == nullptr || g_vm->ctx == nullptr || class_name == nullptr) return -1;
   JSContext *ctx = g_vm->ctx;
   JSValue global = JS_GetGlobalObject(ctx);
@@ -2312,9 +2475,13 @@ int32_t jb_hu_instantiate_gdclass(const char *class_name, int32_t node_handle, c
     return -2;
   }
 
-  JSValue inst = JS_CallConstructor(ctx, ctor, 0, nullptr);
+  JSValue ctor_args[2] = { owner_val, behaviour_ctx_val };
+  JSValue inst = JS_CallConstructor(ctx, ctor, has_owner_args ? 2 : 0, has_owner_args ? ctor_args : nullptr);
   if (JS_IsException(inst)) {
     JSValue ex = JS_GetException(ctx);
+    const char *emsg = JS_ToCString(ctx, ex);
+    g_vm->last_error = emsg != nullptr ? emsg : "gdclass_ctor_exception";
+    if (emsg != nullptr) JS_FreeCString(ctx, emsg);
     JS_FreeValue(ctx, ex);
     JS_FreeValue(ctx, ctor);
     return -3;
@@ -2363,7 +2530,15 @@ int32_t jb_hu_instantiate_gdclass(const char *class_name, int32_t node_handle, c
   JSValue start_fn = JS_GetPropertyStr(ctx, inst, "_ready");
   if (JS_IsFunction(ctx, start_fn)) {
     JSValue r = JS_Call(ctx, start_fn, inst, 0, nullptr);
-    JS_FreeValue(ctx, r);
+    if (JS_IsException(r)) {
+      JSValue ex = JS_GetException(ctx);
+      const char *emsg = JS_ToCString(ctx, ex);
+      g_vm->last_error = emsg != nullptr ? emsg : "ready_exception";
+      if (emsg != nullptr) JS_FreeCString(ctx, emsg);
+      JS_FreeValue(ctx, ex);
+    } else {
+      JS_FreeValue(ctx, r);
+    }
     drain_jobs(ctx);
   }
   JS_FreeValue(ctx, start_fn);
@@ -2426,6 +2601,11 @@ int32_t jb_hu_instantiate_gdclass(const char *class_name, int32_t node_handle, c
   g_vm->fast_obj_counts[static_cast<size_t>(id)] =
       static_cast<uint32_t>(stored_rec.fast_fields.size());
   return id;
+}
+
+// Instantiate a hot-updated `@gdclass` class and bind its optional Tier-2 fast `_process` / `_physics_process` slots!
+int32_t jb_hu_instantiate_gdclass(const char *class_name, int32_t node_handle, const char *props_json) {
+  return instantiate_gdclass_internal(class_name, node_handle, props_json, JS_UNDEFINED, JS_UNDEFINED, false);
 }
 
 // High-speed per-frame _process(delta): automatically executes Tier-2 C++ Register/SIMD slot if available!
@@ -2788,14 +2968,70 @@ bool godottsx_web_colocated_try_dispatch_signal(
     return false;
   }
 
-  // Zero-allocation stack UTF-8 extraction for O(1) "__qjs_sig_<slot>" lookup.
-  char id_buf[64];
+  // Zero-allocation stack UTF-8 extraction for O(1) SDK & legacy signal callback lookup.
+  char id_buf[96];
   const GDExtensionInt id_len = ::godot::gdextension_interface::string_to_utf8_chars(
       callback_id._native_ptr(), id_buf, static_cast<GDExtensionInt>(sizeof(id_buf) - 1u));
   if (id_len <= 0 || static_cast<size_t>(id_len) >= sizeof(id_buf)) {
     return false;
   }
   id_buf[id_len] = '\0';
+
+  if (g_vm->godot_runtime_id == 0 && runtime != nullptr) {
+    g_vm->godot_runtime_id = godottsx_web_colocated_get_runtime_id(runtime);
+  }
+
+  // First check real SDK signal callbacks registered via TypedGodotObject.connectTypedSignalById (e.g. "jsb_signal_cb_1").
+  if (!g_vm->sdk_signal_callback_ids.empty()) {
+    const std::string id_str(id_buf, static_cast<size_t>(id_len));
+    if (g_vm->sdk_signal_callback_ids.find(id_str) != g_vm->sdk_signal_callback_ids.end()) {
+      ensure_colocated_typed_bindings_installed(g_vm);
+      refresh_colocated_sdk_js_helpers(g_vm);
+      GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(g_vm);
+      JSContext *ctx = g_vm->ctx;
+      const int argc = arg_count <= 0 ? 0 : (arg_count > 16 ? 16 : static_cast<int>(arg_count));
+      JSValue cb_id_val = JS_NewStringLen(ctx, id_buf, static_cast<size_t>(id_len));
+      JSValue ret = JS_UNDEFINED;
+      if (argc == 0 && JS_IsFunction(ctx, g_vm->fn_dispatch_sdk_sig0)) {
+        JSValue fn = JS_DupValue(ctx, g_vm->fn_dispatch_sdk_sig0);
+        ret = JS_Call(ctx, fn, JS_UNDEFINED, 1, &cb_id_val);
+        JS_FreeValue(ctx, fn);
+      } else if (argc == 1 && JS_IsFunction(ctx, g_vm->fn_dispatch_sdk_sig1)) {
+        const Variant &v0 = (arg_ptrs != nullptr && arg_ptrs[0] != nullptr) ? *arg_ptrs[0] : Variant();
+        JSValue js_a0 = godot::quickjs_variant_to_js_value(ctx, reg, v0);
+        JSValue call_args[2] = { cb_id_val, js_a0 };
+        JSValue fn = JS_DupValue(ctx, g_vm->fn_dispatch_sdk_sig1);
+        ret = JS_Call(ctx, fn, JS_UNDEFINED, 2, call_args);
+        JS_FreeValue(ctx, fn);
+        JS_FreeValue(ctx, js_a0);
+      } else if (JS_IsFunction(ctx, g_vm->fn_dispatch_sdk_sigN)) {
+        JSValue args_arr = JS_NewArray(ctx);
+        for (int i = 0; i < argc; ++i) {
+          const Variant &v = (arg_ptrs != nullptr && arg_ptrs[i] != nullptr) ? *arg_ptrs[i] : Variant();
+          JS_SetPropertyUint32(ctx, args_arr, static_cast<uint32_t>(i), godot::quickjs_variant_to_js_value(ctx, reg, v));
+        }
+        JSValue call_args[2] = { cb_id_val, args_arr };
+        JSValue fn = JS_DupValue(ctx, g_vm->fn_dispatch_sdk_sigN);
+        ret = JS_Call(ctx, fn, JS_UNDEFINED, 2, call_args);
+        JS_FreeValue(ctx, fn);
+        JS_FreeValue(ctx, args_arr);
+      }
+      JS_FreeValue(ctx, cb_id_val);
+      if (JS_IsException(ret)) {
+        JSValue ex = JS_GetException(ctx);
+        const char *emsg = JS_ToCString(ctx, ex);
+        g_vm->last_error = emsg != nullptr ? emsg : "colocated_sdk_signal_exception";
+        if (emsg != nullptr) JS_FreeCString(ctx, emsg);
+        JS_FreeValue(ctx, ex);
+      } else {
+        JS_FreeValue(ctx, ret);
+      }
+      if (JS_IsJobPending(g_vm->rt)) {
+        drain_jobs(ctx);
+      }
+      return true;
+    }
+  }
 
   uint32_t slot = 0;
   // Fast prefix parse: "__qjs_sig_<digits>" (length >= 11)
@@ -2893,15 +3129,30 @@ bool godottsx_web_colocated_try_direct_start(
       static_cast<uint32_t>(typed_object_handle & 0xffffffffull),
       static_cast<uint32_t>(typed_object_handle >> 32u));
 
-  const int32_t inst_id = jb_hu_instantiate_gdclass(cname.c_str(), slot, "");
+  ensure_colocated_typed_bindings_installed(g_vm);
+  refresh_colocated_sdk_js_helpers(g_vm);
+
+  JSValue sdk_owner = g_vm->typed_bindings_installed
+      ? make_colocated_sdk_wrapped_object(g_vm, typed_class_id, typed_object_handle, true)
+      : make_qjs_godot_obj(ctx, typed_object_handle, typed_class_id);
+  JSValue behaviour_ctx = JS_UNDEFINED;
+  if (JS_IsFunction(ctx, g_vm->fn_create_behaviour_context)) {
+    JSValue res = JS_Call(ctx, g_vm->fn_create_behaviour_context, JS_UNDEFINED, 0, nullptr);
+    if (!JS_IsException(res)) {
+      behaviour_ctx = res;
+    } else {
+      JSValue ex = JS_GetException(ctx);
+      JS_FreeValue(ctx, ex);
+    }
+  }
+
+  const int32_t inst_id = instantiate_gdclass_internal(
+      cname.c_str(), slot, "", sdk_owner, behaviour_ctx, true);
+  JS_FreeValue(ctx, sdk_owner);
+  JS_FreeValue(ctx, behaviour_ctx);
   if (inst_id <= 0) {
     (void)jb_hu_bind_godot_node_handle(slot, 0, 0, 0);
     return false;
-  }
-  auto it = g_vm->instances.find(inst_id);
-  if (it != g_vm->instances.end()) {
-    JSValue owner_obj = make_qjs_godot_obj(ctx, typed_object_handle, typed_class_id);
-    JS_SetPropertyStr(ctx, it->second.js_instance, "owner", owner_obj);
   }
   g_vm->colocated_lifecycle_instances[instance_ptr] = inst_id;
   ++g_colocated_lifecycle_count;

@@ -2,11 +2,13 @@
 
 const crypto = require("node:crypto");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { compileProjectTypedTsBytecode } = require("./compile-typed-ts-bytecode.cjs");
 const { buildHotUpdateWasmArtifacts } = require("./build-hotupdate-wasm-vm.cjs");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 const { parseTsAuthoringScriptMetadata } = require("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
+const { installGodotTSXGodotSdkModules } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 
 const defaultRoot = path.resolve(__dirname, "..", "..");
 
@@ -146,193 +148,212 @@ function compileCommonJsSourceToQjsBytecode(repoRoot, jsSource, moduleId) {
   }
 }
 
-// Built-in lightweight `godottsx` & `godottsx/godot` runtime shim for inside the Dual-Tier Hot-Update VM
-function createEmbeddedGodotTSXSdkShimSource() {
-  return `"use strict";
-if (!globalThis.__jb_gdclasses) globalThis.__jb_gdclasses = Object.create(null);
+// Core Godot classes always included with full members inside hot-update `vendor.jse`
+// so hot-updated logic can freely call common gameplay/UI/Tween/Resource/Signal APIs
+// without breaking `vendorContentId` stability.
+const CORE_HOTUPDATE_SDK_CLASSES = Object.freeze([
+  "Object",
+  "RefCounted",
+  "Resource",
+  "ResourceLoader",
+  "PackedScene",
+  "Node",
+  "Node3D",
+  "CanvasItem",
+  "Node2D",
+  "Control",
+  "ColorRect",
+  "Label",
+  "Button",
+  "Timer",
+  "Area3D",
+  "Area2D",
+  "CharacterBody3D",
+  "CharacterBody2D",
+  "RigidBody3D",
+  "MeshInstance3D",
+  "Camera3D",
+  "Camera2D",
+  "Sprite2D",
+  "Tween",
+  "Tweener",
+  "PropertyTweener",
+  "CallbackTweener",
+  "MethodTweener",
+  "IntervalTweener",
+  "SubtweenTweener",
+  "SceneTree",
+  "Viewport",
+  "Input",
+  "InputEvent",
+  "InputEventKey",
+  "Engine",
+  "Time",
+  "OS",
+  "AudioStreamPlayer",
+  "AnimationPlayer",
+]);
 
-class Vector2 {
-  constructor(x = 0, y = 0) { this.x = +x; this.y = +y; }
-  add(o) { return new Vector2(this.x + o.x, this.y + o.y); }
-  sub(o) { return new Vector2(this.x - o.x, this.y - o.y); }
-  mul(s) { return typeof s === "number" ? new Vector2(this.x * s, this.y * s) : new Vector2(this.x * s.x, this.y * s.y); }
-  dot(o) { return this.x * o.x + this.y * o.y; }
-  lengthSquared() { return this.x * this.x + this.y * this.y; }
-  length() { return Math.sqrt(this.lengthSquared()); }
-  normalized() { const l = this.length(); return l > 1e-12 ? new Vector2(this.x / l, this.y / l) : new Vector2(0, 0); }
-}
-Vector2.ZERO = Object.freeze(new Vector2(0, 0));
-Vector2.ONE = Object.freeze(new Vector2(1, 1));
-
-class Vector3 {
-  constructor(x = 0, y = 0, z = 0) { this.x = +x; this.y = +y; this.z = +z; }
-  add(o) { return new Vector3(this.x + o.x, this.y + o.y, this.z + o.z); }
-  sub(o) { return new Vector3(this.x - o.x, this.y - o.y, this.z - o.z); }
-  mul(s) { return typeof s === "number" ? new Vector3(this.x * s, this.y * s, this.z * s) : new Vector3(this.x * s.x, this.y * s.y, this.z * s.z); }
-  dot(o) { return this.x * o.x + this.y * o.y + this.z * o.z; }
-  lengthSquared() { return this.x * this.x + this.y * this.y + this.z * this.z; }
-  length() { return Math.sqrt(this.lengthSquared()); }
-  distanceSquaredTo(o) { const dx = this.x - o.x, dy = this.y - o.y, dz = this.z - o.z; return dx * dx + dy * dy + dz * dz; }
-  normalized() { const l = this.length(); return l > 1e-12 ? new Vector3(this.x / l, this.y / l, this.z / l) : new Vector3(0, 0, 0); }
-}
-Vector3.ZERO = Object.freeze(new Vector3(0, 0, 0));
-Vector3.ONE = Object.freeze(new Vector3(1, 1, 1));
-Vector3.UP = Object.freeze(new Vector3(0, 1, 0));
-
-class Color {
-  constructor(r = 1, g = 1, b = 1, a = 1) { this.r = +r; this.g = +g; this.b = +b; this.a = +a; }
-}
-
-class GodotBehaviour {
-  constructor() {
-    this.__nodeHandle = 0;
-    this.__signals = Object.create(null);
+function createColocatedQuickJsSdkBootstrapFooter() {
+  return `
+// Colocated QuickJS SDK runtime auto-bootstrap (no-op in headless standalone VM without __godottsxTypedGodot)
+;(function bootstrapColocatedQuickJsSdk(sdk) {
+  const ns = globalThis.__godottsxTypedGodot;
+  if (!ns || typeof ns !== "object") return;
+  if (typeof sdk.createGlobalTypedBindingBridge !== "function" || typeof sdk.setGodotRuntimeBridge !== "function") {
+    return;
   }
-  setNodePosition3D(x, y, z) {
-    if (typeof globalThis.__jb_gd_set_pos3d === "function") {
-      globalThis.__jb_gd_set_pos3d(this.__nodeHandle | 0, +x, +y, +z);
+  let bridge = sdk.activeGodotRuntimeBridge;
+  if (!bridge) {
+    bridge = sdk.createGlobalTypedBindingBridge();
+    sdk.setGodotRuntimeBridge(bridge);
+  }
+  const genTyped = require("./generated/godot.typed.generated.js");
+  const classCtorById = new Map();
+  const genKeys = globalThis.Object.keys(genTyped);
+  for (let i = 0; i < genKeys.length; i += 1) {
+    const key = genKeys[i];
+    const desc = globalThis.Object.getOwnPropertyDescriptor(genTyped, key);
+    if (desc && desc.get) continue;
+    const exp = genTyped[key];
+    if (typeof exp === "function" && typeof exp.typedClassId === "number" && exp.typedClassId > 0) {
+      classCtorById.set(exp.typedClassId >>> 0, exp);
     }
   }
-  getNodePosition3D() {
-    if (typeof globalThis.__jb_gd_get_pos3d === "function") {
-      const p = globalThis.__jb_gd_get_pos3d(this.__nodeHandle | 0);
-      return new Vector3(p.x, p.y, p.z);
-    }
-    return new Vector3(0, 0, 0);
-  }
-  connectSignal(name, fn) {
-    if (!this.__signals[name]) this.__signals[name] = [];
-    this.__signals[name].push(fn);
-  }
-  emitSignal(name, ...args) {
-    const list = this.__signals[name];
-    if (Array.isArray(list)) {
-      for (let i = 0; i < list.length; i++) list[i](...args);
+  let lazyIndexed = false;
+  function indexLazyClassesOnce() {
+    if (lazyIndexed) return;
+    lazyIndexed = true;
+    for (let i = 0; i < genKeys.length; i += 1) {
+      const exp = genTyped[genKeys[i]];
+      if (typeof exp === "function" && typeof exp.typedClassId === "number" && exp.typedClassId > 0) {
+        const id = exp.typedClassId >>> 0;
+        if (!classCtorById.has(id)) classCtorById.set(id, exp);
+      }
     }
   }
-}
-
-function gdclass(opts) {
-  return function(target) {
-    const cname = (opts && opts.name) || target.name;
-    target.__gdclassMeta = opts || { name: cname };
-    globalThis.__jb_gdclasses[cname] = target;
-    return target;
+  function resolveTypedClassCtor(classId, fallbackCtor) {
+    const id = Number(classId) >>> 0;
+    if (id === 0) return fallbackCtor || null;
+    let ctor = classCtorById.get(id);
+    if (!ctor && !lazyIndexed) {
+      indexLazyClassesOnce();
+      ctor = classCtorById.get(id);
+    }
+    if (ctor) {
+      if (!fallbackCtor || ctor === fallbackCtor || ctor.prototype instanceof fallbackCtor) {
+        return ctor;
+      }
+      return fallbackCtor;
+    }
+    if (typeof ns.getParentClassId === "function") {
+      let cursor = Number(ns.getParentClassId(id)) >>> 0;
+      for (let depth = 0; depth < 24 && cursor > 0; depth += 1) {
+        const cand = classCtorById.get(cursor);
+        if (cand) {
+          classCtorById.set(id, cand);
+          if (!fallbackCtor || cand === fallbackCtor || cand.prototype instanceof fallbackCtor) {
+            return cand;
+          }
+          return fallbackCtor;
+        }
+        cursor = Number(ns.getParentClassId(cursor)) >>> 0;
+      }
+    }
+    return fallbackCtor || null;
+  }
+  const typedApi = new sdk.GodotTypedApi(bridge);
+  function wrapNativeObject(rawObj, classId) {
+    if (!rawObj || typeof rawObj !== "object") return rawObj;
+    const cid = (Number(classId) >>> 0) || (Number(rawObj.classId) >>> 0);
+    const ctor = resolveTypedClassCtor(cid, sdk.Object || null);
+    if (!ctor) return rawObj;
+    return typedApi.wrapObject(ctor, rawObj);
+  }
+  globalThis.__godottsxResolveTypedClassCtor = resolveTypedClassCtor;
+  globalThis.__godottsxWrapNativeObject = wrapNativeObject;
+  globalThis.__godottsxDispatchSdkSignal0 = sdk.dispatchTypedSignalCallbackDirect0;
+  globalThis.__godottsxDispatchSdkSignal1 = sdk.dispatchTypedSignalCallbackDirect1;
+  globalThis.__godottsxDispatchSdkSignalN = sdk.dispatchTypedSignalCallbackDirect;
+  globalThis.__godottsxCreateColocatedBehaviourContext = function() {
+    return sdk.createDefaultGodotBehaviourContext({ typedBridge: bridge });
   };
-}
-function gdexport(_spec) { return function() {}; }
-function gdsignal(_name, _args) { return function() {}; }
-function gdtool() { return function(t) { return t; }; }
-function fast(targetOrFn, propKey, desc) {
-  if (typeof targetOrFn === "function" && propKey === undefined) return targetOrFn;
-  if (targetOrFn && typeof targetOrFn === "object" && (typeof propKey === "string" || typeof propKey === "symbol")) return desc;
-  return function(_t, _k, d) { return d; };
-}
-function assertFast(cond, code) {
-  if (!cond) throw new Error("JB_ASSERT_FAST_FAILED:" + (code === undefined ? 1 : code));
-}
-function defineStruct(schema) {
-  const meta = { f64:[8,8], f32:[4,4], i32:[4,4], u32:[4,4], i16:[2,2], u16:[2,2], i8:[1,1], u8:[1,1] };
-  let off = 0, maxA = 1;
-  const fields = [];
-  for (const k of Object.keys(schema)) {
-    const [sz, al] = meta[schema[k]];
-    off = (off + al - 1) & ~(al - 1);
-    if (al > maxA) maxA = al;
-    fields.push({ name: k, type: schema[k], byteOffset: off, byteSize: sz });
-    off += sz;
+  if (typeof ns.registerMathPrototypes === "function") {
+    ns.registerMathPrototypes(
+      sdk.Vector2 ? sdk.Vector2.prototype : undefined,
+      sdk.Vector3 ? sdk.Vector3.prototype : undefined,
+      sdk.Color ? sdk.Color.prototype : undefined,
+      wrapNativeObject
+    );
   }
-  const stride = (off + maxA - 1) & ~(maxA - 1);
-  function over(buf, count, bOff = 0) {
-    const ab = ArrayBuffer.isView(buf) ? buf.buffer : buf;
-    const base = (ArrayBuffer.isView(buf) ? buf.byteOffset : 0) + bOff;
-    const n = count !== undefined ? (count | 0) : Math.floor((ab.byteLength - base) / stride);
-    const totalBytes = n * stride;
-    const bytes = new Uint8Array(ab, base, totalBytes);
-    const dv = new DataView(ab, base, totalBytes);
-    const jbv = Object.freeze({
-      f64: (base & 7) === 0 && (totalBytes & 7) === 0 ? new Float64Array(ab, base, totalBytes >>> 3) : null,
-      f32: (base & 3) === 0 && (totalBytes & 3) === 0 ? new Float32Array(ab, base, totalBytes >>> 2) : null,
-      i32: (base & 3) === 0 && (totalBytes & 3) === 0 ? new Int32Array(ab, base, totalBytes >>> 2) : null,
-      u32: (base & 3) === 0 && (totalBytes & 3) === 0 ? new Uint32Array(ab, base, totalBytes >>> 2) : null,
-      i16: (base & 1) === 0 && (totalBytes & 1) === 0 ? new Int16Array(ab, base, totalBytes >>> 1) : null,
-      u16: (base & 1) === 0 && (totalBytes & 1) === 0 ? new Uint16Array(ab, base, totalBytes >>> 1) : null,
-      i8: new Int8Array(ab, base, totalBytes),
-      u8: bytes,
-      dv,
-      len: n,
-      stride,
-    });
-    const proto = {
-      get index() { return (this._bOff / stride) | 0; },
-      bind(i) {
-        const idx = i | 0;
-        if (idx < 0 || idx >= n) throw new RangeError("StructCursor index out of bounds: " + idx);
-        this._bOff = idx * stride;
-        return this;
-      },
-    };
-    for (const f of fields) {
-      Object.defineProperty(proto, f.name, {
-        get() {
-          const o = this._bOff + f.byteOffset;
-          if (f.type === "f32") return dv.getFloat32(o, true);
-          if (f.type === "f64") return dv.getFloat64(o, true);
-          if (f.type === "i32") return dv.getInt32(o, true);
-          if (f.type === "u32") return dv.getUint32(o, true);
-          if (f.type === "i16") return dv.getInt16(o, true);
-          if (f.type === "u16") return dv.getUint16(o, true);
-          if (f.type === "i8") return dv.getInt8(o);
-          return bytes[o];
-        },
-        set(v) {
-          const o = this._bOff + f.byteOffset;
-          if (f.type === "f32") dv.setFloat32(o, v, true);
-          else if (f.type === "f64") dv.setFloat64(o, v, true);
-          else if (f.type === "i32") dv.setInt32(o, v, true);
-          else if (f.type === "u32") dv.setUint32(o, v, true);
-          else if (f.type === "i16") dv.setInt16(o, v, true);
-          else if (f.type === "u16") dv.setUint16(o, v, true);
-          else if (f.type === "i8") dv.setInt8(o, v);
-          else bytes[o] = v & 0xff;
-        },
-      });
-    }
-    const viewObj = {
-      length: n,
-      byteStride: stride,
-      bytes,
-      buffer: ab,
-      cursor(i = 0) {
-        const c = Object.create(proto);
-        return c.bind(i);
-      },
-      getField(i, name) { const c = Object.create(proto); c.bind(i); return c[name]; },
-      setField(i, name, v) { const c = Object.create(proto); c.bind(i); c[name] = v; },
-    };
-    Object.defineProperty(viewObj, "_jbv", { value: jbv, enumerable: false, writable: false, configurable: false });
-    return viewObj;
-  }
-  return {
-    byteStride: stride,
-    allocate(n) { return over(new ArrayBuffer((n | 0) * stride), n | 0, 0); },
-    over,
-  };
-}
-
-exports.Vector2 = Vector2;
-exports.Vector3 = Vector3;
-exports.Color = Color;
-exports.GodotBehaviour = GodotBehaviour;
-exports.gdclass = gdclass;
-exports.gdexport = gdexport;
-exports.gdsignal = gdsignal;
-exports.gdtool = gdtool;
-exports.fast = fast;
-exports.hotpath = fast;
-exports.assertFast = assertFast;
-exports.defineStruct = defineStruct;
+})(exports);
 `;
+}
+
+function buildRealGodotTSXSdkModulesForHotUpdate(repoRoot, projectDir) {
+  const sdkModules = new Map();
+  const tmpSdkDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-hu-sdk-"));
+  try {
+    const resources = [];
+    installGodotTSXGodotSdkModules(repoRoot, tmpSdkDir, resources, {
+      bindingProfile: "compact",
+      slimMiniGameGeneratedSdk: true,
+      projectDir,
+      keepAllMembersOnKeptClasses: true,
+      keepAllBuiltinFacades: true,
+      extraIdentifiers: CORE_HOTUPDATE_SDK_CLASSES,
+    });
+    const sdkRoot = path.join(tmpSdkDir, "godottsx");
+    function walkSdk(dir) {
+      for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, ent.name);
+        if (ent.isDirectory()) {
+          walkSdk(abs);
+        } else if (ent.isFile() && ent.name.endsWith(".js")) {
+          const rel = path.relative(sdkRoot, abs).replace(/\\/g, "/");
+          let src = fs.readFileSync(abs, "utf8");
+          if (rel === "godot-typed-api.js") {
+            // Isolate QuickJS SDK signal callback IDs from host-JS Path B ("jsb_signal_cb_")
+            // so colocated QuickJS and host JS can coexist on the same GodotTSXRuntime without ID collision.
+            src = src.replace(/jsb_signal_cb_/g, "jsb_qjs_signal_cb_");
+            src =
+              "\"use strict\";\n" +
+              "const __huTypedApiDesc = Object.getOwnPropertyDescriptor(globalThis, \"__godottsxHotUpdateTypedApiExportsV1\");\n" +
+              "if (__huTypedApiDesc && __huTypedApiDesc.writable === false && __huTypedApiDesc.configurable === false && __huTypedApiDesc.enumerable === false && typeof __huTypedApiDesc.value === \"object\" && __huTypedApiDesc.value !== null) {\n" +
+              "  module.exports = __huTypedApiDesc.value;\n" +
+              "} else {\n" +
+              src +
+              "\n  Object.defineProperty(globalThis, \"__godottsxHotUpdateTypedApiExportsV1\", { value: module.exports, writable: false, configurable: false, enumerable: false });\n" +
+              "}\n";
+          } else if (rel === "generated/godot.full.generated.js") {
+            src =
+              "\"use strict\";\n" +
+              "const __huFullGenDesc = Object.getOwnPropertyDescriptor(globalThis, \"__godottsxHotUpdateFullGenExportsV1\");\n" +
+              "if (__huFullGenDesc && __huFullGenDesc.writable === false && __huFullGenDesc.configurable === false && __huFullGenDesc.enumerable === false && typeof __huFullGenDesc.value === \"object\" && __huFullGenDesc.value !== null) {\n" +
+              "  module.exports = __huFullGenDesc.value;\n" +
+              "} else {\n" +
+              src +
+              "\n  Object.defineProperty(globalThis, \"__godottsxHotUpdateFullGenExportsV1\", { value: module.exports, writable: false, configurable: false, enumerable: false });\n" +
+              "}\n";
+          } else if (rel === "index.js") {
+            src += createColocatedQuickJsSdkBootstrapFooter();
+          }
+          // Canonicalize intra-package relative `require("./...")` / `require("../...")` to `require("godottsx/...")`
+          // so split `vendor.jse` resolves identically across both legacy standalone VM binaries and fixed colocated VMs.
+          const relDir = path.posix.dirname(rel);
+          src = src.replace(/\brequire\s*\(\s*(["'])(\.\.?\/[^"']+)\1\s*\)/g, (_m, quote, relSpec) => {
+            const resolved = path.posix.normalize(relDir === "." ? relSpec : `${relDir}/${relSpec}`);
+            return `require(${quote}godottsx/${resolved}${quote})`;
+          });
+          sdkModules.set(`node_modules/godottsx/${rel}`, src);
+        }
+      }
+    }
+    walkSdk(sdkRoot);
+  } finally {
+    fs.rmSync(tmpSdkDir, { recursive: true, force: true });
+  }
+  return sdkModules;
 }
 
 function scanProjectTsAndJsModules(projectDir) {
@@ -547,11 +568,13 @@ function compileProjectMinigameHotUpdateJse({
   // 1. Automatically compile hot functions & `@gdclass` methods into Tier-2 Typed-TS SIMD Register Bytecode!
   const tvmResult = compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract });
 
-  // 2. Transpile TS modules (with Vector2/Vector3 SROA) + attach automatic Tier-2 trampolines
+  // 2. Transpile real GodotTSX SDK into `node_modules/godottsx/*` (splits into `vendor.jse`)
+  //    + transpile user TS modules (with Vector2/Vector3 SROA) + attach automatic Tier-2 trampolines
   const jsSourcesById = new Map();
-  const shimSource = createEmbeddedGodotTSXSdkShimSource();
-  jsSourcesById.set("node_modules/godottsx/index.js", shimSource);
-  jsSourcesById.set("node_modules/godottsx/godot.js", shimSource);
+  const realSdkModules = buildRealGodotTSXSdkModulesForHotUpdate(repoRoot, projectDir);
+  for (const [sdkModId, sdkSrc] of realSdkModules) {
+    jsSourcesById.set(sdkModId, sdkSrc);
+  }
 
   const scriptMetaTable = {};
   const behaviourEntries = [];

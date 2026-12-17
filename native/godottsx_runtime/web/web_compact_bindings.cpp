@@ -764,12 +764,16 @@ GodotTSXTypedCallResult encode_web_return_variant(
     Object *typed_ret = ret;
     GodotTSXTypedCallResult result;
     result.value.kind = GodotTSXTypedReturnKind::OBJECT_POINTER;
-    const uint32_t resolved_class_id = typed_ret == nullptr
+    uint32_t resolved_class_id = typed_ret == nullptr
         ? return_class_id
         : godottsx_typed_class_id_for_object(typed_ret);
+    if (resolved_class_id == 0) {
+      resolved_class_id = return_class_id != 0 ? return_class_id : JSB_CLASS_OBJECT;
+    }
     result.value.typed = GodotTSXTypedValueCodec::encode_object_pointer(resolved_class_id, typed_ret);
     if (typed_ret != nullptr &&
-        generated_godot_typed_class_compatibility(resolved_class_id, JSB_CLASS_REFCOUNTED) == 1) {
+        (generated_godot_typed_class_compatibility(resolved_class_id, JSB_CLASS_REFCOUNTED) == 1 ||
+         Object::cast_to<RefCounted>(typed_ret) != nullptr)) {
       result.value.object_lifetime_guard = Ref<RefCounted>(static_cast<RefCounted *>(typed_ret));
     }
     return result;
@@ -1431,6 +1435,104 @@ GodotTSXTypedCallResult web_compact_call_signal_connect(
       receiver, signal_sn, callback_id, int64_t(sig->arg_count));
 }
 
+GodotTSXTypedCallResult web_compact_call_signal_disconnect(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t signal_id,
+    uint64_t object_handle,
+    const GodotTSXTypedValue *args,
+    int arg_count) {
+  if (object_handle == 0) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Object *receiver = registry.resolve_object_ptr(object_handle, class_id);
+  if (receiver == nullptr || receiver->_owner == nullptr) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);
+  }
+  if (!validate_web_object_args_not_disposed(registry, args, arg_count)) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);
+  }
+  const WebCompactSignalInfo *sig = resolve_web_signal(class_id, signal_id);
+  if (sig == nullptr) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);
+  }
+  if (!registry.is_typed_object_compatible(receiver, class_id, sig->declaring_class_id)) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);
+  }
+  if (arg_count != 1 || args == nullptr) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);
+  }
+  const StringName signal_sn(web_string(sig->signal_name_offset));
+  Variant cb_var;
+  if (decode_web_typed_value_to_variant(registry, args[0], WEB_TYPE_VARIANT, 0, true, cb_var) &&
+      cb_var.get_type() == Variant::CALLABLE) {
+    const Callable callable = cb_var;
+    if (!callable.is_valid()) {
+      return make_web_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);
+    }
+    if (receiver->is_connected(signal_sn, callable)) {
+      receiver->disconnect(signal_sn, callable);
+    }
+    return GodotTSXTypedCallResult();
+  }
+
+  String callback_id;
+  if (!GodotTSXTypedValueCodec::decode_string(args[0], callback_id) || callback_id.is_empty()) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);
+  }
+  return registry.method_plan_handle_store().disconnect_signal(
+      receiver, signal_sn, callback_id, int64_t(sig->arg_count));
+}
+
+GodotTSXTypedCallResult web_compact_call_signal_is_connected(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t signal_id,
+    uint64_t object_handle,
+    const GodotTSXTypedValue *args,
+    int arg_count) {
+  if (object_handle == 0) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);
+  }
+  Object *receiver = registry.resolve_object_ptr(object_handle, class_id);
+  if (receiver == nullptr || receiver->_owner == nullptr) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);
+  }
+  if (!validate_web_object_args_not_disposed(registry, args, arg_count)) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);
+  }
+  const WebCompactSignalInfo *sig = resolve_web_signal(class_id, signal_id);
+  if (sig == nullptr) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);
+  }
+  if (!registry.is_typed_object_compatible(receiver, class_id, sig->declaring_class_id)) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);
+  }
+  if (arg_count != 1 || args == nullptr) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);
+  }
+  const StringName signal_sn(web_string(sig->signal_name_offset));
+  Variant cb_var;
+  if (decode_web_typed_value_to_variant(registry, args[0], WEB_TYPE_VARIANT, 0, true, cb_var) &&
+      cb_var.get_type() == Variant::CALLABLE) {
+    const Callable callable = cb_var;
+    if (!callable.is_valid()) {
+      return make_web_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);
+    }
+    GodotTSXTypedCallResult res;
+    res.value.kind = GodotTSXTypedReturnKind::BOOL;
+    res.value.typed = GodotTSXTypedValueCodec::encode_bool(receiver->is_connected(signal_sn, callable));
+    return res;
+  }
+
+  String callback_id;
+  if (!GodotTSXTypedValueCodec::decode_string(args[0], callback_id) || callback_id.is_empty()) {
+    return make_web_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);
+  }
+  return registry.method_plan_handle_store().is_signal_connected(
+      receiver, signal_sn, callback_id, int64_t(sig->arg_count));
+}
+
 bool dispose_v8_typed_godot_bindings(GodotTSXTypedBindingRegistry *, V8TypedObjectArena *) {
   return true;
 }
@@ -2024,6 +2126,646 @@ int32_t web_compact_fast_set_obj(
   ::godot::internal::_call_native_mb_no_ret(mb, receiver->_owner, &arg_owner);
   registry.note_generated_property_dispatch();
   return JSB_TYPED_ABI_OK;
+}
+
+static inline int32_t resolve_fast_instance_method(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    int argc,
+    Object *&out_receiver,
+    const WebCompactMethodInfo *&out_method,
+    GDExtensionMethodBindPtr &out_mb) {
+  if (object_handle == 0) {
+    return JSB_TYPED_ABI_OBJECT_DISPOSED;
+  }
+  Object *receiver = registry.resolve_object_ptr(object_handle, class_id);
+  if (receiver == nullptr || receiver->_owner == nullptr) {
+    return JSB_TYPED_ABI_OBJECT_DISPOSED;
+  }
+  uint32_t method_index = 0;
+  const WebCompactMethodInfo *method = resolve_web_method(class_id, method_id, method_index);
+  if (method == nullptr) {
+    return JSB_TYPED_ABI_METHOD_FAILED;
+  }
+  if ((method->flags & kWebMethodFlagStatic) != 0) {
+    return JSB_TYPED_ABI_TYPE_MISMATCH;
+  }
+#if defined(DEBUG_ENABLED) || GODOTTSX_ENABLE_TEST_PROBES
+  if (!registry.is_typed_object_compatible(receiver, class_id, method->declaring_class_id)) {
+    return JSB_TYPED_ABI_TYPE_MISMATCH;
+  }
+#endif
+  const bool is_vararg = (method->flags & kWebMethodFlagVararg) != 0;
+  if (is_vararg) {
+    if (argc < int(method->required_arg_count)) {
+      return JSB_TYPED_ABI_TYPE_MISMATCH;
+    }
+  } else if (argc < int(method->required_arg_count) || argc > int(method->arg_count)) {
+    return JSB_TYPED_ABI_TYPE_MISMATCH;
+  }
+  if ((method->flags & kWebMethodFlagUseVariantCallv) != 0 && method->method_hash == 0) {
+    return kWebFastRetNeedSlowPath;
+  }
+  GDExtensionMethodBindPtr mb = s_web_method_bind_cache[method_index];
+  if (mb == nullptr && method->method_hash != 0) {
+    const StringName cls_sn(web_string(method->class_name_offset));
+    const StringName m_sn(web_string(method->method_name_offset));
+    mb = ::godot::gdextension_interface::classdb_get_method_bind(
+        cls_sn._native_ptr(), m_sn._native_ptr(), method->method_hash);
+    s_web_method_bind_cache[method_index] = mb;
+  }
+  if (mb == nullptr) {
+    return (method->flags & kWebMethodFlagUseVariantCallv) != 0
+        ? kWebFastRetNeedSlowPath
+        : JSB_TYPED_ABI_METHOD_FAILED;
+  }
+  out_receiver = receiver;
+  out_method = method;
+  out_mb = mb;
+  return JSB_TYPED_ABI_OK;
+}
+
+static inline bool web_method_can_ptrcall_return(const WebCompactMethodInfo *method) {
+  if ((method->flags & kWebMethodFlagObjectReturningVariant) != 0) {
+    return false;
+  }
+  switch (method->return_type_tag) {
+    case WEB_TYPE_VOID:
+    case WEB_TYPE_BOOL:
+    case WEB_TYPE_INT:
+    case WEB_TYPE_FLOAT:
+    case WEB_TYPE_VECTOR2:
+    case WEB_TYPE_VECTOR3:
+    case WEB_TYPE_VECTOR4:
+    case WEB_TYPE_QUATERNION:
+    case WEB_TYPE_COLOR:
+    case WEB_TYPE_STRING:
+    case WEB_TYPE_STRING_NAME:
+      return true;
+    case WEB_TYPE_OBJECT:
+      return method->return_class_id != 0 &&
+          method->return_class_id != JSB_CLASS_OBJECT &&
+          generated_godot_typed_class_compatibility(method->return_class_id, JSB_CLASS_REFCOUNTED) == 0;
+    default:
+      return false;
+  }
+}
+
+static int32_t invoke_web_fast_ptrcall_return(
+    GodotTSXTypedBindingRegistry &registry,
+    const WebCompactMethodInfo *method,
+    GDExtensionMethodBindPtr mb,
+    GDExtensionObjectPtr owner,
+    const GDExtensionConstTypePtr *arg_ptrs,
+    double *out_f64,
+    uint8_t *str_buf,
+    uint32_t str_buf_size,
+    Variant *out_slow_variant,
+    uint8_t *out_slow_type_tag,
+    uint32_t *out_slow_class_id) {
+  switch (method->return_type_tag) {
+    case WEB_TYPE_VOID:
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, nullptr);
+      registry.note_generated_method_dispatch();
+      return 0;
+    case WEB_TYPE_BOOL: {
+      uint8_t ret = 0;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      out_f64[0] = ret != 0 ? 1.0 : 0.0;
+      return 1;
+    }
+    case WEB_TYPE_INT: {
+      int64_t ret = 0;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      if (ret >= -0x1fffffffffffffLL && ret <= 0x1fffffffffffffLL) {
+        out_f64[0] = static_cast<double>(ret);
+        return 2;
+      }
+      if (out_slow_variant != nullptr) *out_slow_variant = Variant(ret);
+      if (out_slow_type_tag != nullptr) *out_slow_type_tag = WEB_TYPE_INT;
+      if (out_slow_class_id != nullptr) *out_slow_class_id = 0;
+      return kWebFastRetSlowVariant;
+    }
+    case WEB_TYPE_FLOAT: {
+      double ret = 0.0;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      out_f64[0] = ret;
+      return 3;
+    }
+    case WEB_TYPE_VECTOR2: {
+      Vector2 ret;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      out_f64[0] = ret.x;
+      out_f64[1] = ret.y;
+      return 4;
+    }
+    case WEB_TYPE_VECTOR3: {
+      Vector3 ret;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      out_f64[0] = ret.x;
+      out_f64[1] = ret.y;
+      out_f64[2] = ret.z;
+      return 5;
+    }
+    case WEB_TYPE_VECTOR4: {
+      Vector4 ret;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      out_f64[0] = ret.x;
+      out_f64[1] = ret.y;
+      out_f64[2] = ret.z;
+      out_f64[3] = ret.w;
+      return 8;
+    }
+    case WEB_TYPE_QUATERNION: {
+      Quaternion ret;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      out_f64[0] = ret.x;
+      out_f64[1] = ret.y;
+      out_f64[2] = ret.z;
+      out_f64[3] = ret.w;
+      return 9;
+    }
+    case WEB_TYPE_COLOR: {
+      Color ret;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      out_f64[0] = ret.r;
+      out_f64[1] = ret.g;
+      out_f64[2] = ret.b;
+      out_f64[3] = ret.a;
+      return 10;
+    }
+    case WEB_TYPE_STRING: {
+      String ret;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      return write_fast_string_to_buf(
+          ret, out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+    }
+    case WEB_TYPE_STRING_NAME: {
+      StringName ret;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &ret);
+      registry.note_generated_method_dispatch();
+      return write_fast_string_to_buf(
+          String(ret), out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+    }
+    case WEB_TYPE_OBJECT: {
+      GodotObject *raw = nullptr;
+      ::godot::gdextension_interface::object_method_bind_ptrcall(mb, owner, arg_ptrs, &raw);
+      registry.note_generated_method_dispatch();
+      if (raw == nullptr) {
+        return kWebFastRetNullObject;
+      }
+      Object *obj = reinterpret_cast<Object *>(::godot::internal::get_object_instance_binding(raw));
+      if (obj == nullptr) {
+        return kWebFastRetNullObject;
+      }
+      const uint32_t cid = godottsx_typed_class_id_for_object(obj);
+      const uint64_t h = registry.bind_object(obj, cid, false);
+      if (h == 0) {
+        return kWebFastRetNullObject;
+      }
+      out_f64[0] = static_cast<double>(uint32_t(h));
+      out_f64[1] = static_cast<double>(uint32_t(h >> 32u));
+      out_f64[2] = static_cast<double>(cid);
+      return 6;
+    }
+    default:
+      return kWebFastRetNeedSlowPath;
+  }
+}
+
+static int32_t encode_web_fast_variant_call_return(
+    GodotTSXTypedBindingRegistry &registry,
+    const WebCompactMethodInfo *method,
+    const Variant &ret,
+    double *out_f64,
+    uint8_t *str_buf,
+    uint32_t str_buf_size,
+    Variant *out_slow_variant,
+    uint8_t *out_slow_type_tag,
+    uint32_t *out_slow_class_id,
+    bool *out_slow_obj_ret_var) {
+  registry.note_generated_method_dispatch();
+  switch (method->return_type_tag) {
+    case WEB_TYPE_VOID:
+      return 0;
+    case WEB_TYPE_BOOL:
+      out_f64[0] = bool(ret) ? 1.0 : 0.0;
+      return 1;
+    case WEB_TYPE_INT: {
+      const int64_t iv = int64_t(ret);
+      if (iv >= -0x1fffffffffffffLL && iv <= 0x1fffffffffffffLL) {
+        out_f64[0] = static_cast<double>(iv);
+        return 2;
+      }
+      break;
+    }
+    case WEB_TYPE_FLOAT:
+      out_f64[0] = double(ret);
+      return 3;
+    case WEB_TYPE_VECTOR2: {
+      const Vector2 v = ret;
+      out_f64[0] = v.x;
+      out_f64[1] = v.y;
+      return 4;
+    }
+    case WEB_TYPE_VECTOR3: {
+      const Vector3 v = ret;
+      out_f64[0] = v.x;
+      out_f64[1] = v.y;
+      out_f64[2] = v.z;
+      return 5;
+    }
+    case WEB_TYPE_COLOR: {
+      const Color c = ret;
+      out_f64[0] = c.r;
+      out_f64[1] = c.g;
+      out_f64[2] = c.b;
+      out_f64[3] = c.a;
+      return 10;
+    }
+    case WEB_TYPE_STRING:
+    case WEB_TYPE_STRING_NAME: {
+      const String s = ret;
+      return write_fast_string_to_buf(
+          s, out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+    }
+    case WEB_TYPE_OBJECT: {
+      Object *obj = ret;
+      if (obj == nullptr) {
+        return kWebFastRetNullObject;
+      }
+      const uint32_t cid = godottsx_typed_class_id_for_object(obj);
+      const uint64_t h = registry.bind_object(obj, cid, false);
+      if (h == 0) {
+        return kWebFastRetNullObject;
+      }
+      out_f64[0] = static_cast<double>(uint32_t(h));
+      out_f64[1] = static_cast<double>(uint32_t(h >> 32u));
+      out_f64[2] = static_cast<double>(cid);
+      return 6;
+    }
+    default:
+      break;
+  }
+  if (out_slow_variant != nullptr) *out_slow_variant = ret;
+  if (out_slow_type_tag != nullptr) *out_slow_type_tag = method->return_type_tag;
+  if (out_slow_class_id != nullptr) *out_slow_class_id = method->return_class_id;
+  if (out_slow_obj_ret_var != nullptr) {
+    *out_slow_obj_ret_var = (method->flags & kWebMethodFlagObjectReturningVariant) != 0;
+  }
+  return kWebFastRetSlowVariant;
+}
+
+int32_t web_compact_fast_call_0(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    double *out_f64,
+    uint8_t *str_buf,
+    uint32_t str_buf_size,
+    Variant *out_slow_variant,
+    uint8_t *out_slow_type_tag,
+    uint32_t *out_slow_class_id,
+    bool *out_slow_obj_ret_var) {
+  Object *receiver = nullptr;
+  const WebCompactMethodInfo *method = nullptr;
+  GDExtensionMethodBindPtr mb = nullptr;
+  const int32_t st = resolve_fast_instance_method(
+      registry, class_id, method_id, object_handle, 0, receiver, method, mb);
+  if (st != JSB_TYPED_ABI_OK) return st;
+
+  if ((method->flags & kWebMethodFlagDeferredQueueFree) != 0) {
+    static_cast<Node *>(receiver)->queue_free();
+    return 0;
+  }
+
+  const bool is_vararg = (method->flags & kWebMethodFlagVararg) != 0;
+  if (!is_vararg && method->arg_count == 0 && web_method_can_ptrcall_return(method)) {
+    return invoke_web_fast_ptrcall_return(
+        registry, method, mb, receiver->_owner, nullptr,
+        out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+  }
+
+  Variant ret;
+  GDExtensionCallError call_error = {};
+  ::godot::gdextension_interface::object_method_bind_call(
+      mb, receiver->_owner, nullptr, 0, &ret, &call_error);
+  if (call_error.error != GDEXTENSION_CALL_OK) {
+    return JSB_TYPED_ABI_TYPE_MISMATCH;
+  }
+  return encode_web_fast_variant_call_return(
+      registry, method, ret, out_f64, str_buf, str_buf_size,
+      out_slow_variant, out_slow_type_tag, out_slow_class_id, out_slow_obj_ret_var);
+}
+
+int32_t web_compact_fast_call_1_num(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    double value,
+    bool is_bool,
+    bool is_int,
+    double *out_f64,
+    uint8_t *str_buf,
+    uint32_t str_buf_size,
+    Variant *out_slow_variant,
+    uint8_t *out_slow_type_tag,
+    uint32_t *out_slow_class_id,
+    bool *out_slow_obj_ret_var) {
+  Object *receiver = nullptr;
+  const WebCompactMethodInfo *method = nullptr;
+  GDExtensionMethodBindPtr mb = nullptr;
+  const int32_t st = resolve_fast_instance_method(
+      registry, class_id, method_id, object_handle, 1, receiver, method, mb);
+  if (st != JSB_TYPED_ABI_OK) return st;
+
+  const uint8_t tag0 = method->arg_count >= 1
+      ? kWebCompactArgs[method->args_offset].type_tag
+      : WEB_TYPE_VARIANT;
+  const bool is_vararg = (method->flags & kWebMethodFlagVararg) != 0;
+  const bool exact_ptrcall = !is_vararg && method->arg_count == 1 && web_method_can_ptrcall_return(method);
+
+  if (exact_ptrcall) {
+    if (tag0 == WEB_TYPE_BOOL && is_bool) {
+      uint8_t enc = 0;
+      PtrToArg<bool>::encode(value != 0.0, &enc);
+      const GDExtensionConstTypePtr arg_ptrs[1] = { &enc };
+      return invoke_web_fast_ptrcall_return(
+          registry, method, mb, receiver->_owner, arg_ptrs,
+          out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+    }
+    if (tag0 == WEB_TYPE_FLOAT && !is_bool) {
+      double enc = value;
+      const GDExtensionConstTypePtr arg_ptrs[1] = { &enc };
+      return invoke_web_fast_ptrcall_return(
+          registry, method, mb, receiver->_owner, arg_ptrs,
+          out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+    }
+    if (tag0 == WEB_TYPE_INT && is_int && !is_bool) {
+      int64_t enc = static_cast<int64_t>(value);
+      const GDExtensionConstTypePtr arg_ptrs[1] = { &enc };
+      return invoke_web_fast_ptrcall_return(
+          registry, method, mb, receiver->_owner, arg_ptrs,
+          out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+    }
+  }
+
+  Variant v0;
+  if (tag0 == WEB_TYPE_BOOL) {
+    if (!is_bool) return kWebFastRetNeedSlowPath;
+    v0 = Variant(value != 0.0);
+  } else if (tag0 == WEB_TYPE_FLOAT) {
+    if (is_bool) return kWebFastRetNeedSlowPath;
+    v0 = Variant(value);
+  } else if (tag0 == WEB_TYPE_INT) {
+    if (is_bool || !is_int) return kWebFastRetNeedSlowPath;
+    v0 = Variant(static_cast<int64_t>(value));
+  } else if (tag0 == WEB_TYPE_VARIANT) {
+    if (is_bool) v0 = Variant(value != 0.0);
+    else if (is_int) v0 = Variant(static_cast<int64_t>(value));
+    else v0 = Variant(value);
+  } else {
+    return kWebFastRetNeedSlowPath;
+  }
+
+  Variant ret;
+  GDExtensionConstVariantPtr arg_ptrs[1] = { &v0 };
+  GDExtensionCallError call_error = {};
+  ::godot::gdextension_interface::object_method_bind_call(
+      mb, receiver->_owner, arg_ptrs, 1, &ret, &call_error);
+  if (call_error.error != GDEXTENSION_CALL_OK) {
+    return JSB_TYPED_ABI_TYPE_MISMATCH;
+  }
+  return encode_web_fast_variant_call_return(
+      registry, method, ret, out_f64, str_buf, str_buf_size,
+      out_slow_variant, out_slow_type_tag, out_slow_class_id, out_slow_obj_ret_var);
+}
+
+int32_t web_compact_fast_call_1_str(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    const char *str_ptr,
+    uint32_t str_len,
+    double *out_f64,
+    uint8_t *str_buf,
+    uint32_t str_buf_size,
+    Variant *out_slow_variant,
+    uint8_t *out_slow_type_tag,
+    uint32_t *out_slow_class_id,
+    bool *out_slow_obj_ret_var) {
+  Object *receiver = nullptr;
+  const WebCompactMethodInfo *method = nullptr;
+  GDExtensionMethodBindPtr mb = nullptr;
+  const int32_t st = resolve_fast_instance_method(
+      registry, class_id, method_id, object_handle, 1, receiver, method, mb);
+  if (st != JSB_TYPED_ABI_OK) return st;
+
+  const uint8_t tag0 = method->arg_count >= 1
+      ? kWebCompactArgs[method->args_offset].type_tag
+      : WEB_TYPE_VARIANT;
+  const bool is_vararg = (method->flags & kWebMethodFlagVararg) != 0;
+  const bool exact_ptrcall = !is_vararg && method->arg_count == 1 && web_method_can_ptrcall_return(method);
+
+  if (exact_ptrcall) {
+    if (tag0 == WEB_TYPE_STRING_NAME) {
+      const StringName sn = resolve_cached_utf8_string_name(str_ptr, str_len);
+      const GDExtensionConstTypePtr arg_ptrs[1] = { &sn };
+      return invoke_web_fast_ptrcall_return(
+          registry, method, mb, receiver->_owner, arg_ptrs,
+          out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+    }
+    if (tag0 == WEB_TYPE_STRING) {
+      const String s = str_len > 0 && str_ptr != nullptr
+          ? String::utf8(str_ptr, static_cast<int64_t>(str_len))
+          : String();
+      const GDExtensionConstTypePtr arg_ptrs[1] = { &s };
+      return invoke_web_fast_ptrcall_return(
+          registry, method, mb, receiver->_owner, arg_ptrs,
+          out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+    }
+    if (tag0 == WEB_TYPE_NODE_PATH) {
+      const NodePath np(str_len > 0 && str_ptr != nullptr
+          ? String::utf8(str_ptr, static_cast<int64_t>(str_len))
+          : String());
+      const GDExtensionConstTypePtr arg_ptrs[1] = { &np };
+      return invoke_web_fast_ptrcall_return(
+          registry, method, mb, receiver->_owner, arg_ptrs,
+          out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+    }
+  }
+
+  Variant v0;
+  if (tag0 == WEB_TYPE_STRING_NAME) {
+    v0 = resolve_cached_utf8_string_name(str_ptr, str_len);
+  } else if (tag0 == WEB_TYPE_STRING || tag0 == WEB_TYPE_VARIANT) {
+    v0 = str_len > 0 && str_ptr != nullptr
+        ? String::utf8(str_ptr, static_cast<int64_t>(str_len))
+        : String();
+  } else if (tag0 == WEB_TYPE_NODE_PATH) {
+    v0 = NodePath(str_len > 0 && str_ptr != nullptr
+        ? String::utf8(str_ptr, static_cast<int64_t>(str_len))
+        : String());
+  } else {
+    return kWebFastRetNeedSlowPath;
+  }
+
+  Variant ret;
+  GDExtensionConstVariantPtr arg_ptrs[1] = { &v0 };
+  GDExtensionCallError call_error = {};
+  ::godot::gdextension_interface::object_method_bind_call(
+      mb, receiver->_owner, arg_ptrs, 1, &ret, &call_error);
+  if (call_error.error != GDEXTENSION_CALL_OK) {
+    return JSB_TYPED_ABI_TYPE_MISMATCH;
+  }
+  return encode_web_fast_variant_call_return(
+      registry, method, ret, out_f64, str_buf, str_buf_size,
+      out_slow_variant, out_slow_type_tag, out_slow_class_id, out_slow_obj_ret_var);
+}
+
+int32_t web_compact_fast_call_1_vec3(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    double x,
+    double y,
+    double z,
+    double *out_f64,
+    uint8_t *str_buf,
+    uint32_t str_buf_size,
+    Variant *out_slow_variant,
+    uint8_t *out_slow_type_tag,
+    uint32_t *out_slow_class_id,
+    bool *out_slow_obj_ret_var) {
+  Object *receiver = nullptr;
+  const WebCompactMethodInfo *method = nullptr;
+  GDExtensionMethodBindPtr mb = nullptr;
+  const int32_t st = resolve_fast_instance_method(
+      registry, class_id, method_id, object_handle, 1, receiver, method, mb);
+  if (st != JSB_TYPED_ABI_OK) return st;
+
+  const uint8_t tag0 = method->arg_count >= 1
+      ? kWebCompactArgs[method->args_offset].type_tag
+      : WEB_TYPE_VARIANT;
+  const bool is_vararg = (method->flags & kWebMethodFlagVararg) != 0;
+  if (!is_vararg && method->arg_count == 1 && tag0 == WEB_TYPE_VECTOR3 &&
+      web_method_can_ptrcall_return(method)) {
+    const Vector3 v(x, y, z);
+    const GDExtensionConstTypePtr arg_ptrs[1] = { &v };
+    return invoke_web_fast_ptrcall_return(
+        registry, method, mb, receiver->_owner, arg_ptrs,
+        out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+  }
+  if (tag0 != WEB_TYPE_VECTOR3 && tag0 != WEB_TYPE_VARIANT) {
+    return kWebFastRetNeedSlowPath;
+  }
+
+  Variant v0 = Vector3(x, y, z);
+  Variant ret;
+  GDExtensionConstVariantPtr arg_ptrs[1] = { &v0 };
+  GDExtensionCallError call_error = {};
+  ::godot::gdextension_interface::object_method_bind_call(
+      mb, receiver->_owner, arg_ptrs, 1, &ret, &call_error);
+  if (call_error.error != GDEXTENSION_CALL_OK) {
+    return JSB_TYPED_ABI_TYPE_MISMATCH;
+  }
+  return encode_web_fast_variant_call_return(
+      registry, method, ret, out_f64, str_buf, str_buf_size,
+      out_slow_variant, out_slow_type_tag, out_slow_class_id, out_slow_obj_ret_var);
+}
+
+int32_t web_compact_fast_call_1_obj(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    uint32_t arg_class_id,
+    uint64_t arg_handle,
+    double *out_f64,
+    uint8_t *str_buf,
+    uint32_t str_buf_size,
+    Variant *out_slow_variant,
+    uint8_t *out_slow_type_tag,
+    uint32_t *out_slow_class_id,
+    bool *out_slow_obj_ret_var) {
+  Object *receiver = nullptr;
+  const WebCompactMethodInfo *method = nullptr;
+  GDExtensionMethodBindPtr mb = nullptr;
+  const int32_t st = resolve_fast_instance_method(
+      registry, class_id, method_id, object_handle, 1, receiver, method, mb);
+  if (st != JSB_TYPED_ABI_OK) return st;
+
+  Object *arg_obj = nullptr;
+  if (arg_handle != 0) {
+    arg_obj = registry.resolve_object_ptr(arg_handle, arg_class_id);
+    if (arg_obj == nullptr) {
+      return JSB_TYPED_ABI_OBJECT_DISPOSED;
+    }
+  }
+
+  uint8_t tag0 = WEB_TYPE_VARIANT;
+  uint32_t expected_cls0 = 0;
+  bool allow_null0 = true;
+  bool arg0_is_ref_counted = false;
+  if (method->arg_count >= 1) {
+    const WebCompactArgSpec &spec0 = kWebCompactArgs[method->args_offset];
+    tag0 = spec0.type_tag;
+    expected_cls0 = spec0.expected_class_id;
+    arg0_is_ref_counted = (spec0.flags & kWebArgFlagRefCountedObject) != 0;
+    allow_null0 = arg0_is_ref_counted || 0 >= int(method->required_arg_count);
+  }
+  if (tag0 == WEB_TYPE_OBJECT) {
+    if (arg_obj == nullptr) {
+      if (!allow_null0) return JSB_TYPED_ABI_TYPE_MISMATCH;
+    } else {
+      const uint32_t actual_cid = arg_class_id != 0
+          ? arg_class_id
+          : godottsx_typed_class_id_for_object(arg_obj);
+      if (expected_cls0 != 0 && !registry.is_typed_object_compatible(arg_obj, actual_cid, expected_cls0)) {
+        return JSB_TYPED_ABI_TYPE_MISMATCH;
+      }
+    }
+  } else if (tag0 != WEB_TYPE_VARIANT) {
+    return kWebFastRetNeedSlowPath;
+  }
+
+  const bool is_vararg = (method->flags & kWebMethodFlagVararg) != 0;
+  if (!is_vararg && method->arg_count == 1 && tag0 == WEB_TYPE_OBJECT && !arg0_is_ref_counted &&
+      web_method_can_ptrcall_return(method)) {
+    GDExtensionObjectPtr arg_owner = arg_obj != nullptr ? arg_obj->_owner : nullptr;
+    const GDExtensionConstTypePtr arg_ptrs[1] = { &arg_owner };
+    return invoke_web_fast_ptrcall_return(
+        registry, method, mb, receiver->_owner, arg_ptrs,
+        out_f64, str_buf, str_buf_size, out_slow_variant, out_slow_type_tag, out_slow_class_id);
+  }
+
+  Variant v0 = arg_obj != nullptr ? Variant(arg_obj) : Variant();
+  Variant ret;
+  GDExtensionConstVariantPtr arg_ptrs[1] = { &v0 };
+  GDExtensionCallError call_error = {};
+  ::godot::gdextension_interface::object_method_bind_call(
+      mb, receiver->_owner, arg_ptrs, 1, &ret, &call_error);
+  if (call_error.error != GDEXTENSION_CALL_OK) {
+    return JSB_TYPED_ABI_TYPE_MISMATCH;
+  }
+  return encode_web_fast_variant_call_return(
+      registry, method, ret, out_f64, str_buf, str_buf_size,
+      out_slow_variant, out_slow_type_tag, out_slow_class_id, out_slow_obj_ret_var);
 }
 
 } // namespace godot

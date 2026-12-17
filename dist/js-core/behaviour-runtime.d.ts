@@ -277,6 +277,7 @@ export declare function fast<T extends (...args: any[]) => any>(fn: T): T;
 export declare function fast(options?: FastMethodOptions): any;
 export declare function fast(target: object, propertyKey: string | symbol, descriptor?: PropertyDescriptor): any;
 export declare const hotpath: typeof fast;
+export declare function assertFast(cond: unknown, code?: number): void;
 export declare function gdexport(options?: GdExportOptions): any;
 export declare function gdexport(type: GdExportType): any;
 export declare function gdexport(target: object, propertyKey: string | symbol): void;

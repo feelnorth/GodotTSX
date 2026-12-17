@@ -41,5 +41,5 @@ export * from "./hot-update.js";
 export * from "./async-module-loader.js";
 export * from "./generated/godot.typed.ids.js";
 export * from "./generated/godot.typed.generated.js";
-export { GodotTsEditorPlugin, GodotTsInspectorPlugin, asScript, fast, gdclass, gdcomp, gdexport, gdnode, gdsignal, gdtool, getGdClassMetadata, getRegisteredEditorPlugins, hotpath, registerEditorPlugin, } from "./behaviour-runtime.js";
+export { GodotTsEditorPlugin, GodotTsInspectorPlugin, asScript, assertFast, fast, gdclass, gdcomp, gdexport, gdnode, gdsignal, gdtool, getGdClassMetadata, getRegisteredEditorPlugins, hotpath, registerEditorPlugin, } from "./behaviour-runtime.js";
 export { NOTIFICATION_PREDELETE } from "./behaviour-runtime.js";

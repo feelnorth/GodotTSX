@@ -538,7 +538,16 @@ export class GodotBehaviour<
   }
 
   protected getNativeNode<T = unknown>(): T {
-    const holder = this.node as unknown as { nativeObject?: unknown };
+    if (this.node instanceof GodotObjectRef) {
+      return this.node.nativeObject as unknown as T;
+    }
+    const holder = this.node as unknown as {
+      nativeObject?: unknown;
+      getDirectNativeObject?: unknown;
+    };
+    if (holder && typeof holder.getDirectNativeObject === "function") {
+      return this.node as unknown as T;
+    }
     return (holder && holder.nativeObject !== undefined ? holder.nativeObject : this.node) as T;
   }
 
@@ -2372,6 +2381,10 @@ export function gdclass(nameOrOptions?: string | GdClassOptions | Function, _con
     if (!entry.name && typeof (ctor as { name?: unknown }).name === "string") {
       entry.name = ctor.name;
     }
+    const g = globalThis as { __jb_gdclasses?: Record<string, Function> };
+    if (entry.name && typeof g.__jb_gdclasses === "object" && g.__jb_gdclasses !== null) {
+      g.__jb_gdclasses[entry.name] = ctor;
+    }
   };
   if (typeof nameOrOptions === "function") {
     apply(nameOrOptions, undefined);
@@ -2481,6 +2494,12 @@ export function fast(
 }
 
 export const hotpath = fast;
+
+export function assertFast(cond: unknown, code: number = 1): void {
+  if (!cond) {
+    throw new Error(`JB_ASSERT_FAST_FAILED:${code}`);
+  }
+}
 
 export function gdexport(options?: GdExportOptions): any;
 export function gdexport(type: GdExportType): any;

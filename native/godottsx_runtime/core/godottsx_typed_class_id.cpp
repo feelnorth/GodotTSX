@@ -4,6 +4,7 @@
 #include "../generated/godot_typed_binding_ids.h"
 #include "../generated/godot_typed_bindings.h"
 
+#include <godot_cpp/classes/class_db_singleton.hpp>
 #include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 
@@ -85,7 +86,26 @@ uint32_t godottsx_typed_class_id_for_object(Object *object) {
   }
 #endif
 
-  return godottsx_generated_typed_class_id_for_name(object->get_class());
+  const String cls_name = object->get_class();
+  uint32_t class_id = godottsx_generated_typed_class_id_for_name(cls_name);
+  if (class_id != 0) {
+    return class_id;
+  }
+  ClassDBSingleton *cdb = ClassDBSingleton::get_singleton();
+  if (cdb != nullptr) {
+    StringName cur(cls_name);
+    for (int depth = 0; depth < 16 && !cur.is_empty(); ++depth) {
+      cur = cdb->get_parent_class(cur);
+      if (cur.is_empty()) {
+        break;
+      }
+      class_id = godottsx_generated_typed_class_id_for_name(String(cur));
+      if (class_id != 0) {
+        return class_id;
+      }
+    }
+  }
+  return JSB_CLASS_OBJECT;
 }
 
 } // namespace godot

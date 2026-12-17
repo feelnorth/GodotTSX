@@ -50,6 +50,10 @@ coloc_direct_ptrcall_arg = str(
     ARGUMENTS.pop("coloc_direct_ptrcall", os.environ.get("GODOTTSX_COLOCATED_DIRECT_PTRCALL", "1"))
 ).strip().lower()
 coloc_direct_ptrcall_val = 1 if coloc_direct_ptrcall_arg in ("1", "yes", "true", "on") else 0
+coloc_qjs_fast_path_arg = str(
+    ARGUMENTS.pop("coloc_qjs_fast_path", os.environ.get("GODOTTSX_COLOCATED_QJS_FAST_PATH", "1"))
+).strip().lower()
+coloc_qjs_fast_path_val = 1 if coloc_qjs_fast_path_arg in ("1", "yes", "true", "on") else 0
 obj_dir = os.path.join(out_dir, "obj")
 os.makedirs(obj_dir, exist_ok=True)
 
@@ -748,6 +752,7 @@ coloc_env.Append(
     CPPDEFINES=[
         ("QJS_DISABLE_PARSER", 1),
         ("GODOTTSX_COLOCATED_DIRECT_PTRCALL", coloc_direct_ptrcall_val),
+        ("GODOTTSX_COLOCATED_QJS_FAST_PATH", coloc_qjs_fast_path_val),
     ]
 )
 dual_vm_src_abs = os.path.abspath(os.path.join("..", "godottsx_hotupdate_vm", "hotupdate_dual_vm.cpp"))
@@ -755,6 +760,21 @@ runtime_objs.extend(
     coloc_env.StaticObject(
         target=os.path.join(obj_dir, "godottsx", "hotupdate_vm", "hotupdate_dual_vm.cpp.o"),
         source=dual_vm_src_abs,
+    )
+)
+
+# P1 Batch 3 §1: Full Godot Typed SDK bindings for colocated QuickJS (-Oz for Brotli budget).
+qjs_typed_env = runtime_env.Clone()
+qjs_typed_env.Append(
+    CPPDEFINES=[
+        ("QJS_DISABLE_PARSER", 1),
+        ("GODOTTSX_COLOCATED_QJS_FAST_PATH", coloc_qjs_fast_path_val),
+    ]
+)
+runtime_objs.extend(
+    qjs_typed_env.StaticObject(
+        target=os.path.join(obj_dir, "godottsx", "backends", "quickjs", "quickjs_typed_bindings.cpp.o"),
+        source="backends/quickjs/quickjs_typed_bindings.cpp",
     )
 )
 

@@ -59,6 +59,7 @@ env["EXPORTED_FUNCTIONS"] += [
     "_godottsx_hotupdate_tvm_last_trap",
     "_jb_hu_init",
     "_jb_hu_dispose",
+    "_jb_hu_run_gc",
     "_jb_hu_alloc",
     "_jb_hu_free",
     "_jb_hu_get_node_pos3d_buffer",
