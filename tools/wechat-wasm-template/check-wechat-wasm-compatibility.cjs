@@ -3,57 +3,143 @@ const path = require("path");
 const zlib = require("zlib");
 
 const root = path.resolve(__dirname, "..", "..");
-const outputDir = path.join(root, ".generated-checks");
-const outputPath = path.join(outputDir, "wechat-wasm-compatibility.json");
+const defaultOutputDir = path.join(root, ".generated-checks");
+const defaultOutputPath = path.join(defaultOutputDir, "wechat-wasm-compatibility.json");
 const defaultTemplateDir = path.join(process.env.APPDATA || "", "Godot", "export_templates", "4.6.2.stable");
 const selectedTemplateNames = new Set(["web_nothreads_release.zip"]);
 const forbiddenTargetFeatures = new Set(["call-indirect-overlong", "exception-handling"]);
-const strict = process.argv.includes("--strict");
 
-function main() {
-  fs.mkdirSync(outputDir, { recursive: true });
-  const wasmFiles = collectWasmFiles();
-  const templateFiles = collectTemplateFiles();
+function parseCliOptions(argv) {
+  const options = {
+    strict: false,
+    outputPath: defaultOutputPath,
+    wasmInputs: [],
+    zipInputs: [],
+  };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--strict") {
+      options.strict = true;
+      continue;
+    }
+    if (arg === "--output" && index + 1 < argv.length) {
+      options.outputPath = path.resolve(argv[index + 1]);
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith("--output=")) {
+      options.outputPath = path.resolve(arg.slice("--output=".length));
+      continue;
+    }
+    if (arg === "--wasm" && index + 1 < argv.length) {
+      options.wasmInputs.push(parseExplicitCandidate(argv[index + 1], "cli-wasm"));
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith("--wasm=")) {
+      options.wasmInputs.push(parseExplicitCandidate(arg.slice("--wasm=".length), "cli-wasm"));
+      continue;
+    }
+    if (arg === "--zip" && index + 1 < argv.length) {
+      options.zipInputs.push(parseExplicitCandidate(argv[index + 1], "cli-template-zip"));
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith("--zip=")) {
+      options.zipInputs.push(parseExplicitCandidate(arg.slice("--zip=".length), "cli-template-zip"));
+      continue;
+    }
+  }
+  return options;
+}
+
+function parseExplicitCandidate(rawValue, defaultRole) {
+  const spec = String(rawValue || "");
+  const eqIndex = spec.indexOf("=");
+  if (eqIndex > 0 && !spec.slice(0, eqIndex).includes(path.sep) && !spec.slice(0, eqIndex).includes("/")) {
+    const role = spec.slice(0, eqIndex);
+    const filePath = path.resolve(spec.slice(eqIndex + 1));
+    return {
+      filePath,
+      role,
+      blocking: isBlockingRole(role),
+    };
+  }
+  return {
+    filePath: path.resolve(spec),
+    role: defaultRole,
+    blocking: isBlockingRole(defaultRole),
+  };
+}
+
+function runCompatibilityCheck(options = {}) {
+  const strict = Boolean(options.strict);
+  const outputPath = options.outputPath ? path.resolve(options.outputPath) : defaultOutputPath;
+  const hasExplicitInputs =
+    (Array.isArray(options.wasmInputs) && options.wasmInputs.length > 0) ||
+    (Array.isArray(options.zipInputs) && options.zipInputs.length > 0);
+
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  const wasmFiles = hasExplicitInputs ? uniqueCandidates(options.wasmInputs || []) : collectWasmFiles();
+  const templateFiles = hasExplicitInputs ? uniqueCandidates(options.zipInputs || []) : collectTemplateFiles();
   const inspectedWasm = wasmFiles.map(candidate => inspectWasmFile(candidate.filePath, candidate.role));
   const inspectedTemplates = templateFiles.map(candidate => inspectTemplateZip(candidate.filePath, candidate.role));
-  const bridgeCallbackReturn = inspectJavaScriptBridgeCallbackReturn();
+  const bridgeCallbackReturn = hasExplicitInputs
+    ? { status: "skipped", blocking: false, artifact: null }
+    : inspectJavaScriptBridgeCallbackReturn();
+
+  const allLeafEntries = [
+    ...inspectedWasm,
+    ...inspectedTemplates.flatMap(item =>
+      Array.isArray(item.entries) && item.entries.length > 0 ? item.entries : [item],
+    ),
+  ];
+
+  // Record section 13 and forbidden target_features even if opcode scanning later failed.
   const incompatible = [
-    ...inspectedWasm.filter(item => item.status === "inspected" && item.hasExceptionSection),
-    ...inspectedTemplates.filter(item => item.status === "inspected" && item.hasExceptionSection),
+    ...inspectedWasm.filter(item => item.hasExceptionSection === true),
+    ...inspectedTemplates.filter(item => item.hasExceptionSection === true),
   ];
-  const forbiddenFeatureArtifacts = [
-    ...inspectedWasm.filter(item => item.status === "inspected" && item.forbiddenTargetFeatures.length > 0),
-    ...inspectedTemplates.flatMap(item =>
-      item.status === "inspected"
-        ? item.entries.filter(entry => entry.status === "inspected" && entry.forbiddenTargetFeatures.length > 0)
-        : [],
-    ),
+  const forbiddenFeatureArtifacts = allLeafEntries.filter(
+    item => Array.isArray(item.forbiddenTargetFeatures) && item.forbiddenTargetFeatures.length > 0,
+  );
+  const overlongCallIndirectArtifacts = allLeafEntries.filter(
+    item => typeof item.overlongCallIndirectCount === "number" && item.overlongCallIndirectCount > 0,
+  );
+  const failedArtifacts = [
+    ...inspectedWasm.filter(item => item.status !== "inspected"),
+    ...inspectedTemplates.flatMap(item => {
+      if (item.status === "inspected") {
+        return [];
+      }
+      if (Array.isArray(item.entries) && item.entries.length > 0) {
+        const failedEntries = item.entries.filter(entry => entry.status !== "inspected");
+        return failedEntries.length > 0 ? failedEntries : [item];
+      }
+      return [item];
+    }),
   ];
-  const overlongCallIndirectArtifacts = [
-    ...inspectedWasm.filter(item => item.status === "inspected" && item.overlongCallIndirectCount > 0),
-    ...inspectedTemplates.flatMap(item =>
-      item.status === "inspected"
-        ? item.entries.filter(entry => entry.status === "inspected" && entry.overlongCallIndirectCount > 0)
-        : [],
-    ),
-  ];
+
   const blockingIncompatible = incompatible.filter(item => item.blocking);
   const blockingForbiddenFeatureArtifacts = forbiddenFeatureArtifacts.filter(item => item.blocking);
   const blockingOverlongCallIndirectArtifacts = overlongCallIndirectArtifacts.filter(
     item => item.blocking && isOverlongCallIndirectBlockingRole(item.role),
   );
-  const blockingSourceIssues = bridgeCallbackReturn.blocking && bridgeCallbackReturn.status !== "passed" ? [bridgeCallbackReturn] : [];
+  const blockingFailedArtifacts = failedArtifacts.filter(item => item.blocking);
+  const blockingSourceIssues =
+    bridgeCallbackReturn.blocking && bridgeCallbackReturn.status !== "passed" ? [bridgeCallbackReturn] : [];
+
+  const isBlocked =
+    blockingIncompatible.length > 0 ||
+    blockingForbiddenFeatureArtifacts.length > 0 ||
+    blockingOverlongCallIndirectArtifacts.length > 0 ||
+    blockingFailedArtifacts.length > 0 ||
+    blockingSourceIssues.length > 0;
 
   const report = {
-    status:
-      blockingIncompatible.length > 0 ||
-      blockingForbiddenFeatureArtifacts.length > 0 ||
-      blockingOverlongCallIndirectArtifacts.length > 0 ||
-      blockingSourceIssues.length > 0
-        ? "blocked"
-        : "passed",
+    status: isBlocked ? "blocked" : "passed",
     boundary:
-      "Static WeChat WASM compatibility diagnosis. It detects WebAssembly exception handling section 13 and forbidden target_features that current WeChat DevTools WXWebAssembly rejects or miscompiles in simulator logs. Only exported wasm, selected Godot templates, and custom build candidates are strict blockers; other installed templates are advisory.",
+      "Static WeChat WASM compatibility diagnosis. It detects WebAssembly exception handling section 13, forbidden target_features, overlong call_indirect encodings across all blocking roles, and fails closed if any blocking artifact cannot be scanned completely. Only exported wasm, selected Godot templates, repo templates, and custom build candidates are strict blockers; other installed templates are advisory.",
     checkedAt: new Date().toISOString(),
     selectedTemplateNames: Array.from(selectedTemplateNames),
     forbiddenTargetFeatures: Array.from(forbiddenTargetFeatures),
@@ -66,42 +152,58 @@ function main() {
     blockingForbiddenFeatureArtifacts,
     overlongCallIndirectArtifacts,
     blockingOverlongCallIndirectArtifacts,
+    failedArtifacts,
+    blockingFailedArtifacts,
     blockingSourceIssues,
     recommendation:
-      blockingIncompatible.length > 0
-        ? "Build or install a Godot Web export template without Wasm EH. For Godot 4.6.2, inspect platform/web/detect.py and replace SUPPORT_LONGJMP='wasm' with a WeChat-compatible longjmp mode before compiling custom web_nothreads_release.zip."
-        : blockingOverlongCallIndirectArtifacts.length > 0
-          ? "Canonicalize Web side modules after linking so call_indirect immediates use canonical LEB encoding. For godottsx_runtime.wasm, run tools/web-wasm-side-module-abi/canonicalize-side-module-wasm.cjs or rebuild via native/godottsx_runtime/SConstruct."
-        : blockingForbiddenFeatureArtifacts.length > 0
-          ? "Rebuild custom Web side modules without forbidden target_features. For godottsx_runtime.wasm, keep godot-cpp Web side-module flags aligned with the patched Godot Web template and avoid SUPPORT_LONGJMP='wasm'."
-        : "No Wasm EH section was detected in inspected files.",
+      blockingFailedArtifacts.length > 0
+        ? `Static WASM scan failed on ${blockingFailedArtifacts.length} blocking artifact(s): ${blockingFailedArtifacts
+            .map(item => `${item.role}${item.entry ? `(${item.entry})` : ""}: ${item.error || item.status}`)
+            .join("; ")}. Fix the corrupted artifact or extend the decoder before shipping.`
+        : blockingIncompatible.length > 0
+          ? "Build or install a Godot Web export template without Wasm EH. For Godot 4.6.2, inspect platform/web/detect.py and replace SUPPORT_LONGJMP='wasm' with a WeChat-compatible longjmp mode before compiling custom web_nothreads_release.zip."
+          : blockingOverlongCallIndirectArtifacts.length > 0
+            ? "Canonicalize Web WASM binaries after linking so call_indirect immediates use canonical LEB128 encoding."
+            : blockingForbiddenFeatureArtifacts.length > 0
+              ? "Rebuild custom Web WASM binaries without forbidden target_features (avoid SUPPORT_LONGJMP='wasm' and overlong call_indirect)."
+              : blockingSourceIssues.length > 0
+                ? bridgeCallbackReturn.recommendation || "Fix blocking JavaScriptBridge source issue."
+                : "No Wasm EH section, forbidden target_features, overlong call_indirect, or scan failures were detected in blocking artifacts.",
   };
 
   fs.writeFileSync(outputPath, JSON.stringify(report, null, 2));
   console.log(`WeChat WASM compatibility report: ${outputPath}`);
   console.log(`Status: ${report.status}`);
+  if (failedArtifacts.length > 0) {
+    console.log(
+      `Scan failed in ${failedArtifacts.length} artifact(s); ${blockingFailedArtifacts.length} strict blocker(s).`,
+    );
+    for (const item of blockingFailedArtifacts) {
+      console.log(`  [BLOCKED:scan-failed] ${item.role} ${item.artifact}${item.entry ? `!${item.entry}` : ""} -> ${item.error || item.status}`);
+    }
+  }
   if (incompatible.length > 0) {
     console.log(
-      `Wasm EH section detected in ${incompatible.length} inspected artifact(s); ${blockingIncompatible.length} strict blocker(s).`,
+      `Wasm EH section detected in ${incompatible.length} artifact(s); ${blockingIncompatible.length} strict blocker(s).`,
     );
   }
   if (forbiddenFeatureArtifacts.length > 0) {
     console.log(
-      `Forbidden target_features detected in ${forbiddenFeatureArtifacts.length} inspected artifact(s); ${blockingForbiddenFeatureArtifacts.length} strict blocker(s).`,
+      `Forbidden target_features detected in ${forbiddenFeatureArtifacts.length} artifact(s); ${blockingForbiddenFeatureArtifacts.length} strict blocker(s).`,
     );
   }
   if (overlongCallIndirectArtifacts.length > 0) {
     console.log(
-      `Overlong call_indirect encoding detected in ${overlongCallIndirectArtifacts.length} inspected artifact(s); ${blockingOverlongCallIndirectArtifacts.length} strict blocker(s).`,
+      `Overlong call_indirect encoding detected in ${overlongCallIndirectArtifacts.length} artifact(s); ${blockingOverlongCallIndirectArtifacts.length} strict blocker(s).`,
     );
   }
-  if (
-    strict &&
-    (blockingIncompatible.length > 0 ||
-      blockingForbiddenFeatureArtifacts.length > 0 ||
-      blockingOverlongCallIndirectArtifacts.length > 0 ||
-      blockingSourceIssues.length > 0)
-  ) {
+  return { report, isBlocked, strict };
+}
+
+function main() {
+  const options = parseCliOptions(process.argv.slice(2));
+  const { isBlocked, strict } = runCompatibilityCheck(options);
+  if (strict && isBlocked) {
     process.exit(1);
   }
 }
@@ -187,6 +289,7 @@ function collectWasmFiles() {
 }
 
 function collectTemplateFiles() {
+  const candidates = [];
   const customBuiltTemplate = {
     filePath: path.join(
       root,
@@ -198,14 +301,24 @@ function collectTemplateFiles() {
     role: "custom-built-template-zip",
     blocking: true,
   };
-  const candidates = fs.existsSync(customBuiltTemplate.filePath) ? [customBuiltTemplate] : [];
+  if (fs.existsSync(customBuiltTemplate.filePath)) {
+    candidates.push(customBuiltTemplate);
+  }
+  const repoSelectedTemplate = {
+    filePath: path.join(root, "godot-js-bridge-demo", "export_templates", "web_nothreads_release.zip"),
+    role: "repo-selected-template-zip",
+    blocking: true,
+  };
+  if (fs.existsSync(repoSelectedTemplate.filePath)) {
+    candidates.push(repoSelectedTemplate);
+  }
   if (!defaultTemplateDir || !fs.existsSync(defaultTemplateDir)) {
-    return candidates;
+    return uniqueCandidates(candidates);
   }
   candidates.push(
     ...fs
-    .readdirSync(defaultTemplateDir)
-    .filter(name => /^web.*\.zip$/i.test(name))
+      .readdirSync(defaultTemplateDir)
+      .filter(name => /^web.*\.zip$/i.test(name))
       .map(name => ({
         filePath: path.join(defaultTemplateDir, name),
         role: selectedTemplateNames.has(name) ? "installed-selected-template" : "installed-advisory-template",
@@ -232,13 +345,20 @@ function inspectWasmFile(filePath, candidateRole) {
       status: "failed",
       kind: "wasm-file",
       role: candidateRole,
+      blocking: isBlockingRole(candidateRole),
       artifact: filePath,
+      hasExceptionSection: false,
+      targetFeatures: [],
+      forbiddenTargetFeatures: [],
+      overlongCallIndirectCount: null,
+      overlongCallIndirect: [],
       error: error && error.message ? error.message : String(error),
     };
   }
 }
 
 function inspectTemplateZip(filePath, candidateRole) {
+  const blocking = isBlockingRole(candidateRole);
   try {
     const entries = readZipEntries(filePath).filter(entry => /\.wasm$/i.test(entry.name));
     if (entries.length === 0) {
@@ -246,30 +366,60 @@ function inspectTemplateZip(filePath, candidateRole) {
         status: "missing-wasm",
         kind: "template-zip",
         role: candidateRole,
+        blocking,
         artifact: filePath,
+        hasExceptionSection: false,
+        targetFeatures: [],
+        forbiddenTargetFeatures: [],
+        error: "Template ZIP contains no .wasm entries.",
       };
     }
     const inspectedEntries = entries.map(entry => {
-      const bytes = readZipEntryBytes(filePath, entry);
-      const sections = inspectWasmSections(bytes);
-      return createInspectionResult({
-        artifact: filePath,
-        kind: "template-zip-entry",
-        role: candidateRole,
-        entry: entry.name,
-        size: bytes.length,
-        bytes,
-        sections,
-      });
+      try {
+        const bytes = readZipEntryBytes(filePath, entry);
+        const sections = inspectWasmSections(bytes);
+        return createInspectionResult({
+          artifact: filePath,
+          kind: "template-zip-entry",
+          role: candidateRole,
+          entry: entry.name,
+          size: bytes.length,
+          bytes,
+          sections,
+        });
+      } catch (entryError) {
+        return {
+          status: "failed",
+          kind: "template-zip-entry",
+          role: candidateRole,
+          blocking,
+          artifact: filePath,
+          entry: entry.name,
+          hasExceptionSection: false,
+          targetFeatures: [],
+          forbiddenTargetFeatures: [],
+          overlongCallIndirectCount: null,
+          overlongCallIndirect: [],
+          error: entryError && entryError.message ? entryError.message : String(entryError),
+        };
+      }
     });
+    const failedEntries = inspectedEntries.filter(entry => entry.status !== "inspected");
+    const overlongSum = inspectedEntries.reduce(
+      (sum, entry) => sum + (typeof entry.overlongCallIndirectCount === "number" ? entry.overlongCallIndirectCount : 0),
+      0,
+    );
     return {
-      status: "inspected",
+      status: failedEntries.length > 0 ? "failed" : "inspected",
       kind: "template-zip",
       role: candidateRole,
       artifact: filePath,
-      blocking: isBlockingRole(candidateRole),
-      hasExceptionSection: inspectedEntries.some(entry => entry.hasExceptionSection),
-      overlongCallIndirectCount: inspectedEntries.reduce((sum, entry) => sum + entry.overlongCallIndirectCount, 0),
+      blocking,
+      hasExceptionSection: inspectedEntries.some(entry => entry.hasExceptionSection === true),
+      overlongCallIndirectCount: failedEntries.length > 0 && overlongSum === 0 ? null : overlongSum,
+      ...(failedEntries.length > 0
+        ? { error: failedEntries.map(entry => `${entry.entry}: ${entry.error || entry.status}`).join("; ") }
+        : {}),
       entries: inspectedEntries,
     };
   } catch (error) {
@@ -277,7 +427,11 @@ function inspectTemplateZip(filePath, candidateRole) {
       status: "failed",
       kind: "template-zip",
       role: candidateRole,
+      blocking,
       artifact: filePath,
+      hasExceptionSection: false,
+      targetFeatures: [],
+      forbiddenTargetFeatures: [],
       error: error && error.message ? error.message : String(error),
     };
   }
@@ -285,25 +439,41 @@ function inspectTemplateZip(filePath, candidateRole) {
 
 function createInspectionResult({ artifact, kind, role, entry, size, bytes, sections }) {
   const sectionIds = sections.map(section => section.id);
+  const hasExceptionSection = sectionIds.includes(13);
   const targetFeatures = sections.flatMap(section => section.targetFeatures || []);
-  const forbidden = targetFeatures.filter(feature => forbiddenTargetFeatures.has(feature.name));
-  const overlongCallIndirect = detectOverlongCallIndirect(bytes, sections);
-  return {
-    status: "inspected",
+  const forbidden = targetFeatures.filter(
+    feature => feature.prefix !== "-" && forbiddenTargetFeatures.has(feature.name),
+  );
+  const baseResult = {
     kind,
     role,
     blocking: isBlockingRole(role),
     artifact,
     entry,
     size,
-    hasExceptionSection: sectionIds.includes(13),
+    hasExceptionSection,
     targetFeatures,
     forbiddenTargetFeatures: forbidden,
-    overlongCallIndirectCount: overlongCallIndirect.length,
-    overlongCallIndirect: overlongCallIndirect.slice(0, 20),
     sectionIds,
     sections,
   };
+  try {
+    const overlongCallIndirect = detectOverlongCallIndirect(bytes, sections);
+    return {
+      status: "inspected",
+      ...baseResult,
+      overlongCallIndirectCount: overlongCallIndirect.length,
+      overlongCallIndirect: overlongCallIndirect.slice(0, 20),
+    };
+  } catch (scanError) {
+    return {
+      status: "failed",
+      ...baseResult,
+      overlongCallIndirectCount: null,
+      overlongCallIndirect: [],
+      error: scanError && scanError.message ? scanError.message : String(scanError),
+    };
+  }
 }
 
 function inspectWasmSections(bytes) {
@@ -317,6 +487,9 @@ function inspectWasmSections(bytes) {
     offset += 1;
     const sizeInfo = readUnsignedLeb128(bytes, offset);
     offset = sizeInfo.offset;
+    if (offset + sizeInfo.value > bytes.length) {
+      throw new Error(`Invalid wasm section ${id} size (${sizeInfo.value}) exceeding module bounds.`);
+    }
     sections.push({
       id,
       name: sectionName(id),
@@ -443,19 +616,38 @@ function skipInstructionImmediate(bytes, offset, endOffset, opcode) {
     opcode === 0x00 ||
     opcode === 0x01 ||
     opcode === 0x05 ||
+    opcode === 0x0a ||
     opcode === 0x0b ||
     opcode === 0x0f ||
+    opcode === 0x19 ||
     opcode === 0x1a ||
     opcode === 0x1b ||
     opcode === 0xd1 ||
+    opcode === 0xd3 ||
+    opcode === 0xd4 ||
     (opcode >= 0x45 && opcode <= 0xc4)
   ) {
     return offset;
   }
-  if (opcode === 0x02 || opcode === 0x03 || opcode === 0x04) {
+  if (opcode === 0x02 || opcode === 0x03 || opcode === 0x04 || opcode === 0x06) {
     return skipBlockType(bytes, offset, endOffset);
   }
-  if (opcode === 0x0c || opcode === 0x0d || opcode === 0x10 || opcode === 0x12 || (opcode >= 0x20 && opcode <= 0x26) || opcode === 0xd2) {
+  if (
+    opcode === 0x07 ||
+    opcode === 0x08 ||
+    opcode === 0x09 ||
+    opcode === 0x0c ||
+    opcode === 0x0d ||
+    opcode === 0x10 ||
+    opcode === 0x12 ||
+    opcode === 0x14 ||
+    opcode === 0x15 ||
+    opcode === 0x18 ||
+    (opcode >= 0x20 && opcode <= 0x26) ||
+    opcode === 0xd2 ||
+    opcode === 0xd5 ||
+    opcode === 0xd6
+  ) {
     return readUnsignedLeb128WithLength(bytes, offset, endOffset).offset;
   }
   if (opcode === 0x0e) {
@@ -474,9 +666,30 @@ function skipInstructionImmediate(bytes, offset, endOffset, opcode) {
     }
     return cursor;
   }
+  if (opcode === 0x1f) {
+    // try_table: blocktype followed by vec(catch)
+    let cursor = skipBlockType(bytes, offset, endOffset);
+    const catchCount = readUnsignedLeb128WithLength(bytes, cursor, endOffset);
+    cursor = catchCount.offset;
+    for (let index = 0; index < catchCount.value; index += 1) {
+      if (cursor >= endOffset) {
+        throw new Error("Unexpected end of try_table catch list while scanning call_indirect.");
+      }
+      const kind = bytes[cursor];
+      cursor += 1;
+      if (kind === 0x00 || kind === 0x01) {
+        cursor = readUnsignedLeb128WithLength(bytes, cursor, endOffset).offset;
+        cursor = readUnsignedLeb128WithLength(bytes, cursor, endOffset).offset;
+      } else if (kind === 0x02 || kind === 0x03) {
+        cursor = readUnsignedLeb128WithLength(bytes, cursor, endOffset).offset;
+      } else {
+        throw new Error(`Unsupported try_table catch kind 0x${kind.toString(16)} while scanning call_indirect.`);
+      }
+    }
+    return cursor;
+  }
   if (opcode >= 0x28 && opcode <= 0x3e) {
-    const align = readUnsignedLeb128WithLength(bytes, offset, endOffset);
-    return readUnsignedLeb128WithLength(bytes, align.offset, endOffset).offset;
+    return skipMemArg(bytes, offset, endOffset);
   }
   if (opcode === 0x3f || opcode === 0x40) {
     return readUnsignedLeb128WithLength(bytes, offset, endOffset).offset;
@@ -494,12 +707,27 @@ function skipInstructionImmediate(bytes, offset, endOffset, opcode) {
     return assertRange(offset + 8, endOffset);
   }
   if (opcode === 0xd0) {
-    return skipValueType(bytes, offset, endOffset);
+    return skipHeapType(bytes, offset, endOffset);
   }
   if (opcode === 0xfc) {
     return skipFcImmediate(bytes, offset, endOffset);
   }
+  if (opcode === 0xfd) {
+    return skipFdImmediate(bytes, offset, endOffset);
+  }
+  if (opcode === 0xfe) {
+    return skipFeImmediate(bytes, offset, endOffset);
+  }
   throw new Error(`Unsupported wasm opcode 0x${opcode.toString(16)} while scanning call_indirect.`);
+}
+
+function skipMemArg(bytes, offset, endOffset) {
+  const align = readUnsignedLeb128WithLength(bytes, offset, endOffset);
+  let cursor = align.offset;
+  if ((align.value & 0x40) !== 0) {
+    cursor = readUnsignedLeb128WithLength(bytes, cursor, endOffset).offset;
+  }
+  return readUnsignedLeb128WithLength(bytes, cursor, endOffset, 10).offset;
 }
 
 function skipFcImmediate(bytes, offset, endOffset) {
@@ -525,20 +753,90 @@ function skipFcImmediate(bytes, offset, endOffset) {
   throw new Error(`Unsupported wasm 0xfc subopcode ${subopcode.value} while scanning call_indirect.`);
 }
 
+function skipFdImmediate(bytes, offset, endOffset) {
+  const subopcode = readUnsignedLeb128WithLength(bytes, offset, endOffset);
+  const code = subopcode.value;
+  const cursor = subopcode.offset;
+  // v128.load* / v128.store / v128.load32_zero / v128.load64_zero
+  if ((code >= 0 && code <= 11) || code === 92 || code === 93) {
+    return skipMemArg(bytes, cursor, endOffset);
+  }
+  // v128.const / i8x16.shuffle (16-byte immediate)
+  if (code === 12 || code === 13) {
+    return assertRange(cursor + 16, endOffset);
+  }
+  // extract_lane / replace_lane (1-byte laneidx)
+  if (code >= 21 && code <= 34) {
+    return assertRange(cursor + 1, endOffset);
+  }
+  // v128.load*_lane / v128.store*_lane (memarg + 1-byte laneidx)
+  if (code >= 84 && code <= 91) {
+    const afterMemArg = skipMemArg(bytes, cursor, endOffset);
+    return assertRange(afterMemArg + 1, endOffset);
+  }
+  // Standard SIMD (14..20, 35..83, 94..255) and Relaxed SIMD (256..275): 0 immediates
+  if (code <= 275) {
+    return cursor;
+  }
+  throw new Error(`Unsupported wasm 0xfd subopcode ${code} while scanning call_indirect.`);
+}
+
+function skipFeImmediate(bytes, offset, endOffset) {
+  const subopcode = readUnsignedLeb128WithLength(bytes, offset, endOffset);
+  const code = subopcode.value;
+  const cursor = subopcode.offset;
+  // memory.atomic.notify / memory.atomic.wait32 / memory.atomic.wait64
+  if (code === 0 || code === 1 || code === 2) {
+    return skipMemArg(bytes, cursor, endOffset);
+  }
+  // atomic.fence (1 reserved byte 0x00)
+  if (code === 3) {
+    return assertRange(cursor + 1, endOffset);
+  }
+  // i32/i64.atomic.load* / store* / rmw.* / rmw.cmpxchg* (0x10..0x4e)
+  if (code >= 0x10 && code <= 0x4e) {
+    return skipMemArg(bytes, cursor, endOffset);
+  }
+  throw new Error(`Unsupported wasm 0xfe subopcode 0x${code.toString(16)} while scanning call_indirect.`);
+}
+
 function skipBlockType(bytes, offset, endOffset) {
+  if (offset >= endOffset) {
+    throw new Error("Unexpected end of blocktype while scanning call_indirect.");
+  }
   const value = bytes[offset];
   if (value === 0x40 || isValueTypeByte(value)) {
     return assertRange(offset + 1, endOffset);
+  }
+  if (value === 0x63 || value === 0x64) {
+    return skipValueType(bytes, offset, endOffset);
   }
   return readSignedLeb128WithLength(bytes, offset, endOffset, 5).offset;
 }
 
 function skipValueType(bytes, offset, endOffset) {
+  if (offset >= endOffset) {
+    throw new Error("Unexpected end of valtype while scanning call_indirect.");
+  }
   const value = bytes[offset];
   if (isValueTypeByte(value)) {
     return assertRange(offset + 1, endOffset);
   }
+  if (value === 0x63 || value === 0x64) {
+    return skipHeapType(bytes, assertRange(offset + 1, endOffset), endOffset);
+  }
   throw new Error(`Unsupported wasm value type 0x${value.toString(16)} while scanning call_indirect.`);
+}
+
+function skipHeapType(bytes, offset, endOffset) {
+  if (offset >= endOffset) {
+    throw new Error("Unexpected end of heaptype while scanning call_indirect.");
+  }
+  const value = bytes[offset];
+  if (value >= 0x68 && value <= 0x73) {
+    return assertRange(offset + 1, endOffset);
+  }
+  return readSignedLeb128WithLength(bytes, offset, endOffset, 5).offset;
 }
 
 function isValueTypeByte(value) {
@@ -548,8 +846,7 @@ function isValueTypeByte(value) {
     value === 0x7d ||
     value === 0x7c ||
     value === 0x7b ||
-    value === 0x70 ||
-    value === 0x6f
+    (value >= 0x68 && value <= 0x73)
   );
 }
 
@@ -617,7 +914,7 @@ function readUnsignedLeb128(bytes, startOffset) {
   let result = 0;
   let shift = 0;
   let offset = startOffset;
-  while (offset < bytes.length) {
+  while (offset < bytes.length && offset - startOffset < 5) {
     const byte = bytes[offset];
     offset += 1;
     result |= (byte & 0x7f) << shift;
@@ -629,14 +926,16 @@ function readUnsignedLeb128(bytes, startOffset) {
   throw new Error("Unexpected end of unsigned LEB128.");
 }
 
-function readUnsignedLeb128WithLength(bytes, startOffset, endOffset = bytes.length) {
+function readUnsignedLeb128WithLength(bytes, startOffset, endOffset = bytes.length, maxBytes = 5) {
   let result = 0;
   let shift = 0;
   let offset = startOffset;
-  while (offset < endOffset) {
+  while (offset < endOffset && offset - startOffset < maxBytes) {
     const byte = bytes[offset];
     offset += 1;
-    result |= (byte & 0x7f) << shift;
+    if (shift < 32) {
+      result |= (byte & 0x7f) << shift;
+    }
     if ((byte & 0x80) === 0) {
       return { value: result >>> 0, offset, length: offset - startOffset };
     }
@@ -653,7 +952,9 @@ function readSignedLeb128WithLength(bytes, startOffset, endOffset = bytes.length
   while (offset < endOffset && offset - startOffset < maxBytes) {
     byte = bytes[offset];
     offset += 1;
-    result |= (byte & 0x7f) << shift;
+    if (shift < 32) {
+      result |= (byte & 0x7f) << shift;
+    }
     shift += 7;
     if ((byte & 0x80) === 0) {
       if (shift < 32 && (byte & 0x40) !== 0) {
@@ -712,7 +1013,7 @@ function isBlockingRole(role) {
 }
 
 function isOverlongCallIndirectBlockingRole(role) {
-  return /dispatcher/i.test(String(role || ""));
+  return isBlockingRole(role);
 }
 
 function uniqueCandidates(values) {
@@ -733,5 +1034,10 @@ if (require.main === module) {
 
 module.exports = {
   detectOverlongCallIndirect,
+  inspectTemplateZip,
+  inspectWasmFile,
   inspectWasmSections,
+  isBlockingRole,
+  isOverlongCallIndirectBlockingRole,
+  runCompatibilityCheck,
 };
