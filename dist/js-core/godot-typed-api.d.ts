@@ -745,6 +745,9 @@ export declare function wrapTypedGodotObject<T extends TypedGodotObject>(ctor: T
 export declare function registerTypedSignalCallback(callback: TypedSignalCallback, argumentNormalizers?: readonly (TypedSignalArgumentNormalizer | undefined)[]): string;
 export declare function unregisterTypedSignalCallback(callbackId: string): boolean;
 export declare function dispatchTypedSignalCallback(payload: TypedSignalEventPayload): boolean;
+export declare function dispatchTypedSignalCallbackDirect0(callbackId: string): boolean;
+export declare function dispatchTypedSignalCallbackDirect1(callbackId: string, arg0: GodotVariant): boolean;
+export declare function dispatchTypedSignalCallbackDirect(callbackId: string, args: readonly GodotVariant[]): boolean;
 export declare class TypedGodotObject {
     static readonly typedClassId: number;
     readonly typedClassId: number;

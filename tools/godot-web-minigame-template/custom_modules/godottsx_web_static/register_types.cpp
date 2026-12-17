@@ -178,6 +178,20 @@ int32_t godottsx_web_fast_call_num2(
 		double *out_f64,
 		uint8_t *fallback_res,
 		uint32_t fallback_res_size);
+int32_t godottsx_web_fast_call_str_obj(
+		uint32_t runtime_id,
+		uint32_t class_id,
+		uint32_t method_id,
+		uint32_t handle_lo,
+		uint32_t handle_hi,
+		const uint8_t *str_ptr,
+		uint32_t str_len,
+		uint32_t arg_class_id,
+		uint32_t arg_lo,
+		uint32_t arg_hi,
+		double *out_f64,
+		uint8_t *fallback_res,
+		uint32_t fallback_res_size);
 int32_t godottsx_web_fast_call_vec3_2(
 		uint32_t runtime_id,
 		uint32_t class_id,
@@ -334,6 +348,7 @@ void anchor_typed_abi_exports() {
 	acc ^= reinterpret_cast<uintptr_t>(&godottsx_web_fast_call_str1);
 	acc ^= reinterpret_cast<uintptr_t>(&godottsx_web_fast_call_vec2);
 	acc ^= reinterpret_cast<uintptr_t>(&godottsx_web_fast_call_num2);
+	acc ^= reinterpret_cast<uintptr_t>(&godottsx_web_fast_call_str_obj);
 	acc ^= reinterpret_cast<uintptr_t>(&godottsx_web_fast_call_vec3_2);
 	acc ^= reinterpret_cast<uintptr_t>(&godottsx_web_fast_set_str);
 	acc ^= reinterpret_cast<uintptr_t>(&godottsx_web_fast_set_vec2);

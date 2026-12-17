@@ -7,6 +7,7 @@
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/templates/vector.hpp>
 
+#include <algorithm>
 #include <climits>
 
 namespace godot {
@@ -89,7 +90,23 @@ uint64_t GodotTSXTypedHandleStore::bind_object_internal(
   handle.js_owned = js_owned;
   retain_ref_counted_object(ref_counted, handle);
   handle.handle = encoded_handle;
-  handles.insert(handle_slot, handle);
+  if (handle_slot < kFastSlotCapacityLimit) {
+    const size_t slot_index = static_cast<size_t>(handle_slot);
+    if (slot_index >= fast_slots.size()) {
+      const size_t grown = std::min<size_t>(
+          static_cast<size_t>(kFastSlotCapacityLimit),
+          std::max<size_t>(slot_index + 1u, fast_slots.size() * 2u + 64u));
+      fast_slots.resize(grown);
+    }
+    FastSlotEntry &entry = fast_slots[slot_index];
+    entry.handle = std::move(handle);
+    if (!entry.active) {
+      entry.active = true;
+      fast_active_count += 1;
+    }
+  } else {
+    handles.insert(handle_slot, handle);
+  }
   if (handle_slot == UINT32_MAX || handle_generation == uint32_t(INT32_MAX)) {
     handle_allocation_exhausted = true;
   } else {
@@ -117,7 +134,7 @@ bool GodotTSXTypedHandleStore::attach_lifetime_guard(
     const GodotTSXTypedObjectLifetimeGuard &lifetime_guard) {
   const uint64_t slot = handle_slot(handle_id);
   const uint32_t expected_generation = handle_generation(handle_id);
-  GodotTSXTypedObjectHandle *handle = handles.getptr(slot);
+  GodotTSXTypedObjectHandle *handle = find_handle_entry(slot);
   if (handle == nullptr ||
       expected_generation == 0 ||
       handle->generation != expected_generation ||
@@ -139,7 +156,7 @@ Object *GodotTSXTypedHandleStore::resolve_cached_object_for_lifetime_guard(
     uint32_t expected_class_id) {
   const uint64_t slot = handle_slot(handle_id);
   const uint32_t expected_generation = handle_generation(handle_id);
-  GodotTSXTypedObjectHandle *handle = handles.getptr(slot);
+  GodotTSXTypedObjectHandle *handle = find_handle_entry(slot);
   if (handle == nullptr ||
       expected_generation == 0 ||
       handle->generation != expected_generation ||
@@ -156,7 +173,7 @@ uint64_t GodotTSXTypedHandleStore::bind_ref_counted_object_ptr(RefCounted *objec
 GodotTSXTypedObjectHandle *GodotTSXTypedHandleStore::resolve(uint64_t handle_id, uint32_t expected_class_id) {
   const uint64_t slot = handle_slot(handle_id);
   const uint32_t expected_generation = handle_generation(handle_id);
-  GodotTSXTypedObjectHandle *handle = handles.getptr(slot);
+  GodotTSXTypedObjectHandle *handle = find_handle_entry(slot);
   if (handle == nullptr) {
     return nullptr;
   }
@@ -207,7 +224,7 @@ bool GodotTSXTypedHandleStore::retain(uint64_t handle_id) {
 bool GodotTSXTypedHandleStore::release(uint64_t handle_id) {
   const uint64_t slot = handle_slot(handle_id);
   const uint32_t expected_generation = handle_generation(handle_id);
-  GodotTSXTypedObjectHandle *handle = handles.getptr(slot);
+  GodotTSXTypedObjectHandle *handle = find_handle_entry(slot);
   if (handle == nullptr) {
     return false;
   }
@@ -223,7 +240,7 @@ bool GodotTSXTypedHandleStore::release_validated(
     bool native_destroyed) {
   const uint64_t slot = handle_slot(handle_id);
   const uint32_t expected_generation = handle_generation(handle_id);
-  GodotTSXTypedObjectHandle *handle = handles.getptr(slot);
+  GodotTSXTypedObjectHandle *handle = find_handle_entry(slot);
   if (handle == nullptr ||
       expected_generation == 0 ||
       handle->generation != expected_generation ||
@@ -245,7 +262,7 @@ bool GodotTSXTypedHandleStore::release_validated(
 bool GodotTSXTypedHandleStore::dispose(uint64_t handle_id) {
   const uint64_t slot = handle_slot(handle_id);
   const uint32_t expected_generation = handle_generation(handle_id);
-  GodotTSXTypedObjectHandle *handle = handles.getptr(slot);
+  GodotTSXTypedObjectHandle *handle = find_handle_entry(slot);
   if (handle == nullptr || expected_generation == 0 ||
       handle->generation != expected_generation) {
     return false;
@@ -254,11 +271,16 @@ bool GodotTSXTypedHandleStore::dispose(uint64_t handle_id) {
 }
 
 uint64_t GodotTSXTypedHandleStore::active_handle_count() const {
-  return uint64_t(handles.size());
+  return fast_active_count + uint64_t(handles.size());
 }
 
 uint64_t GodotTSXTypedHandleStore::total_lease_count() const {
   uint64_t result = 0;
+  for (const FastSlotEntry &entry : fast_slots) {
+    if (entry.active) {
+      result += entry.handle.lease_count;
+    }
+  }
   for (const KeyValue<uint64_t, GodotTSXTypedObjectHandle> &item : handles) {
     result += item.value.lease_count;
   }
@@ -273,7 +295,7 @@ bool GodotTSXTypedHandleStore::allocation_exhausted() const {
 bool GodotTSXTypedHandleStore::set_next_handle_identity_for_test(
     uint64_t next_slot,
     uint32_t next_handle_generation) {
-  if (!handles.is_empty()) return false;
+  if (fast_active_count != 0 || !handles.is_empty()) return false;
   next_handle_slot = next_slot;
   next_generation = next_handle_generation;
   handle_allocation_exhausted = false;
@@ -295,7 +317,16 @@ bool GodotTSXTypedHandleStore::erase_handle(
   handle.retained_ref_counted = nullptr;
   handle.lease_count = 0;
   handle.generation += 1;
-  handles.erase(slot);
+  if (slot < fast_slots.size() && fast_slots[static_cast<size_t>(slot)].active) {
+    FastSlotEntry &entry = fast_slots[static_cast<size_t>(slot)];
+    entry.active = false;
+    entry.handle = GodotTSXTypedObjectHandle();
+    if (fast_active_count > 0) {
+      fast_active_count -= 1;
+    }
+  } else {
+    handles.erase(slot);
+  }
   return true;
 }
 
@@ -372,6 +403,17 @@ GodotTSXTypedCallResult GodotTSXTypedHandleStore::is_signal_connected(
 }
 
 void GodotTSXTypedHandleStore::clear() {
+  for (size_t i = 0; i < fast_slots.size(); ++i) {
+    if (fast_slots[i].active) {
+      erase_handle(
+          static_cast<uint64_t>(i),
+          fast_slots[i].handle,
+          fast_slots[i].handle.native_ptr,
+          false);
+    }
+  }
+  fast_slots.clear();
+  fast_active_count = 0;
   Vector<uint64_t> handle_slots;
   for (const KeyValue<uint64_t, GodotTSXTypedObjectHandle> &item : handles) {
     handle_slots.push_back(item.key);

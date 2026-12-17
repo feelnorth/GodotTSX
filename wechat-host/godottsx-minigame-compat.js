@@ -1024,10 +1024,110 @@
     }
     const bridge = activeBehaviourBridge;
     const host = activeBehaviourHost;
-    drainPendingDroppedRefCountedHandles(bridge);
-    const fallbackTransientHandles = refCountedFinalizationRegistry ? null : [];
-    const decodedRefHandles = [];
-    const pendingFinalizers = [];
+    if (pendingDroppedRefCountedHandles.length > 0) {
+      drainPendingDroppedRefCountedHandles(bridge);
+    }
+    const base = (ptr >>> 0) + (heapU8 ? (heapU8.byteOffset >>> 0) : 0);
+    const end = base + (len | 0);
+    if (heapU8 && len >= 16 && end <= heapU8.buffer.byteLength) {
+      const dv = getSignalBinDataView(heapU8);
+      const rawU8 = heapU8.byteOffset === 0 ? heapU8 : new Uint8Array(heapU8.buffer);
+      if (dv.getUint32(base, true) === 0x4e494247 && rawU8[base + 4] === 1 && (rawU8[base + 5] & 1) === 0) {
+        const argCount = dv.getUint16(base + 6, true);
+        if (argCount <= 1) {
+          let pos = base + 8;
+          if (pos + 4 <= end) {
+            const cbLen = dv.getUint32(pos, true);
+            pos += 4;
+            if (pos + cbLen + 4 <= end) {
+              const callbackId = decodeBinString(rawU8, pos, cbLen);
+              pos += cbLen;
+              const sigLen = dv.getUint32(pos, true);
+              pos += 4;
+              if (pos + sigLen <= end) {
+                const sigPos = pos;
+                pos += sigLen;
+                const useDirectHost =
+                  typeof host.dispatchSignalDirect1 === "function" &&
+                  host.receiveEvent &&
+                  host.receiveEvent.__godottsxDefaultHostReceiveEvent === true;
+                if (argCount === 0) {
+                  let operation = null;
+                  try {
+                    if (useDirectHost) {
+                      host.dispatchSignalDirect0(callbackId);
+                    } else {
+                      operation = host.receiveEvent({
+                        type: "godot.signal",
+                        payload: {
+                          callbackId,
+                          signalName: decodeBinString(rawU8, sigPos, sigLen),
+                          args: EMPTY_FAST_ARGS,
+                        },
+                      });
+                    }
+                  } catch (error) {
+                    emitRuntimeLog("error", "minigame-ts-behaviour-error", {
+                      eventType: "godot.signal",
+                      callbackId,
+                      signalName: decodeBinString(rawU8, sigPos, sigLen),
+                      message: error && error.message ? String(error.message) : String(error || ""),
+                      stack: error && error.stack ? String(error.stack) : "",
+                    });
+                  }
+                  if (operation && typeof operation.then === "function") {
+                    operation.catch(onAsyncBehaviourError);
+                  }
+                  return 1;
+                }
+                if (pos + 14 <= end && rawU8[pos] === 5 && rawU8[pos + 13] === 0 && typeof bridge.wrapTypedObject === "function") {
+                  const classId = dv.getUint32(pos + 1, true);
+                  const lo = dv.getUint32(pos + 5, true);
+                  const hi = dv.getUint32(pos + 9, true);
+                  const handle = hi <= 0x1fffff
+                    ? (hi * 4294967296 + lo)
+                    : (typeof BigInt === "function" ? ((BigInt(hi) << 32n) | BigInt(lo)) : (hi * 4294967296 + lo));
+                  if (Number(handle) > 0) {
+                    const arg0 = wrapHandleAsTypedObject(bridge.wrapTypedObject(classId >>> 0, handle));
+                    let operation = null;
+                    try {
+                      if (useDirectHost) {
+                        host.dispatchSignalDirect1(callbackId, arg0);
+                      } else {
+                        operation = host.receiveEvent({
+                          type: "godot.signal",
+                          payload: {
+                            callbackId,
+                            signalName: decodeBinString(rawU8, sigPos, sigLen),
+                            args: [arg0],
+                          },
+                        });
+                      }
+                    } catch (error) {
+                      emitRuntimeLog("error", "minigame-ts-behaviour-error", {
+                        eventType: "godot.signal",
+                        callbackId,
+                        signalName: decodeBinString(rawU8, sigPos, sigLen),
+                        message: error && error.message ? String(error.message) : String(error || ""),
+                        stack: error && error.stack ? String(error.stack) : "",
+                      });
+                    }
+                    if (operation && typeof operation.then === "function") {
+                      operation.catch(onAsyncBehaviourError);
+                    }
+                    return 1;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    const maybeHasRefCounted = !heapU8 || len < 6 || end > heapU8.buffer.byteLength || ((heapU8[ptr + 5] & 1) !== 0);
+    const fallbackTransientHandles = maybeHasRefCounted && !refCountedFinalizationRegistry ? [] : null;
+    const decodedRefHandles = maybeHasRefCounted ? [] : null;
+    const pendingFinalizers = maybeHasRefCounted ? [] : null;
     let decoded = null;
     try {
       decoded = decodeGodotSignalBinFrame(
@@ -1040,7 +1140,7 @@
         pendingFinalizers,
       );
     } catch (error) {
-      if (decodedRefHandles.length > 0 && bridge && typeof bridge.freeObject === "function") {
+      if (decodedRefHandles && decodedRefHandles.length > 0 && bridge && typeof bridge.freeObject === "function") {
         const runtimeId = Number(bridge.runtimeId) >>> 0;
         const freedSet = new Set();
         for (let i = 0; i < decodedRefHandles.length; i += 1) {
@@ -1060,7 +1160,7 @@
       });
       return -1;
     }
-    if (pendingFinalizers.length > 0) {
+    if (pendingFinalizers && pendingFinalizers.length > 0) {
       const runtimeId = Number(bridge.runtimeId) >>> 0;
       for (let i = 0; i < pendingFinalizers.length; i += 1) {
         const entry = pendingFinalizers[i];
@@ -1083,14 +1183,22 @@
     // so re-entrant emitSignal inside the handler can safely use/grow the WASM arena.
     let operation = null;
     try {
-      operation = host.receiveEvent({
-        type: "godot.signal",
-        payload: {
-          callbackId: decoded.callbackId,
-          signalName: decoded.signalName,
-          args: decoded.args,
-        },
-      });
+      if (
+        typeof host.dispatchSignalDirect === "function" &&
+        host.receiveEvent &&
+        host.receiveEvent.__godottsxDefaultHostReceiveEvent === true
+      ) {
+        host.dispatchSignalDirect(decoded.callbackId, decoded.args);
+      } else {
+        operation = host.receiveEvent({
+          type: "godot.signal",
+          payload: {
+            callbackId: decoded.callbackId,
+            signalName: decoded.signalName,
+            args: decoded.args,
+          },
+        });
+      }
     } catch (error) {
       emitRuntimeLog("error", "minigame-ts-behaviour-error", {
         eventType: "godot.signal",
@@ -1341,6 +1449,8 @@
   let activeGodotSdk = null;
   let activeClassCtorById = null;
   let activeParentClassIds = null;
+  const hasWeakMapAndWeakRef = typeof WeakMap === "function" && typeof WeakRef === "function";
+  let activeSdkWrapperByRawHandle = hasWeakMapAndWeakRef ? new WeakMap() : null;
   const registeredRefCountedHandles = new Set();
   const pendingDroppedRefCountedHandles = [];
   const pendingDroppedRefCountedHandleKeys = new Set();
@@ -1370,10 +1480,18 @@
     if (!activeClassCtorById || id === 0) {
       return fallbackCtor || null;
     }
-    let cursor = id;
+    const direct = activeClassCtorById.get(id);
+    if (direct) {
+      if (!fallbackCtor || direct === fallbackCtor || direct.prototype instanceof fallbackCtor) {
+        return direct;
+      }
+      return fallbackCtor;
+    }
+    let cursor = activeParentClassIds ? (Number(activeParentClassIds[id] || 0) >>> 0) : 0;
     for (let depth = 0; depth < 24 && cursor > 0; depth += 1) {
       const candidate = activeClassCtorById.get(cursor);
       if (candidate) {
+        activeClassCtorById.set(id, candidate);
         if (!fallbackCtor || candidate === fallbackCtor || candidate.prototype instanceof fallbackCtor) {
           return candidate;
         }
@@ -1388,12 +1506,25 @@
     if (!rawHandle || !activeTypedApi || !activeClassCtorById) {
       return rawHandle;
     }
+    if (activeSdkWrapperByRawHandle && typeof rawHandle === "object") {
+      const cachedRef = activeSdkWrapperByRawHandle.get(rawHandle);
+      if (cachedRef) {
+        const cached = cachedRef.deref();
+        if (cached) {
+          return cached;
+        }
+      }
+    }
     const ctor = resolveTypedClassCtorById(rawHandle.classId, null);
     if (!ctor) {
       return rawHandle;
     }
     try {
-      return activeTypedApi.wrapObject(ctor, rawHandle);
+      const wrapped = activeTypedApi.wrapObject(ctor, rawHandle);
+      if (activeSdkWrapperByRawHandle && wrapped && typeof wrapped === "object" && typeof rawHandle === "object") {
+        activeSdkWrapperByRawHandle.set(rawHandle, new WeakRef(wrapped));
+      }
+      return wrapped;
     } catch {
       return rawHandle;
     }
@@ -1404,6 +1535,7 @@
     activeGodotSdk = null;
     activeClassCtorById = null;
     activeParentClassIds = null;
+    activeSdkWrapperByRawHandle = hasWeakMapAndWeakRef ? new WeakMap() : null;
     try {
       const godotSdk = root.__godottsxLoadMiniGameModule("godottsx/godot");
       if (!godotSdk || typeof godotSdk.GodotTypedApi !== "function") {

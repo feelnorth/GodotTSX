@@ -40,6 +40,7 @@ env["EXPORTED_FUNCTIONS"] += [
     "_godottsx_web_fast_call_str1",
     "_godottsx_web_fast_call_vec2",
     "_godottsx_web_fast_call_num2",
+    "_godottsx_web_fast_call_str_obj",
     "_godottsx_web_fast_call_vec3_2",
     "_godottsx_web_fast_set_str",
     "_godottsx_web_fast_set_vec2",

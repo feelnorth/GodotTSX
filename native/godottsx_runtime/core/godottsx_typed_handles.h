@@ -13,6 +13,7 @@
 #include <godot_cpp/variant/variant.hpp>
 
 #include <cstdint>
+#include <vector>
 
 namespace godot {
 
@@ -156,6 +157,20 @@ public:
   static String error_message(GodotTSXTypedError error);
 
 private:
+  struct FastSlotEntry {
+    bool active = false;
+    GodotTSXTypedObjectHandle handle;
+  };
+  static constexpr uint64_t kFastSlotCapacityLimit = 65536ULL;
+
+  inline GodotTSXTypedObjectHandle *find_handle_entry(uint64_t slot) {
+    if (slot < fast_slots.size()) {
+      FastSlotEntry &entry = fast_slots[static_cast<size_t>(slot)];
+      return entry.active ? &entry.handle : nullptr;
+    }
+    return handles.getptr(slot);
+  }
+
   uint64_t bind_object_internal(
       Object *object,
       RefCounted *ref_counted,
@@ -177,6 +192,8 @@ private:
   static bool can_encode_handle(uint64_t slot_id, uint32_t generation);
 
   const GodotTSXTypedBindingRegistry *binding_registry = nullptr;
+  std::vector<FastSlotEntry> fast_slots;
+  uint64_t fast_active_count = 0;
   HashMap<uint64_t, GodotTSXTypedObjectHandle> handles;
   uint64_t next_handle_slot = 1;
   uint32_t next_generation = 1;

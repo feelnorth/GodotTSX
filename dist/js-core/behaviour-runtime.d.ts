@@ -143,6 +143,9 @@ export declare class GodotJsBehaviourHost {
         readonly status: string;
         readonly callbackId?: string;
     };
+    dispatchSignalDirect0(callbackId: string): boolean;
+    dispatchSignalDirect1(callbackId: string, arg0: unknown): boolean;
+    dispatchSignalDirect(callbackId: string, args: readonly unknown[]): boolean;
     dispatchTypedLifecycle(handle: string, methodId: number, args?: readonly unknown[], metadata?: {
         readonly [key: string]: unknown;
     }): Promise<BehaviourResult>;

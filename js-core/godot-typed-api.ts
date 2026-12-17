@@ -1563,6 +1563,22 @@ function wrapTypedSignalCallback(
   if (!argumentNormalizers?.some((normalizer) => typeof normalizer === "function")) {
     return callback;
   }
+  if (argumentNormalizers.length === 1) {
+    const n0 = argumentNormalizers[0];
+    if (typeof n0 === "function") {
+      return function normalizedSignal1(a0?: GodotVariant): unknown {
+        if (arguments.length === 1) {
+          return callback(n0(a0 as GodotVariant));
+        }
+        const normalizedArgs = new Array<GodotVariant>(arguments.length);
+        for (let i = 0; i < arguments.length; i += 1) {
+          const arg = arguments[i] as GodotVariant;
+          normalizedArgs[i] = i === 0 ? n0(arg) : arg;
+        }
+        return callback(...normalizedArgs);
+      };
+    }
+  }
   return (...args: readonly GodotVariant[]) => {
     const normalizedArgs = args.map((arg, index) => {
       const normalizer = argumentNormalizers[index];
@@ -1598,6 +1614,42 @@ export function dispatchTypedSignalCallback(payload: TypedSignalEventPayload): b
   }
   const args = Array.isArray(payload.args) ? payload.args : [];
   registered.callback(...args);
+  return true;
+}
+
+export function dispatchTypedSignalCallbackDirect0(callbackId: string): boolean {
+  const registered = typedSignalCallbacks.get(callbackId);
+  if (!registered) {
+    return false;
+  }
+  registered.callback();
+  return true;
+}
+
+export function dispatchTypedSignalCallbackDirect1(callbackId: string, arg0: GodotVariant): boolean {
+  const registered = typedSignalCallbacks.get(callbackId);
+  if (!registered) {
+    return false;
+  }
+  registered.callback(arg0);
+  return true;
+}
+
+export function dispatchTypedSignalCallbackDirect(
+  callbackId: string,
+  args: readonly GodotVariant[],
+): boolean {
+  const registered = typedSignalCallbacks.get(callbackId);
+  if (!registered) {
+    return false;
+  }
+  if (args.length === 0) {
+    registered.callback();
+  } else if (args.length === 1) {
+    registered.callback(args[0]);
+  } else {
+    registered.callback(...args);
+  }
   return true;
 }
 

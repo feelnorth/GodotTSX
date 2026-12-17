@@ -544,6 +544,62 @@ assert.throws(
     ["vec4", 606, 1, 0, 0, 1, 2],
     ["obj", 607, 7, 88, 0],
   ]);
+
+  // §1 fast_call_str_obj + re-entrant fast scratch stack + JSB_FAST_RET_STRING (kind=11)
+  let reentrantSlowFallback = 0;
+  const reentrantOutPtrs = [];
+  const reentrantFastNames = [];
+  let reentrantBridge = null;
+  const reentrantModule = {
+    ...wasmModule,
+    godottsx_typed_abi_dispatch_v2(...args) {
+      reentrantSlowFallback += 1;
+      return wasmModule.godottsx_typed_abi_dispatch_v2(...args);
+    },
+    godottsx_web_fast_call_str_obj(
+      _rid, _cls, _mid, _lo, _hi, strPtr, strLen, argCls, argLo, _argHi, outPtr, _resPtr, _resSize,
+    ) {
+      reentrantOutPtrs.push(outPtr);
+      const signalName = new TextDecoder().decode(new Uint8Array(memory.buffer, strPtr, strLen));
+      assert.equal(signalName, "body_entered");
+      // Simulate synchronous re-entrant signal callback reading body.name (ASCII + UTF-8)
+      reentrantFastNames.push(reentrantBridge.getTypedProperty(argCls, argLo, 701));
+      reentrantFastNames.push(reentrantBridge.getTypedProperty(argCls, argLo, 702));
+      reentrantFastNames.push(reentrantBridge.getTypedProperty(argCls, argLo, 703));
+      new DataView(memory.buffer).setFloat64(outPtr, 0, true);
+      return 2; // JSB_FAST_RET_INT (Error.OK = 0)
+    },
+    godottsx_web_fast_get_prop(_rid, _cls, propId, _lo, _hi, outPtr, resPtr, resSize) {
+      reentrantOutPtrs.push(outPtr);
+      const text = propId === 701 ? "Body_42" : propId === 702 ? "怪物_42" : "";
+      const encoded = new TextEncoder().encode(text);
+      assert.ok(encoded.length <= resSize);
+      new Uint8Array(memory.buffer, resPtr, encoded.length).set(encoded);
+      new DataView(memory.buffer).setFloat64(outPtr, encoded.length, true);
+      return 11; // JSB_FAST_RET_STRING
+    },
+  };
+  reentrantBridge = sharedSdk.createTypedAbiBridge({ module: reentrantModule });
+  const emitter = reentrantBridge.wrapTypedObject(10, 50);
+  const bodyArg = reentrantBridge.wrapTypedObject(12, 51);
+  assert.equal(emitter.__godottsxCallById(99, "body_entered", bodyArg), 0);
+  assert.deepEqual(reentrantFastNames, ["Body_42", "怪物_42", ""]);
+  assert.equal(reentrantSlowFallback, 0, "Re-entrant body.name inside emitSignal must NOT fall back to dispatch_v2");
+  assert.notEqual(reentrantOutPtrs[0], reentrantOutPtrs[1], "Nested fast call must use a distinct scratch frame slot");
+
+  // Verify C++ fast-path and hybrid O(1) handle table contracts
+  const compactBindingsSrc = read("native/godottsx_runtime/web/web_compact_bindings.cpp");
+  const handlesHdrSrc = read("native/godottsx_runtime/core/godottsx_typed_handles.h");
+  const handlesCppSrc = read("native/godottsx_runtime/core/godottsx_typed_handles.cpp");
+  assert.match(wasmSource, /godottsx_web_fast_call_str_obj/);
+  assert.match(wasmSource, /JSB_FAST_RET_STRING\s*=\s*11/);
+  assert.match(compactBindingsSrc, /web_compact_fast_get_prop\s*\(/);
+  assert.match(compactBindingsSrc, /web_compact_fast_set_vec3\s*\(/);
+  assert.match(compactBindingsSrc, /string_to_utf8_chars/);
+  assert.match(compactBindingsSrc, /s_web_prop_resolve_cache/);
+  assert.match(handlesHdrSrc, /kFastSlotCapacityLimit/);
+  assert.match(handlesCppSrc, /fast_slots/);
+  assert.match(handlesCppSrc, /handles\.insert\(handle_slot,\s*handle\)/);
 }
 
 console.log("小游戏 WASM Typed ABI v2 结构回归通过。");

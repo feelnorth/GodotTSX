@@ -1781,4 +1781,186 @@ assert.throws(
   }
 }
 
+// Step J: §1 WeakRef SDK wrapper reuse (lifetime neutral) & direct signal dispatch vs custom receiveEvent override
+{
+  const jFreed = [];
+  const jLiveHandles = new Set([0x700000001, 0x700000002]);
+  const jRawHandleCache = new Map();
+  let wrapObjectCallCount = 0;
+  const jFinalizerRegs = [];
+
+  class JTrackingFinalizationRegistry {
+    constructor(cb) {
+      this._cb = cb;
+    }
+    register(target, heldValue) {
+      jFinalizerRegs.push({ targetRef: new WeakRef(target), heldValue, cb: this._cb });
+    }
+  }
+
+  class JFakeNode3D {
+    constructor(rawHandle) {
+      this.__raw = rawHandle;
+      this.classId = rawHandle.classId;
+      this.objectHandle = rawHandle.objectHandle;
+    }
+    readName() {
+      if (!jLiveHandles.has(this.objectHandle)) {
+        throw new Error("JSB_OBJECT_DISPOSED");
+      }
+      return "Node_" + this.objectHandle;
+    }
+  }
+  JFakeNode3D.typedClassId = 404;
+
+  const jBridge = {
+    runtimeId: 77,
+    wrapTypedObject(classId, handle) {
+      const existing = jRawHandleCache.get(handle);
+      if (existing) {
+        const deref = existing.deref();
+        if (deref) return deref;
+      }
+      const created = Object.freeze({ classId, objectHandle: handle });
+      jRawHandleCache.set(handle, new WeakRef(created));
+      return created;
+    },
+    freeObject(handle) {
+      jFreed.push(handle);
+      jLiveHandles.delete(handle);
+      jRawHandleCache.delete(handle);
+      return true;
+    },
+  };
+
+  const directReceived = [];
+  const customReceived = [];
+  function defaultReceiveEvent(ev) {
+    customReceived.push(ev);
+  }
+  defaultReceiveEvent.__godottsxDefaultHostReceiveEvent = true;
+
+  const jHost = {
+    receiveEvent: defaultReceiveEvent,
+    dispatchSignalDirect0(cbId) {
+      directReceived.push({ kind: 0, cbId });
+      return true;
+    },
+    dispatchSignalDirect1(cbId, arg0) {
+      directReceived.push({ kind: 1, cbId, arg0 });
+      return true;
+    },
+    dispatchSignalDirect(cbId, args) {
+      directReceived.push({ kind: 2, cbId, args });
+      return true;
+    },
+  };
+
+  const jSandbox = {
+    console,
+    JSON,
+    Object,
+    Array,
+    Number,
+    String,
+    Boolean,
+    Set,
+    Map,
+    WeakMap,
+    WeakRef,
+    BigInt,
+    Error,
+    TypeError,
+    Uint8Array,
+    DataView,
+    ArrayBuffer,
+    TextDecoder,
+    TextEncoder,
+    FinalizationRegistry: JTrackingFinalizationRegistry,
+    __godottsxRecordRuntimeLog() {},
+    __godottsxLoadMiniGameModule(spec) {
+      if (spec === "entry") {
+        return { createGodotJsBehaviourHost: () => jHost };
+      }
+      if (spec === "godottsx/godot") {
+        return {
+          Node3D: JFakeNode3D,
+          GodotTypedApi: function FakeTypedApi() {
+            this.wrapObject = function (Ctor, rawHandle) {
+              wrapObjectCallCount += 1;
+              return new Ctor(rawHandle);
+            };
+          },
+        };
+      }
+      return null;
+    },
+  };
+  jSandbox.globalThis = jSandbox;
+  jSandbox.self = jSandbox;
+  vm.createContext(jSandbox);
+  vm.runInContext(compatSource, jSandbox, { filename: "godottsx-minigame-compat.js" });
+  jSandbox.__godottsxReceiveGodotEvent = Object.assign(function defaultEventReceiver() {}, {
+    __godottsxDefaultEventReceiver: true,
+  });
+  jSandbox.__godottsxForwardMiniGameGodotEvent({ type: "godot.signal", payload: { callbackId: "init", args: [] } }, () => jBridge);
+  customReceived.length = 0;
+
+  function encodeObjSignalFrame(cbId, sigName, classId, handle, isRefCounted) {
+    const cbB = Buffer.from(cbId, "utf8");
+    const sigB = Buffer.from(sigName, "utf8");
+    const total = 8 + 4 + cbB.length + 4 + sigB.length + 14;
+    const buf = new Uint8Array(total);
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(0, 0x4e494247, true);
+    buf[4] = 1;
+    buf[5] = isRefCounted ? 1 : 0;
+    dv.setUint16(6, 1, true);
+    let pos = 8;
+    dv.setUint32(pos, cbB.length, true);
+    pos += 4;
+    buf.set(cbB, pos);
+    pos += cbB.length;
+    dv.setUint32(pos, sigB.length, true);
+    pos += 4;
+    buf.set(sigB, pos);
+    pos += sigB.length;
+    buf[pos] = 5; // BIN_OBJECT
+    dv.setUint32(pos + 1, classId, true);
+    dv.setUint32(pos + 5, handle >>> 0, true);
+    dv.setUint32(pos + 9, Math.floor(handle / 4294967296) >>> 0, true);
+    buf[pos + 13] = isRefCounted ? 1 : 0;
+    return buf;
+  }
+
+  // J1: Repeated non-RefCounted object signal reuses same SDK wrapper via WeakRef + dispatches via direct host method
+  const f1 = encodeObjSignalFrame("cb_j1", "body_entered", 404, 0x700000001, false);
+  assert.equal(jSandbox.__godottsxReceiveGodotSignalBin(f1, 0, f1.length), 1);
+  assert.equal(jSandbox.__godottsxReceiveGodotSignalBin(f1, 0, f1.length), 1);
+  assert.equal(directReceived.length, 2, "Default host receiveEvent must route through dispatchSignalDirect1");
+  assert.equal(customReceived.length, 0, "Direct dispatch must bypass object-allocating receiveEvent");
+  assert.strictEqual(directReceived[0].arg0, directReceived[1].arg0, "WeakRef cache must reuse identical SDK wrapper for live rawHandle");
+  assert.equal(wrapObjectCallCount, 1, "wrapObject must be called only once while wrapper is alive");
+
+  // J2: RefCounted object signal still registers FinalizationRegistry & honors freeObject disposal (no lifetime extension/shortening)
+  const fRef = encodeObjSignalFrame("cb_j2", "res_ready", 404, 0x700000002, true);
+  assert.equal(jSandbox.__godottsxReceiveGodotSignalBin(fRef, 0, fRef.length), 1);
+  assert.equal(jFreed.includes(0x700000002), false, "RefCounted object must not be prematurely freed on signal return");
+  const regEntry = jFinalizerRegs.find((r) => r.heldValue && r.heldValue.handle === 0x700000002);
+  assert.ok(regEntry, "RefCounted object must still be registered in FinalizationRegistry");
+  const refWrapper = directReceived[2].args[0];
+  assert.equal(refWrapper.readName(), "Node_" + 0x700000002);
+  regEntry.cb(regEntry.heldValue);
+  assert.equal(jFreed.includes(0x700000002), true, "FinalizationRegistry callback must free RefCounted handle");
+  assert.throws(() => refWrapper.readName(), /JSB_OBJECT_DISPOSED/, "Disposed handle must still fail after WeakRef caching");
+
+  // J3: Overriding host.receiveEvent with a custom spy must bypass dispatchSignalDirect1 and invoke custom receiveEvent
+  jHost.receiveEvent = function customSpy(ev) {
+    customReceived.push(ev);
+  };
+  assert.equal(jSandbox.__godottsxReceiveGodotSignalBin(f1, 0, f1.length), 1);
+  assert.equal(customReceived.length, 1, "Custom overridden receiveEvent must still be called");
+  assert.equal(customReceived[0].payload.callbackId, "cb_j1");
+}
+
 console.log("Web host-JS signal dispatch, math/value hydration & RefCounted lifetime regression passed.");

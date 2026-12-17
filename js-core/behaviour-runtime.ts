@@ -9,6 +9,9 @@ import {
   Vector4,
   createGlobalTypedBindingBridge,
   dispatchTypedSignalCallback,
+  dispatchTypedSignalCallbackDirect,
+  dispatchTypedSignalCallbackDirect0,
+  dispatchTypedSignalCallbackDirect1,
   tryFastSingletonBoolInt1,
   type NativeTypedBindingBridge,
   type NativeTypedGodotObject,
@@ -1183,6 +1186,18 @@ export class GodotJsBehaviourHost {
     return dispatched ? { status: "signal_dispatched", callbackId } : { status: "signal_callback_missing", callbackId };
   }
 
+  dispatchSignalDirect0(callbackId: string): boolean {
+    return dispatchTypedSignalCallbackDirect0(callbackId);
+  }
+
+  dispatchSignalDirect1(callbackId: string, arg0: unknown): boolean {
+    return dispatchTypedSignalCallbackDirect1(callbackId, arg0 as never);
+  }
+
+  dispatchSignalDirect(callbackId: string, args: readonly unknown[]): boolean {
+    return dispatchTypedSignalCallbackDirect(callbackId, args as never);
+  }
+
   async dispatchTypedLifecycle(
     handle: string,
     methodId: number,
@@ -1962,6 +1977,8 @@ export class GodotJsBehaviourHost {
   }
 
 }
+
+(GodotJsBehaviourHost.prototype.receiveEvent as { __godottsxDefaultHostReceiveEvent?: boolean }).__godottsxDefaultHostReceiveEvent = true;
 
 export function dispatchTypedLifecycle(
   instance: GodotJsBehaviourInstance,

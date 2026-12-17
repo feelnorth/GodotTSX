@@ -170,6 +170,7 @@ const OPTIONAL_FAST_EXPORTS = Object.freeze([
   "godottsx_web_fast_call_bool1",
   "godottsx_web_fast_call_num1",
   "godottsx_web_fast_call_str1",
+  "godottsx_web_fast_call_str_obj",
   "godottsx_web_fast_call_vec2",
   "godottsx_web_fast_call_num2",
   "godottsx_web_fast_call_vec3_2",
@@ -628,7 +629,7 @@ function createTypedAbiBridge(options = {}) {
     typedObjectModel: options.typedObjectModel || typedObjectModel,
     fullApiAbiManifest: options.fullApiAbiManifest || fullApiAbiManifest,
     callTypedMethod(classId, objectHandle, methodId, args = EMPTY_CALL_ARGS) {
-      if (native.fastExports && !native.scratchBusy && Array.isArray(args)) {
+      if (native.fastExports && native.fastDepth < FAST_FRAME_DEPTH_MAX && Array.isArray(args)) {
         if (args.length === 0 && native.fastExports.godottsx_web_fast_call_0) {
           return dispatchFastCall0(bridge, native, classId, methodId, objectHandle);
         }
@@ -648,7 +649,7 @@ function createTypedAbiBridge(options = {}) {
       return dispatchCall(bridge, native, DISPATCH_OPERATION.METHOD, classId, methodId, objectHandle, args, true);
     },
     callTypedMethod1(classId, objectHandle, methodId, arg0) {
-      if (native.fastExports && !native.scratchBusy) {
+      if (native.fastExports && native.fastDepth < FAST_FRAME_DEPTH_MAX) {
         const fastResult = tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, arg0);
         if (fastResult !== FAST_UNHANDLED) {
           return fastResult;
@@ -657,7 +658,7 @@ function createTypedAbiBridge(options = {}) {
       return dispatchCall(bridge, native, DISPATCH_OPERATION.METHOD, classId, methodId, objectHandle, [arg0], true);
     },
     callTypedMethod2(classId, objectHandle, methodId, arg0, arg1) {
-      if (native.fastExports && !native.scratchBusy) {
+      if (native.fastExports && native.fastDepth < FAST_FRAME_DEPTH_MAX) {
         const fastResult = tryDispatchFastCall2(bridge, native, classId, methodId, objectHandle, arg0, arg1);
         if (fastResult !== FAST_UNHANDLED) {
           return fastResult;
@@ -670,7 +671,7 @@ function createTypedAbiBridge(options = {}) {
     },
     constructObject(classId, className) {
       assertConstructibleObject(bridge.typedObjectModel, classId, className);
-      if (native.fastExports && native.fastExports.godottsx_web_fast_construct && !native.scratchBusy) {
+      if (native.fastExports && native.fastExports.godottsx_web_fast_construct && native.fastDepth < FAST_FRAME_DEPTH_MAX) {
         const fastObj = dispatchFastConstruct(bridge, native, classId);
         if (!fastObj || (typeof fastObj.objectHandle !== "number" && typeof fastObj.objectHandle !== "bigint")) {
           readObjectHandle(fastObj);
@@ -701,13 +702,13 @@ function createTypedAbiBridge(options = {}) {
       return bridge.freeObject(objectHandle);
     },
     getTypedProperty(classId, objectHandle, propertyId) {
-      if (native.fastExports && native.fastExports.godottsx_web_fast_get_prop && !native.scratchBusy) {
+      if (native.fastExports && native.fastExports.godottsx_web_fast_get_prop && native.fastDepth < FAST_FRAME_DEPTH_MAX) {
         return dispatchFastGetProp(bridge, native, classId, propertyId, objectHandle);
       }
       return dispatchCall(bridge, native, DISPATCH_OPERATION.PROPERTY_GET, classId, propertyId, objectHandle, EMPTY_CALL_ARGS, true);
     },
     setTypedProperty(classId, objectHandle, propertyId, value) {
-      if (native.fastExports && !native.scratchBusy) {
+      if (native.fastExports) {
         const fastStatus = tryDispatchFastSetProp(bridge, native, classId, propertyId, objectHandle, value);
         if (fastStatus !== FAST_UNHANDLED) {
           return null;
@@ -719,7 +720,7 @@ function createTypedAbiBridge(options = {}) {
       return dispatchCall(bridge, native, DISPATCH_OPERATION.SIGNAL_CONNECT, classId, signalId, objectHandle, [callbackId], true);
     },
     callSingletonTypedMethod(classId, methodId, args = EMPTY_CALL_ARGS) {
-      if (native.fastExports && !native.scratchBusy && Array.isArray(args)) {
+      if (native.fastExports && native.fastDepth < FAST_FRAME_DEPTH_MAX && Array.isArray(args)) {
         if (args.length === 0 && native.fastExports.godottsx_web_fast_singleton_0) {
           return dispatchFastSingleton0(bridge, native, classId, methodId);
         }
@@ -739,7 +740,7 @@ function createTypedAbiBridge(options = {}) {
       return dispatchCall(bridge, native, DISPATCH_OPERATION.SINGLETON_METHOD, classId, methodId, 0, args, true);
     },
     callSingletonTypedMethodInt1(classId, methodId, arg0) {
-      if (native.fastExports && !native.scratchBusy && typeof arg0 === "number" && (arg0 | 0) === arg0) {
+      if (native.fastExports && native.fastDepth < FAST_FRAME_DEPTH_MAX && typeof arg0 === "number" && (arg0 | 0) === arg0) {
         return dispatchFastSingletonInt1(bridge, native, classId, methodId, arg0 | 0);
       }
       return dispatchCall(bridge, native, DISPATCH_OPERATION.SINGLETON_METHOD, classId, methodId, 0, [arg0], true);
@@ -986,6 +987,21 @@ function installEmbeddedSideModuleAotDispatcher(native, targetGlobal) {
 const EMPTY_CALL_ARGS = Object.freeze([]);
 const EMPTY_ENCODED_ARGS = Object.freeze([]);
 const EMPTY_OUTPUT_ARGS = Object.freeze([]);
+const FAST_FRAME_DEPTH_MAX = 8;
+const FAST_FRAME_OUT_BYTES = 32;
+const FAST_FRAME_STR_CAP = 2048;
+const FAST_FRAME_RES_CAP = 2048;
+const FAST_FRAME_STRIDE = FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP + FAST_FRAME_RES_CAP; // 4128 (8-byte aligned)
+
+function ensureFastFramePool(native) {
+  if (native.fastPoolPtr === 0) {
+    const ptr = Number(native.malloc(FAST_FRAME_DEPTH_MAX * FAST_FRAME_STRIDE)) >>> 0;
+    if (ptr === 0) {
+      throw new Error("JSB_TYPED_ABI_ALLOCATION_FAILED");
+    }
+    native.fastPoolPtr = ptr;
+  }
+}
 
 function ensureScratchBuffers(native, requestSize) {
   if (native.scratchRequestPtr === 0 || native.scratchResponsePtr === 0) {
@@ -1075,37 +1091,52 @@ function isPlainFiniteVec2Value(value) {
     !value[VARIANT_HANDLE];
 }
 
-function writeFastStringBytes(native, text) {
-  if (text.length === 0) {
+function writeFastStringBytesTo(native, dstPtr, cap, text) {
+  const len = text.length;
+  if (len === 0) {
     return 0;
+  }
+  if (len <= 128 && len <= cap) {
+    const u8 = native.u8();
+    let ascii = true;
+    for (let i = 0; i < len; i += 1) {
+      const code = text.charCodeAt(i);
+      if (code >= 0x80) {
+        ascii = false;
+        break;
+      }
+      u8[dstPtr + i] = code;
+    }
+    if (ascii) {
+      return len;
+    }
   }
   if (
     SHARED_TEXT_ENCODER &&
     typeof SHARED_TEXT_ENCODER.encodeInto === "function" &&
-    text.length * 3 <= native.scratchRequestCap
+    len * 3 <= cap
   ) {
     const res = SHARED_TEXT_ENCODER.encodeInto(
       text,
-      native.u8().subarray(native.scratchRequestPtr, native.scratchRequestPtr + native.scratchRequestCap),
+      native.u8().subarray(dstPtr, dstPtr + cap),
     );
-    if (res.read === text.length) {
+    if (res.read === len) {
       return res.written;
     }
   }
   const bytes = encodeUtf8(text);
-  if (bytes.length > native.scratchRequestCap) {
+  if (bytes.length > cap) {
     return -1;
   }
-  native.u8().set(bytes, native.scratchRequestPtr);
+  native.u8().set(bytes, dstPtr);
   return bytes.length;
 }
 
-function decodeFastReturn(bridge, native, status, operationLabel) {
+function decodeFastReturn(bridge, native, status, operationLabel, outPtr, resPtr, resCap) {
   const kind = Number(status);
   if (kind === 0) {
     return null;
   }
-  const outPtr = native.fastOutPtr;
   if (kind === 1 || kind === 2 || kind === 3) {
     const f64 = (outPtr & 7) === 0 ? native.f64() : null;
     const v0 = f64 ? f64[outPtr >>> 3] : native.view().getFloat64(outPtr, true);
@@ -1178,34 +1209,64 @@ function decodeFastReturn(bridge, native, status, operationLabel) {
     }
     return bridge.wrapTypedObject(cls, joinUint64(lo, hi));
   }
+  if (kind === 11) {
+    const byteLen = ((outPtr & 7) === 0 ? native.f64()[outPtr >>> 3] : native.view().getFloat64(outPtr, true)) >>> 0;
+    if (byteLen === 0) {
+      return "";
+    }
+    const u8 = native.u8();
+    if (byteLen <= 64) {
+      let ascii = true;
+      for (let i = 0; i < byteLen; i += 1) {
+        if (u8[resPtr + i] >= 0x80) {
+          ascii = false;
+          break;
+        }
+      }
+      if (ascii) {
+        let out = "";
+        for (let i = 0; i < byteLen; i += 1) {
+          out += String.fromCharCode(u8[resPtr + i]);
+        }
+        return out;
+      }
+    }
+    return decodeUtf8(u8.subarray(resPtr, resPtr + byteLen));
+  }
   if (kind === 7) {
-    return decodeCallResponseValue(bridge, native, native.scratchResponsePtr, native.scratchResponseCap);
+    return decodeCallResponseValue(bridge, native, resPtr, resCap);
   }
   if (kind === -10) {
-    return handleDispatchContinuation(bridge, native, native.scratchResponsePtr, native.scratchResponseCap, EMPTY_CALL_ARGS, true);
+    return handleDispatchContinuation(bridge, native, resPtr, resCap, EMPTY_CALL_ARGS, true);
   }
   assertNativeStatus(kind, operationLabel);
   return null;
 }
 
 function dispatchFastConstruct(bridge, native, classId) {
-  ensureScratchBuffers(native, 0);
-  native.scratchBusy = true;
+  ensureFastFramePool(native);
+  const d = native.fastDepth;
+  const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+  const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+  native.fastDepth = d + 1;
   try {
     const status = native.fastExports.godottsx_web_fast_construct(
       bridge.runtimeId,
       Number(classId) >>> 0,
-      native.fastOutPtr,
+      outPtr,
     );
-    return decodeFastReturn(bridge, native, status, "typed construct fast");
+    return decodeFastReturn(bridge, native, status, "typed construct fast", outPtr, resPtr, FAST_FRAME_RES_CAP);
   } finally {
-    native.scratchBusy = false;
+    native.fastDepth = d;
   }
 }
 
 function dispatchFastCall0(bridge, native, classId, methodId, objectHandle) {
-  ensureScratchBuffers(native, 0);
-  native.scratchBusy = true;
+  ensureFastFramePool(native);
+  const d = native.fastDepth;
+  const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+  const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+  native.fastDepth = d + 1;
   try {
     const status = native.fastExports.godottsx_web_fast_call_0(
       bridge.runtimeId,
@@ -1213,21 +1274,24 @@ function dispatchFastCall0(bridge, native, classId, methodId, objectHandle) {
       Number(methodId) >>> 0,
       handleLowBits(objectHandle),
       handleHighBits(objectHandle),
-      native.fastOutPtr,
-      native.scratchResponsePtr,
-      native.scratchResponseCap,
+      outPtr,
+      resPtr,
+      FAST_FRAME_RES_CAP,
     );
-    return decodeFastReturn(bridge, native, status, "typed method fast call_0");
+    return decodeFastReturn(bridge, native, status, "typed method fast call_0", outPtr, resPtr, FAST_FRAME_RES_CAP);
   } finally {
-    native.scratchBusy = false;
+    native.fastDepth = d;
   }
 }
 
 function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, arg0) {
   const fast = native.fastExports;
   if (typeof arg0 === "boolean" && fast.godottsx_web_fast_call_bool1) {
-    ensureScratchBuffers(native, 0);
-    native.scratchBusy = true;
+    ensureFastFramePool(native);
+    const d = native.fastDepth;
+    const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+    const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+    native.fastDepth = d + 1;
     try {
       const status = fast.godottsx_web_fast_call_bool1(
         bridge.runtimeId,
@@ -1236,20 +1300,23 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
         handleLowBits(objectHandle),
         handleHighBits(objectHandle),
         arg0 ? 1 : 0,
-        native.fastOutPtr,
-        native.scratchResponsePtr,
-        native.scratchResponseCap,
+        outPtr,
+        resPtr,
+        FAST_FRAME_RES_CAP,
       );
-      return decodeFastReturn(bridge, native, status, "typed method fast call_bool1");
+      return decodeFastReturn(bridge, native, status, "typed method fast call_bool1", outPtr, resPtr, FAST_FRAME_RES_CAP);
     } finally {
-      native.scratchBusy = false;
+      native.fastDepth = d;
     }
   }
   if (typeof arg0 === "number" && Number.isFinite(arg0) && fast.godottsx_web_fast_call_num1) {
     const isInt = Number.isInteger(arg0);
     if (!isInt || Number.isSafeInteger(arg0)) {
-      ensureScratchBuffers(native, 0);
-      native.scratchBusy = true;
+      ensureFastFramePool(native);
+      const d = native.fastDepth;
+      const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+      const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+      native.fastDepth = d + 1;
       try {
         const status = fast.godottsx_web_fast_call_num1(
           bridge.runtimeId,
@@ -1259,21 +1326,25 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
           handleHighBits(objectHandle),
           arg0,
           isInt ? 1 : 0,
-          native.fastOutPtr,
-          native.scratchResponsePtr,
-          native.scratchResponseCap,
+          outPtr,
+          resPtr,
+          FAST_FRAME_RES_CAP,
         );
-        return decodeFastReturn(bridge, native, status, "typed method fast call_num1");
+        return decodeFastReturn(bridge, native, status, "typed method fast call_num1", outPtr, resPtr, FAST_FRAME_RES_CAP);
       } finally {
-        native.scratchBusy = false;
+        native.fastDepth = d;
       }
     }
   }
   if (typeof arg0 === "string" && fast.godottsx_web_fast_call_str1) {
-    ensureScratchBuffers(native, 0);
-    const byteLen = writeFastStringBytes(native, arg0);
+    ensureFastFramePool(native);
+    const d = native.fastDepth;
+    const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+    const strPtr = outPtr + FAST_FRAME_OUT_BYTES;
+    const resPtr = strPtr + FAST_FRAME_STR_CAP;
+    const byteLen = writeFastStringBytesTo(native, strPtr, FAST_FRAME_STR_CAP, arg0);
     if (byteLen >= 0) {
-      native.scratchBusy = true;
+      native.fastDepth = d + 1;
       try {
         const status = fast.godottsx_web_fast_call_str1(
           bridge.runtimeId,
@@ -1281,21 +1352,24 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
           Number(methodId) >>> 0,
           handleLowBits(objectHandle),
           handleHighBits(objectHandle),
-          byteLen > 0 ? native.scratchRequestPtr : 0,
+          byteLen > 0 ? strPtr : 0,
           byteLen,
-          native.fastOutPtr,
-          native.scratchResponsePtr,
-          native.scratchResponseCap,
+          outPtr,
+          resPtr,
+          FAST_FRAME_RES_CAP,
         );
-        return decodeFastReturn(bridge, native, status, "typed method fast call_str1");
+        return decodeFastReturn(bridge, native, status, "typed method fast call_str1", outPtr, resPtr, FAST_FRAME_RES_CAP);
       } finally {
-        native.scratchBusy = false;
+        native.fastDepth = d;
       }
     }
   }
   if (isPlainObjectHandleValue(arg0) && fast.godottsx_web_fast_call_obj1) {
-    ensureScratchBuffers(native, 0);
-    native.scratchBusy = true;
+    ensureFastFramePool(native);
+    const d = native.fastDepth;
+    const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+    const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+    native.fastDepth = d + 1;
     try {
       const status = fast.godottsx_web_fast_call_obj1(
         bridge.runtimeId,
@@ -1306,18 +1380,21 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
         Number(arg0.classId || 0) >>> 0,
         handleLowBits(arg0.objectHandle),
         handleHighBits(arg0.objectHandle),
-        native.fastOutPtr,
-        native.scratchResponsePtr,
-        native.scratchResponseCap,
+        outPtr,
+        resPtr,
+        FAST_FRAME_RES_CAP,
       );
-      return decodeFastReturn(bridge, native, status, "typed method fast call_obj1");
+      return decodeFastReturn(bridge, native, status, "typed method fast call_obj1", outPtr, resPtr, FAST_FRAME_RES_CAP);
     } finally {
-      native.scratchBusy = false;
+      native.fastDepth = d;
     }
   }
   if (isPlainFiniteVec3Value(arg0) && fast.godottsx_web_fast_call_vec3) {
-    ensureScratchBuffers(native, 0);
-    native.scratchBusy = true;
+    ensureFastFramePool(native);
+    const d = native.fastDepth;
+    const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+    const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+    native.fastDepth = d + 1;
     try {
       const status = fast.godottsx_web_fast_call_vec3(
         bridge.runtimeId,
@@ -1328,18 +1405,21 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
         arg0.x,
         arg0.y,
         arg0.z,
-        native.fastOutPtr,
-        native.scratchResponsePtr,
-        native.scratchResponseCap,
+        outPtr,
+        resPtr,
+        FAST_FRAME_RES_CAP,
       );
-      return decodeFastReturn(bridge, native, status, "typed method fast call_vec3");
+      return decodeFastReturn(bridge, native, status, "typed method fast call_vec3", outPtr, resPtr, FAST_FRAME_RES_CAP);
     } finally {
-      native.scratchBusy = false;
+      native.fastDepth = d;
     }
   }
   if (isPlainFiniteVec2Value(arg0) && fast.godottsx_web_fast_call_vec2) {
-    ensureScratchBuffers(native, 0);
-    native.scratchBusy = true;
+    ensureFastFramePool(native);
+    const d = native.fastDepth;
+    const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+    const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+    native.fastDepth = d + 1;
     try {
       const status = fast.godottsx_web_fast_call_vec2(
         bridge.runtimeId,
@@ -1349,13 +1429,13 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
         handleHighBits(objectHandle),
         arg0.x,
         arg0.y,
-        native.fastOutPtr,
-        native.scratchResponsePtr,
-        native.scratchResponseCap,
+        outPtr,
+        resPtr,
+        FAST_FRAME_RES_CAP,
       );
-      return decodeFastReturn(bridge, native, status, "typed method fast call_vec2");
+      return decodeFastReturn(bridge, native, status, "typed method fast call_vec2", outPtr, resPtr, FAST_FRAME_RES_CAP);
     } finally {
-      native.scratchBusy = false;
+      native.fastDepth = d;
     }
   }
   return FAST_UNHANDLED;
@@ -1363,6 +1443,37 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
 
 function tryDispatchFastCall2(bridge, native, classId, methodId, objectHandle, arg0, arg1) {
   const fast = native.fastExports;
+  if (typeof arg0 === "string" && isPlainObjectHandleValue(arg1) && fast.godottsx_web_fast_call_str_obj) {
+    ensureFastFramePool(native);
+    const d = native.fastDepth;
+    const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+    const strPtr = outPtr + FAST_FRAME_OUT_BYTES;
+    const resPtr = strPtr + FAST_FRAME_STR_CAP;
+    const byteLen = writeFastStringBytesTo(native, strPtr, FAST_FRAME_STR_CAP, arg0);
+    if (byteLen >= 0) {
+      native.fastDepth = d + 1;
+      try {
+        const status = fast.godottsx_web_fast_call_str_obj(
+          bridge.runtimeId,
+          Number(classId) >>> 0,
+          Number(methodId) >>> 0,
+          handleLowBits(objectHandle),
+          handleHighBits(objectHandle),
+          byteLen > 0 ? strPtr : 0,
+          byteLen,
+          Number(arg1.classId || 0) >>> 0,
+          handleLowBits(arg1.objectHandle),
+          handleHighBits(arg1.objectHandle),
+          outPtr,
+          resPtr,
+          FAST_FRAME_RES_CAP,
+        );
+        return decodeFastReturn(bridge, native, status, "typed method fast call_str_obj", outPtr, resPtr, FAST_FRAME_RES_CAP);
+      } finally {
+        native.fastDepth = d;
+      }
+    }
+  }
   if (
     typeof arg0 === "number" &&
     typeof arg1 === "number" &&
@@ -1373,8 +1484,11 @@ function tryDispatchFastCall2(bridge, native, classId, methodId, objectHandle, a
     const a0Int = Number.isInteger(arg0);
     const a1Int = Number.isInteger(arg1);
     if ((!a0Int || Number.isSafeInteger(arg0)) && (!a1Int || Number.isSafeInteger(arg1))) {
-      ensureScratchBuffers(native, 0);
-      native.scratchBusy = true;
+      ensureFastFramePool(native);
+      const d = native.fastDepth;
+      const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+      const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+      native.fastDepth = d + 1;
       try {
         const status = fast.godottsx_web_fast_call_num2(
           bridge.runtimeId,
@@ -1386,19 +1500,22 @@ function tryDispatchFastCall2(bridge, native, classId, methodId, objectHandle, a
           a0Int ? 1 : 0,
           arg1,
           a1Int ? 1 : 0,
-          native.fastOutPtr,
-          native.scratchResponsePtr,
-          native.scratchResponseCap,
+          outPtr,
+          resPtr,
+          FAST_FRAME_RES_CAP,
         );
-        return decodeFastReturn(bridge, native, status, "typed method fast call_num2");
+        return decodeFastReturn(bridge, native, status, "typed method fast call_num2", outPtr, resPtr, FAST_FRAME_RES_CAP);
       } finally {
-        native.scratchBusy = false;
+        native.fastDepth = d;
       }
     }
   }
   if (isPlainFiniteVec3Value(arg0) && isPlainFiniteVec3Value(arg1) && fast.godottsx_web_fast_call_vec3_2) {
-    ensureScratchBuffers(native, 0);
-    native.scratchBusy = true;
+    ensureFastFramePool(native);
+    const d = native.fastDepth;
+    const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+    const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+    native.fastDepth = d + 1;
     try {
       const status = fast.godottsx_web_fast_call_vec3_2(
         bridge.runtimeId,
@@ -1412,21 +1529,24 @@ function tryDispatchFastCall2(bridge, native, classId, methodId, objectHandle, a
         arg1.x,
         arg1.y,
         arg1.z,
-        native.fastOutPtr,
-        native.scratchResponsePtr,
-        native.scratchResponseCap,
+        outPtr,
+        resPtr,
+        FAST_FRAME_RES_CAP,
       );
-      return decodeFastReturn(bridge, native, status, "typed method fast call_vec3_2");
+      return decodeFastReturn(bridge, native, status, "typed method fast call_vec3_2", outPtr, resPtr, FAST_FRAME_RES_CAP);
     } finally {
-      native.scratchBusy = false;
+      native.fastDepth = d;
     }
   }
   return FAST_UNHANDLED;
 }
 
 function dispatchFastGetProp(bridge, native, classId, propId, objectHandle) {
-  ensureScratchBuffers(native, 0);
-  native.scratchBusy = true;
+  ensureFastFramePool(native);
+  const d = native.fastDepth;
+  const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+  const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+  native.fastDepth = d + 1;
   try {
     const status = native.fastExports.godottsx_web_fast_get_prop(
       bridge.runtimeId,
@@ -1434,13 +1554,13 @@ function dispatchFastGetProp(bridge, native, classId, propId, objectHandle) {
       Number(propId) >>> 0,
       handleLowBits(objectHandle),
       handleHighBits(objectHandle),
-      native.fastOutPtr,
-      native.scratchResponsePtr,
-      native.scratchResponseCap,
+      outPtr,
+      resPtr,
+      FAST_FRAME_RES_CAP,
     );
-    return decodeFastReturn(bridge, native, status, "typed property fast get");
+    return decodeFastReturn(bridge, native, status, "typed property fast get", outPtr, resPtr, FAST_FRAME_RES_CAP);
   } finally {
-    native.scratchBusy = false;
+    native.fastDepth = d;
   }
 }
 
@@ -1478,23 +1598,30 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
     assertNativeStatus(status, "typed property fast set_number");
     return 0;
   }
-  if (typeof value === "string" && fast.godottsx_web_fast_set_str) {
-    ensureScratchBuffers(native, 0);
-    const byteLen = writeFastStringBytes(native, value);
+  if (typeof value === "string" && fast.godottsx_web_fast_set_str && native.fastDepth < FAST_FRAME_DEPTH_MAX) {
+    ensureFastFramePool(native);
+    const d = native.fastDepth;
+    const strPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE + FAST_FRAME_OUT_BYTES;
+    const byteLen = writeFastStringBytesTo(native, strPtr, FAST_FRAME_STR_CAP, value);
     if (byteLen < 0) {
       return FAST_UNHANDLED;
     }
-    const status = fast.godottsx_web_fast_set_str(
-      bridge.runtimeId,
-      Number(classId) >>> 0,
-      Number(propId) >>> 0,
-      handleLowBits(objectHandle),
-      handleHighBits(objectHandle),
-      byteLen > 0 ? native.scratchRequestPtr : 0,
-      byteLen,
-    );
-    assertNativeStatus(status, "typed property fast set_str");
-    return 0;
+    native.fastDepth = d + 1;
+    try {
+      const status = fast.godottsx_web_fast_set_str(
+        bridge.runtimeId,
+        Number(classId) >>> 0,
+        Number(propId) >>> 0,
+        handleLowBits(objectHandle),
+        handleHighBits(objectHandle),
+        byteLen > 0 ? strPtr : 0,
+        byteLen,
+      );
+      assertNativeStatus(status, "typed property fast set_str");
+      return 0;
+    } finally {
+      native.fastDepth = d;
+    }
   }
   if (isPlainObjectHandleValue(value) && fast.godottsx_web_fast_set_obj) {
     const status = fast.godottsx_web_fast_set_obj(
@@ -1512,6 +1639,33 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
   }
   if (value && typeof value === "object" && value.mode !== "inout") {
     const gt = value.__godotType;
+    if (
+      (gt === "Vector3" || !gt) &&
+      typeof value.x === "number" &&
+      typeof value.y === "number" &&
+      typeof value.z === "number" &&
+      value.w === undefined &&
+      value.r === undefined &&
+      value.objectHandle === undefined &&
+      !value[VARIANT_HANDLE] &&
+      Number.isFinite(value.x) &&
+      Number.isFinite(value.y) &&
+      Number.isFinite(value.z) &&
+      fast.godottsx_web_fast_set_vec3
+    ) {
+      const status = fast.godottsx_web_fast_set_vec3(
+        bridge.runtimeId,
+        Number(classId) >>> 0,
+        Number(propId) >>> 0,
+        handleLowBits(objectHandle),
+        handleHighBits(objectHandle),
+        value.x,
+        value.y,
+        value.z,
+      );
+      assertNativeStatus(status, "typed property fast set_vec3");
+      return 0;
+    }
     if (!gt && isFiniteColor(value) && fast.godottsx_web_fast_set_vec4) {
       const status = fast.godottsx_web_fast_set_vec4(
         bridge.runtimeId,
@@ -1592,63 +1746,73 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
 }
 
 function dispatchFastSingleton0(bridge, native, classId, methodId) {
-  ensureScratchBuffers(native, 0);
-  native.scratchBusy = true;
+  ensureFastFramePool(native);
+  const d = native.fastDepth;
+  const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+  const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+  native.fastDepth = d + 1;
   try {
     const status = native.fastExports.godottsx_web_fast_singleton_0(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(methodId) >>> 0,
-      native.fastOutPtr,
-      native.scratchResponsePtr,
-      native.scratchResponseCap,
+      outPtr,
+      resPtr,
+      FAST_FRAME_RES_CAP,
     );
-    return decodeFastReturn(bridge, native, status, "typed singleton fast 0");
+    return decodeFastReturn(bridge, native, status, "typed singleton fast 0", outPtr, resPtr, FAST_FRAME_RES_CAP);
   } finally {
-    native.scratchBusy = false;
+    native.fastDepth = d;
   }
 }
 
 function tryDispatchFastSingletonStr1(bridge, native, classId, methodId, arg0) {
-  ensureScratchBuffers(native, 0);
-  const byteLen = writeFastStringBytes(native, arg0);
+  ensureFastFramePool(native);
+  const d = native.fastDepth;
+  const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+  const strPtr = outPtr + FAST_FRAME_OUT_BYTES;
+  const resPtr = strPtr + FAST_FRAME_STR_CAP;
+  const byteLen = writeFastStringBytesTo(native, strPtr, FAST_FRAME_STR_CAP, arg0);
   if (byteLen < 0) {
     return FAST_UNHANDLED;
   }
-  native.scratchBusy = true;
+  native.fastDepth = d + 1;
   try {
     const status = native.fastExports.godottsx_web_fast_singleton_str1(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(methodId) >>> 0,
-      byteLen > 0 ? native.scratchRequestPtr : 0,
+      byteLen > 0 ? strPtr : 0,
       byteLen,
-      native.fastOutPtr,
-      native.scratchResponsePtr,
-      native.scratchResponseCap,
+      outPtr,
+      resPtr,
+      FAST_FRAME_RES_CAP,
     );
-    return decodeFastReturn(bridge, native, status, "typed singleton fast str1");
+    return decodeFastReturn(bridge, native, status, "typed singleton fast str1", outPtr, resPtr, FAST_FRAME_RES_CAP);
   } finally {
-    native.scratchBusy = false;
+    native.fastDepth = d;
   }
 }
 
 function dispatchFastSingletonInt1(bridge, native, classId, methodId, arg0) {
-  ensureScratchBuffers(native, 0);
-  native.scratchBusy = true;
+  ensureFastFramePool(native);
+  const d = native.fastDepth;
+  const outPtr = native.fastPoolPtr + d * FAST_FRAME_STRIDE;
+  const resPtr = outPtr + FAST_FRAME_OUT_BYTES + FAST_FRAME_STR_CAP;
+  native.fastDepth = d + 1;
   try {
     const status = native.fastExports.godottsx_web_fast_singleton_int1(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(methodId) >>> 0,
       arg0 | 0,
-      native.fastOutPtr,
-      native.scratchResponsePtr,
-      native.scratchResponseCap,
+      outPtr,
+      resPtr,
+      FAST_FRAME_RES_CAP,
     );
-    return decodeFastReturn(bridge, native, status, "typed singleton fast int1");
+    return decodeFastReturn(bridge, native, status, "typed singleton fast int1", outPtr, resPtr, FAST_FRAME_RES_CAP);
   } finally {
-    native.scratchBusy = false;
+    native.fastDepth = d;
   }
 }
 
@@ -1896,13 +2060,26 @@ function resolveNativeContract(module) {
   let cachedView = new DataView(initialBuffer);
   let cachedU8 = new Uint8Array(initialBuffer);
   let cachedF64 = initialBuffer.byteLength % 8 === 0 ? new Float64Array(initialBuffer) : null;
+  const syncToBuffer = (live) => {
+    cachedBuffer = live;
+    cachedView = new DataView(live);
+    cachedU8 = new Uint8Array(live);
+    cachedF64 = live.byteLength % 8 === 0 ? new Float64Array(live) : null;
+  };
   const refreshMemoryWrappers = () => {
+    if (wasmMemory) {
+      const live = wasmMemory.buffer;
+      if (live === cachedBuffer) {
+        return;
+      }
+      if (isWasmRawBuffer(live)) {
+        syncToBuffer(live);
+        return;
+      }
+    }
     const live = readLiveBuffer() || initialBuffer;
     if (live !== cachedBuffer) {
-      cachedBuffer = live;
-      cachedView = new DataView(live);
-      cachedU8 = new Uint8Array(live);
-      cachedF64 = live.byteLength % 8 === 0 ? new Float64Array(live) : null;
+      syncToBuffer(live);
     }
   };
   const aotDispatch = roots.map(root => root.jb_wasm_dispatch || root._jb_wasm_dispatch).find(v => typeof v === "function");
@@ -1927,24 +2104,42 @@ function resolveNativeContract(module) {
     malloc,
     free,
     fastOutPtr: 0,
+    fastPoolPtr: 0,
+    fastDepth: 0,
     scratchRequestPtr: 0,
     scratchRequestCap: 0,
     scratchResponsePtr: 0,
     scratchResponseCap: 0,
     scratchBusy: false,
     buffer() {
+      if (wasmMemory) {
+        const live = wasmMemory.buffer;
+        if (live === cachedBuffer) return cachedBuffer;
+      }
       refreshMemoryWrappers();
       return cachedBuffer;
     },
     view() {
+      if (wasmMemory) {
+        const live = wasmMemory.buffer;
+        if (live === cachedBuffer) return cachedView;
+      }
       refreshMemoryWrappers();
       return cachedView;
     },
     u8() {
+      if (wasmMemory) {
+        const live = wasmMemory.buffer;
+        if (live === cachedBuffer) return cachedU8;
+      }
       refreshMemoryWrappers();
       return cachedU8;
     },
     f64() {
+      if (wasmMemory) {
+        const live = wasmMemory.buffer;
+        if (live === cachedBuffer) return cachedF64;
+      }
       refreshMemoryWrappers();
       return cachedF64;
     },

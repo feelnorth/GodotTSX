@@ -42,6 +42,8 @@ struct TypedAbiRuntimeSession {
 
 std::mutex session_map_mutex;
 std::unordered_map<uint32_t, std::shared_ptr<TypedAbiRuntimeSession>> sessions;
+uint32_t s_fast_single_runtime_id = 0;
+GodotTSXTypedBindingRegistry *s_fast_single_registry = nullptr;
 
 template <typename T>
 bool read_wire(const uint8_t *base, uint32_t size, uint32_t offset, T &out_value) {
@@ -93,9 +95,11 @@ std::shared_ptr<TypedAbiRuntimeSession> resolve_session(uint32_t runtime_id) {
   return found == sessions.end() ? nullptr : found->second;
 }
 
-int32_t with_registry(
-    uint32_t runtime_id,
-    const std::function<int32_t(GodotTSXTypedBindingRegistry &)> &callback) {
+template <typename Fn>
+inline int32_t with_registry(uint32_t runtime_id, Fn &&callback) {
+  if (runtime_id != 0 && runtime_id == s_fast_single_runtime_id && s_fast_single_registry != nullptr) {
+    return callback(*s_fast_single_registry);
+  }
   const std::shared_ptr<TypedAbiRuntimeSession> session = resolve_session(runtime_id);
   if (!session) {
     return JSB_TYPED_ABI_RUNTIME_NOT_FOUND;
@@ -1114,10 +1118,11 @@ bool encode_return_descriptor(
 }
 
 int32_t initialize_response(uint8_t *response, uint32_t response_size, GodotTSXTypedAbiV2Response &header) {
-  if (response_size < sizeof(GodotTSXTypedAbiV2Response) + sizeof(GodotTSXTypedAbiV2ValueDescriptor)) {
+  constexpr uint32_t kMinHeaderBytes = sizeof(GodotTSXTypedAbiV2Response) + sizeof(GodotTSXTypedAbiV2ValueDescriptor);
+  if (response_size < kMinHeaderBytes) {
     return JSB_TYPED_ABI_RESPONSE_TOO_SMALL;
   }
-  std::memset(response, 0, response_size);
+  std::memset(response, 0, kMinHeaderBytes);
   header.magic = GODOTTSX_TYPED_ABI_V2_MAGIC;
   header.version = GODOTTSX_TYPED_ABI_V2_VERSION;
   header.status = JSB_TYPED_ABI_OK;
@@ -1210,6 +1215,7 @@ enum : int32_t {
   JSB_FAST_RET_VECTOR4 = 8,
   JSB_FAST_RET_QUATERNION = 9,
   JSB_FAST_RET_COLOR = 10,
+  JSB_FAST_RET_STRING = 11,
 };
 
 constexpr int64_t JSB_FAST_MAX_SAFE_INTEGER = 0x1fffffffffffffLL;
@@ -1905,6 +1911,13 @@ uint32_t godottsx_web_typed_abi_register_runtime(GodotTSXTypedBindingRegistry *r
   session->runtime_id = runtime_id;
   std::lock_guard<std::mutex> lock(session_map_mutex);
   sessions[runtime_id] = session;
+  if (sessions.size() == 1) {
+    s_fast_single_runtime_id = runtime_id;
+    s_fast_single_registry = registry;
+  } else {
+    s_fast_single_runtime_id = 0;
+    s_fast_single_registry = nullptr;
+  }
   return runtime_id;
 }
 
@@ -1918,6 +1931,17 @@ void godottsx_web_typed_abi_unregister_runtime(uint32_t runtime_id, GodotTSXType
     }
     session = found->second;
     sessions.erase(found);
+    if (sessions.size() == 1) {
+      const auto &only = *sessions.begin();
+      s_fast_single_runtime_id = only.first;
+      s_fast_single_registry = only.second ? only.second->registry : nullptr;
+    } else {
+      s_fast_single_runtime_id = 0;
+      s_fast_single_registry = nullptr;
+      if (sessions.empty()) {
+        web_compact_clear_cached_string_names();
+      }
+    }
   }
   std::lock_guard<std::mutex> lock(session->mutex);
   if (session->registry == registry) {
@@ -2258,8 +2282,34 @@ int32_t godottsx_web_fast_get_prop(
   using namespace godot;
   const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
   if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  if (fallback_res != nullptr && fallback_res_size > 0) {
+    const int32_t res_status = validate_linear_memory(fallback_res, fallback_res_size, 1);
+    if (res_status != JSB_TYPED_ABI_OK) return res_status;
+  }
   return with_registry(runtime_id, [&](GodotTSXTypedBindingRegistry &registry) -> int32_t {
+    Variant slow_variant;
+    uint8_t slow_tag = 0;
+    uint32_t slow_class_id = 0;
+    const int32_t fast_rc = web_compact_fast_get_prop(
+        registry,
+        class_id,
+        prop_id,
+        join_u32_handle(handle_lo, handle_hi),
+        out_f64,
+        fallback_res,
+        fallback_res_size,
+        &slow_variant,
+        &slow_tag,
+        &slow_class_id);
+    if (fast_rc != kWebFastRetNeedSlowPath && fast_rc != kWebFastRetSlowVariant) {
+      return fast_rc;
+    }
     GodotTSXTypedCallFrame frame;
+    if (fast_rc == kWebFastRetSlowVariant) {
+      const GodotTSXTypedCallResult result = web_compact_encode_slow_return(
+          slow_variant, slow_tag, slow_class_id, false);
+      return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+    }
     const GodotTSXTypedCallResult result = web_compact_call_property_get(
         registry,
         class_id,
@@ -2278,12 +2328,15 @@ int32_t godottsx_web_fast_set_bool(
     int32_t value) {
   using namespace godot;
   return with_registry(runtime_id, [&](GodotTSXTypedBindingRegistry &registry) -> int32_t {
+    const uint64_t handle = join_u32_handle(handle_lo, handle_hi);
+    const int32_t fast_rc = web_compact_fast_set_bool(registry, class_id, prop_id, handle, value != 0);
+    if (fast_rc != kWebFastRetNeedSlowPath) return fast_rc;
     const GodotTSXTypedValue arg = GodotTSXTypedValueCodec::encode_bool(value != 0);
     const GodotTSXTypedCallResult result = web_compact_call_property_set(
         registry,
         class_id,
         prop_id,
-        join_u32_handle(handle_lo, handle_hi),
+        handle,
         &arg,
         1);
     return result.error == GodotTSXTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
@@ -2300,6 +2353,9 @@ int32_t godottsx_web_fast_set_number(
     int32_t is_int) {
   using namespace godot;
   return with_registry(runtime_id, [&](GodotTSXTypedBindingRegistry &registry) -> int32_t {
+    const uint64_t handle = join_u32_handle(handle_lo, handle_hi);
+    const int32_t fast_rc = web_compact_fast_set_number(registry, class_id, prop_id, handle, value, is_int != 0);
+    if (fast_rc != kWebFastRetNeedSlowPath) return fast_rc;
     const GodotTSXTypedValue arg = is_int != 0
         ? GodotTSXTypedValueCodec::encode_int(static_cast<int64_t>(value))
         : GodotTSXTypedValueCodec::encode_float(value);
@@ -2307,7 +2363,7 @@ int32_t godottsx_web_fast_set_number(
         registry,
         class_id,
         prop_id,
-        join_u32_handle(handle_lo, handle_hi),
+        handle,
         &arg,
         1);
     return result.error == GodotTSXTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
@@ -2325,12 +2381,15 @@ int32_t godottsx_web_fast_set_vec3(
     double z) {
   using namespace godot;
   return with_registry(runtime_id, [&](GodotTSXTypedBindingRegistry &registry) -> int32_t {
+    const uint64_t handle = join_u32_handle(handle_lo, handle_hi);
+    const int32_t fast_rc = web_compact_fast_set_vec3(registry, class_id, prop_id, handle, x, y, z);
+    if (fast_rc != kWebFastRetNeedSlowPath) return fast_rc;
     const GodotTSXTypedValue arg = GodotTSXTypedValueCodec::encode_vector3(Vector3(x, y, z));
     const GodotTSXTypedCallResult result = web_compact_call_property_set(
         registry,
         class_id,
         prop_id,
-        join_u32_handle(handle_lo, handle_hi),
+        handle,
         &arg,
         1);
     return result.error == GodotTSXTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
@@ -2529,6 +2588,62 @@ int32_t godottsx_web_fast_call_num2(
   });
 }
 
+int32_t godottsx_web_fast_call_str_obj(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    const uint8_t *str_ptr,
+    uint32_t str_len,
+    uint32_t arg_class_id,
+    uint32_t arg_lo,
+    uint32_t arg_hi,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  if (str_len > 0) {
+    const int32_t str_status = validate_linear_memory(str_ptr, str_len, 1);
+    if (str_status != JSB_TYPED_ABI_OK) return str_status;
+  }
+  if (fallback_res != nullptr && fallback_res_size > 0) {
+    const int32_t res_status = validate_linear_memory(fallback_res, fallback_res_size, 1);
+    if (res_status != JSB_TYPED_ABI_OK) return res_status;
+  }
+  return with_registry(runtime_id, [&](GodotTSXTypedBindingRegistry &registry) -> int32_t {
+    Variant slow_variant;
+    uint8_t slow_tag = 0;
+    uint32_t slow_class_id = 0;
+    bool slow_obj_ret_var = false;
+    const int32_t fast_rc = web_compact_fast_call_str_obj(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        reinterpret_cast<const char *>(str_ptr),
+        str_len,
+        arg_class_id,
+        join_u32_handle(arg_lo, arg_hi),
+        out_f64,
+        fallback_res,
+        fallback_res_size,
+        &slow_variant,
+        &slow_tag,
+        &slow_class_id,
+        &slow_obj_ret_var);
+    if (fast_rc != kWebFastRetSlowVariant) {
+      return fast_rc;
+    }
+    GodotTSXTypedCallFrame frame;
+    const GodotTSXTypedCallResult fallback_result = web_compact_encode_slow_return(
+        slow_variant, slow_tag, slow_class_id, slow_obj_ret_var);
+    return encode_fast_return(runtime_id, fallback_result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
 int32_t godottsx_web_fast_call_vec3_2(
     uint32_t runtime_id,
     uint32_t class_id,
@@ -2571,19 +2686,30 @@ int32_t godottsx_web_fast_set_str(
     const uint8_t *str_ptr,
     uint32_t str_len) {
   using namespace godot;
-  String text;
   if (str_len > 0) {
     const int32_t str_status = validate_linear_memory(str_ptr, str_len, 1);
     if (str_status != JSB_TYPED_ABI_OK) return str_status;
-    text = String::utf8(reinterpret_cast<const char *>(str_ptr), static_cast<int64_t>(str_len));
   }
   return with_registry(runtime_id, [&](GodotTSXTypedBindingRegistry &registry) -> int32_t {
+    const uint64_t handle = join_u32_handle(handle_lo, handle_hi);
+    const int32_t fast_rc = web_compact_fast_set_str(
+        registry,
+        class_id,
+        prop_id,
+        handle,
+        reinterpret_cast<const char *>(str_ptr),
+        str_len);
+    if (fast_rc != kWebFastRetNeedSlowPath) return fast_rc;
+    String text;
+    if (str_len > 0) {
+      text = String::utf8(reinterpret_cast<const char *>(str_ptr), static_cast<int64_t>(str_len));
+    }
     const GodotTSXTypedValue arg = GodotTSXTypedValueCodec::encode_string(text);
     const GodotTSXTypedCallResult result = web_compact_call_property_set(
         registry,
         class_id,
         prop_id,
-        join_u32_handle(handle_lo, handle_hi),
+        handle,
         &arg,
         1);
     return result.error == GodotTSXTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
@@ -2600,12 +2726,15 @@ int32_t godottsx_web_fast_set_vec2(
     double y) {
   using namespace godot;
   return with_registry(runtime_id, [&](GodotTSXTypedBindingRegistry &registry) -> int32_t {
+    const uint64_t handle = join_u32_handle(handle_lo, handle_hi);
+    const int32_t fast_rc = web_compact_fast_set_vec2(registry, class_id, prop_id, handle, x, y);
+    if (fast_rc != kWebFastRetNeedSlowPath) return fast_rc;
     const GodotTSXTypedValue arg = GodotTSXTypedValueCodec::encode_vector2(Vector2(x, y));
     const GodotTSXTypedCallResult result = web_compact_call_property_set(
         registry,
         class_id,
         prop_id,
-        join_u32_handle(handle_lo, handle_hi),
+        handle,
         &arg,
         1);
     return result.error == GodotTSXTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
@@ -2625,6 +2754,9 @@ int32_t godottsx_web_fast_set_vec4(
     int32_t kind) {
   using namespace godot;
   return with_registry(runtime_id, [&](GodotTSXTypedBindingRegistry &registry) -> int32_t {
+    const uint64_t handle = join_u32_handle(handle_lo, handle_hi);
+    const int32_t fast_rc = web_compact_fast_set_vec4(registry, class_id, prop_id, handle, a, b, c, d, kind);
+    if (fast_rc != kWebFastRetNeedSlowPath) return fast_rc;
     GodotTSXTypedValue arg;
     if (kind == 1) {
       arg = GodotTSXTypedValueCodec::encode_quaternion(Quaternion(a, b, c, d));
@@ -2637,7 +2769,7 @@ int32_t godottsx_web_fast_set_vec4(
         registry,
         class_id,
         prop_id,
-        join_u32_handle(handle_lo, handle_hi),
+        handle,
         &arg,
         1);
     return result.error == GodotTSXTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
@@ -2655,12 +2787,16 @@ int32_t godottsx_web_fast_set_obj(
     uint32_t arg_hi) {
   using namespace godot;
   return with_registry(runtime_id, [&](GodotTSXTypedBindingRegistry &registry) -> int32_t {
-    const GodotTSXTypedValue arg = GodotTSXTypedValueCodec::encode_object(arg_class_id, join_u32_handle(arg_lo, arg_hi));
+    const uint64_t handle = join_u32_handle(handle_lo, handle_hi);
+    const uint64_t arg_handle = join_u32_handle(arg_lo, arg_hi);
+    const int32_t fast_rc = web_compact_fast_set_obj(registry, class_id, prop_id, handle, arg_class_id, arg_handle);
+    if (fast_rc != kWebFastRetNeedSlowPath) return fast_rc;
+    const GodotTSXTypedValue arg = GodotTSXTypedValueCodec::encode_object(arg_class_id, arg_handle);
     const GodotTSXTypedCallResult result = web_compact_call_property_set(
         registry,
         class_id,
         prop_id,
-        join_u32_handle(handle_lo, handle_hi),
+        handle,
         &arg,
         1);
     return result.error == GodotTSXTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);

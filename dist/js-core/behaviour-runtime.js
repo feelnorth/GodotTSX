@@ -1,4 +1,4 @@
-import { Color, Rect2, Rect2i, Vector2, Vector2i, Vector3, Vector3i, Vector4, createGlobalTypedBindingBridge, dispatchTypedSignalCallback, tryFastSingletonBoolInt1, } from "./godot-typed-api.js";
+import { Color, Rect2, Rect2i, Vector2, Vector2i, Vector3, Vector3i, Vector4, createGlobalTypedBindingBridge, dispatchTypedSignalCallback, dispatchTypedSignalCallbackDirect, dispatchTypedSignalCallbackDirect0, dispatchTypedSignalCallbackDirect1, tryFastSingletonBoolInt1, } from "./godot-typed-api.js";
 import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
 import { Input } from "./generated/godot.typed.generated.js";
 import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS, } from "./generated/godot.typed.ids.js";
@@ -890,6 +890,15 @@ export class GodotJsBehaviourHost {
         });
         return dispatched ? { status: "signal_dispatched", callbackId } : { status: "signal_callback_missing", callbackId };
     }
+    dispatchSignalDirect0(callbackId) {
+        return dispatchTypedSignalCallbackDirect0(callbackId);
+    }
+    dispatchSignalDirect1(callbackId, arg0) {
+        return dispatchTypedSignalCallbackDirect1(callbackId, arg0);
+    }
+    dispatchSignalDirect(callbackId, args) {
+        return dispatchTypedSignalCallbackDirect(callbackId, args);
+    }
     async dispatchTypedLifecycle(handle, methodId, args = [], metadata = {}) {
         return this.dispatchNativeTypedLifecycle(handle, methodId, args, metadata);
     }
@@ -1579,6 +1588,7 @@ export class GodotJsBehaviourHost {
         }
     }
 }
+GodotJsBehaviourHost.prototype.receiveEvent.__godottsxDefaultHostReceiveEvent = true;
 export function dispatchTypedLifecycle(instance, methodId, args = []) {
     if (!instance) {
         throw new Error("JSB_OBJECT_DISPOSED: script instance is not registered");
