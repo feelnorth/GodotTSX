@@ -563,7 +563,13 @@ struct DualHotUpdateState {
   bool typed_bindings_installed = false;
   godot::GodotTSXTypedBindingRegistry *typed_bindings_registry = nullptr;
   std::vector<BoundGodotNodeHandle> godot_node_handles;
+  std::vector<BoundGodotNodeHandle> transient_tvm_godot_handles;
   uint32_t bound_godot_node_count = 0;
+#else
+  std::unordered_map<uint64_t, std::array<double, 4>> standalone_generic_props;
+  uint32_t standalone_generic_call_count = 0;
+#endif
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
 
   JSClassID godot_obj_class_id = 0;
   std::vector<QjsGodotObjPoolEntry> godot_obj_pool;
@@ -767,12 +773,23 @@ JSValue make_colocated_sdk_wrapped_object(
   return raw;
 }
 
+static constexpr int32_t kInvalidTvmObjHandle = (-2147483647 - 1);
+
 inline bool colocated_lookup_bound_node(
     DualHotUpdateState *st,
     int32_t slot,
     uint32_t &out_class_id,
     uint64_t &out_handle) {
-  if (st == nullptr || slot < 0) return false;
+  if (st == nullptr || slot == kInvalidTvmObjHandle) return false;
+  if (slot < 0) {
+    const size_t tidx = static_cast<size_t>(-1 - slot);
+    if (tidx >= st->transient_tvm_godot_handles.size()) return false;
+    const BoundGodotNodeHandle &entry = st->transient_tvm_godot_handles[tidx];
+    if (entry.handle == 0) return false;
+    out_class_id = entry.class_id;
+    out_handle = entry.handle;
+    return true;
+  }
   const size_t idx = static_cast<size_t>(slot);
   if (idx >= st->godot_node_handles.size()) return false;
   const BoundGodotNodeHandle &entry = st->godot_node_handles[idx];
@@ -1017,6 +1034,540 @@ void host_gd_call_void_f64(void *opaque_ctx, int32_t handle, int32_t method_id, 
   jb_host_gd_call_void_f64(handle, method_id, v);
 }
 
+// ---- Generic (class_id, member_id) TVM host callbacks (colocated web_compact_fast_* + standalone mock) ----
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+inline bool colocated_resolve_generic_target(
+    DualHotUpdateState *st,
+    int32_t slot,
+    uint32_t expected_decl_cid,
+    godot::GodotTSXTypedBindingRegistry *&out_reg,
+    uint32_t &out_target_cid,
+    uint64_t &out_gh) {
+  uint32_t obj_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_lookup_bound_node(st, slot, obj_cid, gh) || obj_cid == 0) return false;
+  godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st);
+  if (reg == nullptr) return false;
+  if (expected_decl_cid != 0 && obj_cid != expected_decl_cid) {
+    godot::Object *obj = reg->resolve_object_ptr(gh, obj_cid);
+    if (obj == nullptr || !reg->is_typed_object_compatible(obj, obj_cid, expected_decl_cid)) {
+      return false;
+    }
+  }
+  out_reg = reg;
+  out_target_cid = obj_cid;
+  out_gh = gh;
+  return true;
+}
+#else
+static constexpr int32_t kInvalidTvmObjHandle = (-2147483647 - 1);
+
+inline uint64_t standalone_prop_key(int32_t handle, uint32_t class_id, uint32_t prop_id) noexcept {
+  const uint64_t h = static_cast<uint64_t>(static_cast<uint32_t>(handle));
+  const uint64_t m = (static_cast<uint64_t>(class_id) * 0x9e3779b1u) ^ static_cast<uint64_t>(prop_id);
+  return (h << 32u) ^ m ^ (m >> 17u);
+}
+#endif
+
+bool host_gd_generic_prop_get_vec3(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, double *out_xyz) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr || out_xyz == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  double out_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_get_prop(
+      *reg, target_cid, prop_id, gh, out_f64, nullptr, 0, nullptr, nullptr, nullptr);
+  if (tag == 5) {
+    out_xyz[0] = out_f64[0];
+    out_xyz[1] = out_f64[1];
+    out_xyz[2] = out_f64[2];
+    return true;
+  }
+  if (tag < 0) return false;
+  const godot::GodotTSXTypedCallResult res = godot::web_compact_call_property_get(*reg, target_cid, prop_id, gh);
+  if (res.error != godot::GodotTSXTypedError::OK) return false;
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::VECTOR3) {
+    out_xyz[0] = res.value.typed.vector3.x;
+    out_xyz[1] = res.value.typed.vector3.y;
+    out_xyz[2] = res.value.typed.vector3.z;
+    return true;
+  }
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::VARIANT_SLOW_PATH) {
+    const godot::Vector3 v = res.value.variant_slow_path;
+    out_xyz[0] = v.x;
+    out_xyz[1] = v.y;
+    out_xyz[2] = v.z;
+    return true;
+  }
+  return false;
+#else
+  if (slot < 0) return false;
+  if (prop_id == 4001u) {
+    float xyz[3] = {0.0f, 0.0f, 0.0f};
+    host_gd_get_pos3d(opaque_ctx, slot, xyz);
+    out_xyz[0] = static_cast<double>(xyz[0]);
+    out_xyz[1] = static_cast<double>(xyz[1]);
+    out_xyz[2] = static_cast<double>(xyz[2]);
+    return true;
+  }
+  auto it = st->standalone_generic_props.find(standalone_prop_key(slot, class_id, prop_id));
+  if (it != st->standalone_generic_props.end()) {
+    out_xyz[0] = it->second[0];
+    out_xyz[1] = it->second[1];
+    out_xyz[2] = it->second[2];
+  } else {
+    out_xyz[0] = out_xyz[1] = out_xyz[2] = 0.0;
+  }
+  return true;
+#endif
+}
+
+bool host_gd_generic_prop_set_vec3(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, double x, double y, double z) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  const int32_t rc = godot::web_compact_fast_set_vec3(*reg, target_cid, prop_id, gh, x, y, z);
+  if (rc == godot::JSB_TYPED_ABI_OK) return true;
+  if (rc != godot::kWebFastRetNeedSlowPath) return false;
+  const godot::GodotTSXTypedValue val = godot::GodotTSXTypedValueCodec::encode_vector3(godot::Vector3(x, y, z));
+  return godot::web_compact_call_property_set(*reg, target_cid, prop_id, gh, &val, 1).error == godot::GodotTSXTypedError::OK;
+#else
+  if (slot < 0) return false;
+  const float fx = static_cast<float>(x);
+  const float fy = static_cast<float>(y);
+  const float fz = static_cast<float>(z);
+  if (prop_id == 4001u) {
+    host_gd_set_pos3d(opaque_ctx, slot, fx, fy, fz);
+  }
+  st->standalone_generic_props[standalone_prop_key(slot, class_id, prop_id)] = {
+      static_cast<double>(fx), static_cast<double>(fy), static_cast<double>(fz), 0.0};
+  return true;
+#endif
+}
+
+bool host_gd_generic_prop_get_vec2(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, double *out_xy) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr || out_xy == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  double out_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_get_prop(
+      *reg, target_cid, prop_id, gh, out_f64, nullptr, 0, nullptr, nullptr, nullptr);
+  if (tag == 4) {
+    out_xy[0] = out_f64[0];
+    out_xy[1] = out_f64[1];
+    return true;
+  }
+  if (tag < 0) return false;
+  const godot::GodotTSXTypedCallResult res = godot::web_compact_call_property_get(*reg, target_cid, prop_id, gh);
+  if (res.error != godot::GodotTSXTypedError::OK) return false;
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::VECTOR2) {
+    out_xy[0] = res.value.typed.vector2.x;
+    out_xy[1] = res.value.typed.vector2.y;
+    return true;
+  }
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::VARIANT_SLOW_PATH) {
+    const godot::Vector2 v = res.value.variant_slow_path;
+    out_xy[0] = v.x;
+    out_xy[1] = v.y;
+    return true;
+  }
+  return false;
+#else
+  if (slot < 0) return false;
+  auto it = st->standalone_generic_props.find(standalone_prop_key(slot, class_id, prop_id));
+  if (it != st->standalone_generic_props.end()) {
+    out_xy[0] = it->second[0];
+    out_xy[1] = it->second[1];
+  } else {
+    out_xy[0] = out_xy[1] = 0.0;
+  }
+  return true;
+#endif
+}
+
+bool host_gd_generic_prop_set_vec2(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, double x, double y) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  const int32_t rc = godot::web_compact_fast_set_vec2(*reg, target_cid, prop_id, gh, x, y);
+  if (rc == godot::JSB_TYPED_ABI_OK) return true;
+  if (rc != godot::kWebFastRetNeedSlowPath) return false;
+  const godot::GodotTSXTypedValue val = godot::GodotTSXTypedValueCodec::encode_vector2(godot::Vector2(x, y));
+  return godot::web_compact_call_property_set(*reg, target_cid, prop_id, gh, &val, 1).error == godot::GodotTSXTypedError::OK;
+#else
+  if (slot < 0) return false;
+  st->standalone_generic_props[standalone_prop_key(slot, class_id, prop_id)] = {
+      static_cast<double>(static_cast<float>(x)), static_cast<double>(static_cast<float>(y)), 0.0, 0.0};
+  return true;
+#endif
+}
+
+bool host_gd_generic_prop_get_f64(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, double *out_val) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr || out_val == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  double out_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_get_prop(
+      *reg, target_cid, prop_id, gh, out_f64, nullptr, 0, nullptr, nullptr, nullptr);
+  if (tag == 2 || tag == 3 || tag == 1) {
+    *out_val = out_f64[0];
+    return true;
+  }
+  if (tag < 0) return false;
+  const godot::GodotTSXTypedCallResult res = godot::web_compact_call_property_get(*reg, target_cid, prop_id, gh);
+  if (res.error != godot::GodotTSXTypedError::OK) return false;
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::FLOAT) { *out_val = res.value.typed.float_value; return true; }
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::INT) { *out_val = static_cast<double>(res.value.typed.int_value); return true; }
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::BOOL) { *out_val = res.value.typed.bool_value ? 1.0 : 0.0; return true; }
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::VARIANT_SLOW_PATH) { *out_val = double(res.value.variant_slow_path); return true; }
+  return false;
+#else
+  if (slot < 0) return false;
+  auto it = st->standalone_generic_props.find(standalone_prop_key(slot, class_id, prop_id));
+  *out_val = (it != st->standalone_generic_props.end()) ? it->second[0] : 0.0;
+  return true;
+#endif
+}
+
+bool host_gd_generic_prop_set_f64(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, double val, bool is_int) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  const int32_t rc = godot::web_compact_fast_set_number(*reg, target_cid, prop_id, gh, val, is_int);
+  if (rc == godot::JSB_TYPED_ABI_OK) return true;
+  if (rc != godot::kWebFastRetNeedSlowPath) return false;
+  const godot::GodotTSXTypedValue tv = is_int
+      ? godot::GodotTSXTypedValueCodec::encode_int(static_cast<int64_t>(val))
+      : godot::GodotTSXTypedValueCodec::encode_float(val);
+  return godot::web_compact_call_property_set(*reg, target_cid, prop_id, gh, &tv, 1).error == godot::GodotTSXTypedError::OK;
+#else
+  if (slot < 0) return false;
+  st->standalone_generic_props[standalone_prop_key(slot, class_id, prop_id)] = {
+      is_int ? static_cast<double>(static_cast<int64_t>(val)) : val, 0.0, 0.0, 0.0};
+  return true;
+#endif
+}
+
+bool host_gd_generic_prop_get_bool(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, int32_t *out_val) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr || out_val == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  double out_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_get_prop(
+      *reg, target_cid, prop_id, gh, out_f64, nullptr, 0, nullptr, nullptr, nullptr);
+  if (tag == 1) {
+    *out_val = out_f64[0] != 0.0 ? 1 : 0;
+    return true;
+  }
+  if (tag < 0) return false;
+  const godot::GodotTSXTypedCallResult res = godot::web_compact_call_property_get(*reg, target_cid, prop_id, gh);
+  if (res.error != godot::GodotTSXTypedError::OK) return false;
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::BOOL) { *out_val = res.value.typed.bool_value ? 1 : 0; return true; }
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::VARIANT_SLOW_PATH) { *out_val = bool(res.value.variant_slow_path) ? 1 : 0; return true; }
+  return false;
+#else
+  if (slot < 0) return false;
+  auto it = st->standalone_generic_props.find(standalone_prop_key(slot, class_id, prop_id));
+  *out_val = (it != st->standalone_generic_props.end() && it->second[0] != 0.0) ? 1 : 0;
+  return true;
+#endif
+}
+
+bool host_gd_generic_prop_set_bool(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, bool val) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  const int32_t rc = godot::web_compact_fast_set_bool(*reg, target_cid, prop_id, gh, val);
+  if (rc == godot::JSB_TYPED_ABI_OK) return true;
+  if (rc != godot::kWebFastRetNeedSlowPath) return false;
+  const godot::GodotTSXTypedValue tv = godot::GodotTSXTypedValueCodec::encode_bool(val);
+  return godot::web_compact_call_property_set(*reg, target_cid, prop_id, gh, &tv, 1).error == godot::GodotTSXTypedError::OK;
+#else
+  if (slot < 0) return false;
+  st->standalone_generic_props[standalone_prop_key(slot, class_id, prop_id)] = {val ? 1.0 : 0.0, 0.0, 0.0, 0.0};
+  return true;
+#endif
+}
+
+bool host_gd_generic_prop_get_color(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, double *out_rgba) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr || out_rgba == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  double out_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_get_prop(
+      *reg, target_cid, prop_id, gh, out_f64, nullptr, 0, nullptr, nullptr, nullptr);
+  if (tag == 10) {
+    out_rgba[0] = out_f64[0];
+    out_rgba[1] = out_f64[1];
+    out_rgba[2] = out_f64[2];
+    out_rgba[3] = out_f64[3];
+    return true;
+  }
+  if (tag < 0) return false;
+  const godot::GodotTSXTypedCallResult res = godot::web_compact_call_property_get(*reg, target_cid, prop_id, gh);
+  if (res.error != godot::GodotTSXTypedError::OK) return false;
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::COLOR) {
+    out_rgba[0] = res.value.typed.color.r;
+    out_rgba[1] = res.value.typed.color.g;
+    out_rgba[2] = res.value.typed.color.b;
+    out_rgba[3] = res.value.typed.color.a;
+    return true;
+  }
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::VARIANT_SLOW_PATH) {
+    const godot::Color c = res.value.variant_slow_path;
+    out_rgba[0] = c.r;
+    out_rgba[1] = c.g;
+    out_rgba[2] = c.b;
+    out_rgba[3] = c.a;
+    return true;
+  }
+  return false;
+#else
+  if (slot < 0) return false;
+  auto it = st->standalone_generic_props.find(standalone_prop_key(slot, class_id, prop_id));
+  if (it != st->standalone_generic_props.end()) {
+    for (int k = 0; k < 4; ++k) out_rgba[k] = it->second[k];
+  } else {
+    out_rgba[0] = out_rgba[1] = out_rgba[2] = out_rgba[3] = 1.0;
+  }
+  return true;
+#endif
+}
+
+bool host_gd_generic_prop_set_color(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t prop_id, double r, double g, double b, double a) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  const int32_t rc = godot::web_compact_fast_set_vec4(*reg, target_cid, prop_id, gh, r, g, b, a, 2);
+  if (rc == godot::JSB_TYPED_ABI_OK) return true;
+  if (rc != godot::kWebFastRetNeedSlowPath) return false;
+  const godot::GodotTSXTypedValue tv = godot::GodotTSXTypedValueCodec::encode_color(godot::Color(r, g, b, a));
+  return godot::web_compact_call_property_set(*reg, target_cid, prop_id, gh, &tv, 1).error == godot::GodotTSXTypedError::OK;
+#else
+  if (slot < 0) return false;
+  st->standalone_generic_props[standalone_prop_key(slot, class_id, prop_id)] = {
+      static_cast<double>(static_cast<float>(r)),
+      static_cast<double>(static_cast<float>(g)),
+      static_cast<double>(static_cast<float>(b)),
+      static_cast<double>(static_cast<float>(a))};
+  return true;
+#endif
+}
+
+bool host_gd_generic_call_0(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t method_id, double *out_f64, int32_t *out_i32) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  double buf_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_call_0(
+      *reg, target_cid, method_id, gh, buf_f64, nullptr, 0, nullptr, nullptr, nullptr, nullptr);
+  if (tag >= 0 && tag != godot::kWebFastRetNeedSlowPath && tag != godot::kWebFastRetSlowVariant) {
+    if (out_f64 != nullptr) *out_f64 = (tag == 1 || tag == 2 || tag == 3) ? buf_f64[0] : 0.0;
+    if (out_i32 != nullptr) *out_i32 = (tag == 1 || tag == 2 || tag == 3) ? static_cast<int32_t>(buf_f64[0]) : 0;
+    return true;
+  }
+  if (tag < 0) return false;
+  godot::GodotTSXTypedCallFrame frame;
+  const godot::GodotTSXTypedCallResult res = godot::web_compact_call_method(
+      *reg, target_cid, method_id, gh, frame, godot::GodotTSXTypedMethodCallKind::INSTANCE);
+  if (res.error != godot::GodotTSXTypedError::OK) return false;
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::FLOAT) {
+    if (out_f64) *out_f64 = res.value.typed.float_value;
+    if (out_i32) *out_i32 = static_cast<int32_t>(res.value.typed.float_value);
+  } else if (res.value.kind == godot::GodotTSXTypedReturnKind::INT) {
+    if (out_f64) *out_f64 = static_cast<double>(res.value.typed.int_value);
+    if (out_i32) *out_i32 = static_cast<int32_t>(res.value.typed.int_value);
+  } else if (res.value.kind == godot::GodotTSXTypedReturnKind::BOOL) {
+    if (out_f64) *out_f64 = res.value.typed.bool_value ? 1.0 : 0.0;
+    if (out_i32) *out_i32 = res.value.typed.bool_value ? 1 : 0;
+  } else if (res.value.kind == godot::GodotTSXTypedReturnKind::VARIANT_SLOW_PATH) {
+    const double v = double(res.value.variant_slow_path);
+    if (out_f64) *out_f64 = v;
+    if (out_i32) *out_i32 = static_cast<int32_t>(v);
+  }
+  return true;
+#else
+  if (slot < 0) return false;
+  st->standalone_generic_call_count += 1u;
+  if (out_f64 != nullptr) *out_f64 = static_cast<double>(st->standalone_generic_call_count);
+  if (out_i32 != nullptr) *out_i32 = static_cast<int32_t>(st->standalone_generic_call_count);
+  return true;
+#endif
+}
+
+bool host_gd_generic_call_1_num(
+    void *opaque_ctx,
+    int32_t slot,
+    uint32_t class_id,
+    uint32_t method_id,
+    double arg,
+    bool is_bool,
+    bool is_int,
+    double *out_f64,
+    int32_t *out_i32) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  double buf_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_call_1_num(
+      *reg, target_cid, method_id, gh, arg, is_bool, is_int, buf_f64, nullptr, 0, nullptr, nullptr, nullptr, nullptr);
+  if (tag >= 0 && tag != godot::kWebFastRetNeedSlowPath && tag != godot::kWebFastRetSlowVariant) {
+    if (out_f64 != nullptr) *out_f64 = (tag == 1 || tag == 2 || tag == 3) ? buf_f64[0] : 0.0;
+    if (out_i32 != nullptr) *out_i32 = (tag == 1 || tag == 2 || tag == 3) ? static_cast<int32_t>(buf_f64[0]) : 0;
+    return true;
+  }
+  if (tag < 0) return false;
+  godot::GodotTSXTypedCallFrame frame;
+  if (is_bool) frame.push(godot::GodotTSXTypedValueCodec::encode_bool(arg != 0.0));
+  else if (is_int) frame.push(godot::GodotTSXTypedValueCodec::encode_int(static_cast<int64_t>(arg)));
+  else frame.push(godot::GodotTSXTypedValueCodec::encode_float(arg));
+  const godot::GodotTSXTypedCallResult res = godot::web_compact_call_method(
+      *reg, target_cid, method_id, gh, frame, godot::GodotTSXTypedMethodCallKind::INSTANCE);
+  if (res.error != godot::GodotTSXTypedError::OK) return false;
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::FLOAT) {
+    if (out_f64) *out_f64 = res.value.typed.float_value;
+    if (out_i32) *out_i32 = static_cast<int32_t>(res.value.typed.float_value);
+  } else if (res.value.kind == godot::GodotTSXTypedReturnKind::INT) {
+    if (out_f64) *out_f64 = static_cast<double>(res.value.typed.int_value);
+    if (out_i32) *out_i32 = static_cast<int32_t>(res.value.typed.int_value);
+  } else if (res.value.kind == godot::GodotTSXTypedReturnKind::BOOL) {
+    if (out_f64) *out_f64 = res.value.typed.bool_value ? 1.0 : 0.0;
+    if (out_i32) *out_i32 = res.value.typed.bool_value ? 1 : 0;
+  } else if (res.value.kind == godot::GodotTSXTypedReturnKind::VARIANT_SLOW_PATH) {
+    const double v = double(res.value.variant_slow_path);
+    if (out_f64) *out_f64 = v;
+    if (out_i32) *out_i32 = static_cast<int32_t>(v);
+  }
+  return true;
+#else
+  if (slot < 0) return false;
+  st->standalone_generic_call_count += 1u;
+  jb_host_gd_call_void_f64(slot, static_cast<int32_t>(method_id), arg);
+  if (out_f64 != nullptr) *out_f64 = arg;
+  if (out_i32 != nullptr) *out_i32 = static_cast<int32_t>(arg);
+  return true;
+#endif
+}
+
+bool host_gd_generic_call_1_vec3(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t method_id, double x, double y, double z) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  double buf_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_call_1_vec3(
+      *reg, target_cid, method_id, gh, x, y, z, buf_f64, nullptr, 0, nullptr, nullptr, nullptr, nullptr);
+  if (tag >= 0 && tag != godot::kWebFastRetNeedSlowPath && tag != godot::kWebFastRetSlowVariant) return true;
+  if (tag < 0) return false;
+  godot::GodotTSXTypedCallFrame frame;
+  frame.push(godot::GodotTSXTypedValueCodec::encode_vector3(godot::Vector3(x, y, z)));
+  return godot::web_compact_call_method(
+      *reg, target_cid, method_id, gh, frame, godot::GodotTSXTypedMethodCallKind::INSTANCE).error == godot::GodotTSXTypedError::OK;
+#else
+  if (slot < 0) return false;
+  st->standalone_generic_call_count += 1u;
+  auto &cur = st->standalone_generic_props[standalone_prop_key(slot, class_id, 4001u)];
+  cur[0] += x;
+  cur[1] += y;
+  cur[2] += z;
+  return true;
+#endif
+}
+
+bool host_gd_generic_call_1_obj(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t method_id, int32_t arg_slot) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  uint32_t arg_cid = 0;
+  uint64_t arg_gh = 0;
+  if (!colocated_lookup_bound_node(st, arg_slot, arg_cid, arg_gh)) return false;
+  double buf_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_call_1_obj(
+      *reg, target_cid, method_id, gh, arg_cid, arg_gh, buf_f64, nullptr, 0, nullptr, nullptr, nullptr, nullptr);
+  if (tag >= 0 && tag != godot::kWebFastRetNeedSlowPath && tag != godot::kWebFastRetSlowVariant) return true;
+  if (tag < 0) return false;
+  godot::GodotTSXTypedCallFrame frame;
+  frame.push(godot::GodotTSXTypedValueCodec::encode_object(arg_cid, arg_gh));
+  return godot::web_compact_call_method(
+      *reg, target_cid, method_id, gh, frame, godot::GodotTSXTypedMethodCallKind::INSTANCE).error == godot::GodotTSXTypedError::OK;
+#else
+  if (slot < 0 || arg_slot < 0) return false;
+  st->standalone_generic_call_count += 1u;
+  return true;
+#endif
+}
+
+void attach_generic_godot_tvm_callbacks(TvHostBridge &bridge) noexcept {
+  bridge.gd_generic_prop_get_vec3 = &host_gd_generic_prop_get_vec3;
+  bridge.gd_generic_prop_set_vec3 = &host_gd_generic_prop_set_vec3;
+  bridge.gd_generic_prop_get_vec2 = &host_gd_generic_prop_get_vec2;
+  bridge.gd_generic_prop_set_vec2 = &host_gd_generic_prop_set_vec2;
+  bridge.gd_generic_prop_get_f64 = &host_gd_generic_prop_get_f64;
+  bridge.gd_generic_prop_set_f64 = &host_gd_generic_prop_set_f64;
+  bridge.gd_generic_prop_get_bool = &host_gd_generic_prop_get_bool;
+  bridge.gd_generic_prop_set_bool = &host_gd_generic_prop_set_bool;
+  bridge.gd_generic_prop_get_color = &host_gd_generic_prop_get_color;
+  bridge.gd_generic_prop_set_color = &host_gd_generic_prop_set_color;
+  bridge.gd_generic_call_0 = &host_gd_generic_call_0;
+  bridge.gd_generic_call_1_num = &host_gd_generic_call_1_num;
+  bridge.gd_generic_call_1_vec3 = &host_gd_generic_call_1_vec3;
+  bridge.gd_generic_call_1_obj = &host_gd_generic_call_1_obj;
+}
+
 std::string format_tvm_trap_token(const TvTrapInfo &trap) {
   return std::string("JB_TVM_TRAP:fn=") + std::to_string(trap.func_id) +
       ":pc=" + std::to_string(trap.pc) +
@@ -1035,6 +1586,44 @@ int32_t extract_js_inst_id(JSContext *ctx, JSValueConst val) {
   }
   JS_FreeValue(ctx, id_val);
   return iid;
+}
+
+int32_t extract_tvm_obj_handle_or_inst_id(JSContext *ctx, JSValueConst val) {
+  if (g_vm == nullptr) return kInvalidTvmObjHandle;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (JS_IsObject(val)) {
+    uint32_t cid = 0;
+    uint64_t gh = 0;
+    if (godot::quickjs_extract_typed_godot_object_handle(ctx, val, cid, gh) && gh != 0) {
+      const size_t tidx = g_vm->transient_tvm_godot_handles.size();
+      g_vm->transient_tvm_godot_handles.push_back(BoundGodotNodeHandle{gh, cid});
+      return -1 - static_cast<int32_t>(tidx);
+    }
+    const int32_t iid = extract_js_inst_id(ctx, val);
+    if (iid >= 0) return iid;
+    return kInvalidTvmObjHandle;
+  }
+  return kInvalidTvmObjHandle;
+#else
+  if (JS_IsNumber(val)) {
+    int32_t h = kInvalidTvmObjHandle;
+    (void)JS_ToInt32(ctx, &h, val);
+    return h;
+  }
+  if (JS_IsObject(val)) {
+    JSValue nh = JS_GetPropertyStr(ctx, val, "__nodeHandle");
+    if (JS_IsNumber(nh)) {
+      int32_t h = kInvalidTvmObjHandle;
+      (void)JS_ToInt32(ctx, &h, nh);
+      JS_FreeValue(ctx, nh);
+      return h;
+    }
+    JS_FreeValue(ctx, nh);
+    const int32_t iid = extract_js_inst_id(ctx, val);
+    if (iid >= 0) return iid;
+  }
+  return kInvalidTvmObjHandle;
+#endif
 }
 
 bool extract_js_buffer_view(JSContext *ctx, JSValueConst val, TvBufferView &out_view) {
@@ -1099,6 +1688,9 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
   std::vector<int32_t> obj_array_scratch[4];
   uint32_t obj_scratch_used = 0;
   const uint32_t n = static_cast<uint32_t>(argc < 16 ? (argc < 0 ? 0 : argc) : 16);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  const size_t transient_base = g_vm->transient_tvm_godot_handles.size();
+#endif
 
   for (uint32_t i = 0; i < n && i < fn.param_count; ++i) {
     const uint8_t pkind = fn.param_kinds[i];
@@ -1111,9 +1703,9 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
     } else if (pkind == TV_PARAM_BUF_VIEW) {
       (void)extract_js_buffer_view(ctx, argv[i], arg_bufs[i]);
     } else if (pkind == TV_PARAM_OBJ_ID) {
-      arg_i32[i] = extract_js_inst_id(ctx, argv[i]);
+      arg_i32[i] = extract_tvm_obj_handle_or_inst_id(ctx, argv[i]);
     } else if (pkind == TV_PARAM_OBJ_ARRAY) {
-      // Accept either Int32Array of instance IDs or JS Array of `@gdclass` instances!
+      // Accept Int32Array of handles, JS Array of SDK Godot objects (Node3D[]), or `@gdclass` instances!
       if (!extract_js_buffer_view(ctx, argv[i], arg_bufs[i]) && JS_IsArray(argv[i]) && obj_scratch_used < 4u) {
         int64_t alen = 0;
         (void)JS_GetLength(ctx, argv[i], &alen);
@@ -1122,7 +1714,7 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
         slot_vec.resize(cap);
         for (size_t k = 0; k < cap; ++k) {
           JSValue elem = JS_GetPropertyUint32(ctx, argv[i], static_cast<uint32_t>(k));
-          slot_vec[k] = extract_js_inst_id(ctx, elem);
+          slot_vec[k] = extract_tvm_obj_handle_or_inst_id(ctx, elem);
           JS_FreeValue(ctx, elem);
         }
         arg_bufs[i].data = slot_vec.empty() ? nullptr : reinterpret_cast<uint8_t *>(slot_vec.data());
@@ -1139,6 +1731,10 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
   if (self_id >= 0 && static_cast<size_t>(self_id) < g_vm->fast_obj_fields_ptrs.size()) {
     bridge.fast_this_fields = g_vm->fast_obj_fields_ptrs[static_cast<size_t>(self_id)];
     bridge.fast_this_count = g_vm->fast_obj_counts[static_cast<size_t>(self_id)];
+    auto sit = g_vm->instances.find(self_id);
+    if (sit != g_vm->instances.end()) {
+      bridge.self_node_handle = sit->second.node_handle;
+    }
   }
   bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
   bridge.fast_obj_counts_table = g_vm->fast_obj_counts.empty() ? nullptr : g_vm->fast_obj_counts.data();
@@ -1164,9 +1760,14 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
   bridge.gd_set_rot3d = &host_gd_set_rot3d;
   bridge.gd_get_rot3d = &host_gd_get_rot3d;
   bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+  attach_generic_godot_tvm_callbacks(bridge);
 
   TvCallResult res;
-  if (!g_vm->tvm.execute(func_id, arg_f64, arg_i32, arg_bufs, n, &bridge, res, 0)) {
+  const bool exec_ok = g_vm->tvm.execute(func_id, arg_f64, arg_i32, arg_bufs, n, &bridge, res, 0);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  g_vm->transient_tvm_godot_handles.resize(transient_base);
+#endif
+  if (!exec_ok) {
     const std::string tok = format_tvm_trap_token(g_vm->tvm.last_trap);
     g_vm->last_error = tok;
     return JS_ThrowInternalError(ctx, "%s", tok.c_str());
@@ -2411,6 +3012,7 @@ double jb_hu_call_tvm_f64(uint32_t func_id, double a0, double a1, double a2, dou
   bridge.gd_set_rot3d = &host_gd_set_rot3d;
   bridge.gd_get_rot3d = &host_gd_get_rot3d;
   bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+  attach_generic_godot_tvm_callbacks(bridge);
   TvCallResult res;
   if (!g_vm->tvm.execute(func_id, args_f64, args_i32, nullptr, argc > 4u ? 4u : argc, &bridge, res, 0)) {
     return NAN;
@@ -2450,6 +3052,7 @@ int32_t jb_hu_call_tvm_buf_step(
   bridge.gd_set_rot3d = &host_gd_set_rot3d;
   bridge.gd_get_rot3d = &host_gd_get_rot3d;
   bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+  attach_generic_godot_tvm_callbacks(bridge);
   TvCallResult res;
   return g_vm->tvm.execute(func_id, args_f64, args_i32, bviews, 4u, &bridge, res, 0) ? 0 : -2;
 }
@@ -2621,6 +3224,7 @@ int32_t jb_hu_tick_instance_n(int32_t instance_id, double delta, int32_t ticks) 
     TvHostBridge bridge;
     bridge.opaque_ctx = g_vm;
     bridge.opaque_this = &this_copy;
+    bridge.self_node_handle = rec.node_handle;
     bridge.fast_this_fields = rec.fast_fields.empty() ? nullptr : rec.fast_fields.data();
     bridge.fast_this_count = static_cast<uint32_t>(rec.fast_fields.size());
     bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
@@ -2647,6 +3251,7 @@ int32_t jb_hu_tick_instance_n(int32_t instance_id, double delta, int32_t ticks) 
     bridge.gd_set_rot3d = &host_gd_set_rot3d;
     bridge.gd_get_rot3d = &host_gd_get_rot3d;
     bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+    attach_generic_godot_tvm_callbacks(bridge);
 
     const double af[1] = {delta};
     const int32_t ai[1] = {static_cast<int32_t>(delta)};
@@ -3184,6 +3789,7 @@ bool godottsx_web_colocated_try_direct_tick(
       TvHostBridge bridge;
       bridge.opaque_ctx = g_vm;
       bridge.opaque_this = &this_copy;
+      bridge.self_node_handle = rec.node_handle;
       bridge.fast_this_fields = rec.fast_fields.empty() ? nullptr : rec.fast_fields.data();
       bridge.fast_this_count = static_cast<uint32_t>(rec.fast_fields.size());
       bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
@@ -3200,6 +3806,7 @@ bool godottsx_web_colocated_try_direct_tick(
       bridge.gd_set_rot3d = &host_gd_set_rot3d;
       bridge.gd_get_rot3d = &host_gd_get_rot3d;
       bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+      attach_generic_godot_tvm_callbacks(bridge);
       const double af[1] = {delta};
       const int32_t ai[1] = {static_cast<int32_t>(delta)};
       TvCallResult res;

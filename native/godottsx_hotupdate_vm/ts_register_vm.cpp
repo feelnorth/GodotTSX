@@ -321,6 +321,24 @@ bool TvModuleProgram::deserialize(const uint8_t *bytes, size_t len) {
       functions.push_back(std::move(fn));
     }
   }
+  // Optional trailing Godot member descriptor table ("JGDM" = 0x4d44474a) for full 32-bit (class_id, member_id)
+  if (need(8)) {
+    const uint32_t ext_magic = read_u32_le(bytes + cur);
+    if (ext_magic == 0x4d44474au) {
+      cur += 4;
+      uint32_t member_count = 0;
+      if (!ru32(member_count) || member_count > 65536u || !need(size_t(member_count) * 8u)) {
+        clear();
+        return false;
+      }
+      godot_members.resize(member_count);
+      for (uint32_t m = 0; m < member_count; ++m) {
+        godot_members[m].class_id = read_u32_le(bytes + cur);
+        godot_members[m].member_id = read_u32_le(bytes + cur + 4);
+        cur += 8;
+      }
+    }
+  }
   return true;
 }
 
@@ -344,6 +362,8 @@ bool TvModuleProgram::execute(
   }
   const double *__restrict kf64 = fn.const_f64.data();
   const uint32_t kf64_len = static_cast<uint32_t>(fn.const_f64.size());
+  const TvGodotMemberRef *__restrict gdm = godot_members.data();
+  const uint32_t gdm_len = static_cast<uint32_t>(godot_members.size());
 
   double rf64[128];
   int32_t ri32[128];
@@ -1065,6 +1085,194 @@ bool TvModuleProgram::execute(
         } else {
           rf64[r0] = 0.0;
         }
+        break;
+
+      // ---- Generic (class_id, member_id) Godot property & common-signature method opcodes ----
+      case TV_OP_GD_PROP_GET_VEC3: {
+        const uint32_t uimm = static_cast<uint32_t>(imm);
+        const uint8_t recv_reg = static_cast<uint8_t>(uimm & 0x7fu);
+        const uint32_t midx = uimm >> 8u;
+        double xyz[3] = {0.0, 0.0, 0.0};
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_get_vec3 == nullptr ||
+            !host->gd_generic_prop_get_vec3(
+                host->opaque_ctx, ri32[recv_reg], gdm[midx].class_id, gdm[midx].member_id, xyz)) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        rf64[r0] = xyz[0];
+        rf64[r1] = xyz[1];
+        rf64[r2] = xyz[2];
+        break;
+      }
+      case TV_OP_GD_PROP_SET_VEC3: {
+        const uint32_t uimm = static_cast<uint32_t>(imm);
+        const uint8_t recv_reg = static_cast<uint8_t>(uimm & 0x7fu);
+        const uint32_t midx = uimm >> 8u;
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_set_vec3 == nullptr ||
+            !host->gd_generic_prop_set_vec3(
+                host->opaque_ctx, ri32[recv_reg], gdm[midx].class_id, gdm[midx].member_id,
+                rf64[r0], rf64[r1], rf64[r2])) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        break;
+      }
+      case TV_OP_GD_PROP_GET_VEC2: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        double xy[2] = {0.0, 0.0};
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_get_vec2 == nullptr ||
+            !host->gd_generic_prop_get_vec2(
+                host->opaque_ctx, ri32[r2], gdm[midx].class_id, gdm[midx].member_id, xy)) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        rf64[r0] = xy[0];
+        rf64[r1] = xy[1];
+        break;
+      }
+      case TV_OP_GD_PROP_SET_VEC2: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_set_vec2 == nullptr ||
+            !host->gd_generic_prop_set_vec2(
+                host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id,
+                rf64[r1], rf64[r2])) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        break;
+      }
+      case TV_OP_GD_PROP_GET_F64_EX: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        double v = 0.0;
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_get_f64 == nullptr ||
+            !host->gd_generic_prop_get_f64(
+                host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id, &v)) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        rf64[r0] = v;
+        break;
+      }
+      case TV_OP_GD_PROP_SET_F64_EX: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_set_f64 == nullptr ||
+            !host->gd_generic_prop_set_f64(
+                host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id,
+                rf64[r1], r2 != 0u)) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        break;
+      }
+      case TV_OP_GD_PROP_GET_BOOL: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        int32_t bv = 0;
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_get_bool == nullptr ||
+            !host->gd_generic_prop_get_bool(
+                host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id, &bv)) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        ri32[r0] = bv != 0 ? 1 : 0;
+        break;
+      }
+      case TV_OP_GD_PROP_SET_BOOL: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_set_bool == nullptr ||
+            !host->gd_generic_prop_set_bool(
+                host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id, ri32[r1] != 0)) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        break;
+      }
+      case TV_OP_GD_PROP_GET_COLOR: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        double rgba[4] = {0.0, 0.0, 0.0, 1.0};
+        if (midx >= gdm_len || r0 > 124u || host == nullptr || host->gd_generic_prop_get_color == nullptr ||
+            !host->gd_generic_prop_get_color(
+                host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id, rgba)) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        rf64[r0] = rgba[0];
+        rf64[r0 + 1u] = rgba[1];
+        rf64[r0 + 2u] = rgba[2];
+        rf64[r0 + 3u] = rgba[3];
+        break;
+      }
+      case TV_OP_GD_PROP_SET_COLOR: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        if (midx >= gdm_len || r1 > 124u || host == nullptr || host->gd_generic_prop_set_color == nullptr ||
+            !host->gd_generic_prop_set_color(
+                host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id,
+                rf64[r1], rf64[r1 + 1u], rf64[r1 + 2u], rf64[r1 + 3u])) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        break;
+      }
+      case TV_OP_GD_CALL_0_EX: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        double out_f = 0.0;
+        int32_t out_i = 0;
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_call_0 == nullptr ||
+            !host->gd_generic_call_0(
+                host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id, &out_f, &out_i)) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        if (r2 == 1u) rf64[r0] = out_f;
+        else if (r2 == 2u) ri32[r0] = out_i;
+        break;
+      }
+      case TV_OP_GD_CALL_1_F64_EX: {
+        const uint32_t uimm = static_cast<uint32_t>(imm);
+        const uint32_t midx = uimm & 0xffffffu;
+        const uint8_t flags = static_cast<uint8_t>(uimm >> 24u);
+        const bool arg_is_int = (flags & 1u) != 0u;
+        const bool arg_is_bool = (flags & 2u) != 0u;
+        const bool ret_to_i32 = (flags & 4u) != 0u;
+        const bool ret_to_f64 = (flags & 8u) != 0u;
+        const double arg_val = (arg_is_int || arg_is_bool) ? static_cast<double>(ri32[r2]) : rf64[r2];
+        double out_f = 0.0;
+        int32_t out_i = 0;
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_call_1_num == nullptr ||
+            !host->gd_generic_call_1_num(
+                host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id,
+                arg_val, arg_is_bool, arg_is_int, &out_f, &out_i)) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        if (ret_to_f64) rf64[r0] = out_f;
+        else if (ret_to_i32) ri32[r0] = out_i;
+        break;
+      }
+      case TV_OP_GD_CALL_1_VEC3_EX: {
+        const uint32_t uimm = static_cast<uint32_t>(imm);
+        const uint8_t recv_reg = static_cast<uint8_t>(uimm & 0x7fu);
+        const uint32_t midx = uimm >> 8u;
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_call_1_vec3 == nullptr ||
+            !host->gd_generic_call_1_vec3(
+                host->opaque_ctx, ri32[recv_reg], gdm[midx].class_id, gdm[midx].member_id,
+                rf64[r0], rf64[r1], rf64[r2])) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        break;
+      }
+      case TV_OP_GD_CALL_1_OBJ_EX: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        if (midx >= gdm_len || host == nullptr || host->gd_generic_call_1_obj == nullptr ||
+            !host->gd_generic_call_1_obj(
+                host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id, ri32[r1])) {
+          last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
+          return false;
+        }
+        break;
+      }
+      case TV_OP_GD_SELF_HANDLE:
+        ri32[r0] = host != nullptr ? host->self_node_handle : -1;
         break;
       case TV_OP_TRAP:
         if (r0 == 0u || ri32[r1] == 0) {

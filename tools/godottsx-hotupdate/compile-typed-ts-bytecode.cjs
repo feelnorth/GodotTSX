@@ -1,7 +1,124 @@
 "use strict";
 
+const fs = require("node:fs");
 const path = require("node:path");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
+
+function godotSnakeToJsCamel(value) {
+  const raw = String(value || "");
+  if (!raw || raw.startsWith("_")) return "";
+  const parts = raw.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  if (parts.length === 0) return "";
+  const pascalVal = parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("");
+  return pascalVal.charAt(0).toLowerCase() + pascalVal.slice(1);
+}
+
+const cachedGodotObjectModels = new Map();
+function loadGodotTypedObjectModel(repoRoot) {
+  const rootKey = repoRoot ? path.resolve(repoRoot) : path.resolve(__dirname, "../..");
+  if (cachedGodotObjectModels.has(rootKey)) return cachedGodotObjectModels.get(rootKey);
+  const manifestPath = path.join(
+    rootKey,
+    "mini-game-host",
+    "shared-sdk",
+    "generated",
+    "godot-typed-object-model.manifest.json",
+  );
+  let raw = null;
+  if (fs.existsSync(manifestPath)) {
+    raw = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  }
+  const classes = (raw && raw.classes) || {};
+  const propLookupCache = new Map();
+  const methodLookupCache = new Map();
+
+  function getClassPropIndex(className) {
+    if (propLookupCache.has(className)) return propLookupCache.get(className);
+    const cls = classes[className];
+    if (!cls) return null;
+    const map = new Map();
+    const props = cls.properties || {};
+    for (const snake of Object.keys(props)) {
+      const entry = props[snake];
+      if (!entry || typeof entry.propertyId !== "number") continue;
+      const meta = {
+        declaringClassName: className,
+        declaringClassId: cls.classId >>> 0,
+        propertyId: entry.propertyId >>> 0,
+        tag: String(entry.accessorAbiTag || entry.tag || ""),
+        writable: entry.writable !== false && entry.readonly !== true,
+        readonly: entry.readonly === true,
+      };
+      map.set(snake, meta);
+      const camel = godotSnakeToJsCamel(snake);
+      if (camel && !map.has(camel)) map.set(camel, meta);
+    }
+    propLookupCache.set(className, map);
+    return map;
+  }
+
+  function getClassMethodIndex(className) {
+    if (methodLookupCache.has(className)) return methodLookupCache.get(className);
+    const cls = classes[className];
+    if (!cls) return null;
+    const map = new Map();
+    const methods = cls.methods || {};
+    for (const snake of Object.keys(methods)) {
+      const entry = methods[snake];
+      if (!entry || typeof entry.methodId !== "number") continue;
+      const meta = {
+        declaringClassName: className,
+        declaringClassId: cls.classId >>> 0,
+        methodId: entry.methodId >>> 0,
+        isStatic: Boolean(entry.isStatic),
+        isVararg: Boolean(entry.isVararg),
+        requiredArgumentCount: Number(entry.requiredArgumentCount || 0),
+        fixedArgumentCount: Number(entry.fixedArgumentCount || (Array.isArray(entry.arguments) ? entry.arguments.length : 0)),
+        returnTag: String(entry.returnTag || "void"),
+        arguments: Array.isArray(entry.arguments) ? entry.arguments : [],
+      };
+      map.set(snake, meta);
+      const camel = godotSnakeToJsCamel(snake);
+      if (camel && !map.has(camel)) map.set(camel, meta);
+    }
+    methodLookupCache.set(className, map);
+    return map;
+  }
+
+  const helper = {
+    hasGodotClass(className) {
+      return Boolean(className && Object.prototype.hasOwnProperty.call(classes, className));
+    },
+    getGodotClassId(className) {
+      const cls = classes[className];
+      return cls && typeof cls.classId === "number" ? cls.classId >>> 0 : 0;
+    },
+    resolveGodotProperty(className, propName) {
+      let cur = className;
+      const seen = new Set();
+      while (cur && !seen.has(cur) && Object.prototype.hasOwnProperty.call(classes, cur)) {
+        seen.add(cur);
+        const idx = getClassPropIndex(cur);
+        if (idx && idx.has(propName)) return idx.get(propName);
+        cur = classes[cur].inherits || "";
+      }
+      return null;
+    },
+    resolveGodotMethod(className, methodName) {
+      let cur = className;
+      const seen = new Set();
+      while (cur && !seen.has(cur) && Object.prototype.hasOwnProperty.call(classes, cur)) {
+        seen.add(cur);
+        const idx = getClassMethodIndex(cur);
+        if (idx && idx.has(methodName)) return idx.get(methodName);
+        cur = classes[cur].inherits || "";
+      }
+      return null;
+    },
+  };
+  cachedGodotObjectModels.set(rootKey, helper);
+  return helper;
+}
 
 // Must match TvOpcode in native/godottsx_hotupdate_vm/ts_register_vm.h
 const OP = Object.freeze({
@@ -149,6 +266,21 @@ const OP = Object.freeze({
   TRAP: 169,
   GD_SET_ROT3D: 170,
   GD_GET_ROT3D: 171,
+  GD_PROP_GET_VEC3: 172,
+  GD_PROP_SET_VEC3: 173,
+  GD_PROP_GET_VEC2: 174,
+  GD_PROP_SET_VEC2: 175,
+  GD_PROP_GET_F64_EX: 176,
+  GD_PROP_SET_F64_EX: 177,
+  GD_PROP_GET_BOOL: 178,
+  GD_PROP_SET_BOOL: 179,
+  GD_PROP_GET_COLOR: 180,
+  GD_PROP_SET_COLOR: 181,
+  GD_CALL_0_EX: 182,
+  GD_CALL_1_F64_EX: 183,
+  GD_CALL_1_VEC3_EX: 184,
+  GD_CALL_1_OBJ_EX: 185,
+  GD_SELF_HANDLE: 186,
 });
 
 const PARAM_KIND = Object.freeze({
@@ -407,11 +539,19 @@ function collectProjectStaticSchema(ts, parsedFiles) {
         }
       } else if (ts.isClassDeclaration(stmt) && stmt.name) {
         let baseClassName = null;
+        let ownerGodotClassName = null;
         if (stmt.heritageClauses) {
           for (const hc of stmt.heritageClauses) {
             if (hc.token === ts.SyntaxKind.ExtendsKeyword && hc.types.length > 0) {
-              const expr = hc.types[0].expression;
+              const ht = hc.types[0];
+              const expr = ht.expression;
               if (ts.isIdentifier(expr)) baseClassName = expr.text;
+              if (ht.typeArguments && ht.typeArguments.length > 0) {
+                const taTxt = ht.typeArguments[0].getText(item.sf).trim();
+                if (/^[A-Za-z0-9_$]+$/.test(taTxt)) {
+                  ownerGodotClassName = taTxt;
+                }
+              }
             }
           }
         }
@@ -424,6 +564,7 @@ function collectProjectStaticSchema(ts, parsedFiles) {
         classHierarchy.set(stmt.name.text, {
           className: stmt.name.text,
           baseClassName,
+          ownerGodotClassName,
           decl: stmt,
           sf: item.sf,
           relPath: item.relPath,
@@ -484,12 +625,19 @@ function classifyParamTypeNode(ts, sf, param, schema) {
     if (schema.classHierarchy.has(txt)) {
       return { kind: PARAM_KIND.OBJ_ID, className: txt };
     }
-    // Strong-typed object array `enemies: Monster[]` / `readonly Monster[]` / `ReadonlyArray<Monster>`
+    // Real Godot SDK class `node: Node3D`, `item: CanvasItem`, `n2: Node2D`, etc.
+    if (schema.godotModel && schema.godotModel.hasGodotClass(txt)) {
+      return { kind: PARAM_KIND.OBJ_ID, godotClassName: txt };
+    }
+    // Strong-typed object array `enemies: Monster[]` or `nodes: Node3D[]` / `readonly Node3D[]` / `ReadonlyArray<Node3D>`
     const arrMatch =
       txt.match(/^(?:readonly\s+)?([A-Za-z0-9_$]+)\[\]$/) ||
       txt.match(/^(?:Array|ReadonlyArray)<\s*([A-Za-z0-9_$]+)\s*>$/);
     if (arrMatch && schema.classHierarchy.has(arrMatch[1])) {
       return { kind: PARAM_KIND.OBJ_ARRAY, elemClassName: arrMatch[1] };
+    }
+    if (arrMatch && schema.godotModel && schema.godotModel.hasGodotClass(arrMatch[1])) {
+      return { kind: PARAM_KIND.OBJ_ARRAY, godotElemClassName: arrMatch[1] };
     }
   }
   return null;
@@ -518,11 +666,12 @@ function isStraightLineInlineable(ts, fnOrMethodDecl) {
 }
 
 class FunctionBuilder {
-  constructor(ts, sf, funcId, atomPool, siblingFuncMap, allowThisFields, schema, fileConstMap, currentClassName = null, classMethodSlotMap = null) {
+  constructor(ts, sf, funcId, atomPool, siblingFuncMap, allowThisFields, schema, fileConstMap, currentClassName = null, classMethodSlotMap = null, godotMemberPool = null) {
     this.ts = ts;
     this.sf = sf;
     this.funcId = funcId;
     this.atomPool = atomPool;
+    this.godotMemberPool = godotMemberPool || { list: [], map: new Map() };
     this.siblingFuncMap = siblingFuncMap;
     this.allowThisFields = allowThisFields;
     this.schema = schema;
@@ -591,6 +740,214 @@ class FunctionBuilder {
       this.atomPool.map.set(name, idx);
     }
     return this.atomPool.map.get(name);
+  }
+
+  internGodotMember(classId, memberId) {
+    const cid = classId >>> 0;
+    const mid = memberId >>> 0;
+    const key = `${cid}:${mid}`;
+    if (!this.godotMemberPool.map.has(key)) {
+      const idx = this.godotMemberPool.list.length;
+      this.godotMemberPool.list.push({ classId: cid, memberId: mid });
+      this.godotMemberPool.map.set(key, idx);
+    }
+    return this.godotMemberPool.map.get(key);
+  }
+
+  resolveThisOwnerGodotObj(node) {
+    if (!this.allowThisFields || !this.schema || !this.schema.godotModel || !this.currentClassName) {
+      return null;
+    }
+    const cinfo = this.schema.classHierarchy.get(this.currentClassName);
+    const ownerCls = cinfo && cinfo.ownerGodotClassName && this.schema.godotModel.hasGodotClass(cinfo.ownerGodotClassName)
+      ? cinfo.ownerGodotClassName
+      : "Node3D";
+    const reg = this.allocI32();
+    this.emit(OP.GD_SELF_HANDLE, reg, 0, 0, 0);
+    return { type: "gd_obj", reg, godotClassName: ownerCls };
+  }
+
+  compileGodotPropertyRead(objVal, propName, astNode) {
+    const gm = this.schema && this.schema.godotModel;
+    if (!gm) this.fail(`缺少 Godot 对象模型元数据，无法读取属性 "${propName}"`, astNode);
+    const prop = gm.resolveGodotProperty(objVal.godotClassName, propName);
+    if (!prop) {
+      this.fail(`Godot 类 "${objVal.godotClassName}" 不存在静态属性 "${propName}"`, astNode);
+    }
+    const midx = this.internGodotMember(prop.declaringClassId, prop.propertyId);
+    if (prop.tag === "vector3") {
+      const rx = this.allocF64();
+      const ry = this.allocF64();
+      const rz = this.allocF64();
+      this.emit(OP.GD_PROP_GET_VEC3, rx, ry, rz, (objVal.reg & 0x7f) | (midx << 8));
+      return { type: "gd_vec3", rx, ry, rz };
+    }
+    if (prop.tag === "vector2") {
+      const rx = this.allocF64();
+      const ry = this.allocF64();
+      this.emit(OP.GD_PROP_GET_VEC2, rx, ry, objVal.reg, midx);
+      return { type: "gd_vec2", rx, ry };
+    }
+    if (prop.tag === "color") {
+      const r0 = this.allocF64();
+      const r1 = this.allocF64();
+      const r2 = this.allocF64();
+      const r3 = this.allocF64();
+      this.emit(OP.GD_PROP_GET_COLOR, r0, objVal.reg, 0, midx);
+      return { type: "gd_color", rr: r0, rg: r1, rb: r2, ra: r3 };
+    }
+    if (prop.tag === "bool") {
+      const dst = this.allocI32();
+      this.emit(OP.GD_PROP_GET_BOOL, dst, objVal.reg, 0, midx);
+      return { type: "bool", reg: dst };
+    }
+    if (prop.tag === "float" || prop.tag === "int") {
+      const dst = this.allocF64();
+      this.emit(OP.GD_PROP_GET_F64_EX, dst, objVal.reg, 0, midx);
+      return { type: "f64", reg: dst };
+    }
+    this.fail(`TVM 通用属性读取暂不支持类型 "${prop.tag}" (${objVal.godotClassName}.${propName})`, astNode);
+  }
+
+  compileGodotPropertyWrite(objVal, propName, opKind, rhsExpr, astNode) {
+    const gm = this.schema && this.schema.godotModel;
+    if (!gm) this.fail(`缺少 Godot 对象模型元数据，无法写入属性 "${propName}"`, astNode);
+    const prop = gm.resolveGodotProperty(objVal.godotClassName, propName);
+    if (!prop || !prop.writable) {
+      this.fail(`Godot 类 "${objVal.godotClassName}" 不存在可写属性 "${propName}"`, astNode);
+    }
+    const midx = this.internGodotMember(prop.declaringClassId, prop.propertyId);
+    const ts = this.ts;
+    if (prop.tag === "vector3") {
+      if (opKind !== ts.SyntaxKind.EqualsToken) this.fail(`Vector3 属性 "${propName}" 仅支持直接赋值 "="`, astNode);
+      const rhs = this.compileExpr(rhsExpr);
+      if (rhs.type !== "gd_vec3") this.fail(`向 Vector3 属性 "${propName}" 写入的值必须是 Vector3`, astNode);
+      this.emit(OP.GD_PROP_SET_VEC3, rhs.rx, rhs.ry, rhs.rz, (objVal.reg & 0x7f) | (midx << 8));
+      return rhs;
+    }
+    if (prop.tag === "vector2") {
+      if (opKind !== ts.SyntaxKind.EqualsToken) this.fail(`Vector2 属性 "${propName}" 仅支持直接赋值 "="`, astNode);
+      const rhs = this.compileExpr(rhsExpr);
+      if (rhs.type !== "gd_vec2") this.fail(`向 Vector2 属性 "${propName}" 写入的值必须是 Vector2`, astNode);
+      this.emit(OP.GD_PROP_SET_VEC2, objVal.reg, rhs.rx, rhs.ry, midx);
+      return rhs;
+    }
+    if (prop.tag === "color") {
+      if (opKind !== ts.SyntaxKind.EqualsToken) this.fail(`Color 属性 "${propName}" 仅支持直接赋值 "="`, astNode);
+      const rhs = this.compileExpr(rhsExpr);
+      if (rhs.type !== "gd_color") this.fail(`向 Color 属性 "${propName}" 写入的值必须是 Color`, astNode);
+      const c0 = this.allocF64();
+      const c1 = this.allocF64();
+      const c2 = this.allocF64();
+      const c3 = this.allocF64();
+      this.emit(OP.MOV_F64, c0, rhs.rr, 0, 0);
+      this.emit(OP.MOV_F64, c1, rhs.rg, 0, 0);
+      this.emit(OP.MOV_F64, c2, rhs.rb, 0, 0);
+      this.emit(OP.MOV_F64, c3, rhs.ra, 0, 0);
+      this.emit(OP.GD_PROP_SET_COLOR, objVal.reg, c0, 0, midx);
+      return rhs;
+    }
+    if (prop.tag === "bool") {
+      if (opKind !== ts.SyntaxKind.EqualsToken) this.fail(`bool 属性 "${propName}" 仅支持直接赋值 "="`, astNode);
+      const bv = this.asI32(this.compileExpr(rhsExpr));
+      this.emit(OP.GD_PROP_SET_BOOL, objVal.reg, bv, 0, midx);
+      return { type: "bool", reg: bv };
+    }
+    if (prop.tag === "float" || prop.tag === "int") {
+      let finalR;
+      if (opKind === ts.SyntaxKind.EqualsToken) {
+        finalR = this.asF64(this.compileExpr(rhsExpr));
+      } else {
+        const curR = this.allocF64();
+        this.emit(OP.GD_PROP_GET_F64_EX, curR, objVal.reg, 0, midx);
+        const rhsR = this.asF64(this.compileExpr(rhsExpr));
+        finalR = this.allocF64();
+        if (opKind === ts.SyntaxKind.PlusEqualsToken) this.emit(OP.F64_ADD, finalR, curR, rhsR, 0);
+        else if (opKind === ts.SyntaxKind.MinusEqualsToken) this.emit(OP.F64_SUB, finalR, curR, rhsR, 0);
+        else if (opKind === ts.SyntaxKind.AsteriskEqualsToken) this.emit(OP.F64_MUL, finalR, curR, rhsR, 0);
+        else this.fail(`不支持的 Godot 数值属性复合赋值`, astNode);
+      }
+      this.emit(OP.GD_PROP_SET_F64_EX, objVal.reg, finalR, prop.tag === "int" ? 1 : 0, midx);
+      return { type: "f64", reg: finalR };
+    }
+    this.fail(`TVM 通用属性写入暂不支持类型 "${prop.tag}" (${objVal.godotClassName}.${propName})`, astNode);
+  }
+
+  compileGodotMethodCall(objVal, methodName, argExprs, astNode) {
+    const gm = this.schema && this.schema.godotModel;
+    if (!gm) this.fail(`缺少 Godot 对象模型元数据，无法调用方法 "${methodName}"`, astNode);
+    const m = gm.resolveGodotMethod(objVal.godotClassName, methodName);
+    if (!m || m.isStatic || m.isVararg) {
+      this.fail(`Godot 类 "${objVal.godotClassName}" 不存在可静态分派的实例方法 "${methodName}"`, astNode);
+    }
+    const argc = argExprs.length;
+    if (argc < m.requiredArgumentCount || argc > m.fixedArgumentCount) {
+      this.fail(`Godot 方法 ${objVal.godotClassName}.${methodName} 参数个数不匹配 (${argc})`, astNode);
+    }
+    const midx = this.internGodotMember(m.declaringClassId, m.methodId);
+    const rtag = m.returnTag || "void";
+    if (argc === 0) {
+      if (rtag === "void") {
+        this.emit(OP.GD_CALL_0_EX, 0, objVal.reg, 0, midx);
+        return { type: "void", reg: 0 };
+      }
+      if (rtag === "float") {
+        const dst = this.allocF64();
+        this.emit(OP.GD_CALL_0_EX, dst, objVal.reg, 1, midx);
+        return { type: "f64", reg: dst };
+      }
+      if (rtag === "int" || rtag === "bool") {
+        const dst = this.allocI32();
+        this.emit(OP.GD_CALL_0_EX, dst, objVal.reg, 2, midx);
+        return { type: rtag === "bool" ? "bool" : "i32", reg: dst };
+      }
+      this.fail(`TVM 通用 0 参方法暂不支持返回类型 "${rtag}" (${objVal.godotClassName}.${methodName})`, astNode);
+    }
+    if (argc === 1) {
+      const a0 = m.arguments[0];
+      const atag = a0 ? String(a0.tag || "") : "";
+      if (atag === "float" || atag === "int" || atag === "bool") {
+        let flags = 0;
+        let argReg = 0;
+        if (atag === "int") {
+          flags |= 1;
+          argReg = this.asI32(this.compileExpr(argExprs[0]));
+        } else if (atag === "bool") {
+          flags |= 2;
+          argReg = this.asI32(this.compileExpr(argExprs[0]));
+        } else {
+          argReg = this.asF64(this.compileExpr(argExprs[0]));
+        }
+        let dst = 0;
+        let retType = "void";
+        if (rtag === "float") {
+          flags |= 8;
+          dst = this.allocF64();
+          retType = "f64";
+        } else if (rtag === "int" || rtag === "bool") {
+          flags |= 4;
+          dst = this.allocI32();
+          retType = rtag === "bool" ? "bool" : "i32";
+        } else if (rtag !== "void") {
+          this.fail(`TVM 通用 1 标量参方法暂不支持返回类型 "${rtag}" (${objVal.godotClassName}.${methodName})`, astNode);
+        }
+        this.emit(OP.GD_CALL_1_F64_EX, dst, objVal.reg, argReg, (midx & 0xffffff) | (flags << 24));
+        return { type: retType, reg: dst };
+      }
+      if (atag === "vector3" && rtag === "void") {
+        const v = this.compileExpr(argExprs[0]);
+        if (v.type !== "gd_vec3") this.fail(`方法 ${objVal.godotClassName}.${methodName} 需要 Vector3 参数`, astNode);
+        this.emit(OP.GD_CALL_1_VEC3_EX, v.rx, v.ry, v.rz, (objVal.reg & 0x7f) | (midx << 8));
+        return { type: "void", reg: 0 };
+      }
+      if ((atag === "object" || atag.startsWith("class:")) && rtag === "void") {
+        const a = this.compileExpr(argExprs[0]);
+        if (a.type !== "gd_obj") this.fail(`方法 ${objVal.godotClassName}.${methodName} 需要 Godot 对象参数`, astNode);
+        this.emit(OP.GD_CALL_1_OBJ_EX, objVal.reg, a.reg, 0, midx);
+        return { type: "void", reg: 0 };
+      }
+    }
+    this.fail(`TVM 通用调用暂不支持方法签名 ${objVal.godotClassName}.${methodName}(${argc} args)`, astNode);
   }
 
   emit(op, r0 = 0, r1 = 0, r2 = 0, imm = 0) {
@@ -935,10 +1292,62 @@ class FunctionBuilder {
       );
     }
 
-    // `this.<field>` promoted register access
+    // `new Vector3(...)` / `new Vector2(...)` / `new Color(...)` zero-allocation register values
+    if (ts.isNewExpression(expr) && ts.isIdentifier(expr.expression)) {
+      const cname = expr.expression.text;
+      const args = expr.arguments || [];
+      if (cname === "Vector3" && (args.length === 0 || args.length === 3)) {
+        const rx = args.length === 3 ? this.asF64(this.compileExpr(args[0])) : this.asF64(this.emitConstNumber(0.0));
+        const ry = args.length === 3 ? this.asF64(this.compileExpr(args[1])) : this.asF64(this.emitConstNumber(0.0));
+        const rz = args.length === 3 ? this.asF64(this.compileExpr(args[2])) : this.asF64(this.emitConstNumber(0.0));
+        return { type: "gd_vec3", rx, ry, rz };
+      }
+      if (cname === "Vector2" && (args.length === 0 || args.length === 2)) {
+        const rx = args.length === 2 ? this.asF64(this.compileExpr(args[0])) : this.asF64(this.emitConstNumber(0.0));
+        const ry = args.length === 2 ? this.asF64(this.compileExpr(args[1])) : this.asF64(this.emitConstNumber(0.0));
+        return { type: "gd_vec2", rx, ry };
+      }
+      if (cname === "Color" && (args.length === 0 || args.length === 3 || args.length === 4)) {
+        const rr = args.length >= 3 ? this.asF64(this.compileExpr(args[0])) : this.asF64(this.emitConstNumber(0.0));
+        const rg = args.length >= 3 ? this.asF64(this.compileExpr(args[1])) : this.asF64(this.emitConstNumber(0.0));
+        const rb = args.length >= 3 ? this.asF64(this.compileExpr(args[2])) : this.asF64(this.emitConstNumber(0.0));
+        const ra = args.length === 4 ? this.asF64(this.compileExpr(args[3])) : this.asF64(this.emitConstNumber(1.0));
+        return { type: "gd_color", rr, rg, rb, ra };
+      }
+    }
+
+    // `this.owner` (real Godot SDK owner node in @gdclass) or `this.<field>` promoted register access
     if (ts.isPropertyAccessExpression(expr) && expr.expression.kind === ts.SyntaxKind.ThisKeyword) {
+      if (expr.name.text === "owner") {
+        const ownerObj = this.resolveThisOwnerGodotObj(expr);
+        if (ownerObj) return ownerObj;
+      }
       const fInfo = this.ensureThisFieldPromoted(expr.name.text);
       return { type: "f64", reg: fInfo.reg, thisField: fInfo };
+    }
+
+    // Property access on non-identifier base (e.g., `this.owner.position`, `n.position.x`, `nodes[i].position`)
+    if (ts.isPropertyAccessExpression(expr) && !ts.isIdentifier(expr.expression)) {
+      const propName = expr.name.text;
+      const baseVal = this.compileExpr(expr.expression);
+      if (baseVal && baseVal.type === "gd_obj") {
+        return this.compileGodotPropertyRead(baseVal, propName, expr);
+      }
+      if (baseVal && baseVal.type === "gd_vec3") {
+        if (propName === "x") return { type: "f64", reg: baseVal.rx };
+        if (propName === "y") return { type: "f64", reg: baseVal.ry };
+        if (propName === "z") return { type: "f64", reg: baseVal.rz };
+      }
+      if (baseVal && baseVal.type === "gd_vec2") {
+        if (propName === "x") return { type: "f64", reg: baseVal.rx };
+        if (propName === "y") return { type: "f64", reg: baseVal.ry };
+      }
+      if (baseVal && baseVal.type === "gd_color") {
+        if (propName === "r") return { type: "f64", reg: baseVal.rr };
+        if (propName === "g") return { type: "f64", reg: baseVal.rg };
+        if (propName === "b") return { type: "f64", reg: baseVal.rb };
+        if (propName === "a") return { type: "f64", reg: baseVal.ra };
+      }
     }
 
     // Property access: `Math.PI`, `Enum.Member`, `buf.length`, `structView.length`, `cursor.<field>`, `otherObj.<field>`
@@ -973,7 +1382,7 @@ class FunctionBuilder {
       const baseVar = this.lookupVar(baseName);
       if (baseVar) {
         if (propName === "length") {
-          if (baseVar.type === "buf" || baseVar.type === "obj_array") {
+          if (baseVar.type === "buf" || baseVar.type === "obj_array" || baseVar.type === "gd_obj_array") {
             const r = this.allocI32();
             this.emit(OP.BUF_LEN_ELEMS, r, baseVar.reg, baseVar.elemShift, 0);
             return { type: "i32", reg: r };
@@ -1014,6 +1423,28 @@ class FunctionBuilder {
           this.emit(OP.OBJ_GET_F64, dst, baseVar.reg, 0, slot);
           return { type: "f64", reg: dst };
         }
+
+        // Real Godot SDK object generic property read (`n.position`, `n.rotation`, `n.visible`, `item.modulate`, ...)
+        if (baseVar.type === "gd_obj") {
+          return this.compileGodotPropertyRead(baseVar, propName, expr);
+        }
+
+        // Scalarized Godot math value component read (`p.x`, `p.y`, `p.z`, `c.r`, ...)
+        if (baseVar.type === "gd_vec3") {
+          if (propName === "x") return { type: "f64", reg: baseVar.rx };
+          if (propName === "y") return { type: "f64", reg: baseVar.ry };
+          if (propName === "z") return { type: "f64", reg: baseVar.rz };
+        }
+        if (baseVar.type === "gd_vec2") {
+          if (propName === "x") return { type: "f64", reg: baseVar.rx };
+          if (propName === "y") return { type: "f64", reg: baseVar.ry };
+        }
+        if (baseVar.type === "gd_color") {
+          if (propName === "r") return { type: "f64", reg: baseVar.rr };
+          if (propName === "g") return { type: "f64", reg: baseVar.rg };
+          if (propName === "b") return { type: "f64", reg: baseVar.rb };
+          if (propName === "a") return { type: "f64", reg: baseVar.ra };
+        }
       }
     }
 
@@ -1049,6 +1480,12 @@ class FunctionBuilder {
           const dst = this.allocI32();
           this.emit(OP.I32_LOAD, dst, baseVar.reg, idxR, 0);
           return { type: "obj_ref", reg: dst, className: baseVar.elemClassName };
+        }
+        if (baseVar && baseVar.type === "gd_obj_array") {
+          const idxR = this.asI32(this.compileExpr(expr.argumentExpression));
+          const dst = this.allocI32();
+          this.emit(OP.I32_LOAD, dst, baseVar.reg, idxR, 0);
+          return { type: "gd_obj", reg: dst, godotClassName: baseVar.godotElemClassName };
         }
       }
       this.fail(
@@ -1241,6 +1678,55 @@ class FunctionBuilder {
           const dst = this.allocI32();
           this.emit(OP.CONST_STR_CHAR, dst, idxR, 0, recvVar.strId);
           return { type: "i32", reg: dst };
+        }
+        if (recvVar && recvVar.type === "gd_obj") {
+          return this.compileGodotMethodCall(recvVar, mname, expr.arguments, expr);
+        }
+        if (recvVar && recvVar.type === "gd_vec3") {
+          if ((mname === "lengthSquared" || mname === "length") && expr.arguments.length === 0) {
+            const x2 = this.allocF64();
+            const y2 = this.allocF64();
+            const z2 = this.allocF64();
+            const sum = this.allocF64();
+            this.emit(OP.F64_MUL, x2, recvVar.rx, recvVar.rx, 0);
+            this.emit(OP.F64_FMA, y2, x2, recvVar.ry, recvVar.ry);
+            this.emit(OP.F64_FMA, sum, y2, recvVar.rz, recvVar.rz);
+            if (mname === "lengthSquared") return { type: "f64", reg: sum };
+            this.emit(OP.F64_SQRT, z2, sum, 0, 0);
+            return { type: "f64", reg: z2 };
+          }
+          if (mname === "dot" && expr.arguments.length === 1) {
+            const o = this.compileExpr(expr.arguments[0]);
+            if (o.type === "gd_vec3") {
+              const p0 = this.allocF64();
+              const p1 = this.allocF64();
+              const p2 = this.allocF64();
+              this.emit(OP.F64_MUL, p0, recvVar.rx, o.rx, 0);
+              this.emit(OP.F64_FMA, p1, p0, recvVar.ry, o.ry);
+              this.emit(OP.F64_FMA, p2, p1, recvVar.rz, o.rz);
+              return { type: "f64", reg: p2 };
+            }
+          }
+        }
+        if (recvVar && recvVar.type === "gd_vec2") {
+          if ((mname === "lengthSquared" || mname === "length") && expr.arguments.length === 0) {
+            const x2 = this.allocF64();
+            const sum = this.allocF64();
+            this.emit(OP.F64_MUL, x2, recvVar.rx, recvVar.rx, 0);
+            this.emit(OP.F64_FMA, sum, x2, recvVar.ry, recvVar.ry);
+            if (mname === "lengthSquared") return { type: "f64", reg: sum };
+            const lenR = this.allocF64();
+            this.emit(OP.F64_SQRT, lenR, sum, 0, 0);
+            return { type: "f64", reg: lenR };
+          }
+        }
+      }
+
+      // 2b. Chained Godot object method calls (e.g. `this.owner.rotateY(dt)`, `nodes[i].show()`)
+      if (ts.isPropertyAccessExpression(callee) && !ts.isIdentifier(callee.expression) && callee.expression.kind !== ts.SyntaxKind.ThisKeyword) {
+        const recvVal = this.compileExpr(callee.expression);
+        if (recvVal && recvVal.type === "gd_obj") {
+          return this.compileGodotMethodCall(recvVal, callee.name.text, expr.arguments, expr);
         }
       }
 
@@ -1803,6 +2289,19 @@ class FunctionBuilder {
         this.emit(OP.OBJ_SET_F64, finalR, baseVar.reg, 0, slot);
         return { type: "f64", reg: finalR };
       }
+
+      // Real Godot SDK object generic property write (`n.position = new Vector3(...)`, `n.visible = ...`, ...)
+      if (baseVar && baseVar.type === "gd_obj") {
+        return this.compileGodotPropertyWrite(baseVar, propName, op, expr.right, expr);
+      }
+    }
+
+    // 3b. Chained Godot object property write (`this.owner.position = ...`, `nodes[i].position = ...`)
+    if (ts.isPropertyAccessExpression(lhs) && !ts.isIdentifier(lhs.expression) && lhs.expression.kind !== ts.SyntaxKind.ThisKeyword) {
+      const recvVal = this.compileExpr(lhs.expression);
+      if (recvVal && recvVal.type === "gd_obj") {
+        return this.compileGodotPropertyWrite(recvVal, lhs.name.text, op, expr.right, expr);
+      }
     }
 
     // 4. Local variable assignment
@@ -1935,7 +2434,18 @@ class FunctionBuilder {
           continue;
         }
         const val = this.compileExpr(decl.initializer);
-        if (val.type === "struct_cursor" || val.type === "struct_view" || val.type === "obj_ref" || val.type === "obj_array" || val.type === "buf") {
+        if (
+          val.type === "struct_cursor" ||
+          val.type === "struct_view" ||
+          val.type === "obj_ref" ||
+          val.type === "obj_array" ||
+          val.type === "gd_obj" ||
+          val.type === "gd_obj_array" ||
+          val.type === "gd_vec3" ||
+          val.type === "gd_vec2" ||
+          val.type === "gd_color" ||
+          val.type === "buf"
+        ) {
           this.declareVar(decl.name.text, val);
           continue;
         }
@@ -2254,11 +2764,19 @@ class FunctionBuilder {
       } else if (pk.kind === PARAM_KIND.OBJ_ID) {
         const reg = this.allocI32();
         this.paramRegs[i] = reg;
-        this.declareVar(p.name.text, { type: "obj_ref", reg, className: pk.className });
+        if (pk.godotClassName) {
+          this.declareVar(p.name.text, { type: "gd_obj", reg, godotClassName: pk.godotClassName });
+        } else {
+          this.declareVar(p.name.text, { type: "obj_ref", reg, className: pk.className });
+        }
       } else if (pk.kind === PARAM_KIND.OBJ_ARRAY) {
         const reg = this.allocBuf();
         this.paramRegs[i] = reg;
-        this.declareVar(p.name.text, { type: "obj_array", reg, elemClassName: pk.elemClassName, elemShift: 2 });
+        if (pk.godotElemClassName) {
+          this.declareVar(p.name.text, { type: "gd_obj_array", reg, godotElemClassName: pk.godotElemClassName, elemShift: 2 });
+        } else {
+          this.declareVar(p.name.text, { type: "obj_array", reg, elemClassName: pk.elemClassName, elemShift: 2 });
+        }
       } else if (pk.kind === PARAM_KIND.BUF_VIEW) {
         const reg = this.allocBuf();
         this.paramRegs[i] = reg;
@@ -2397,7 +2915,7 @@ class FunctionBuilder {
   }
 }
 
-function serializeTvProgram(atomList, compiledFunctions) {
+function serializeTvProgram(atomList, compiledFunctions, godotMembers = []) {
   const chunks = [];
   const hdr = Buffer.alloc(12);
   hdr.writeUInt32LE(0x5654424a, 0); // "JBTV"
@@ -2450,6 +2968,17 @@ function serializeTvProgram(atomList, compiledFunctions) {
     }
   }
 
+  if (Array.isArray(godotMembers) && godotMembers.length > 0) {
+    const gmHdr = Buffer.alloc(8 + godotMembers.length * 8);
+    gmHdr.writeUInt32LE(0x4d44474a, 0); // "JGDM"
+    gmHdr.writeUInt32LE(godotMembers.length >>> 0, 4);
+    for (let i = 0; i < godotMembers.length; i++) {
+      gmHdr.writeUInt32LE(godotMembers[i].classId >>> 0, 8 + i * 8);
+      gmHdr.writeUInt32LE(godotMembers[i].memberId >>> 0, 12 + i * 8);
+    }
+    chunks.push(gmHdr);
+  }
+
   return Buffer.concat(chunks);
 }
 
@@ -2461,6 +2990,8 @@ function serializeTvProgram(atomList, compiledFunctions) {
 function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract = true }) {
   const ts = require(path.join(repoRoot, "node_modules", "typescript"));
   const atomPool = { list: [], map: new Map() };
+  const godotMemberPool = { list: [], map: new Map() };
+  const godotModel = loadGodotTypedObjectModel(repoRoot);
   const compiledFunctions = [];
   const symbolMapFunctions = [];
   const moduleAugmentations = new Map();
@@ -2498,6 +3029,7 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
   });
 
   const schema = collectProjectStaticSchema(ts, parsedFiles);
+  schema.godotModel = godotModel;
 
   // Build map of `@fast` markers from original un-scalarized AST as well so JSDoc/decorators are never lost
   const origFastSymbols = new Set();
@@ -2532,7 +3064,7 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
           origFastSymbols.has(`${relPath}#${fnName}`) || hasFastDecoratorOrJsDoc(ts, sf, stmt);
         const candidateId = compiledFunctions.length;
         try {
-          const builder = new FunctionBuilder(ts, sf, candidateId, atomPool, siblingFuncMap, false, schema, fileConstMap);
+          const builder = new FunctionBuilder(ts, sf, candidateId, atomPool, siblingFuncMap, false, schema, fileConstMap, null, null, godotMemberPool);
           const compiled = builder.compileFunctionOrMethod(stmt);
           if (compiled) {
             compiledFunctions.push(compiled);
@@ -2566,11 +3098,9 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
               startColumn: compiled.declLoc.column,
               pcMap: compiled.pcMap,
             });
-            if (isExported) {
-              hooks.push(
-                `if (typeof globalThis.__jb_tvm_fns === "object" && globalThis.__jb_tvm_fns[${candidateId}]) { exports.${fnName} = globalThis.__jb_tvm_fns[${candidateId}]; }`,
-              );
-            }
+            hooks.push(
+              `if (typeof globalThis.__jb_tvm_fns === "object" && globalThis.__jb_tvm_fns[${candidateId}]) { ${fnName} = globalThis.__jb_tvm_fns[${candidateId}];${isExported ? ` exports.${fnName} = ${fnName};` : ""} }`,
+            );
           }
         } catch (err) {
           if (hasFast && enforceFastContract) {
@@ -2615,6 +3145,7 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
                 fileConstMap,
                 className,
                 classMethodSlotMap,
+                godotMemberPool,
               );
               const compiled = builder.compileFunctionOrMethod(member);
               if (compiled) {
@@ -2707,12 +3238,13 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
   }
 
   const hasFunctions = compiledFunctions.length > 0;
-  const binaryPayload = hasFunctions ? serializeTvProgram(atomPool.list, compiledFunctions) : Buffer.alloc(0);
+  const binaryPayload = hasFunctions ? serializeTvProgram(atomPool.list, compiledFunctions, godotMemberPool.list) : Buffer.alloc(0);
 
   return {
     hasTypedVmFunctions: hasFunctions,
     binaryPayload,
     atomList: atomPool.list,
+    godotMembers: godotMemberPool.list,
     moduleAugmentations,
     symbolMapFunctions,
     hotspotDiagnostics,

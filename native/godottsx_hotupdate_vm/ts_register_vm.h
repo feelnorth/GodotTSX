@@ -175,9 +175,26 @@ enum TvOpcode : uint8_t {
   // Runtime contract / assertion trap with exact PC capture for `.jse.sym.json` symbolication
   TV_OP_TRAP = 169,          // if (r0 == 0 || i32[r1] == 0) record trap(func_id, pc-1, imm32) & return false
 
-  // Direct Godot Node3D rotation opcodes (colocated in-WASM)
+  // Direct Godot Node3D rotation opcodes (colocated in-WASM; legacy kept for old .jse compatibility)
   TV_OP_GD_SET_ROT3D = 170,  // Direct Godot Node3D::set_rotation(handle=i32[r0], x=f64[r1], y=f64[r2], z=f64[imm32&0xff])
   TV_OP_GD_GET_ROT3D = 171,  // Direct Godot Node3D::get_rotation -> f64[r0], f64[r1], f64[r2] from handle=i32[imm32&0xff]
+
+  // Generic (class_id, member_id) Godot property & common-signature method opcodes (32-bit IDs via godot_members[])
+  TV_OP_GD_PROP_GET_VEC3 = 172,   // f64[r0,r1,r2] = prop_get_vec3(recv=i32[imm&0xff], member_idx=imm>>8)
+  TV_OP_GD_PROP_SET_VEC3 = 173,   // prop_set_vec3(recv=i32[imm&0xff], member_idx=imm>>8, f64[r0], f64[r1], f64[r2])
+  TV_OP_GD_PROP_GET_VEC2 = 174,   // f64[r0,r1] = prop_get_vec2(recv=i32[r2], member_idx=imm)
+  TV_OP_GD_PROP_SET_VEC2 = 175,   // prop_set_vec2(recv=i32[r0], member_idx=imm, f64[r1], f64[r2])
+  TV_OP_GD_PROP_GET_F64_EX = 176, // f64[r0] = prop_get_f64(recv=i32[r1], member_idx=imm)
+  TV_OP_GD_PROP_SET_F64_EX = 177, // prop_set_f64(recv=i32[r0], member_idx=imm, f64[r1], is_int=(r2!=0))
+  TV_OP_GD_PROP_GET_BOOL = 178,   // i32[r0] = prop_get_bool(recv=i32[r1], member_idx=imm)
+  TV_OP_GD_PROP_SET_BOOL = 179,   // prop_set_bool(recv=i32[r0], member_idx=imm, i32[r1]!=0)
+  TV_OP_GD_PROP_GET_COLOR = 180,  // f64[r0..r0+3] = prop_get_color(recv=i32[r1], member_idx=imm)
+  TV_OP_GD_PROP_SET_COLOR = 181,  // prop_set_color(recv=i32[r0], member_idx=imm, f64[r1..r1+3])
+  TV_OP_GD_CALL_0_EX = 182,       // call_0(recv=i32[r1], member_idx=imm) -> r2: 0=void,1=f64[r0],2=i32[r0]
+  TV_OP_GD_CALL_1_F64_EX = 183,   // call_1_num(recv=i32[r1], member_idx=imm&0xffffff, flags=imm>>24, arg=f64/i32[r2]) -> r0
+  TV_OP_GD_CALL_1_VEC3_EX = 184,  // call_1_vec3(recv=i32[imm&0xff], member_idx=imm>>8, f64[r0], f64[r1], f64[r2])
+  TV_OP_GD_CALL_1_OBJ_EX = 185,   // call_1_obj(recv=i32[r0], arg=i32[r1], member_idx=imm)
+  TV_OP_GD_SELF_HANDLE = 186,     // i32[r0] = host->self_node_handle
 };
 
 enum TvParamKind : uint8_t {
@@ -230,9 +247,15 @@ struct TvTrapInfo {
   int32_t trap_code = 0;
 };
 
+struct TvGodotMemberRef {
+  uint32_t class_id = 0;
+  uint32_t member_id = 0;
+};
+
 struct TvHostBridge {
   void *opaque_ctx = nullptr;
   void *opaque_this = nullptr;
+  int32_t self_node_handle = -1;
   double *fast_this_fields = nullptr;
   uint32_t fast_this_count = 0;
   double **fast_obj_fields_table = nullptr;
@@ -256,6 +279,22 @@ struct TvHostBridge {
   void (*gd_ptrcall_vec3)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, double x, double y, double z) = nullptr;
   void (*gd_prop_set_f64)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, double val) = nullptr;
   double (*gd_prop_get_f64)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id) = nullptr;
+
+  // Generic (class_id, member_id) callbacks returning false on disposed/invalid handle or type mismatch
+  bool (*gd_generic_prop_get_vec3)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, double *out_xyz) = nullptr;
+  bool (*gd_generic_prop_set_vec3)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, double x, double y, double z) = nullptr;
+  bool (*gd_generic_prop_get_vec2)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, double *out_xy) = nullptr;
+  bool (*gd_generic_prop_set_vec2)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, double x, double y) = nullptr;
+  bool (*gd_generic_prop_get_f64)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, double *out_val) = nullptr;
+  bool (*gd_generic_prop_set_f64)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, double val, bool is_int) = nullptr;
+  bool (*gd_generic_prop_get_bool)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, int32_t *out_val) = nullptr;
+  bool (*gd_generic_prop_set_bool)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, bool val) = nullptr;
+  bool (*gd_generic_prop_get_color)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, double *out_rgba) = nullptr;
+  bool (*gd_generic_prop_set_color)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t prop_id, double r, double g, double b, double a) = nullptr;
+  bool (*gd_generic_call_0)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, double *out_f64, int32_t *out_i32) = nullptr;
+  bool (*gd_generic_call_1_num)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, double arg, bool is_bool, bool is_int, double *out_f64, int32_t *out_i32) = nullptr;
+  bool (*gd_generic_call_1_vec3)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, double x, double y, double z) = nullptr;
+  bool (*gd_generic_call_1_obj)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, int32_t arg_handle) = nullptr;
 };
 
 struct TvFunction {
@@ -273,11 +312,13 @@ class TvModuleProgram {
  public:
   std::vector<TvFunction> functions;
   std::vector<std::vector<uint8_t>> atom_names;
+  std::vector<TvGodotMemberRef> godot_members;
   mutable TvTrapInfo last_trap{};
 
   void clear() noexcept {
     functions.clear();
     atom_names.clear();
+    godot_members.clear();
     last_trap = TvTrapInfo{};
   }
 
