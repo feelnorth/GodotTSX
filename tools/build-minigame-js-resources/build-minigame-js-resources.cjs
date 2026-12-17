@@ -163,11 +163,13 @@ function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options)
   }
   if (options && options.sideModuleHybridJsByRelJs && typeof options.sideModuleHybridJsByRelJs === "object") {
     fs.rmSync(outWasmPath, { force: true });
+    const ts = require(path.join(root, "node_modules", "typescript"));
     const entries = Object.entries(options.sideModuleHybridJsByRelJs);
     for (const [relJs, hybridSource] of entries) {
       const outJsPath = path.join(outputDir, relJs);
       fs.mkdirSync(path.dirname(outJsPath), { recursive: true });
-      fs.writeFileSync(outJsPath, hybridSource, "utf8");
+      const normalizedHybrid = rewriteMiniGameGodotTsxSpecifiers(ts, hybridSource, relJs);
+      fs.writeFileSync(outJsPath, normalizedHybrid, "utf8");
     }
     return {
       mode: "side-module",
@@ -189,10 +191,12 @@ function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options)
     return null;
   }
   fs.writeFileSync(outWasmPath, wasmRes.wasmBuffer);
+  const ts = require(path.join(root, "node_modules", "typescript"));
   for (const [relJs, hybridSource] of Object.entries(wasmRes.minigameHybridJsByRelJs)) {
     const outJsPath = path.join(outputDir, relJs);
     fs.mkdirSync(path.dirname(outJsPath), { recursive: true });
-    fs.writeFileSync(outJsPath, hybridSource, "utf8");
+    const normalizedHybrid = rewriteMiniGameGodotTsxSpecifiers(ts, hybridSource, relJs);
+    fs.writeFileSync(outJsPath, normalizedHybrid, "utf8");
   }
   return {
     mode: "standalone-wasm",
@@ -279,11 +283,94 @@ function pushExistingCommand(candidates, command) {
   }
 }
 
+function resolveRewrittenMiniGameGodotTsxSpecifier(specifier, targetRelative) {
+  if (typeof specifier !== "string" || specifier.length === 0) {
+    return null;
+  }
+  const normalizedTarget = normalizeModulePath(targetRelative);
+  const callerDir = path.posix.dirname(normalizedTarget);
+  let sdkTarget = null;
+  if (specifier === "godottsx") {
+    sdkTarget = "godottsx/godot.js";
+  } else if (specifier.startsWith("godottsx/") && callerDir !== ".") {
+    const subpath = specifier.slice("godottsx/".length).replace(/^\/+/, "");
+    if (!subpath || subpath.includes("..")) {
+      return null;
+    }
+    const withExt = /\.(?:js|mjs|cjs|json)$/i.test(subpath) ? subpath : `${subpath}.js`;
+    sdkTarget = `godottsx/${withExt}`;
+  } else {
+    return null;
+  }
+  let relativeSpecifier = path.posix.relative(callerDir, sdkTarget);
+  if (!relativeSpecifier.startsWith(".")) {
+    relativeSpecifier = `./${relativeSpecifier}`;
+  }
+  return relativeSpecifier;
+}
+
+function rewriteMiniGameGodotTsxSpecifiers(ts, sourceText, targetRelative) {
+  if (typeof sourceText !== "string" || !sourceText.includes("godottsx")) {
+    return sourceText;
+  }
+  const sourceFile = ts.createSourceFile(
+    targetRelative,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.JS,
+  );
+  const replacements = [];
+  const collectLiteral = (literalNode) => {
+    if (!literalNode || !ts.isStringLiteralLike(literalNode)) {
+      return;
+    }
+    const rewritten = resolveRewrittenMiniGameGodotTsxSpecifier(literalNode.text, targetRelative);
+    if (!rewritten || rewritten === literalNode.text) {
+      return;
+    }
+    const start = literalNode.getStart(sourceFile);
+    const end = literalNode.getEnd();
+    const raw = sourceText.slice(start, end);
+    const quote = raw.startsWith("'") ? "'" : raw.startsWith("`") ? "`" : '"';
+    replacements.push({ start, end, text: `${quote}${rewritten}${quote}` });
+  };
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && node.arguments.length >= 1) {
+      const expr = node.expression;
+      if (
+        (ts.isIdentifier(expr) && expr.text === "require") ||
+        expr.kind === ts.SyntaxKind.ImportKeyword
+      ) {
+        collectLiteral(node.arguments[0]);
+      }
+    } else if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
+      collectLiteral(node.moduleSpecifier);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  if (replacements.length === 0) {
+    return sourceText;
+  }
+  replacements.sort((a, b) => b.start - a.start);
+  let output = sourceText;
+  for (const item of replacements) {
+    output = output.slice(0, item.start) + item.text + output.slice(item.end);
+  }
+  return output;
+}
+
 function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
   const resources = [];
-  const ts = options && options.scalarizeVectors === true
-    ? require(path.join(root, "node_modules", "typescript"))
-    : null;
+  let cachedTs = null;
+  const loadTs = () => {
+    if (!cachedTs) {
+      cachedTs = require(path.join(root, "node_modules", "typescript"));
+    }
+    return cachedTs;
+  };
+  const scalarizeVectors = Boolean(options && options.scalarizeVectors === true);
   for (const filePath of walkFiles(sourceDir)) {
     const ext = path.extname(filePath).toLowerCase();
     if (![".js", ".mjs", ".cjs"].includes(ext)) {
@@ -298,15 +385,32 @@ function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
     const target = path.join(outputDir, targetRelative);
     assertInside(target, outputDir);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    if (ts) {
-      const rawJs = fs.readFileSync(filePath, "utf8");
+    let rawJs = null;
+    if (scalarizeVectors) {
+      const ts = loadTs();
+      rawJs = fs.readFileSync(filePath, "utf8");
       const lowered = scalarizeTsVectorSource({
         ts,
         sourceText: rawJs,
         fileName: targetRelative,
         isJavaScript: true,
       });
-      fs.writeFileSync(target, lowered.transformed ? lowered.code : rawJs, "utf8");
+      rawJs = lowered.transformed ? lowered.code : rawJs;
+    }
+    const maybeNeedsSpecifierRewrite =
+      rawJs !== null
+        ? rawJs.includes("godottsx")
+        : true;
+    if (maybeNeedsSpecifierRewrite) {
+      const sourceText = rawJs !== null ? rawJs : fs.readFileSync(filePath, "utf8");
+      const rewritten = sourceText.includes("godottsx")
+        ? rewriteMiniGameGodotTsxSpecifiers(loadTs(), sourceText, targetRelative)
+        : sourceText;
+      if (rawJs !== null || rewritten !== sourceText) {
+        fs.writeFileSync(target, rewritten, "utf8");
+      } else {
+        fs.copyFileSync(filePath, target);
+      }
     } else {
       fs.copyFileSync(filePath, target);
     }
@@ -1682,6 +1786,7 @@ module.exports = {
   buildMiniGameJsResources,
   materializeSpeedOnlyGeneratedSource,
   resolveBindingProfile,
+  rewriteMiniGameGodotTsxSpecifiers,
   slimTranspiledSdkDirectoryForProject,
   speedDirectNativeConstructorExportsSource,
   speedFlattenIndexReexports,

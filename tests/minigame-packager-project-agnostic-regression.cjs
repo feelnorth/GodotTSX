@@ -5,6 +5,40 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { loadMiniGameProjectConfig } = require("../tools/minigame-project-config/minigame-project-config.cjs");
+const { rewriteMiniGameGodotTsxSpecifiers } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
+const ts = require("typescript");
+
+// 回归验证：小游戏嵌套目录脚本中的裸模块导入必须改写为相对 godottsx/*.js 路径（兼容微信无 node_modules 向上回溯及抖音单模块身份），且不得误改非导入字面量。
+{
+  assert.equal(
+    rewriteMiniGameGodotTsxSpecifiers(ts, "const g = require('godottsx/godot');\n", "entry.js"),
+    "const g = require('godottsx/godot');\n",
+    "根目录 entry.js 的 godottsx/godot 应保持原样不改写。",
+  );
+  assert.equal(
+    rewriteMiniGameGodotTsxSpecifiers(ts, 'const g = require("godottsx");\n', "entry.js"),
+    'const g = require("./godottsx/godot.js");\n',
+    "根目录裸导入 godottsx 必须改写为 ./godottsx/godot.js。",
+  );
+  assert.equal(
+    rewriteMiniGameGodotTsxSpecifiers(
+      ts,
+      'const g = require("godottsx/godot");\nconst s = require(\'godottsx/struct-view\');\nconst label = "godottsx/godot";\n',
+      "scripts/Main.js",
+    ),
+    'const g = require("../godottsx/godot.js");\nconst s = require(\'../godottsx/struct-view.js\');\nconst label = "godottsx/godot";\n',
+    "一级子目录脚本必须将 godottsx/* 改写为 ../godottsx/*.js 且不误改普通字符串字面量。",
+  );
+  assert.equal(
+    rewriteMiniGameGodotTsxSpecifiers(
+      ts,
+      'import { Timer } from "godottsx/godot";\nexport * from "godottsx/godot";\n',
+      "scripts/gameplay/Mob.js",
+    ),
+    'import { Timer } from "../../godottsx/godot.js";\nexport * from "../../godottsx/godot.js";\n',
+    "多级子目录脚本的 ESM import/export 也必须正确计算相对路径层级。",
+  );
+}
 
 const root = path.resolve(__dirname, "..");
 const sources = [
@@ -575,9 +609,25 @@ function runSecondFixtureNormalPath(parentRoot) {
     '@gdclass("SecondFixtureController")\nexport class SecondFixtureController {}\n',
     "utf8",
   );
+  fs.mkdirSync(path.join(resourceDir, "scripts", "gameplay"), { recursive: true });
+  fs.writeFileSync(
+    path.join(resourceDir, "scripts", "gameplay", "MobController.js"),
+    [
+      'const godot = require("godottsx/godot");',
+      'const literal = "godottsx/godot";',
+      "module.exports = { godot, literal, hasTimer: typeof godot.Timer === 'function' };",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
   fs.writeFileSync(
     path.join(resourceDir, "entry.js"),
-    "const godot = require('godottsx/godot');\nmodule.exports = { project: 'second', godotExportCount: Object.keys(godot).length };\n",
+    [
+      "const godot = require('godottsx/godot');",
+      "const mobCtrl = require('./scripts/gameplay/MobController.js');",
+      "module.exports = { project: 'second', godotExportCount: Object.keys(godot).length, sameGodotModule: mobCtrl.godot === godot, literal: mobCtrl.literal };",
+      "",
+    ].join("\n"),
     "utf8",
   );
   fs.cpSync(path.join(root, "godot-js-bridge-demo", "build", "web"), webBuildDir, { recursive: true });
@@ -643,6 +693,40 @@ function runSecondFixtureNormalPath(parentRoot) {
       manifest.godot.dispatcher.sourceAudit.webExportMetadataSource,
       "build/web/godottsx.web-export.json",
       `${platform} 第二个 fixture 的 metadataSource 不得包含 projectName。`,
+    );
+    const packagedNestedJs = path.join(outputDir, "godottsx_minigame_js_resources", "scripts", "gameplay", "MobController.js");
+    const packagedNestedSource = fs.readFileSync(packagedNestedJs, "utf8");
+    assert.match(
+      packagedNestedSource,
+      /require\("\.\.\/\.\.\/godottsx\/godot\.js"\)/,
+      `${platform} 嵌套目录脚本必须将 require("godottsx/godot") 改写为相对路径 ../../godottsx/godot.js。`,
+    );
+    assert.match(
+      packagedNestedSource,
+      /const literal = "godottsx\/godot";/,
+      `${platform} 嵌套目录脚本的普通字符串字面量不得被误改写。`,
+    );
+    const nestedProbe = spawnSync(
+      process.execPath,
+      [
+        "-e",
+        [
+          "const path = require('node:path');",
+          "const resRoot = process.argv[1];",
+          "const entry = require(path.join(resRoot, 'entry.js'));",
+          "const directSdk = require(path.join(resRoot, 'godottsx', 'godot.js'));",
+          "const nested = require(path.join(resRoot, 'scripts', 'gameplay', 'MobController.js'));",
+          "if (!entry.sameGodotModule || nested.godot !== directSdk) process.exit(4);",
+          "if (entry.literal !== 'godottsx/godot') process.exit(5);",
+        ].join(" "),
+        path.join(outputDir, "godottsx_minigame_js_resources"),
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+    assert.equal(
+      nestedProbe.status,
+      0,
+      `${platform} 嵌套目录脚本与根目录入口必须解析到同一个 godottsx/godot 模块实例：\n${nestedProbe.stdout}\n${nestedProbe.stderr}`,
     );
   }
 }
