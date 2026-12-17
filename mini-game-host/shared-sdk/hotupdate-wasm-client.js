@@ -8,6 +8,11 @@ function createStandaloneWasmImports(getMemory, hostBridge = {}) {
           hostBridge.onMemoryGrowth();
         }
       },
+      jb_host_gd_set_pos3d: (handle, x, y, z) => {
+        if (typeof hostBridge.onSetNodePosition3D === "function") {
+          hostBridge.onSetNodePosition3D(handle | 0, x, y, z);
+        }
+      },
     },
     wasi_snapshot_preview1: {
       fd_close: () => 0,
@@ -264,6 +269,7 @@ class MiniGameDualHotUpdateVm {
     root = null,
     wasmPathInPackage = "wasm/godottsx_hotupdate_vm.wasm.br",
     nodeCapacity = 16384,
+    hostBridge = {},
   } = {}) {
     if (colocatedModule && MiniGameDualHotUpdateVm.hasColocatedExports(colocatedModule)) {
       return MiniGameDualHotUpdateVm.fromColocatedModule(colocatedModule, { nodeCapacity });
@@ -275,7 +281,10 @@ class MiniGameDualHotUpdateVm {
       }
     }
     let instRef = null;
-    const imports = createStandaloneWasmImports(() => (instRef ? instRef.exports.memory : null));
+    const imports = createStandaloneWasmImports(
+      () => (instRef ? instRef.exports.memory : null),
+      hostBridge,
+    );
 
     let instance;
     if (wasmSource instanceof WebAssembly.Module) {

@@ -463,10 +463,17 @@ bool chacha20_poly1305_open(
 constexpr uint32_t JSE_FLAG_TYPED_VM = 1u << 6;
 
 extern "C" {
-// Optional host callbacks imported from minigame WASM host (all zero-eval binary ABI!)
+// Host callbacks for standalone hot-update WASM (zero-eval binary ABI):
+// in standalone WASM builds, `jb_host_gd_set_pos3d` is imported from `env` so
+// every TVM/QuickJS position write synchronously reaches the host engine in order.
+#if !defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && defined(__wasm__)
+__attribute__((import_module("env"), import_name("jb_host_gd_set_pos3d")))
+extern void jb_host_gd_set_pos3d(int32_t handle, float x, float y, float z);
+#else
 __attribute__((weak)) void jb_host_gd_set_pos3d(int32_t handle, float x, float y, float z) {
   (void)handle; (void)x; (void)y; (void)z;
 }
+#endif
 __attribute__((weak)) void jb_host_gd_get_pos3d(int32_t handle, float *out_xyz) {
   (void)handle;
   if (out_xyz) { out_xyz[0] = out_xyz[1] = out_xyz[2] = 0.0f; }

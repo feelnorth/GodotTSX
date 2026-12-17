@@ -138,6 +138,7 @@
         preferColocated: false,
         wasmPathInPackage: wasmPathInPackage,
         nodeCapacity: nodeCapacity,
+        hostBridge: opts.hostBridge || {},
       });
     }
 
@@ -145,7 +146,7 @@
     var instRef = null;
     var imports = sharedClient.createStandaloneWasmImports(function () {
       return instRef ? instRef.exports.memory : null;
-    });
+    }, opts.hostBridge || {});
 
     var resolvedHost = resolveHostApiFromRoot(targetRoot);
     for (var i = 0; i < CUSTOM_WASM_GLOBALS.length; i += 1) {
@@ -188,6 +189,7 @@
         wasmSource: fallbackBuffer,
         wasmPathInPackage: wasmPathInPackage,
         nodeCapacity: nodeCapacity,
+        hostBridge: opts.hostBridge || {},
       });
     }
 

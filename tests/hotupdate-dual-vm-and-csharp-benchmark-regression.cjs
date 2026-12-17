@@ -1238,6 +1238,64 @@ export class RaidBoss extends BaseCombatUnit {
     coKernel.callLinearBuffer(coStepBulletsSlot, coBulletPtr, coBullets.byteLength, 16, 0.25, 0);
     assert.ok(Math.abs(coBullets[0] - 2.5) < 1e-5 && Math.abs(coBullets[15 * 4 + 1] - (30 - 1)) < 1e-5);
 
+    // --- [Batch 3 §0.3 / §0.4] Verify Standalone VM TVM GD_SET_POS3D reaches engine on EVERY write in order ---
+    const freshVmDir = path.join(tmpRoot, "fresh-standalone-vm-sec0");
+    const freshVmArtifacts = buildHotUpdateWasmArtifacts({ root, outDir: freshVmDir });
+    const freshWasmBytes = fs.readFileSync(freshVmArtifacts.shippingWasmPath);
+    const posProjDir = path.join(tmpRoot, "pos-writes-proj");
+    fs.mkdirSync(path.join(posProjDir, "scripts/ts"), { recursive: true });
+    fs.writeFileSync(
+      path.join(posProjDir, "scripts/ts/PosWriteProbe.ts"),
+      `import { fast } from "godottsx/godot";
+declare function __jb_gd_set_pos3d(handle: number, x: number, y: number, z: number): void;
+
+@fast
+export function writePositionsInOrder(baseX: number): number {
+  __jb_gd_set_pos3d(7, baseX + 1.0, 2.0, 3.0);
+  __jb_gd_set_pos3d(3, baseX + 4.0, 5.0, 6.0);
+  __jb_gd_set_pos3d(7, baseX + 7.0, 8.0, 9.0);
+  __jb_gd_set_pos3d(11, baseX + 10.0, 11.0, 12.0);
+  return baseX + 10.0;
+}
+`,
+      "utf8",
+    );
+    const posCompiled = compileProjectMinigameHotUpdateJse({
+      repoRoot: root,
+      projectDir: posProjDir,
+      masterKey32: keyBytes,
+      version: "1.0.0",
+    });
+    const recordedEngineWrites = [];
+    const freshVm = await MiniGameDualHotUpdateVm.instantiate({
+      wasmSource: freshWasmBytes,
+      hostBridge: {
+        onSetNodePosition3D(handle, x, y, z) {
+          recordedEngineWrites.push({ handle, x, y, z });
+        },
+      },
+    });
+    freshVm.setMasterKey(keyBytes);
+    freshVm.loadJseBundle(posCompiled.jseBuffer);
+    const writeRet = freshVm.callModuleExport("scripts/ts/PosWriteProbe.js", "writePositionsInOrder", [100]);
+    assert.equal(writeRet, 110);
+    assert.equal(
+      recordedEngineWrites.length,
+      4,
+      `独立 VM 的 TVM 位置写入必须逐次到达引擎（期望 4 次，实际 ${recordedEngineWrites.length} 次）`,
+    );
+    assert.deepEqual(recordedEngineWrites, [
+      { handle: 7, x: 101, y: 2, z: 3 },
+      { handle: 3, x: 104, y: 5, z: 6 },
+      { handle: 7, x: 107, y: 8, z: 9 },
+      { handle: 11, x: 110, y: 11, z: 12 },
+    ]);
+    // Staging view still reflects latest position for backward compatibility
+    const freshPosView = freshVm.getNodePosition3DView(16);
+    assert.equal(freshPosView[7 * 3 + 0], 107);
+    assert.equal(freshPosView[11 * 3 + 2], 12);
+    freshVm.dispose();
+
     vm.dispose();
     console.log("全平台零侵入双核热更新（QuickJS-ng 生态底座 + Typed-TS SIMD 超指令核）与 C# 解释器对标验证通过。");
   } finally {

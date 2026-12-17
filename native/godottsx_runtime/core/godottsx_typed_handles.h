@@ -130,6 +130,9 @@ public:
   uint64_t active_handle_count() const;
   uint64_t total_lease_count() const;
   bool allocation_exhausted() const;
+  size_t fast_slot_table_size() const { return fast_slots.size(); }
+  uint64_t fast_active_handle_count() const { return fast_active_count; }
+  uint64_t overflow_handle_count() const { return uint64_t(handles.size()); }
 #if GODOTTSX_ENABLE_TEST_PROBES
   bool set_next_handle_identity_for_test(
       uint64_t next_slot,
@@ -180,19 +183,24 @@ private:
   void retain_ref_counted_object(
       RefCounted *ref_counted,
       GodotTSXTypedObjectHandle &handle) const;
+  bool validate_ref_counted_release(
+      const GodotTSXTypedObjectHandle &handle,
+      Object *validated_native_ptr,
+      bool native_destroyed) const;
   bool release_ref_counted_object(
       const GodotTSXTypedObjectHandle &handle,
       Object *validated_native_ptr,
       bool native_destroyed) const;
   bool erase_handle(
       uint64_t slot,
-      GodotTSXTypedObjectHandle &handle,
+      uint32_t expected_generation,
       Object *validated_native_ptr,
       bool native_destroyed);
   static bool can_encode_handle(uint64_t slot_id, uint32_t generation);
 
   const GodotTSXTypedBindingRegistry *binding_registry = nullptr;
   std::vector<FastSlotEntry> fast_slots;
+  std::vector<uint32_t> free_fast_slots;
   uint64_t fast_active_count = 0;
   HashMap<uint64_t, GodotTSXTypedObjectHandle> handles;
   uint64_t next_handle_slot = 1;

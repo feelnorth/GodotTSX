@@ -33,10 +33,15 @@ function encodeLenUtf8(str) {
   return Buffer.concat([len, utf8]);
 }
 
-function createWasmStandAloneImports(getMemory) {
+function createWasmStandAloneImports(getMemory, hostBridge = {}) {
   return {
     env: {
       emscripten_notify_memory_growth: () => {},
+      jb_host_gd_set_pos3d: (handle, x, y, z) => {
+        if (typeof hostBridge.onSetNodePosition3D === "function") {
+          hostBridge.onSetNodePosition3D(handle | 0, x, y, z);
+        }
+      },
     },
     wasi_snapshot_preview1: {
       fd_close: () => 0,

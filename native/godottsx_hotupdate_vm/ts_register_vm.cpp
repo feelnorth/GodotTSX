@@ -909,15 +909,13 @@ bool TvModuleProgram::execute(
           const float fx = static_cast<float>(rf64[r1]);
           const float fy = static_cast<float>(rf64[r2]);
           const float fz = static_cast<float>(rf64[static_cast<uint8_t>(imm & 0xff)]);
-          if (host->gd_pos3d_table == nullptr && host->gd_set_pos3d != nullptr) {
+          if (host->gd_set_pos3d != nullptr) {
             host->gd_set_pos3d(host->opaque_ctx, h, fx, fy, fz);
           } else if (host->gd_pos3d_table != nullptr && static_cast<uint32_t>(h) < host->gd_pos3d_cap) {
             float *p = host->gd_pos3d_table + static_cast<uint32_t>(h) * 3u;
             p[0] = fx;
             p[1] = fy;
             p[2] = fz;
-          } else if (host->gd_set_pos3d != nullptr) {
-            host->gd_set_pos3d(host->opaque_ctx, h, fx, fy, fz);
           }
         }
         break;
