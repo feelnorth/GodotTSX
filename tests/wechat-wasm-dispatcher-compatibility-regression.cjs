@@ -35,8 +35,11 @@ try {
   );
   const workspaceReport = readJson(workspaceReportPath);
   assert.strictEqual(workspaceReport.status, "passed", "工作区微信 wasm 兼容报告必须整体通过。");
+  assert.deepStrictEqual(workspaceReport.missingRequiredArtifacts, [], "默认扫描模式下不得缺少必需发版产物。");
   assert.deepStrictEqual(workspaceReport.blockingFailedArtifacts, [], "阻塞级产物不得出现扫描失败。");
   assert.deepStrictEqual(workspaceReport.blockingIncompatibleArtifacts, [], "阻塞级产物不得包含 Wasm EH 第 13 节。");
+  assert.deepStrictEqual(workspaceReport.blockingSharedMemoryArtifacts, [], "阻塞级产物不得声明或导入共享内存。");
+  assert.deepStrictEqual(workspaceReport.blockingAtomicInstructionArtifacts, [], "阻塞级产物不得包含 0xfe 原子指令。");
   assert.deepStrictEqual(
     workspaceReport.blockingForbiddenFeatureArtifacts,
     [],
@@ -95,24 +98,20 @@ try {
     assert.strictEqual(inspected.overlongCallIndirectCount, 0);
   }
 
-  const exportedWechatWasmPath = path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godot", "index.wasm");
-  if (fs.existsSync(exportedWechatWasmPath)) {
-    const inspected = wasmFiles.find(
-      item => item.role === "exported-wechat-wasm" && item.status === "inspected" && item.blocking === true,
-    );
-    assert.ok(inspected, "存在导出的微信主 wasm 时必须完成扫描并纳入阻断检查。");
-    assert.strictEqual(inspected.hasExceptionSection, false);
-    assert.strictEqual(inspected.overlongCallIndirectCount, 0);
-  }
+  const inspectedExportedWechat = wasmFiles.find(
+    item => item.role === "exported-wechat-wasm" && item.status === "inspected" && item.blocking === true,
+  );
+  assert.ok(inspectedExportedWechat, "默认扫描必须检出并完成扫描 exported-wechat-wasm。");
+  assert.strictEqual(inspectedExportedWechat.hasExceptionSection, false);
+  assert.strictEqual(inspectedExportedWechat.hasSharedMemory, false);
+  assert.strictEqual(inspectedExportedWechat.atomicInstructionCount, 0);
+  assert.strictEqual(inspectedExportedWechat.overlongCallIndirectCount, 0);
 
-  const repoTemplatePath = path.join(root, "godot-js-bridge-demo", "export_templates", "web_nothreads_release.zip");
-  if (fs.existsSync(repoTemplatePath)) {
-    const inspectedRepoTemplate = installedTemplates.find(
-      item => item.role === "repo-selected-template-zip" && item.status === "inspected" && item.blocking === true,
-    );
-    assert.ok(inspectedRepoTemplate, "仓库内置 web_nothreads_release.zip 必须纳入阻断检查且扫描通过。");
-    assert.strictEqual(inspectedRepoTemplate.hasExceptionSection, false);
-  }
+  const inspectedRepoTemplate = installedTemplates.find(
+    item => item.role === "repo-selected-template-zip" && item.status === "inspected" && item.blocking === true,
+  );
+  assert.ok(inspectedRepoTemplate, "默认扫描必须检出并完成扫描仓库内置 repo-selected-template-zip。");
+  assert.strictEqual(inspectedRepoTemplate.hasExceptionSection, false);
 
   // Advisory installed templates (if present on host) must also decode cleanly without scan failures.
   for (const tpl of installedTemplates) {
@@ -123,22 +122,108 @@ try {
     );
   }
 
-  // 2. CLI regression: SIMD + bulk-memory + atomics module (no EH, no overlong) -> --strict exit 0.
+  // 2. CLI regression: SIMD + bulk-memory ONLY (no atomics, no shared memory, no EH) -> --strict exit 0.
   const simdWasmPath = path.join(tempDir, "simd-clean.wasm");
   const simdReportPath = path.join(tempDir, "simd-clean-report.json");
-  fs.writeFileSync(simdWasmPath, createSimdAndAtomicsCleanWasm());
+  fs.writeFileSync(simdWasmPath, createSimdAndBulkMemoryCleanWasm());
   const simdRun = runCheckerCli(["--strict", `--wasm=exported-wechat-wasm=${simdWasmPath}`, `--output=${simdReportPath}`]);
   assert.strictEqual(
     simdRun.status,
     0,
-    `合法 SIMD 模块在 --strict 下必须以 0 退出。\nstdout:\n${simdRun.stdout}\nstderr:\n${simdRun.stderr}`,
+    `合法 SIMD + bulk-memory 模块在 --strict 下必须以 0 退出。\nstdout:\n${simdRun.stdout}\nstderr:\n${simdRun.stderr}`,
   );
   const simdReport = readJson(simdReportPath);
   assert.strictEqual(simdReport.status, "passed");
   assert.strictEqual(simdReport.wasmFiles.length, 1);
   assert.strictEqual(simdReport.wasmFiles[0].status, "inspected");
+  assert.strictEqual(simdReport.wasmFiles[0].hasSharedMemory, false);
+  assert.strictEqual(simdReport.wasmFiles[0].atomicInstructionCount, 0);
   assert.strictEqual(simdReport.wasmFiles[0].overlongCallIndirectCount, 0);
   assert.deepStrictEqual(simdReport.blockingFailedArtifacts, []);
+
+  // 2b. CLI regression: 0xfe atomic instruction module -> --strict exit 1.
+  const atomicsWasmPath = path.join(tempDir, "atomics-op.wasm");
+  const atomicsReportPath = path.join(tempDir, "atomics-op-report.json");
+  fs.writeFileSync(atomicsWasmPath, createAtomicInstructionsWasm());
+  const atomicsRun = runCheckerCli([
+    "--strict",
+    `--wasm=exported-wechat-wasm=${atomicsWasmPath}`,
+    `--output=${atomicsReportPath}`,
+  ]);
+  assert.strictEqual(
+    atomicsRun.status,
+    1,
+    `含 0xfe 原子指令的阻塞级模块在 --strict 下必须以 1 退出。\nstdout:\n${atomicsRun.stdout}\nstderr:\n${atomicsRun.stderr}`,
+  );
+  const atomicsReport = readJson(atomicsReportPath);
+  assert.strictEqual(atomicsReport.status, "blocked");
+  assert.strictEqual(atomicsReport.wasmFiles[0].status, "inspected");
+  assert.strictEqual(atomicsReport.wasmFiles[0].atomicInstructionCount, 2);
+  assert.strictEqual(atomicsReport.blockingAtomicInstructionArtifacts.length, 1);
+  assert.deepStrictEqual(atomicsReport.blockingFailedArtifacts, []);
+
+  // 2c. CLI regression: Defined shared memory module -> --strict exit 1.
+  const sharedDefWasmPath = path.join(tempDir, "shared-mem-def.wasm");
+  const sharedDefReportPath = path.join(tempDir, "shared-mem-def-report.json");
+  fs.writeFileSync(sharedDefWasmPath, createDefinedSharedMemoryWasm());
+  const sharedDefRun = runCheckerCli([
+    "--strict",
+    `--wasm=exported-wechat-wasm=${sharedDefWasmPath}`,
+    `--output=${sharedDefReportPath}`,
+  ]);
+  assert.strictEqual(
+    sharedDefRun.status,
+    1,
+    `定义共享内存的阻塞级模块在 --strict 下必须以 1 退出。\nstdout:\n${sharedDefRun.stdout}\nstderr:\n${sharedDefRun.stderr}`,
+  );
+  const sharedDefReport = readJson(sharedDefReportPath);
+  assert.strictEqual(sharedDefReport.status, "blocked");
+  assert.strictEqual(sharedDefReport.wasmFiles[0].status, "inspected");
+  assert.strictEqual(sharedDefReport.wasmFiles[0].hasSharedMemory, true);
+  assert.strictEqual(sharedDefReport.wasmFiles[0].sharedMemories[0].source, "memory");
+  assert.strictEqual(sharedDefReport.blockingSharedMemoryArtifacts.length, 1);
+
+  // 2d. CLI regression: Imported shared memory module -> --strict exit 1.
+  const sharedImpWasmPath = path.join(tempDir, "shared-mem-import.wasm");
+  const sharedImpReportPath = path.join(tempDir, "shared-mem-import-report.json");
+  fs.writeFileSync(sharedImpWasmPath, createImportedSharedMemoryWasm());
+  const sharedImpRun = runCheckerCli([
+    "--strict",
+    `--wasm=exported-wechat-wasm=${sharedImpWasmPath}`,
+    `--output=${sharedImpReportPath}`,
+  ]);
+  assert.strictEqual(
+    sharedImpRun.status,
+    1,
+    `导入共享内存的阻塞级模块在 --strict 下必须以 1 退出。\nstdout:\n${sharedImpRun.stdout}\nstderr:\n${sharedImpRun.stderr}`,
+  );
+  const sharedImpReport = readJson(sharedImpReportPath);
+  assert.strictEqual(sharedImpReport.status, "blocked");
+  assert.strictEqual(sharedImpReport.wasmFiles[0].hasSharedMemory, true);
+  assert.strictEqual(sharedImpReport.wasmFiles[0].sharedMemories[0].source, "import");
+  assert.strictEqual(sharedImpReport.blockingSharedMemoryArtifacts.length, 1);
+
+  // 2e. CLI regression: target_features +atomics / +shared-mem -> --strict exit 1.
+  const featAtomicsPath = path.join(tempDir, "target-features-atomics.wasm");
+  const featAtomicsReportPath = path.join(tempDir, "target-features-atomics-report.json");
+  fs.writeFileSync(featAtomicsPath, createAtomicsTargetFeaturesWasm());
+  const featAtomicsRun = runCheckerCli([
+    "--strict",
+    `--wasm=exported-wechat-wasm=${featAtomicsPath}`,
+    `--output=${featAtomicsReportPath}`,
+  ]);
+  assert.strictEqual(
+    featAtomicsRun.status,
+    1,
+    `target_features 含 +atomics 或 +shared-mem 时 --strict 必须以 1 退出。\nstdout:\n${featAtomicsRun.stdout}\nstderr:\n${featAtomicsRun.stderr}`,
+  );
+  const featAtomicsReport = readJson(featAtomicsReportPath);
+  assert.strictEqual(featAtomicsReport.status, "blocked");
+  assert.strictEqual(featAtomicsReport.blockingForbiddenFeatureArtifacts.length, 1);
+  assert.deepStrictEqual(
+    featAtomicsReport.blockingForbiddenFeatureArtifacts[0].forbiddenTargetFeatures.map(item => item.name).sort(),
+    ["atomics", "shared-mem"],
+  );
 
   // 3. CLI regression: Wasm Exception Handling module (section 13 + EH opcodes + target_features) -> --strict exit 1.
   const ehWasmPath = path.join(tempDir, "wasm-eh.wasm");
@@ -266,7 +351,45 @@ try {
   assert.strictEqual(advisoryFailReport.failedArtifacts.length, 1);
   assert.deepStrictEqual(advisoryFailReport.blockingFailedArtifacts, []);
 
-  console.log("[PASS] WeChat WASM strict compatibility checker regression passed (workspace + SIMD + EH + overlong + fail-closed).");
+  // 6. CLI regression: Default scan mode with missing required release artifacts -> --strict exit 1 naming missing roles.
+  const emptyRoot = path.join(tempDir, "empty-workspace");
+  fs.mkdirSync(emptyRoot, { recursive: true });
+  const missingBothReportPath = path.join(tempDir, "missing-both-report.json");
+  const missingBothRun = runCheckerCli(["--strict", `--root=${emptyRoot}`, `--output=${missingBothReportPath}`]);
+  assert.strictEqual(
+    missingBothRun.status,
+    1,
+    `默认扫描模式下缺少必需产物时 --strict 必须以 1 退出。\nstdout:\n${missingBothRun.stdout}\nstderr:\n${missingBothRun.stderr}`,
+  );
+  const missingBothReport = readJson(missingBothReportPath);
+  assert.strictEqual(missingBothReport.status, "blocked");
+  assert.deepStrictEqual(
+    missingBothReport.missingRequiredArtifacts.map(item => item.role).sort(),
+    ["exported-wechat-wasm", "repo-selected-template-zip"],
+  );
+  assert.match(missingBothRun.stdout, /repo-selected-template-zip/);
+  assert.match(missingBothRun.stdout, /exported-wechat-wasm/);
+
+  // 6b. Missing only repo-selected-template-zip when exported-wechat-wasm exists -> still fails and names missing role.
+  const partialRoot = path.join(tempDir, "partial-workspace");
+  const partialWechatWasm = path.join(partialRoot, "godot-js-bridge-demo", "build", "wechatgame", "godot", "index.wasm");
+  fs.mkdirSync(path.dirname(partialWechatWasm), { recursive: true });
+  fs.writeFileSync(partialWechatWasm, createSimdAndBulkMemoryCleanWasm());
+  const missingTplReportPath = path.join(tempDir, "missing-tpl-report.json");
+  const missingTplRun = runCheckerCli(["--strict", `--root=${partialRoot}`, `--output=${missingTplReportPath}`]);
+  assert.strictEqual(
+    missingTplRun.status,
+    1,
+    `缺少 repo-selected-template-zip 时 --strict 必须以 1 退出。\nstdout:\n${missingTplRun.stdout}\nstderr:\n${missingTplRun.stderr}`,
+  );
+  const missingTplReport = readJson(missingTplReportPath);
+  assert.strictEqual(missingTplReport.status, "blocked");
+  assert.deepStrictEqual(
+    missingTplReport.missingRequiredArtifacts.map(item => item.role),
+    ["repo-selected-template-zip"],
+  );
+
+  console.log("[PASS] WeChat WASM strict compatibility checker regression passed (workspace + SIMD + atomics/shared-mem ban + EH + overlong + fail-closed + missing-required).");
 } finally {
   fs.rmSync(tempDir, { recursive: true, force: true });
 }
@@ -318,7 +441,7 @@ function createActualOverlongCallIndirectWasm() {
   });
 }
 
-function createSimdAndAtomicsCleanWasm() {
+function createSimdAndBulkMemoryCleanWasm() {
   const memorySection = wasmSection(5, Buffer.concat([u32(1), Buffer.from([0x00]), u32(1)]));
   const instructions = Buffer.concat([
     // v128.const (0xfd 0x0c + 16 immediate bytes)
@@ -334,15 +457,67 @@ function createSimdAndAtomicsCleanWasm() {
     Buffer.from([0xfd, 0x1b, 0x00, 0x1a]),
     // i32.const 0; i32.const 0; i32.const 0; memory.fill 0 (0xfc 0x0b 0x00)
     Buffer.from([0x41, 0x00, 0x41, 0x00, 0x41, 0x00, 0xfc, 0x0b, 0x00]),
-    // atomic.fence (0xfe 0x03 0x00)
-    Buffer.from([0xfe, 0x03, 0x00]),
     // end
     Buffer.from([0x0b]),
   ]);
   return createSingleFunctionWasm({
     extraSections: [memorySection],
     instructions,
-    trailingSections: [createTargetFeaturesSection([{ prefix: "+", name: "simd128" }])],
+    trailingSections: [createTargetFeaturesSection([{ prefix: "+", name: "simd128" }, { prefix: "+", name: "bulk-memory" }])],
+  });
+}
+
+function createAtomicInstructionsWasm() {
+  const memorySection = wasmSection(5, Buffer.concat([u32(1), Buffer.from([0x00]), u32(1)]));
+  const instructions = Buffer.concat([
+    // atomic.fence (0xfe 0x03 0x00)
+    Buffer.from([0xfe, 0x03, 0x00]),
+    // i32.const 0; i32.atomic.load align=2 offset=0 (0xfe 0x10 0x02 0x00); drop
+    Buffer.from([0x41, 0x00, 0xfe, 0x10, 0x02, 0x00, 0x1a]),
+    // end
+    Buffer.from([0x0b]),
+  ]);
+  return createSingleFunctionWasm({
+    extraSections: [memorySection],
+    instructions,
+  });
+}
+
+function createDefinedSharedMemoryWasm() {
+  // Section 5: 1 memory with limits flag 0x03 (has max + shared), min=1, max=2
+  const sharedMemSection = wasmSection(5, Buffer.concat([u32(1), Buffer.from([0x03]), u32(1), u32(2)]));
+  return createSingleFunctionWasm({
+    extraSections: [sharedMemSection],
+    instructions: Buffer.from([0x0b]),
+  });
+}
+
+function createImportedSharedMemoryWasm() {
+  // Section 2: 1 import env.memory kind=0x02 limits flag=0x03 min=1 max=2
+  const modName = Buffer.from("env", "utf8");
+  const fieldName = Buffer.from("memory", "utf8");
+  const importSection = wasmSection(
+    2,
+    Buffer.concat([u32(1), u32(modName.length), modName, u32(fieldName.length), fieldName, Buffer.from([0x02, 0x03]), u32(1), u32(2)]),
+  );
+  return createSingleFunctionWasm({
+    extraSections: [],
+    leadingSections: [importSection],
+    instructions: Buffer.from([0x0b]),
+  });
+}
+
+function createAtomicsTargetFeaturesWasm() {
+  const memorySection = wasmSection(5, Buffer.concat([u32(1), Buffer.from([0x00]), u32(1)]));
+  return createSingleFunctionWasm({
+    extraSections: [memorySection],
+    instructions: Buffer.from([0x0b]),
+    trailingSections: [
+      createTargetFeaturesSection([
+        { prefix: "+", name: "atomics" },
+        { prefix: "+", name: "shared-mem" },
+      ]),
+    ],
   });
 }
 
@@ -379,10 +554,11 @@ function createTargetFeaturesSection(features) {
   return wasmSection(0, payload);
 }
 
-function createSingleFunctionWasm({ extraSections, instructions, trailingSections = [] }) {
+function createSingleFunctionWasm({ extraSections, leadingSections = [], instructions, trailingSections = [] }) {
   return Buffer.concat([
     Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]),
     wasmSection(1, Buffer.concat([u32(1), Buffer.from([0x60, 0x00, 0x00])])),
+    ...leadingSections,
     wasmSection(3, Buffer.concat([u32(1), u32(0)])),
     ...extraSections,
     wasmSection(10, Buffer.concat([u32(1), sized(Buffer.concat([u32(0), instructions]))])),
