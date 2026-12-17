@@ -36,7 +36,13 @@ function extractFunctionBody(source, signature) {
 
 // 1. Verify C++ host-JS signal dispatch & object-handle lifetime contract (no full-file hash locks)
 const runtimeSource = readRepoText("native/godottsx_runtime/core/godottsx_runtime.cpp");
-const recordSignalBody = extractFunctionBody(runtimeSource, "void GodotTSXRuntime::record_api_signal(");
+const recordSignalEntryBody = extractFunctionBody(runtimeSource, "void GodotTSXRuntime::record_api_signal(");
+assert.match(
+  recordSignalEntryBody,
+  /record_api_signal_internal\s*\(\s*callback_id\s*,\s*signal_name\s*,\s*args\s*,\s*false\s*\)/,
+  "record_api_signal must delegate to record_api_signal_internal(..., false)",
+);
+const recordSignalBody = extractFunctionBody(runtimeSource, "void GodotTSXRuntime::record_api_signal_internal(");
 assert.doesNotMatch(
   recordSignalBody,
   /#\s*if(?:def)?\s+__EMSCRIPTEN__/,
@@ -1652,6 +1658,126 @@ assert.throws(
     );
     assert.equal(bootUtf8Sandbox.__godottsxReceiveGodotEventUtf8(droppedUtf8Json, 0, droppedUtf8Json.length), 1);
     assert.deepEqual(bootUtf8Freed, [0x700000001], "Standalone boot-h5.js __godottsxReceiveGodotEventUtf8 must release dropped RefCounted handles when forwarder is absent");
+  }
+}
+
+// Step I: Batch 2 §0.1 & §0.3 regressions (no retry on throwing custom receiver, arena 256 KB shrink, no duplicate binary attempt)
+{
+  // I1: C++ call_cached_web_event_receiver contract — single callp, invalidate cache on error, return true once invoked
+  const callCachedBody = extractFunctionBody(runtimeSource, "bool GodotTSXRuntime::call_cached_web_event_receiver(");
+  const callpMatches = callCachedBody.match(/\.callp\s*\(/g) || [];
+  assert.equal(
+    callpMatches.length,
+    1,
+    `call_cached_web_event_receiver must invoke callp exactly once with no retry (found ${callpMatches.length})`,
+  );
+  assert.match(
+    callCachedBody,
+    /if\s*\(\s*!receiver_root\.is_valid\(\)\s*\)\s*\{\s*return\s+false\s*;\s*\}/,
+    "call_cached_web_event_receiver must return false only when no receiver root exists",
+  );
+  assert.match(
+    callCachedBody,
+    /if\s*\(\s*call_err\.error\s*!=\s*GDEXTENSION_CALL_OK\s*\)\s*\{\s*invalidate_web_event_receiver_cache\s*\(\s*\)\s*;\s*\}\s*return\s+true\s*;/,
+    "call_cached_web_event_receiver must invalidate cache on callp error and still return true once invoked",
+  );
+
+  // Behavioral simulation of C++ JavaScriptBridge fallback + custom receiver throwing after dispatch:
+  // verifies handler runs exactly once, C++ does NOT release already-handed-off RefCounted handle, and cache is invalidated.
+  {
+    const cppReleasedHandles = [];
+    const jsDispatched = [];
+    let cachedRoot = { installed: true };
+    let resolveCount = 0;
+
+    function resolveCachedRoot(currentGlobalRoot) {
+      if (cachedRoot) return cachedRoot;
+      resolveCount += 1;
+      cachedRoot = currentGlobalRoot && typeof currentGlobalRoot.__godottsxReceiveGodotEvent === "function"
+        ? currentGlobalRoot
+        : null;
+      return cachedRoot;
+    }
+
+    function simulateCppCallCachedReceiver(currentGlobalRoot, serialized) {
+      const rootObj = resolveCachedRoot(currentGlobalRoot);
+      if (!rootObj) {
+        return false;
+      }
+      let callOk = true;
+      try {
+        rootObj.__godottsxReceiveGodotEvent(serialized);
+      } catch (_err) {
+        callOk = false;
+      }
+      if (!callOk) {
+        cachedRoot = null; // invalidate_web_event_receiver_cache()
+      }
+      return true;
+    }
+
+    const customGlobal = {
+      __godottsxReceiveGodotEvent(raw) {
+        const ev = JSON.parse(raw);
+        jsDispatched.push(ev.payload.args[0].typedObjectHandle);
+        throw new Error("自定义接收器派发后抛错");
+      },
+    };
+    cachedRoot = customGlobal; // simulate warm cache hit
+
+    const transientHandles = [0x800000001];
+    const serialized = JSON.stringify({
+      type: "godot.signal",
+      payload: {
+        callbackId: "cb_custom_throw",
+        signalName: "body_entered",
+        args: [{ typedObjectHandle: 0x800000001, refCounted: true }],
+      },
+    });
+    const delivered = simulateCppCallCachedReceiver(customGlobal, serialized);
+    if (!delivered) {
+      cppReleasedHandles.push(...transientHandles);
+    }
+
+    assert.equal(delivered, true, "Once custom receiver was invoked, C++ must treat event as handed off even if JS threw");
+    assert.deepEqual(jsDispatched, [0x800000001], "Throwing custom receiver must execute handler exactly once (no retry)");
+    assert.deepEqual(cppReleasedHandles, [], "C++ must not double-release RefCounted handle already handed to JS");
+    assert.equal(cachedRoot, null, "callp error must invalidate cached receiver root");
+
+    // Next call when receiver was removed must re-resolve, see null, return false, and let C++ release transient handle
+    delete customGlobal.__godottsxReceiveGodotEvent;
+    const deliveredAfterRemove = simulateCppCallCachedReceiver(customGlobal, serialized);
+    if (!deliveredAfterRemove) {
+      cppReleasedHandles.push(0x800000002);
+    }
+    assert.equal(resolveCount, 1, "Invalidated cache must re-resolve on next event");
+    assert.equal(deliveredAfterRemove, false, "Missing receiver must return false");
+    assert.deepEqual(cppReleasedHandles, [0x800000002], "Missing receiver must allow C++ to release transient handle");
+  }
+
+  // I2: §0.3 arena capacity shrink above 256 KB on outermost frame + no duplicate binary attempt from _on_api_signal_N
+  assert.match(
+    runtimeSource,
+    /kMaxRetainedCapacityBytes\s*=\s*256u\s*\*\s*1024u/,
+    "HostJsSignalBinArena must cap retained capacity at 256 KB",
+  );
+  assert.match(
+    runtimeSource,
+    /if\s*\(\s*saved_cursor\s*==\s*0u\s*&&\s*arena\.buf\.capacity\(\)\s*>\s*HostJsSignalBinArena::kMaxRetainedCapacityBytes\s*\)/,
+    "HostJsSignalBinFrameGuard destructor must shrink arena to initial reserve when outermost frame exceeds 256 KB",
+  );
+  assert.match(
+    recordSignalBody,
+    /if\s*\(\s*!binary_already_attempted\s*\)\s*\{[\s\S]*try_emit_host_js_signal_binary\s*\(/,
+    "record_api_signal_internal must skip duplicate binary attempt when _on_api_signal_N already tried it",
+  );
+  for (let n = 0; n <= 4; n += 1) {
+    const fnBody = extractFunctionBody(runtimeSource, `void GodotTSXRuntime::_on_api_signal_${n}(`);
+    assert.match(
+      fnBody,
+      /binary_attempted\s*=\s*true\s*;[\s\S]*record_api_signal_internal\s*\([\s\S]*,\s*binary_attempted\s*\)/,
+      `_on_api_signal_${n} must pass binary_attempted flag to record_api_signal_internal`,
+    );
   }
 }
 

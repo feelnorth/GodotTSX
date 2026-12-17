@@ -767,6 +767,11 @@ private:
       const String &signal_name,
       const Variant *const *arg_ptrs,
       int64_t arg_count);
+  void record_api_signal_internal(
+      const String &callback_id,
+      const String &signal_name,
+      const Array &args,
+      bool binary_already_attempted);
   void register_builtin_typed_objects();
   NativeJsRuntimeBackend &runtime_backend();
   const NativeJsRuntimeBackend &runtime_backend() const;

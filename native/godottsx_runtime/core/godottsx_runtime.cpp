@@ -2031,7 +2031,6 @@ Ref<JavaScriptObject> GodotTSXRuntime::resolve_cached_web_event_receiver_root() 
 
 bool GodotTSXRuntime::call_cached_web_event_receiver(const String &serialized) {
   static const StringName k_receive_prop("__godottsxReceiveGodotEvent");
-  const bool was_cached = cached_web_event_receiver_root.is_valid();
   Ref<JavaScriptObject> receiver_root = resolve_cached_web_event_receiver_root();
   if (!receiver_root.is_valid()) {
     return false;
@@ -2042,25 +2041,10 @@ bool GodotTSXRuntime::call_cached_web_event_receiver(const String &serialized) {
   GDExtensionCallError call_err{};
   Variant receiver_var(receiver_root);
   receiver_var.callp(k_receive_prop, arg_ptrs, 1, ret, call_err);
-  if (call_err.error == GDEXTENSION_CALL_OK) {
-    return true;
+  if (call_err.error != GDEXTENSION_CALL_OK) {
+    invalidate_web_event_receiver_cache();
   }
-  invalidate_web_event_receiver_cache();
-  if (!was_cached) {
-    return false;
-  }
-  receiver_root = resolve_cached_web_event_receiver_root();
-  if (!receiver_root.is_valid()) {
-    return false;
-  }
-  call_err = GDExtensionCallError{};
-  Variant retry_var(receiver_root);
-  retry_var.callp(k_receive_prop, arg_ptrs, 1, ret, call_err);
-  if (call_err.error == GDEXTENSION_CALL_OK) {
-    return true;
-  }
-  invalidate_web_event_receiver_cache();
-  return false;
+  return true;
 }
 
 bool GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {
@@ -2516,6 +2500,8 @@ void GodotTSXRuntime::release_transient_host_js_event_handles(
 namespace {
 
 struct HostJsSignalBinArena {
+  static constexpr size_t kInitialReserveBytes = 4096u;
+  static constexpr size_t kMaxRetainedCapacityBytes = 256u * 1024u;
   std::vector<uint8_t> buf;
   size_t cursor = 0;
 };
@@ -2531,15 +2517,21 @@ struct HostJsSignalBinFrameGuard {
 
   explicit HostJsSignalBinFrameGuard(HostJsSignalBinArena &target)
       : arena(target), saved_cursor(target.cursor) {
-    if (arena.buf.capacity() < 4096u) {
-      arena.buf.reserve(4096u);
+    if (arena.buf.capacity() < HostJsSignalBinArena::kInitialReserveBytes) {
+      arena.buf.reserve(HostJsSignalBinArena::kInitialReserveBytes);
     }
     arena.buf.resize(saved_cursor);
   }
 
   ~HostJsSignalBinFrameGuard() {
     arena.cursor = saved_cursor;
-    arena.buf.resize(saved_cursor);
+    if (saved_cursor == 0u && arena.buf.capacity() > HostJsSignalBinArena::kMaxRetainedCapacityBytes) {
+      std::vector<uint8_t> fresh;
+      fresh.reserve(HostJsSignalBinArena::kInitialReserveBytes);
+      arena.buf.swap(fresh);
+    } else {
+      arena.buf.resize(saved_cursor);
+    }
   }
 };
 
@@ -2629,6 +2621,14 @@ int32_t GodotTSXRuntime::try_emit_host_js_signal_binary(
 }
 
 void GodotTSXRuntime::record_api_signal(const String &callback_id, const String &signal_name, const Array &args) {
+  record_api_signal_internal(callback_id, signal_name, args, false);
+}
+
+void GodotTSXRuntime::record_api_signal_internal(
+    const String &callback_id,
+    const String &signal_name,
+    const Array &args,
+    bool binary_already_attempted) {
   if (is_host_js_dispatcher()) {
     if (should_record_host_js_signal_history()) {
       Dictionary payload;
@@ -2643,26 +2643,28 @@ void GodotTSXRuntime::record_api_signal(const String &callback_id, const String 
       recent_events.push(event);
     }
 
-    const int64_t arg_count = args.size();
-    if (arg_count <= 16) {
-      Variant stack_vals[16];
-      const Variant *arg_ptrs[16];
-      for (int64_t i = 0; i < arg_count; ++i) {
-        stack_vals[i] = args[i];
-        arg_ptrs[i] = &stack_vals[i];
-      }
-      if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, arg_count) != 0) {
-        return;
-      }
-    } else {
-      std::vector<Variant> heap_vals(static_cast<size_t>(arg_count));
-      std::vector<const Variant *> arg_ptrs(static_cast<size_t>(arg_count));
-      for (int64_t i = 0; i < arg_count; ++i) {
-        heap_vals[static_cast<size_t>(i)] = args[i];
-        arg_ptrs[static_cast<size_t>(i)] = &heap_vals[static_cast<size_t>(i)];
-      }
-      if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs.data(), arg_count) != 0) {
-        return;
+    if (!binary_already_attempted) {
+      const int64_t arg_count = args.size();
+      if (arg_count <= 16) {
+        Variant stack_vals[16];
+        const Variant *arg_ptrs[16];
+        for (int64_t i = 0; i < arg_count; ++i) {
+          stack_vals[i] = args[i];
+          arg_ptrs[i] = &stack_vals[i];
+        }
+        if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, arg_count) != 0) {
+          return;
+        }
+      } else {
+        std::vector<Variant> heap_vals(static_cast<size_t>(arg_count));
+        std::vector<const Variant *> arg_ptrs(static_cast<size_t>(arg_count));
+        for (int64_t i = 0; i < arg_count; ++i) {
+          heap_vals[static_cast<size_t>(i)] = args[i];
+          arg_ptrs[static_cast<size_t>(i)] = &heap_vals[static_cast<size_t>(i)];
+        }
+        if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs.data(), arg_count) != 0) {
+          return;
+        }
       }
     }
 
@@ -2702,16 +2704,20 @@ void GodotTSXRuntime::record_api_signal(const String &callback_id, const String 
 }
 
 void GodotTSXRuntime::_on_api_signal_0(const String &callback_id, const String &signal_name) {
+  bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    binary_attempted = true;
     if (try_emit_host_js_signal_binary(callback_id, signal_name, nullptr, 0) != 0) {
       return;
     }
   }
-  record_api_signal(callback_id, signal_name, Array());
+  record_api_signal_internal(callback_id, signal_name, Array(), binary_attempted);
 }
 
 void GodotTSXRuntime::_on_api_signal_1(const Variant &arg0, const String &callback_id, const String &signal_name) {
+  bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    binary_attempted = true;
     const Variant *arg_ptrs[1] = { &arg0 };
     if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 1) != 0) {
       return;
@@ -2719,11 +2725,13 @@ void GodotTSXRuntime::_on_api_signal_1(const Variant &arg0, const String &callba
   }
   Array args;
   args.push_back(arg0);
-  record_api_signal(callback_id, signal_name, args);
+  record_api_signal_internal(callback_id, signal_name, args, binary_attempted);
 }
 
 void GodotTSXRuntime::_on_api_signal_2(const Variant &arg0, const Variant &arg1, const String &callback_id, const String &signal_name) {
+  bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    binary_attempted = true;
     const Variant *arg_ptrs[2] = { &arg0, &arg1 };
     if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 2) != 0) {
       return;
@@ -2732,11 +2740,13 @@ void GodotTSXRuntime::_on_api_signal_2(const Variant &arg0, const Variant &arg1,
   Array args;
   args.push_back(arg0);
   args.push_back(arg1);
-  record_api_signal(callback_id, signal_name, args);
+  record_api_signal_internal(callback_id, signal_name, args, binary_attempted);
 }
 
 void GodotTSXRuntime::_on_api_signal_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id, const String &signal_name) {
+  bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    binary_attempted = true;
     const Variant *arg_ptrs[3] = { &arg0, &arg1, &arg2 };
     if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 3) != 0) {
       return;
@@ -2746,11 +2756,13 @@ void GodotTSXRuntime::_on_api_signal_3(const Variant &arg0, const Variant &arg1,
   args.push_back(arg0);
   args.push_back(arg1);
   args.push_back(arg2);
-  record_api_signal(callback_id, signal_name, args);
+  record_api_signal_internal(callback_id, signal_name, args, binary_attempted);
 }
 
 void GodotTSXRuntime::_on_api_signal_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id, const String &signal_name) {
+  bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    binary_attempted = true;
     const Variant *arg_ptrs[4] = { &arg0, &arg1, &arg2, &arg3 };
     if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 4) != 0) {
       return;
@@ -2761,7 +2773,7 @@ void GodotTSXRuntime::_on_api_signal_4(const Variant &arg0, const Variant &arg1,
   args.push_back(arg1);
   args.push_back(arg2);
   args.push_back(arg3);
-  record_api_signal(callback_id, signal_name, args);
+  record_api_signal_internal(callback_id, signal_name, args, binary_attempted);
 }
 
 #if !(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8)

@@ -2,6 +2,7 @@ const assert = require("assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const zlib = require("zlib");
 const { spawnSync } = require("child_process");
 const {
   detectOverlongCallIndirect,
@@ -389,7 +390,99 @@ try {
     ["repo-selected-template-zip"],
   );
 
-  console.log("[PASS] WeChat WASM strict compatibility checker regression passed (workspace + SIMD + atomics/shared-mem ban + EH + overlong + fail-closed + missing-required).");
+  // 7a. CLI regression (§0.2): detectSharedMemories throwing on malformed import section MUST still preserve
+  // section 13 (EH) and forbidden target_features in the failed result and block --strict.
+  const badImportEhWasmPath = path.join(tempDir, "bad-import-with-eh.wasm");
+  const badImportEhReportPath = path.join(tempDir, "bad-import-with-eh-report.json");
+  fs.writeFileSync(badImportEhWasmPath, createMalformedImportWithEhWasm());
+  const badImportEhRun = runCheckerCli([
+    "--strict",
+    `--wasm=exported-wechat-wasm=${badImportEhWasmPath}`,
+    `--output=${badImportEhReportPath}`,
+  ]);
+  assert.strictEqual(
+    badImportEhRun.status,
+    1,
+    `detectSharedMemories 抛错且同时含 EH 的模块在 --strict 下必须以 1 退出。\nstdout:\n${badImportEhRun.stdout}\nstderr:\n${badImportEhRun.stderr}`,
+  );
+  const badImportEhReport = readJson(badImportEhReportPath);
+  assert.strictEqual(badImportEhReport.status, "blocked");
+  assert.strictEqual(badImportEhReport.wasmFiles[0].status, "failed");
+  assert.strictEqual(
+    badImportEhReport.wasmFiles[0].hasExceptionSection,
+    true,
+    "detectSharedMemories 抛错时仍必须保留已检测到的第 13 节（EH）标记。",
+  );
+  assert.strictEqual(badImportEhReport.blockingIncompatibleArtifacts.length, 1);
+  assert.strictEqual(badImportEhReport.blockingForbiddenFeatureArtifacts.length, 1);
+  assert.strictEqual(badImportEhReport.blockingFailedArtifacts.length, 1);
+  assert.strictEqual(
+    badImportEhReport.blockingForbiddenFeatureArtifacts[0].forbiddenTargetFeatures[0].name,
+    "exception-handling",
+  );
+
+  // 7b. CLI regression (§0.2): Default scan mode automatically scans hot-update VM .wasm and .wasm.br (Brotli) as blocking.
+  const huWorkspaceRoot = path.join(tempDir, "hotupdate-default-scan");
+  const huWechatWasm = path.join(huWorkspaceRoot, "godot-js-bridge-demo", "build", "wechatgame", "godot", "index.wasm");
+  const huTemplateZip = path.join(huWorkspaceRoot, "godot-js-bridge-demo", "export_templates", "web_nothreads_release.zip");
+  const huVmWasm = path.join(huWorkspaceRoot, "tools", "godottsx-hotupdate", "bin", "godottsx_hotupdate_vm.wasm");
+  const huVmBr = path.join(huWorkspaceRoot, "tools", "godottsx-hotupdate", "bin", "godottsx_hotupdate_vm.wasm.br");
+  fs.mkdirSync(path.dirname(huWechatWasm), { recursive: true });
+  fs.mkdirSync(path.dirname(huTemplateZip), { recursive: true });
+  fs.mkdirSync(path.dirname(huVmWasm), { recursive: true });
+  const cleanSimdBytes = createSimdAndBulkMemoryCleanWasm();
+  fs.writeFileSync(huWechatWasm, cleanSimdBytes);
+  fs.writeFileSync(huTemplateZip, createStoredZip([{ name: "index.wasm", data: cleanSimdBytes }]));
+  fs.writeFileSync(huVmWasm, cleanSimdBytes);
+  fs.writeFileSync(huVmBr, zlib.brotliCompressSync(cleanSimdBytes));
+
+  const huCleanReportPath = path.join(tempDir, "hu-clean-report.json");
+  const huCleanRun = runCheckerCli(["--strict", `--root=${huWorkspaceRoot}`, `--output=${huCleanReportPath}`]);
+  assert.strictEqual(
+    huCleanRun.status,
+    0,
+    `干净的热更 VM .wasm 与 .wasm.br 在默认扫描模式下必须通过 --strict。\nstdout:\n${huCleanRun.stdout}\nstderr:\n${huCleanRun.stderr}`,
+  );
+  const huCleanReport = readJson(huCleanReportPath);
+  assert.strictEqual(huCleanReport.status, "passed");
+  const scannedRoles = huCleanReport.wasmFiles.map(item => item.role);
+  assert.ok(scannedRoles.includes("hotupdate-vm-wasm"), "默认扫描必须包含 hotupdate-vm-wasm");
+  assert.ok(scannedRoles.includes("hotupdate-vm-wasm-br"), "默认扫描必须包含 hotupdate-vm-wasm-br");
+  const brItem = huCleanReport.wasmFiles.find(item => item.role === "hotupdate-vm-wasm-br");
+  assert.strictEqual(brItem.kind, "wasm-br-file");
+  assert.strictEqual(brItem.status, "inspected");
+  assert.strictEqual(brItem.blocking, true);
+  assert.strictEqual(brItem.size, cleanSimdBytes.length);
+
+  // Inject 0xfe atomics into .wasm.br -> default scan --strict MUST fail with exit 1!
+  fs.writeFileSync(huVmBr, zlib.brotliCompressSync(createAtomicInstructionsWasm()));
+  const huBadAtomicsReportPath = path.join(tempDir, "hu-bad-atomics-report.json");
+  const huBadAtomicsRun = runCheckerCli(["--strict", `--root=${huWorkspaceRoot}`, `--output=${huBadAtomicsReportPath}`]);
+  assert.strictEqual(
+    huBadAtomicsRun.status,
+    1,
+    `热更 VM .wasm.br 含 0xfe 原子指令时默认扫描 --strict 必须以 1 退出。\nstdout:\n${huBadAtomicsRun.stdout}\nstderr:\n${huBadAtomicsRun.stderr}`,
+  );
+  const huBadAtomicsReport = readJson(huBadAtomicsReportPath);
+  assert.strictEqual(huBadAtomicsReport.status, "blocked");
+  assert.strictEqual(huBadAtomicsReport.blockingAtomicInstructionArtifacts.length, 1);
+  assert.strictEqual(huBadAtomicsReport.blockingAtomicInstructionArtifacts[0].role, "hotupdate-vm-wasm-br");
+
+  // Corrupt .wasm.br -> fail closed with exit 1!
+  fs.writeFileSync(huVmBr, Buffer.from("not-valid-brotli-data"));
+  const huCorruptBrReportPath = path.join(tempDir, "hu-corrupt-br-report.json");
+  const huCorruptBrRun = runCheckerCli(["--strict", `--root=${huWorkspaceRoot}`, `--output=${huCorruptBrReportPath}`]);
+  assert.strictEqual(
+    huCorruptBrRun.status,
+    1,
+    `损坏的热更 VM .wasm.br 必须按 fail-closed 以 1 退出。\nstdout:\n${huCorruptBrRun.stdout}\nstderr:\n${huCorruptBrRun.stderr}`,
+  );
+  const huCorruptBrReport = readJson(huCorruptBrReportPath);
+  assert.strictEqual(huCorruptBrReport.status, "blocked");
+  assert.strictEqual(huCorruptBrReport.blockingFailedArtifacts.length, 1);
+  assert.strictEqual(huCorruptBrReport.blockingFailedArtifacts[0].role, "hotupdate-vm-wasm-br");
+
+  console.log("[PASS] WeChat WASM strict compatibility checker regression passed (workspace + SIMD + atomics/shared-mem ban + EH + overlong + fail-closed + missing-required + hotupdate-vm .wasm/.wasm.br).");
 } finally {
   fs.rmSync(tempDir, { recursive: true, force: true });
 }
@@ -535,6 +628,69 @@ function createWasmExceptionHandlingModule({ injectUnknownOpcode }) {
     instructions,
     trailingSections: [createTargetFeaturesSection([{ prefix: "+", name: "exception-handling" }])],
   });
+}
+
+function createMalformedImportWithEhWasm() {
+  // Section 2 with unknown import kind 0x7f so detectSharedMemories throws, plus Section 13 (EH) & +exception-handling.
+  const modName = Buffer.from("env", "utf8");
+  const fieldName = Buffer.from("bad", "utf8");
+  const badImportSection = wasmSection(
+    2,
+    Buffer.concat([u32(1), u32(modName.length), modName, u32(fieldName.length), fieldName, Buffer.from([0x7f])]),
+  );
+  const exceptionSection = wasmSection(13, Buffer.concat([u32(1), Buffer.from([0x00]), u32(0)]));
+  return createSingleFunctionWasm({
+    leadingSections: [badImportSection],
+    extraSections: [exceptionSection],
+    instructions: Buffer.from([0x0b]),
+    trailingSections: [createTargetFeaturesSection([{ prefix: "+", name: "exception-handling" }])],
+  });
+}
+
+function createStoredZip(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const nameBuf = Buffer.from(entry.name, "utf8");
+    const dataBuf = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data);
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(0, 6);
+    localHeader.writeUInt16LE(0, 8); // stored
+    localHeader.writeUInt32LE(0, 14);
+    localHeader.writeUInt32LE(dataBuf.length, 18);
+    localHeader.writeUInt32LE(dataBuf.length, 22);
+    localHeader.writeUInt16LE(nameBuf.length, 26);
+    localHeader.writeUInt16LE(0, 28);
+    localParts.push(localHeader, nameBuf, dataBuf);
+
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(0, 8);
+    centralHeader.writeUInt16LE(0, 10);
+    centralHeader.writeUInt32LE(0, 16);
+    centralHeader.writeUInt32LE(dataBuf.length, 20);
+    centralHeader.writeUInt32LE(dataBuf.length, 24);
+    centralHeader.writeUInt16LE(nameBuf.length, 28);
+    centralHeader.writeUInt16LE(0, 30);
+    centralHeader.writeUInt16LE(0, 32);
+    centralHeader.writeUInt32LE(offset, 42);
+    centralParts.push(centralHeader, nameBuf);
+
+    offset += localHeader.length + nameBuf.length + dataBuf.length;
+  }
+  const centralDir = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralDir.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...localParts, centralDir, eocd]);
 }
 
 function createUnknownOpcodeWasm() {

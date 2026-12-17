@@ -365,6 +365,60 @@ function collectWasmFiles(rootDir = root) {
       role: "custom-built-template-wasm",
       blocking: true,
     },
+    {
+      filePath: path.join(rootDir, "tools", "godottsx-hotupdate", "bin", "godottsx_hotupdate_vm.wasm"),
+      role: "hotupdate-vm-wasm",
+      blocking: true,
+    },
+    {
+      filePath: path.join(rootDir, "tools", "godottsx-hotupdate", "bin", "godottsx_hotupdate_vm.wasm.br"),
+      role: "hotupdate-vm-wasm-br",
+      blocking: true,
+    },
+    {
+      filePath: path.join(rootDir, "godot-js-bridge-demo", "build", "wechatgame", "wasm", "godottsx_hotupdate_vm.wasm"),
+      role: "exported-wechat-hotupdate-vm-wasm",
+      blocking: true,
+    },
+    {
+      filePath: path.join(
+        rootDir,
+        "godot-js-bridge-demo",
+        "build",
+        "wechatgame",
+        "wasm",
+        "godottsx_hotupdate_vm.wasm.br",
+      ),
+      role: "exported-wechat-hotupdate-vm-wasm-br",
+      blocking: true,
+    },
+    {
+      filePath: path.join(rootDir, "godot-js-bridge-demo", "build", "douyingame", "wasm", "godottsx_hotupdate_vm.wasm"),
+      role: "exported-douyin-hotupdate-vm-wasm",
+      blocking: true,
+    },
+    {
+      filePath: path.join(
+        rootDir,
+        "godot-js-bridge-demo",
+        "build",
+        "douyingame",
+        "wasm",
+        "godottsx_hotupdate_vm.wasm.br",
+      ),
+      role: "exported-douyin-hotupdate-vm-wasm-br",
+      blocking: true,
+    },
+    {
+      filePath: path.join(rootDir, "godot-js-bridge-demo", "build", "web-h5", "wasm", "godottsx_hotupdate_vm.wasm"),
+      role: "exported-web-h5-hotupdate-vm-wasm",
+      blocking: true,
+    },
+    {
+      filePath: path.join(rootDir, "godot-js-bridge-demo", "build", "web-h5", "wasm", "godottsx_hotupdate_vm.wasm.br"),
+      role: "exported-web-h5-hotupdate-vm-wasm-br",
+      blocking: true,
+    },
   ];
   return uniqueCandidates(candidates).filter(
     candidate => fs.existsSync(candidate.filePath) && fs.statSync(candidate.filePath).isFile(),
@@ -412,21 +466,28 @@ function collectTemplateFiles(rootDir = root, templateDir = defaultTemplateDir) 
 }
 
 function inspectWasmFile(filePath, candidateRole) {
+  const isBrotli = /\.wasm\.br$/i.test(filePath);
+  const kind = isBrotli ? "wasm-br-file" : "wasm-file";
   try {
-    const bytes = fs.readFileSync(filePath);
+    const rawBytes = fs.readFileSync(filePath);
+    const bytes = isBrotli ? zlib.brotliDecompressSync(rawBytes) : rawBytes;
     const sections = inspectWasmSections(bytes);
-    return createInspectionResult({
+    const result = createInspectionResult({
       artifact: filePath,
-      kind: "wasm-file",
+      kind,
       role: candidateRole,
       size: bytes.length,
       bytes,
       sections,
     });
+    if (isBrotli) {
+      result.compressedSize = rawBytes.length;
+    }
+    return result;
   } catch (error) {
     return {
       status: "failed",
-      kind: "wasm-file",
+      kind,
       role: candidateRole,
       blocking: isBlockingRole(candidateRole),
       artifact: filePath,
@@ -545,8 +606,6 @@ function inspectTemplateZip(filePath, candidateRole) {
 function createInspectionResult({ artifact, kind, role, entry, size, bytes, sections }) {
   const sectionIds = sections.map(section => section.id);
   const hasExceptionSection = sectionIds.includes(13);
-  const sharedMemories = detectSharedMemories(bytes, sections);
-  const hasSharedMemory = sharedMemories.length > 0;
   const targetFeatures = sections.flatMap(section => section.targetFeatures || []);
   const forbidden = targetFeatures.filter(
     feature => feature.prefix !== "-" && forbiddenTargetFeatures.has(feature.name),
@@ -559,14 +618,17 @@ function createInspectionResult({ artifact, kind, role, entry, size, bytes, sect
     entry,
     size,
     hasExceptionSection,
-    hasSharedMemory,
-    sharedMemories,
+    hasSharedMemory: false,
+    sharedMemories: [],
     targetFeatures,
     forbiddenTargetFeatures: forbidden,
     sectionIds,
     sections,
   };
   try {
+    const sharedMemories = detectSharedMemories(bytes, sections);
+    baseResult.sharedMemories = sharedMemories;
+    baseResult.hasSharedMemory = sharedMemories.length > 0;
     const scanResult = scanCodeSection(bytes, sections);
     return {
       status: "inspected",
