@@ -8466,9 +8466,7 @@ namespace {
 
 struct V8ActiveObjectCallParticipantEntry {
   const V8TypedObjectArena *arena = nullptr;
-  GodotTSXEngineObjectV1 engine_object_ptr = nullptr;
-  Object *native_ptr = nullptr;
-  bool node_compatible = false;
+  const V8TypedObjectRecord *record = nullptr;
 };
 
 constexpr size_t kMaxActiveObjectCallParticipants = 256;
@@ -8493,6 +8491,7 @@ _NO_INLINE_ bool V8TypedObjectArena::is_record_busy_in_active_object_call(
   if (record->active_object_call_pin_count != 0u) return true;
   const uint32_t active_count = g_active_object_call_participant_count;
   if (active_count == 0u || !record->node_compatible) return false;
+  if (active_count > kMaxActiveObjectCallParticipants) return true;
 #if GODOTTSX_PUBLIC_GDEXTENSION
   GodotTSXEngineObjectV1 const candidate_engine_ptr =
       record->opaque.engine_object_ptr;
@@ -8500,12 +8499,16 @@ _NO_INLINE_ bool V8TypedObjectArena::is_record_busy_in_active_object_call(
   for (uint32_t i = active_count; i > 0; --i) {
     const V8ActiveObjectCallParticipantEntry &entry =
         g_active_object_call_participants[i - 1];
-    if (entry.arena != this || !entry.node_compatible ||
-        entry.engine_object_ptr == nullptr) {
+    const V8TypedObjectRecord *const participant = entry.record;
+    if (entry.arena != this || participant == nullptr ||
+        !participant->active || participant->disposal_in_progress ||
+        participant->native_destroyed.load(std::memory_order_acquire) ||
+        !participant->node_compatible ||
+        participant->opaque.engine_object_ptr == nullptr) {
       continue;
     }
     if (godottsx_public_is_node_ancestor_of(
-            candidate_engine_ptr, entry.engine_object_ptr)) {
+            candidate_engine_ptr, participant->opaque.engine_object_ptr)) {
       return true;
     }
   }
@@ -8516,14 +8519,21 @@ _NO_INLINE_ bool V8TypedObjectArena::is_record_busy_in_active_object_call(
   for (uint32_t i = active_count; i > 0; --i) {
     const V8ActiveObjectCallParticipantEntry &entry =
         g_active_object_call_participants[i - 1];
-    if (entry.arena != this || !entry.node_compatible ||
-        entry.native_ptr == nullptr) {
+    const V8TypedObjectRecord *const participant = entry.record;
+    if (entry.arena != this || participant == nullptr ||
+        !participant->active || participant->disposal_in_progress ||
+        participant->native_destroyed.load(std::memory_order_acquire) ||
+        !participant->node_compatible ||
+        participant->opaque.native_ptr == nullptr) {
       continue;
     }
-    Node *cur = Object::cast_to<Node>(entry.native_ptr);
+    Node *cur = Object::cast_to<Node>(participant->opaque.native_ptr);
     for (uint32_t depth = 0; depth < 256 && cur != nullptr; ++depth) {
       if (cur == candidate_node) return true;
       cur = cur->get_parent();
+    }
+    if (cur != nullptr) {
+      return true;
     }
   }
   return false;
@@ -8595,13 +8605,12 @@ void ScopedV8ActiveObjectCallPin::pin_many(
     rec->active_object_call_pin_count += 1;
     pinned_records_[pinned_count_++] = rec;
     if (g_active_object_call_participant_count < kMaxActiveObjectCallParticipants) {
-      g_active_object_call_participants[g_active_object_call_participant_count++] = {
+      g_active_object_call_participants[g_active_object_call_participant_count] = {
           arena,
-          rec->opaque.engine_object_ptr,
-          rec->opaque.native_ptr,
-          rec->node_compatible};
-      thread_stack_pushed_ += 1;
+          rec};
     }
+    g_active_object_call_participant_count += 1;
+    thread_stack_pushed_ += 1;
   }
   if (pinned_count_ != 0u) {
     g_any_active_object_call_scopes.fetch_add(1u, std::memory_order_relaxed);

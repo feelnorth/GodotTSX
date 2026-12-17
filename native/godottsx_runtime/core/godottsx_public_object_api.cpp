@@ -2648,6 +2648,9 @@ _NO_INLINE_ bool godottsx_public_is_node_ancestor_of(
     parent_method = public_method("Node", "get_parent", 3160264692u);
     g_node_get_parent_mb.store(parent_method, std::memory_order_release);
   }
+  if (parent_method == nullptr) {
+    return true;
+  }
   void *current = descendant;
   for (uint32_t depth = 0; depth < 256 && current != nullptr; ++depth) {
     void *parent = nullptr;
@@ -2658,7 +2661,7 @@ _NO_INLINE_ bool godottsx_public_is_node_ancestor_of(
     }
     current = parent;
   }
-  return false;
+  return current != nullptr;
 }
 #if defined(_MSC_VER)
 #pragma code_seg(pop)

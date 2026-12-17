@@ -83,8 +83,11 @@ const shared = {
   reentrantObjScenario: "",
   reentrantObjParent: null,
   reentrantObjNewParent: null,
+  reentrantObjOtherNode: null,
+  reentrantObjDeepRoot: null,
   reentrantObjHookFired: 0,
   reentrantObjFreeOutcome: null,
+  reentrantObjParentBusyOutcome: null,
   asyncOrderArmed: false,
   asyncOrderLog: [],
   p4TamperPhase: 0,
@@ -215,6 +218,20 @@ class ReentrantChild extends GodotBehaviour {
       shared.reentrantObjHookFired += 1;
       const selfNode = this.getNativeNode();
       shared.reentrantObjFreeOutcome = captureOutcome(() => selfNode.free());
+    } else if (shared.reentrantObjScenario === "deep_chain_gt_256_busy") {
+      shared.reentrantObjHookFired += 1;
+      shared.reentrantObjFreeOutcome = captureOutcome(() => shared.reentrantObjDeepRoot.free());
+    }
+  }
+  _notification(what) {
+    if (!shared.reentrantObjArmed) return;
+    if (what === 44 && shared.reentrantObjScenario === "gdscript_frees_participant_mid_call_free_other") {
+      shared.reentrantObjHookFired += 1;
+      // Participant 'child' was just freed by GDScript mid-call (native_destroyed = true).
+      // Freeing an unrelated node must skip the destroyed participant without UAF and succeed.
+      shared.reentrantObjFreeOutcome = captureOutcome(() => shared.reentrantObjOtherNode.free());
+      // Meanwhile, 'parent' is still live & pinned in the same call, so freeing 'parent' must still fail.
+      shared.reentrantObjParentBusyOutcome = captureOutcome(() => shared.reentrantObjParent.free());
     }
   }
   _exit_tree() {
@@ -300,7 +317,10 @@ class ProbeRunner extends GodotBehaviour {
         const childScene = nativeNode.hasMeta("reentrant_child_scene")
           ? nativeNode.getMeta("reentrant_child_scene")
           : null;
-        const result = runTurn1Checks(nativeNode.getParent(), childScene);
+        const gdFreeHelper = nativeNode.hasMeta("gd_free_helper")
+          ? nativeNode.getMeta("gd_free_helper")
+          : null;
+        const result = runTurn1Checks(nativeNode.getParent(), childScene, gdFreeHelper);
         console.log("sec3_probe_turn1:" + JSON.stringify(result));
       } else if (mode === "turn2") {
         const result = runTurn2RecycleChecks();
@@ -364,7 +384,121 @@ function outcomesEqual(a, b) {
   return a.type === b.type && a.value === b.value;
 }
 
-function runSingleReentrantObjectScenario(mainNode, childScene, scenario, tier) {
+function runSingleReentrantObjectScenario(mainNode, childScene, gdFreeHelper, scenario, tier) {
+  if (scenario === "gdscript_frees_participant_mid_call_free_other") {
+    const parent = new sdk.Node3D();
+    const child = new sdk.Node3D();
+    const otherNode = new sdk.Node3D();
+    const cbNode = childScene.instantiate();
+    mainNode.addChild(parent);
+    mainNode.addChild(cbNode);
+
+    shared.reentrantObjArmed = false;
+    shared.reentrantObjScenario = scenario;
+    shared.reentrantObjParent = parent;
+    shared.reentrantObjNewParent = null;
+    shared.reentrantObjOtherNode = otherNode;
+    shared.reentrantObjDeepRoot = null;
+    shared.reentrantObjHookFired = 0;
+    shared.reentrantObjFreeOutcome = null;
+    shared.reentrantObjParentBusyOutcome = null;
+
+    const beforeGdFreed = Number(gdFreeHelper.get("freed_by_gdscript"));
+    gdFreeHelper.call("arm_on_parent", parent, child, cbNode);
+    shared.reentrantObjArmed = true;
+    const outerOutcome = captureOutcome(() =>
+      tier === "hot" ? warmedAddChild(parent, child) : coldAddChild(parent, child)
+    );
+    shared.reentrantObjArmed = false;
+
+    const afterGdFreed = Number(gdFreeHelper.get("freed_by_gdscript"));
+    const hookFired = shared.reentrantObjHookFired;
+    const hookFreeOutcome = shared.reentrantObjFreeOutcome;
+    const parentBusyOutcome = shared.reentrantObjParentBusyOutcome;
+    const parentChildrenAfter = Number(parent.getChildCount());
+    const childDisposedAfter = expectThrowsCode(() => child.getChildCount(), "JSB_OBJECT_DISPOSED").ok;
+    const otherDisposedAfter = expectThrowsCode(() => otherNode.getChildCount(), "JSB_OBJECT_DISPOSED").ok;
+
+    shared.reentrantObjParent = null;
+    shared.reentrantObjOtherNode = null;
+    shared.reentrantObjScenario = "";
+
+    cbNode.free();
+    parent.free();
+    const postFreeParentCheck = expectThrowsCode(() => parent.getChildCount(), "JSB_OBJECT_DISPOSED");
+    const postFreeCbCheck = expectThrowsCode(() => cbNode.getChildCount(), "JSB_OBJECT_DISPOSED");
+
+    return {
+      hookFired,
+      gdFreedDelta: afterGdFreed - beforeGdFreed,
+      hookFreeOutcome,
+      parentBusyOutcome,
+      outerOutcome,
+      parentChildrenAfter,
+      newParentChildrenAfter: 0,
+      childInsideTreeAfter: false,
+      childDisposedAfter,
+      otherDisposedAfter,
+      postFreeDisposedOk: postFreeParentCheck.ok && postFreeCbCheck.ok && childDisposedAfter && otherDisposedAfter,
+    };
+  }
+
+  if (scenario === "deep_chain_gt_256_busy") {
+    const chain = [];
+    for (let i = 0; i < 260; i += 1) {
+      const node = new sdk.Node3D();
+      if (i === 0) {
+        mainNode.addChild(node);
+      } else {
+        chain[i - 1].addChild(node);
+      }
+      chain.push(node);
+    }
+    const deepRoot = chain[0];
+    const deepLeaf = chain[chain.length - 1];
+    const child = childScene.instantiate();
+
+    shared.reentrantObjArmed = false;
+    shared.reentrantObjScenario = scenario;
+    shared.reentrantObjParent = deepLeaf;
+    shared.reentrantObjNewParent = null;
+    shared.reentrantObjOtherNode = null;
+    shared.reentrantObjDeepRoot = deepRoot;
+    shared.reentrantObjHookFired = 0;
+    shared.reentrantObjFreeOutcome = null;
+    shared.reentrantObjParentBusyOutcome = null;
+
+    shared.reentrantObjArmed = true;
+    const outerOutcome = captureOutcome(() =>
+      tier === "hot" ? warmedAddChild(deepLeaf, child) : coldAddChild(deepLeaf, child)
+    );
+    shared.reentrantObjArmed = false;
+
+    const hookFired = shared.reentrantObjHookFired;
+    const hookFreeOutcome = shared.reentrantObjFreeOutcome;
+    const parentChildrenAfter = Number(deepLeaf.getChildCount());
+    const childInsideTreeAfter = Boolean(child.isInsideTree());
+
+    shared.reentrantObjParent = null;
+    shared.reentrantObjDeepRoot = null;
+    shared.reentrantObjScenario = "";
+
+    deepRoot.free();
+    const postFreeRootCheck = expectThrowsCode(() => deepRoot.getChildCount(), "JSB_OBJECT_DISPOSED");
+    const postFreeLeafCheck = expectThrowsCode(() => deepLeaf.getChildCount(), "JSB_OBJECT_DISPOSED");
+    const postFreeChildCheck = expectThrowsCode(() => child.getChildCount(), "JSB_OBJECT_DISPOSED");
+
+    return {
+      hookFired,
+      hookFreeOutcome,
+      outerOutcome,
+      parentChildrenAfter,
+      newParentChildrenAfter: 0,
+      childInsideTreeAfter,
+      postFreeDisposedOk: postFreeRootCheck.ok && postFreeLeafCheck.ok && postFreeChildCheck.ok,
+    };
+  }
+
   const child = childScene.instantiate();
   const parent = new sdk.Node3D();
   const newParent = new sdk.Node3D();
@@ -375,8 +509,11 @@ function runSingleReentrantObjectScenario(mainNode, childScene, scenario, tier) 
   shared.reentrantObjScenario = scenario;
   shared.reentrantObjParent = parent;
   shared.reentrantObjNewParent = newParent;
+  shared.reentrantObjOtherNode = null;
+  shared.reentrantObjDeepRoot = null;
   shared.reentrantObjHookFired = 0;
   shared.reentrantObjFreeOutcome = null;
+  shared.reentrantObjParentBusyOutcome = null;
 
   let outerOutcome = null;
   if (scenario === "ready_free_parent" || scenario === "ready_free_self") {
@@ -434,7 +571,7 @@ function runSingleReentrantObjectScenario(mainNode, childScene, scenario, tier) 
   };
 }
 
-function runTwoTierChecks(mainNode, childScene) {
+function runTwoTierChecks(mainNode, childScene, gdFreeHelper) {
   const mismatches = [];
   function checkEq(label, coldOutcome, hotOutcome) {
     if (!outcomesEqual(coldOutcome, hotOutcome)) {
@@ -596,11 +733,13 @@ function runTwoTierChecks(mainNode, childScene) {
     "exit_tree_free_parent",
     "reparent_free_new_parent",
     "reparent_free_old_parent",
+    "deep_chain_gt_256_busy",
+    "gdscript_frees_participant_mid_call_free_other",
   ];
   const coldReentrantObjectCases = {};
   if (childScene) {
     for (const sc of reentrantScenarios) {
-      coldReentrantObjectCases[sc] = runSingleReentrantObjectScenario(mainNode, childScene, sc, "cold");
+      coldReentrantObjectCases[sc] = runSingleReentrantObjectScenario(mainNode, childScene, gdFreeHelper, sc, "cold");
     }
   }
 
@@ -657,11 +796,14 @@ function runTwoTierChecks(mainNode, childScene) {
   const hotReentrantObjectCases = {};
   if (childScene) {
     for (const sc of reentrantScenarios) {
-      hotReentrantObjectCases[sc] = runSingleReentrantObjectScenario(mainNode, childScene, sc, "hot");
+      hotReentrantObjectCases[sc] = runSingleReentrantObjectScenario(mainNode, childScene, gdFreeHelper, sc, "hot");
       const coldRes = coldReentrantObjectCases[sc];
       const hotRes = hotReentrantObjectCases[sc];
       checkEq("reentrant_outer:" + sc, coldRes.outerOutcome, hotRes.outerOutcome);
       checkEq("reentrant_hook_free:" + sc, coldRes.hookFreeOutcome, hotRes.hookFreeOutcome);
+      if (coldRes.parentBusyOutcome || hotRes.parentBusyOutcome) {
+        checkEq("reentrant_parent_busy:" + sc, coldRes.parentBusyOutcome, hotRes.parentBusyOutcome);
+      }
       if (
         coldRes.hookFired !== 1 ||
         hotRes.hookFired !== 1 ||
@@ -845,7 +987,7 @@ function runTwoTierChecks(mainNode, childScene) {
   };
 }
 
-function runTurn1Checks(mainNode, childScene) {
+function runTurn1Checks(mainNode, childScene, gdFreeHelper) {
   // 1. Section 3.2: Frozen builtins & locked runtime globals
   const frozenChecks = {
     arrayProtoFrozen: Object.isFrozen(Array.prototype),
@@ -863,7 +1005,7 @@ function runTurn1Checks(mainNode, childScene) {
   };
 
   // 2. Section 1.1 & 1.2: Two-tier cold vs hot equivalence + > 2^53 uint64 property check
-  const twoTier = runTwoTierChecks(mainNode, childScene);
+  const twoTier = runTwoTierChecks(mainNode, childScene, gdFreeHelper);
 
   // 3. Section 3.5: Hot Fast API processMode setter synchronously re-entering JS _notification
   const target = mainNode.getNode("ReentrantTargetNode");
@@ -1081,10 +1223,16 @@ func _run() -> void:
 	var async_order_script: Script = ResourceLoader.load("res://scripts/ts/AsyncOrderProbe.ts")
 	var hot_tamper_script: Script = ResourceLoader.load("res://scripts/ts/HotUpdTamperProbe.ts")
 	var reentrant_child_scene: PackedScene = ResourceLoader.load("res://reentrant_child.tscn")
-	if target_script == null or victim_script == null or probe_script == null or async_order_script == null or hot_tamper_script == null or reentrant_child_scene == null:
+	var gd_free_helper_script: Script = ResourceLoader.load("res://gd_mid_call_free_helper.gd")
+	if target_script == null or victim_script == null or probe_script == null or async_order_script == null or hot_tamper_script == null or reentrant_child_scene == null or gd_free_helper_script == null:
 		push_error("missing_ts_scripts")
 		quit(1)
 		return
+
+	var gd_free_helper := Node.new()
+	gd_free_helper.name = "GdMidCallFreeHelper"
+	gd_free_helper.set_script(gd_free_helper_script)
+	main_node.add_child(gd_free_helper)
 
 	var target_node := Node3D.new()
 	target_node.name = "ReentrantTargetNode"
@@ -1109,6 +1257,7 @@ func _run() -> void:
 	probe1.name = "ProbeTurn1"
 	probe1.set_meta("probe_phase", "turn1")
 	probe1.set_meta("reentrant_child_scene", reentrant_child_scene)
+	probe1.set_meta("gd_free_helper", gd_free_helper)
 	probe1.set_script(probe_script)
 	main_node.add_child(probe1)
 	main_node.remove_child(probe1)
@@ -1328,6 +1477,7 @@ function runForMode(runtimeMode) {
         "export class ReentrantChild extends Base {",
         "  _ready() { super._ready(); }",
         "  _exit_tree() { super._exit_tree(); }",
+        "  _notification(what: number) { super._notification(what); }",
         "}",
         "",
       ].join("\n"),
@@ -1365,6 +1515,51 @@ function runForMode(runtimeMode) {
         '[ext_resource type="Script" path="res://scripts/ts/ReentrantChild.ts" id="1"]',
         '[node name="PreparedChild" type="Node3D"]',
         'script = ExtResource("1")',
+        "",
+      ].join("\n"),
+    );
+    writeProjectFile(
+      "gd_mid_call_free_helper.gd",
+      [
+        "extends Node",
+        "",
+        "var armed := false",
+        "var target_parent: Node = null",
+        "var target_child: Node = null",
+        "var callback_node: Node = null",
+        "var freed_by_gdscript := 0",
+        "",
+        "func arm_on_parent(parent_node: Node, child_node: Node, cb_node: Node) -> void:",
+        "\ttarget_parent = parent_node",
+        "\ttarget_child = child_node",
+        "\tcallback_node = cb_node",
+        "\tarmed = true",
+        '\tvar cb := Callable(self, "_on_parent_child_order_changed")',
+        '\tif not parent_node.is_connected("child_order_changed", cb):',
+        '\t\tparent_node.connect("child_order_changed", cb)',
+        "",
+        "func _on_parent_child_order_changed() -> void:",
+        "\tif not armed:",
+        "\t\treturn",
+        "\tarmed = false",
+        "\tvar p := target_parent",
+        "\tvar c := target_child",
+        "\tvar cb_node := callback_node",
+        "\ttarget_parent = null",
+        "\ttarget_child = null",
+        "\tcallback_node = null",
+        "\tif p != null and is_instance_valid(p) and c != null and is_instance_valid(c):",
+        "\t\tif c.get_parent() == p:",
+        "\t\t\tp.remove_child(c)",
+        "\t\tc.free()",
+        "\t\tfreed_by_gdscript += 1",
+        "\t\tvar churn: Array = []",
+        "\t\tfor _i in range(16):",
+        "\t\t\tchurn.append(Node3D.new())",
+        "\t\tfor n in churn:",
+        "\t\t\tn.free()",
+        "\tif cb_node != null and is_instance_valid(cb_node):",
+        "\t\tcb_node.notification(44)",
         "",
       ].join("\n"),
     );
@@ -1431,6 +1626,7 @@ function runForMode(runtimeMode) {
       "exit_tree_free_parent",
       "reparent_free_new_parent",
       "reparent_free_old_parent",
+      "deep_chain_gt_256_busy",
     ]) {
       for (const tierName of ["cold", "hot"]) {
         const item = tt.reentrantObjectCases?.[tierName]?.[sc];
@@ -1442,6 +1638,18 @@ function runForMode(runtimeMode) {
         assert.equal(item.outerOutcome?.type, "undefined", `[${runtimeMode}] ${tierName}.${sc} outer call return value`);
         assert.equal(item.postFreeDisposedOk, true, `[${runtimeMode}] ${tierName}.${sc} post-call free() cleanup must succeed`);
       }
+    }
+    for (const tierName of ["cold", "hot"]) {
+      const item = tt.reentrantObjectCases?.[tierName]?.gdscript_frees_participant_mid_call_free_other;
+      assert.ok(item, `[${runtimeMode}] missing reentrantObjectCases.${tierName}.gdscript_frees_participant_mid_call_free_other`);
+      assert.equal(item.gdFreedDelta, 1, `[${runtimeMode}] ${tierName} GDScript must free participant mid-call`);
+      assert.equal(item.hookFired, 1, `[${runtimeMode}] ${tierName} JS callback must fire during active call`);
+      assert.equal(item.hookFreeOutcome?.threw, false, `[${runtimeMode}] ${tierName} freeing unrelated node after GDScript freed participant must succeed without UAF`);
+      assert.equal(item.parentBusyOutcome?.threw, true, `[${runtimeMode}] ${tierName} still-live pinned parent must still reject mid-call free()`);
+      assert.equal(item.parentBusyOutcome?.code, "JSB_TYPE_MISMATCH", `[${runtimeMode}] ${tierName} still-live pinned parent error code`);
+      assert.equal(item.childDisposedAfter, true, `[${runtimeMode}] ${tierName} GDScript-freed participant must be disposed`);
+      assert.equal(item.otherDisposedAfter, true, `[${runtimeMode}] ${tierName} JS-freed unrelated node must be disposed`);
+      assert.equal(item.postFreeDisposedOk, true, `[${runtimeMode}] ${tierName} post-call cleanup must succeed`);
     }
 
     assert.equal(report.turn1.reentry.pausedCount, 3000, `[${runtimeMode}] NOTIFICATION_PAUSED count`);
