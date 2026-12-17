@@ -10,7 +10,10 @@
   var hasNativeWebAssemblyGlobal = false;
   var hasTtWebAssemblyGlobal = false;
   var targetListenerMap = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var nativeEventTargetAdders = typeof WeakMap === 'function' ? new WeakMap() : null;
   var activeTouchDispatchDepth = 0;
+  var activeDouyinKeys = Object.create(null);
+  var lastDouyinKeyUpByToken = Object.create(null);
   var touchEventLogCounts = Object.create(null);
   var TOUCH_EVENT_TYPES = {
     touchstart: true,
@@ -81,6 +84,7 @@
   installWebAssemblyCompat();
   installAudioContextCompat();
   installTouchLifecycle();
+  installKeyboardLifecycle();
   root.__godottsxDouyinAdapterSnapshot = {
     platform: 'douyin',
     apiNamespace: 'tt',
@@ -255,6 +259,9 @@
     }
     safeSetDefaultProp(canvas, 'focus', function focus() {});
     safeSetDefaultProp(canvas, 'blur', function blur() {});
+    if (!(Number(canvas.tabIndex) >= 0)) {
+      safeSetProp(canvas, 'tabIndex', 0);
+    }
     safeSetDefaultProp(canvas, 'setPointerCapture', function setPointerCapture() {});
     safeSetDefaultProp(canvas, 'releasePointerCapture', function releasePointerCapture() {});
     installTouchTargetProperties(canvas);
@@ -289,6 +296,9 @@
     }
     var nativeAddEventListener = typeof target.addEventListener === 'function' ? target.addEventListener : null;
     var nativeRemoveEventListener = typeof target.removeEventListener === 'function' ? target.removeEventListener : null;
+    if (nativeEventTargetAdders && nativeAddEventListener) {
+      nativeEventTargetAdders.set(target, nativeAddEventListener);
+    }
     var targetListeners = getTargetListeners(target);
     safeSetProp(target, 'addEventListener', function addTargetEventListener(type, listener, options) {
       addTargetListener(target, type, listener);
@@ -508,6 +518,236 @@
     bindTouchLifecycle('onTouchMove', 'touchmove');
     bindTouchLifecycle('onTouchEnd', 'touchend');
     bindTouchLifecycle('onTouchCancel', 'touchcancel');
+    if (typeof tt.onHide === 'function') {
+      try {
+        tt.onHide(function onDouyinHideReleaseKeys() {
+          releaseAllActiveDouyinKeys();
+        });
+      } catch (_err) {}
+    }
+  }
+
+  function inferDouyinKeyCode(rawKey, keyCodeNum) {
+    if (rawKey === ' ' || rawKey === 'Space' || rawKey === 'Spacebar') return 'Space';
+    if (rawKey === 'Esc') return 'Escape';
+    if (rawKey === 'Up') return 'ArrowUp';
+    if (rawKey === 'Down') return 'ArrowDown';
+    if (rawKey === 'Left') return 'ArrowLeft';
+    if (rawKey === 'Right') return 'ArrowRight';
+    if (rawKey === 'Shift') return 'ShiftLeft';
+    if (rawKey === 'Control' || rawKey === 'Ctrl') return 'ControlLeft';
+    if (rawKey === 'Alt') return 'AltLeft';
+    if (rawKey === 'Meta') return 'MetaLeft';
+    if (/^[a-zA-Z]$/.test(rawKey)) return 'Key' + rawKey.toUpperCase();
+    if (/^[0-9]$/.test(rawKey)) return 'Digit' + rawKey;
+    if (/^(?:Enter|Escape|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|F[1-9]|F1[0-2])$/.test(rawKey)) {
+      return rawKey;
+    }
+    if (keyCodeNum >= 65 && keyCodeNum <= 90) return 'Key' + String.fromCharCode(keyCodeNum);
+    if (keyCodeNum >= 48 && keyCodeNum <= 57) return 'Digit' + String.fromCharCode(keyCodeNum);
+    if (keyCodeNum >= 112 && keyCodeNum <= 123) return 'F' + String(keyCodeNum - 111);
+    var map = {
+      8: 'Backspace', 9: 'Tab', 13: 'Enter', 16: 'ShiftLeft', 17: 'ControlLeft', 18: 'AltLeft',
+      27: 'Escape', 32: 'Space', 33: 'PageUp', 34: 'PageDown', 35: 'End', 36: 'Home',
+      37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 45: 'Insert', 46: 'Delete',
+      91: 'MetaLeft', 93: 'MetaRight',
+    };
+    return map[keyCodeNum] || rawKey || '';
+  }
+
+  function inferDouyinKeyFromCode(code, shiftActive) {
+    if (code === 'Space') return ' ';
+    if (code === 'ShiftLeft' || code === 'ShiftRight') return 'Shift';
+    if (code === 'ControlLeft' || code === 'ControlRight') return 'Control';
+    if (code === 'AltLeft' || code === 'AltRight') return 'Alt';
+    if (code === 'MetaLeft' || code === 'MetaRight') return 'Meta';
+    var lm = /^Key([A-Z])$/.exec(code);
+    if (lm) return shiftActive ? lm[1] : lm[1].toLowerCase();
+    var dm = /^Digit([0-9])$/.exec(code);
+    if (dm) return dm[1];
+    return code || '';
+  }
+
+  function normalizeDouyinKeyIdentity(source) {
+    var payload = source && typeof source === 'object' ? source : {};
+    var rawCode = typeof payload.code === 'string' ? payload.code.trim() : '';
+    var rawKey = typeof payload.key === 'string' ? payload.key : '';
+    var keyCodeNum = Number(payload.keyCode != null ? payload.keyCode : payload.which || 0) || 0;
+    var code = rawCode || inferDouyinKeyCode(rawKey, keyCodeNum);
+    var shiftActive = typeof payload.shiftKey === 'boolean'
+      ? payload.shiftKey
+      : Boolean(activeDouyinKeys.ShiftLeft || activeDouyinKeys.ShiftRight);
+    var key = rawKey;
+    if (!key || key === 'Space' || key === 'Spacebar') {
+      key = inferDouyinKeyFromCode(code, shiftActive);
+    }
+    return { code: code, key: key, keyCode: keyCodeNum, token: code || key };
+  }
+
+  function dispatchDouyinKeyboardEvent(eventType, source, channel) {
+    var payload = source && typeof source === 'object' ? source : {};
+    var identity = normalizeDouyinKeyIdentity(payload);
+    if (!identity.token) return null;
+    var now = Date.now();
+    var repeat = false;
+    if (eventType === 'keydown') {
+      var existing = activeDouyinKeys[identity.token];
+      if (existing) {
+        if (existing.source !== channel) return null;
+        repeat = typeof payload.repeat === 'boolean' ? payload.repeat : true;
+      } else {
+        activeDouyinKeys[identity.token] = { source: channel, downAt: now, code: identity.code, key: identity.key };
+      }
+    } else if (eventType === 'keyup') {
+      var active = activeDouyinKeys[identity.token];
+      if (active) {
+        if (active.source !== channel && now - active.downAt < 50) return null;
+        delete activeDouyinKeys[identity.token];
+        lastDouyinKeyUpByToken[identity.token] = { source: channel, upAt: now };
+      } else {
+        var lastUp = lastDouyinKeyUpByToken[identity.token];
+        if (lastUp && lastUp.source !== channel && now - lastUp.upAt < 50) return null;
+        lastDouyinKeyUpByToken[identity.token] = { source: channel, upAt: now };
+      }
+    }
+    var canvas = canvases[0] || null;
+    var normalized = {
+      type: eventType,
+      code: identity.code,
+      key: identity.key,
+      keyCode: identity.keyCode,
+      which: identity.keyCode,
+      repeat: Boolean(repeat),
+      shiftKey: typeof payload.shiftKey === 'boolean' ? payload.shiftKey : Boolean(activeDouyinKeys.ShiftLeft || activeDouyinKeys.ShiftRight),
+      altKey: typeof payload.altKey === 'boolean' ? payload.altKey : Boolean(activeDouyinKeys.AltLeft || activeDouyinKeys.AltRight),
+      ctrlKey: typeof payload.ctrlKey === 'boolean' ? payload.ctrlKey : Boolean(activeDouyinKeys.ControlLeft || activeDouyinKeys.ControlRight),
+      metaKey: typeof payload.metaKey === 'boolean' ? payload.metaKey : Boolean(activeDouyinKeys.MetaLeft || activeDouyinKeys.MetaRight),
+      location: Number(payload.location || 0) || 0,
+      target: canvas || root,
+      currentTarget: canvas || root,
+      cancelable: true,
+      defaultPrevented: false,
+      timeStamp: Number(payload.timeStamp || now) || now,
+      __godottsxSyntheticKeyboardEvent: true,
+      preventDefault: function () { this.defaultPrevented = true; },
+      stopPropagation: function () {},
+    };
+    if (canvas) {
+      normalized.currentTarget = canvas;
+      dispatchTargetListeners(canvas, normalized);
+    }
+    if (root.document && typeof root.document === 'object') {
+      normalized.currentTarget = root.document;
+      dispatchTargetListeners(root.document, normalized);
+    }
+    normalized.currentTarget = root;
+    dispatchTargetListeners(root, normalized);
+    var logCount = (touchEventLogCounts[eventType] || 0) + 1;
+    touchEventLogCounts[eventType] = logCount;
+    if (logCount === 1 || logCount % 30 === 0) {
+      emitRuntimeLog('info', 'douyin-input-lifecycle-event', {
+        type: eventType,
+        count: logCount,
+        code: identity.code,
+        key: identity.key,
+      });
+    }
+    return normalized;
+  }
+
+  function releaseAllActiveDouyinKeys() {
+    var tokens = Object.keys(activeDouyinKeys);
+    if (tokens.length === 0) return;
+    var snapshot = tokens.map(function (t) { return activeDouyinKeys[t]; });
+    activeDouyinKeys = Object.create(null);
+    for (var i = 0; i < snapshot.length; i += 1) {
+      var item = snapshot[i];
+      if (!item) continue;
+      dispatchDouyinKeyboardEvent('keyup', { code: item.code, key: item.key }, 'release');
+    }
+  }
+
+  function installKeyboardLifecycle() {
+    if (typeof root.KeyboardEvent !== 'function') {
+      safeSetProp(root, 'KeyboardEvent', function DouyinMiniGameKeyboardEvent(type, init) {
+        return Object.assign({
+          type: String(type || ''),
+          code: '',
+          key: '',
+          repeat: false,
+          shiftKey: false,
+          altKey: false,
+          ctrlKey: false,
+          metaKey: false,
+          defaultPrevented: false,
+          preventDefault: function () { this.defaultPrevented = true; },
+          stopPropagation: function () {},
+        }, init || {});
+      });
+    }
+    if (tt && typeof tt.onKeyDown === 'function') {
+      try {
+        tt.onKeyDown(function onDouyinKeyDown(ev) {
+          dispatchDouyinKeyboardEvent('keydown', ev, 'tt');
+        });
+      } catch (_err) {}
+    }
+    if (tt && typeof tt.onKeyUp === 'function') {
+      try {
+        tt.onKeyUp(function onDouyinKeyUp(ev) {
+          dispatchDouyinKeyboardEvent('keyup', ev, 'tt');
+        });
+      } catch (_err) {}
+    }
+    if (nativeEventTargetAdders) {
+      var bridgeTarget = nativeEventTargetAdders.has(root)
+        ? root
+        : root.document && nativeEventTargetAdders.has(root.document)
+          ? root.document
+          : null;
+      var nativeAdd = bridgeTarget ? nativeEventTargetAdders.get(bridgeTarget) : null;
+      if (typeof nativeAdd === 'function') {
+        var onNativeDomKey = function (eventType, domEvent) {
+          if (!domEvent || domEvent.__godottsxSyntheticKeyboardEvent === true) return;
+          var tag = domEvent.target && typeof domEvent.target.tagName === 'string' ? domEvent.target.tagName.toUpperCase() : '';
+          if ((tag === 'INPUT' || tag === 'TEXTAREA') && !domEvent.target.readOnly) return;
+          var canvas = canvases[0] || null;
+          var identity = normalizeDouyinKeyIdentity(domEvent);
+          if (!identity.token) return;
+          var now = Date.now();
+          if (canvas && domEvent.target === canvas) {
+            if (eventType === 'keydown') {
+              var existing = activeDouyinKeys[identity.token];
+              if (existing && existing.source === 'tt' && now - existing.downAt < 50) {
+                if (typeof domEvent.stopImmediatePropagation === 'function') domEvent.stopImmediatePropagation();
+                return;
+              }
+              if (!existing) {
+                activeDouyinKeys[identity.token] = { source: 'dom-canvas', downAt: now, code: identity.code, key: identity.key };
+              }
+            } else if (eventType === 'keyup') {
+              var lastUp = lastDouyinKeyUpByToken[identity.token];
+              if (lastUp && lastUp.source === 'tt' && now - lastUp.upAt < 50) {
+                if (typeof domEvent.stopImmediatePropagation === 'function') domEvent.stopImmediatePropagation();
+                return;
+              }
+              delete activeDouyinKeys[identity.token];
+              lastDouyinKeyUpByToken[identity.token] = { source: 'dom-canvas', upAt: now };
+            }
+            return;
+          }
+          var dispatched = dispatchDouyinKeyboardEvent(eventType, domEvent, 'dom');
+          if (dispatched && dispatched.defaultPrevented && typeof domEvent.preventDefault === 'function') {
+            try { domEvent.preventDefault(); } catch (_e) {}
+          }
+        };
+        try {
+          nativeAdd.call(bridgeTarget, 'keydown', function (ev) { onNativeDomKey('keydown', ev); }, true);
+          nativeAdd.call(bridgeTarget, 'keyup', function (ev) { onNativeDomKey('keyup', ev); }, true);
+          nativeAdd.call(bridgeTarget, 'blur', function () { releaseAllActiveDouyinKeys(); }, false);
+        } catch (_err) {}
+      }
+    }
   }
 
   function bindTouchLifecycle(apiName, eventType) {

@@ -4,10 +4,13 @@
   const wx = root.wx || null;
   const nativeFetch = shouldUseNativeFetch() && typeof root.fetch === "function" ? root.fetch.bind(root) : null;
   const eventTargets = new WeakMap();
+  const nativeEventTargetAdders = typeof WeakMap === "function" ? new WeakMap() : null;
   const wasmBufferUrls = typeof WeakMap === "function" ? new WeakMap() : null;
   const canvases = [];
   const recentHostActivity = [];
   const activeWechatTouches = new Map();
+  const activeWechatKeys = new Map();
+  const lastWechatKeyUpByToken = new Map();
   const systemInfo = readSystemInfo();
   const IMMEDIATE_PERSIST_RUNTIME_LOG_SOURCES = {
     "adapter-installed": true,
@@ -1416,6 +1419,9 @@
     const nativeAddEventListener = typeof target.addEventListener === "function" ? target.addEventListener : null;
     const nativeRemoveEventListener = typeof target.removeEventListener === "function" ? target.removeEventListener : null;
     const nativeDispatchEvent = typeof target.dispatchEvent === "function" ? target.dispatchEvent : null;
+    if (nativeEventTargetAdders && nativeAddEventListener) {
+      nativeEventTargetAdders.set(target, nativeAddEventListener);
+    }
     safeSetValue(target, "addEventListener", function addEventListener(type, listener, options) {
       addListener(target, type, listener);
       if (nativeAddEventListener) {
@@ -1461,6 +1467,11 @@
         return createHostEvent(type, init || {});
       });
     }
+    if (typeof safeGetValue(root, "KeyboardEvent") !== "function") {
+      safeSetValue(root, "KeyboardEvent", function MiniGameKeyboardEvent(type, init) {
+        return createHostEvent(type, init || {});
+      });
+    }
     const document = safeGetValue(root, "document");
     if (document && typeof document === "object") {
       installTouchTargetProperties(document);
@@ -1485,9 +1496,12 @@
     registerWxEvent("onTouchMove", "touchmove", createTouchEvent);
     registerWxEvent("onTouchEnd", "touchend", createTouchEvent);
     registerWxEvent("onTouchCancel", "touchcancel", createTouchEvent);
+    registerWxKeyboardEvent("onKeyDown", "keydown");
+    registerWxKeyboardEvent("onKeyUp", "keyup");
     registerWxEvent("onShow", "show", createLifecycleEvent);
     registerWxEvent("onHide", "hide", createLifecycleEvent);
     registerWxEvent("onWindowResize", "resize", createResizeEvent);
+    installNativeDomKeyboardBridge(installed);
     safeSetValue(root, "__godottsxWechatInputLifecycle", {
       version: "0.1.0",
       installed: installed.slice(),
@@ -1512,6 +1526,288 @@
       } catch (error) {
         emitAdapterLog("warn", "wechat-input-lifecycle-register-failed", { api: apiName, error });
       }
+    }
+
+    function registerWxKeyboardEvent(apiName, eventType) {
+      if (!wx || typeof wx[apiName] !== "function") {
+        return;
+      }
+      try {
+        wx[apiName](function handleWechatWxKeyEvent(payload) {
+          handleWechatKeyboardInput(eventType, payload || {}, "wx", apiName);
+        });
+        installed.push({ api: apiName, event: eventType });
+      } catch (error) {
+        emitAdapterLog("warn", "wechat-input-lifecycle-register-failed", { api: apiName, error });
+      }
+    }
+  }
+
+  function inferDomKeyCodeFromKey(rawKey, keyCodeNum) {
+    if (rawKey === " " || rawKey === "Space" || rawKey === "Spacebar") return "Space";
+    if (rawKey === "Esc") return "Escape";
+    if (rawKey === "Up") return "ArrowUp";
+    if (rawKey === "Down") return "ArrowDown";
+    if (rawKey === "Left") return "ArrowLeft";
+    if (rawKey === "Right") return "ArrowRight";
+    if (rawKey === "Shift") return "ShiftLeft";
+    if (rawKey === "Control" || rawKey === "Ctrl") return "ControlLeft";
+    if (rawKey === "Alt") return "AltLeft";
+    if (rawKey === "Meta") return "MetaLeft";
+    if (/^[a-zA-Z]$/.test(rawKey)) return "Key" + rawKey.toUpperCase();
+    if (/^[0-9]$/.test(rawKey)) return "Digit" + rawKey;
+    if (/^(?:Enter|Escape|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|F[1-9]|F1[0-2])$/.test(rawKey)) {
+      return rawKey;
+    }
+    if (keyCodeNum >= 65 && keyCodeNum <= 90) return "Key" + String.fromCharCode(keyCodeNum);
+    if (keyCodeNum >= 48 && keyCodeNum <= 57) return "Digit" + String.fromCharCode(keyCodeNum);
+    if (keyCodeNum >= 112 && keyCodeNum <= 123) return "F" + String(keyCodeNum - 111);
+    const byKeyCode = {
+      8: "Backspace",
+      9: "Tab",
+      13: "Enter",
+      16: "ShiftLeft",
+      17: "ControlLeft",
+      18: "AltLeft",
+      27: "Escape",
+      32: "Space",
+      33: "PageUp",
+      34: "PageDown",
+      35: "End",
+      36: "Home",
+      37: "ArrowLeft",
+      38: "ArrowUp",
+      39: "ArrowRight",
+      40: "ArrowDown",
+      45: "Insert",
+      46: "Delete",
+      91: "MetaLeft",
+      93: "MetaRight",
+    };
+    return byKeyCode[keyCodeNum] || rawKey || "";
+  }
+
+  function inferDomKeyFromCode(code, shiftActive) {
+    if (code === "Space") return " ";
+    if (code === "ShiftLeft" || code === "ShiftRight") return "Shift";
+    if (code === "ControlLeft" || code === "ControlRight") return "Control";
+    if (code === "AltLeft" || code === "AltRight") return "Alt";
+    if (code === "MetaLeft" || code === "MetaRight") return "Meta";
+    const letterMatch = /^Key([A-Z])$/.exec(code);
+    if (letterMatch) return shiftActive ? letterMatch[1] : letterMatch[1].toLowerCase();
+    const digitMatch = /^Digit([0-9])$/.exec(code);
+    if (digitMatch) return digitMatch[1];
+    return code || "";
+  }
+
+  function normalizeKeyboardIdentity(payload) {
+    const rawCode = typeof payload.code === "string" ? payload.code.trim() : "";
+    const rawKey = typeof payload.key === "string" ? payload.key : "";
+    const keyCodeNum = numberOr(payload.keyCode != null ? payload.keyCode : payload.which, 0);
+    const code = rawCode || inferDomKeyCodeFromKey(rawKey, keyCodeNum);
+    const shiftActive =
+      typeof payload.shiftKey === "boolean"
+        ? payload.shiftKey
+        : activeWechatKeys.has("ShiftLeft") || activeWechatKeys.has("ShiftRight");
+    let key = rawKey;
+    if (!key || key === "Space" || key === "Spacebar") {
+      key = inferDomKeyFromCode(code, shiftActive);
+    }
+    return {
+      code,
+      key,
+      keyCode: keyCodeNum,
+      token: code || key,
+    };
+  }
+
+  function createKeyboardEvent(type, payload, identity, repeat) {
+    const shiftKey =
+      typeof payload.shiftKey === "boolean"
+        ? payload.shiftKey
+        : activeWechatKeys.has("ShiftLeft") || activeWechatKeys.has("ShiftRight");
+    const altKey =
+      typeof payload.altKey === "boolean"
+        ? payload.altKey
+        : activeWechatKeys.has("AltLeft") || activeWechatKeys.has("AltRight");
+    const ctrlKey =
+      typeof payload.ctrlKey === "boolean"
+        ? payload.ctrlKey
+        : activeWechatKeys.has("ControlLeft") || activeWechatKeys.has("ControlRight");
+    const metaKey =
+      typeof payload.metaKey === "boolean"
+        ? payload.metaKey
+        : activeWechatKeys.has("MetaLeft") || activeWechatKeys.has("MetaRight");
+    return createHostEvent(type, {
+      code: identity.code,
+      key: identity.key,
+      keyCode: identity.keyCode,
+      which: identity.keyCode,
+      repeat: Boolean(repeat),
+      shiftKey,
+      altKey,
+      ctrlKey,
+      metaKey,
+      location: numberOr(payload.location, 0),
+      timeStamp: numberOr(payload.timeStamp, Date.now()),
+      __godottsxSyntheticKeyboardEvent: true,
+    });
+  }
+
+  function handleWechatKeyboardInput(eventType, payload, source, apiName) {
+    const identity = normalizeKeyboardIdentity(payload || {});
+    if (!identity.token) {
+      return null;
+    }
+    const now = Date.now();
+    let repeat = false;
+    if (eventType === "keydown") {
+      const existing = activeWechatKeys.get(identity.token);
+      if (existing) {
+        if (existing.source !== source) {
+          return null;
+        }
+        repeat = typeof payload.repeat === "boolean" ? payload.repeat : true;
+      } else {
+        activeWechatKeys.set(identity.token, {
+          source,
+          downAt: now,
+          code: identity.code,
+          key: identity.key,
+        });
+      }
+    } else if (eventType === "keyup") {
+      const existing = activeWechatKeys.get(identity.token);
+      if (existing) {
+        if (existing.source !== source && now - existing.downAt < 50) {
+          return null;
+        }
+        activeWechatKeys.delete(identity.token);
+        lastWechatKeyUpByToken.set(identity.token, { source, upAt: now });
+      } else {
+        const lastUp = lastWechatKeyUpByToken.get(identity.token);
+        if (lastUp && lastUp.source !== source && now - lastUp.upAt < 50) {
+          return null;
+        }
+        lastWechatKeyUpByToken.set(identity.token, { source, upAt: now });
+      }
+    }
+    const event = createKeyboardEvent(eventType, payload || {}, identity, repeat);
+    recordWechatInputProbeEvent("wx-callback", event, {
+      api: apiName,
+      target: source,
+    });
+    dispatchWechatHostEvent(event);
+    return event;
+  }
+
+  function releaseAllActiveWechatKeys(reason) {
+    if (activeWechatKeys.size === 0) {
+      return;
+    }
+    const entries = Array.from(activeWechatKeys.entries());
+    activeWechatKeys.clear();
+    const now = Date.now();
+    for (let i = 0; i < entries.length; i += 1) {
+      const token = entries[i][0];
+      const entry = entries[i][1];
+      lastWechatKeyUpByToken.set(token, { source: "release", upAt: now });
+      const event = createKeyboardEvent(
+        "keyup",
+        {},
+        { code: entry.code, key: entry.key, keyCode: 0, token },
+        false,
+      );
+      recordWechatInputProbeEvent("wx-callback", event, {
+        api: String(reason || "releaseAllActiveWechatKeys"),
+        target: "lifecycle",
+      });
+      dispatchWechatHostEvent(event);
+    }
+  }
+
+  function installNativeDomKeyboardBridge(installed) {
+    if (!nativeEventTargetAdders) {
+      return;
+    }
+    const bridgeTarget = nativeEventTargetAdders.has(root)
+      ? root
+      : root.document && nativeEventTargetAdders.has(root.document)
+        ? root.document
+        : null;
+    const nativeAdd = bridgeTarget ? nativeEventTargetAdders.get(bridgeTarget) : null;
+    if (typeof nativeAdd !== "function") {
+      return;
+    }
+    const onNativeDomKeyEvent = function onNativeDomKeyEvent(eventType, domEvent) {
+      if (!domEvent || domEvent.__godottsxSyntheticKeyboardEvent === true) {
+        return;
+      }
+      const targetTag = domEvent.target && typeof domEvent.target.tagName === "string"
+        ? domEvent.target.tagName.toUpperCase()
+        : "";
+      if ((targetTag === "INPUT" || targetTag === "TEXTAREA") && !domEvent.target.readOnly) {
+        return;
+      }
+      const canvas = getHostScreenCanvas();
+      const identity = normalizeKeyboardIdentity(domEvent);
+      if (!identity.token) {
+        return;
+      }
+      const now = Date.now();
+      if (canvas && domEvent.target === canvas) {
+        if (eventType === "keydown") {
+          const existing = activeWechatKeys.get(identity.token);
+          if (existing && existing.source === "wx" && now - existing.downAt < 50) {
+            if (typeof domEvent.stopImmediatePropagation === "function") {
+              domEvent.stopImmediatePropagation();
+            }
+            return;
+          }
+          if (!existing) {
+            activeWechatKeys.set(identity.token, {
+              source: "dom-canvas",
+              downAt: now,
+              code: identity.code,
+              key: identity.key,
+            });
+          }
+        } else if (eventType === "keyup") {
+          const lastUp = lastWechatKeyUpByToken.get(identity.token);
+          if (lastUp && lastUp.source === "wx" && now - lastUp.upAt < 50) {
+            if (typeof domEvent.stopImmediatePropagation === "function") {
+              domEvent.stopImmediatePropagation();
+            }
+            return;
+          }
+          activeWechatKeys.delete(identity.token);
+          lastWechatKeyUpByToken.set(identity.token, { source: "dom-canvas", upAt: now });
+        }
+        return;
+      }
+      const dispatched = handleWechatKeyboardInput(eventType, domEvent, "dom", "dom." + eventType);
+      if (dispatched && dispatched.defaultPrevented && typeof domEvent.preventDefault === "function") {
+        try {
+          domEvent.preventDefault();
+        } catch (error) {
+          // ignore read-only preventDefault
+        }
+      }
+    };
+    try {
+      nativeAdd.call(bridgeTarget, "keydown", function onDomKeyDown(ev) {
+        onNativeDomKeyEvent("keydown", ev);
+      }, true);
+      nativeAdd.call(bridgeTarget, "keyup", function onDomKeyUp(ev) {
+        onNativeDomKeyEvent("keyup", ev);
+      }, true);
+      nativeAdd.call(bridgeTarget, "blur", function onDomBlur() {
+        releaseAllActiveWechatKeys("dom.blur");
+      }, false);
+      installed.push({ api: "dom.keydown", event: "keydown" });
+      installed.push({ api: "dom.keyup", event: "keyup" });
+    } catch (error) {
+      emitAdapterLog("warn", "wechat-dom-keyboard-bridge-failed", { error });
     }
   }
 
@@ -1594,6 +1890,7 @@
     const hidden = type === "hide";
     if (hidden) {
       activeWechatTouches.clear();
+      releaseAllActiveWechatKeys("wx.onHide");
     }
     const document = safeGetValue(root, "document");
     if (document && typeof document === "object") {
@@ -1797,7 +2094,7 @@
 
   function getListenerCounts(target) {
     const result = {};
-    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel", "keydown", "keyup"]) {
       result[type] = getListenerCount(target, type);
     }
     return result;
@@ -2012,7 +2309,9 @@
     const canvasParent = createElement("body");
     safeSetValue(canvas, "parentElement", canvasParent);
     safeSetValue(canvas, "parentNode", canvasParent);
-    safeSetDefault(canvas, "tabIndex", 0);
+    if (getNumberProperty(canvas, "tabIndex", -1) < 0) {
+      safeSetValue(canvas, "tabIndex", 0, { silent: true });
+    }
     safeSetValue(canvas, "__godottsxCanvasElement", true);
     installTouchTargetProperties(canvas);
     wrapCanvasGetContext(canvas);

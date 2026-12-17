@@ -596,5 +596,129 @@ function verifyPureGenericFastSingletonHostAndDirectSlot() {
   ]);
 }
 
+function verifyWechatKeyboardInputBridge() {
+  const keyWxCallbacks = {};
+  const nativeWindowListeners = Object.create(null);
+  const receivedCanvasKeys = [];
+  const kbSandbox = {
+    console: { log() {}, info() {}, warn() {}, error() {} },
+    require(request) {
+      if (request === "../mini-game-host/shared-sdk/minigame-binary-io.js") return sharedBinaryIo;
+      throw new Error(`Unexpected require: ${request}`);
+    },
+    setTimeout,
+    clearTimeout,
+    ArrayBuffer,
+    Uint8Array,
+    WeakMap,
+    Map,
+    Date,
+    Math,
+    Object,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    Error,
+    TypeError,
+    JSON,
+    Promise,
+    addEventListener(type, fn) {
+      if (!nativeWindowListeners[type]) nativeWindowListeners[type] = [];
+      nativeWindowListeners[type].push(fn);
+    },
+    removeEventListener() {},
+    wx: {
+      env: { USER_DATA_PATH: "wxfile://usr" },
+      getSystemInfoSync() {
+        return { windowWidth: 844, windowHeight: 390, screenWidth: 844, screenHeight: 390, pixelRatio: 2, platform: "devtools" };
+      },
+      createCanvas() {
+        return {
+          width: 844,
+          height: 390,
+          tabIndex: -1,
+          style: {},
+          getContext(type) { return { type, canvas: this }; },
+        };
+      },
+      getFileSystemManager() {
+        return { accessSync() {}, mkdirSync() {}, readFileSync() { return new ArrayBuffer(0); }, writeFileSync() {} };
+      },
+      request() { return {}; },
+      onTouchStart() {},
+      onTouchMove() {},
+      onTouchEnd() {},
+      onTouchCancel() {},
+      onKeyDown(fn) { keyWxCallbacks.keydown = fn; },
+      onKeyUp(fn) { keyWxCallbacks.keyup = fn; },
+      onShow() {},
+      onHide(fn) { keyWxCallbacks.hide = fn; },
+      onWindowResize() {},
+      onUnhandledRejection() {},
+      onError() {},
+    },
+  };
+  kbSandbox.globalThis = kbSandbox;
+  vm.runInNewContext(source, kbSandbox, { filename: adapterPath });
+
+  const canvas = kbSandbox.__godottsxWechatGodotAdapter.getScreenCanvas();
+  assert.equal(canvas.tabIndex, 0, "Screen canvas tabIndex must be upgraded from -1 to 0 for keyboard focus.");
+  assert.equal(typeof keyWxCallbacks.keydown, "function", "Adapter must subscribe to wx.onKeyDown.");
+  assert.equal(typeof keyWxCallbacks.keyup, "function", "Adapter must subscribe to wx.onKeyUp.");
+  assert.ok(kbSandbox.__godottsxWechatInputLifecycle.installed.some(entry => entry.api === "onKeyDown" && entry.event === "keydown"));
+  assert.ok(kbSandbox.__godottsxWechatInputLifecycle.installed.some(entry => entry.api === "onKeyUp" && entry.event === "keyup"));
+
+  canvas.addEventListener("keydown", ev => {
+    ev.preventDefault();
+    receivedCanvasKeys.push({ type: ev.type, code: ev.code, key: ev.key, repeat: ev.repeat, shiftKey: ev.shiftKey });
+  });
+  canvas.addEventListener("keyup", ev => {
+    receivedCanvasKeys.push({ type: ev.type, code: ev.code, key: ev.key, repeat: ev.repeat, shiftKey: ev.shiftKey });
+  });
+
+  // 1. wx.onKeyDown / onKeyUp (PC WeChat & DevTools API) including code/key inference & repeat
+  keyWxCallbacks.keydown({ key: "w", code: "KeyW" });
+  keyWxCallbacks.keydown({ key: "w", code: "KeyW" }); // held repeat
+  keyWxCallbacks.keyup({ key: "w", code: "KeyW" });
+  keyWxCallbacks.keydown({ key: " " }); // missing code -> Space
+  keyWxCallbacks.keyup({ code: "Space" }); // missing key -> " "
+
+  assert.deepEqual(receivedCanvasKeys, [
+    { type: "keydown", code: "KeyW", key: "w", repeat: false, shiftKey: false },
+    { type: "keydown", code: "KeyW", key: "w", repeat: true, shiftKey: false },
+    { type: "keyup", code: "KeyW", key: "w", repeat: false, shiftKey: false },
+    { type: "keydown", code: "Space", key: " ", repeat: false, shiftKey: false },
+    { type: "keyup", code: "Space", key: " ", repeat: false, shiftKey: false },
+  ]);
+
+  // 2. Native DOM window fallback (unfocused canvas) + deduplication with wx.onKeyDown
+  receivedCanvasKeys.length = 0;
+  let domPrevented = false;
+  const domKeyDown = {
+    code: "KeyD",
+    key: "d",
+    repeat: false,
+    shiftKey: false,
+    ctrlKey: false,
+    altKey: false,
+    metaKey: false,
+    target: { tagName: "BODY" },
+    preventDefault() { domPrevented = true; },
+  };
+  for (const fn of nativeWindowListeners.keydown || []) fn(domKeyDown);
+  // Simulate DevTools also firing wx.onKeyDown for the exact same press -> must be deduplicated!
+  keyWxCallbacks.keydown({ code: "KeyD", key: "d" });
+  assert.equal(domPrevented, true, "Consumed Godot keyboard event must preventDefault on host DOM event.");
+  assert.equal(receivedCanvasKeys.length, 1, "Duplicate wx.onKeyDown for active DOM press must be suppressed.");
+  assert.deepEqual(receivedCanvasKeys[0], { type: "keydown", code: "KeyD", key: "d", repeat: false, shiftKey: false });
+
+  // 3. wx.onHide releases stuck held keys automatically
+  keyWxCallbacks.hide({});
+  assert.equal(receivedCanvasKeys.length, 2, "wx.onHide must release still-held keys.");
+  assert.deepEqual(receivedCanvasKeys[1], { type: "keyup", code: "KeyD", key: "d", repeat: false, shiftKey: false });
+}
+
 verifyPureGenericFastSingletonHostAndDirectSlot();
+verifyWechatKeyboardInputBridge();
 console.log("WeChat adapter input regression passed.");

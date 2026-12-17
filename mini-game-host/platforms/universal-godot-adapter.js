@@ -213,6 +213,7 @@
   installWebAssemblyCompat();
   installAudioContextCompat();
   installTouchLifecycle();
+  installKeyboardLifecycle();
 
   var snapshot = {
     platform: spec.id,
@@ -524,6 +525,86 @@
         dispatchTargetListeners(root, ev);
       });
     });
+  }
+
+  function installKeyboardLifecycle() {
+    var activeKeys = Object.create(null);
+    function inferCode(rawKey, keyCodeNum) {
+      if (rawKey === " " || rawKey === "Space" || rawKey === "Spacebar") return "Space";
+      if (/^[a-zA-Z]$/.test(rawKey)) return "Key" + rawKey.toUpperCase();
+      if (/^[0-9]$/.test(rawKey)) return "Digit" + rawKey;
+      if (/^(?:Enter|Escape|Tab|Backspace|Delete|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|F[1-9]|F1[0-2])$/.test(rawKey)) return rawKey;
+      if (keyCodeNum >= 65 && keyCodeNum <= 90) return "Key" + String.fromCharCode(keyCodeNum);
+      if (keyCodeNum >= 48 && keyCodeNum <= 57) return "Digit" + String.fromCharCode(keyCodeNum);
+      var byNum = { 8: "Backspace", 9: "Tab", 13: "Enter", 16: "ShiftLeft", 17: "ControlLeft", 18: "AltLeft", 27: "Escape", 32: "Space", 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown" };
+      return byNum[keyCodeNum] || rawKey || "";
+    }
+    function inferKey(code, shiftActive) {
+      if (code === "Space") return " ";
+      var lm = /^Key([A-Z])$/.exec(code);
+      if (lm) return shiftActive ? lm[1] : lm[1].toLowerCase();
+      var dm = /^Digit([0-9])$/.exec(code);
+      if (dm) return dm[1];
+      return code || "";
+    }
+    function dispatchKey(domType, rawEvent) {
+      var src = rawEvent && typeof rawEvent === "object" ? rawEvent : {};
+      var rawCode = typeof src.code === "string" ? src.code.trim() : "";
+      var rawKey = typeof src.key === "string" ? src.key : "";
+      var keyCodeNum = Number(src.keyCode != null ? src.keyCode : src.which || 0) || 0;
+      var code = rawCode || inferCode(rawKey, keyCodeNum);
+      var shiftKey = typeof src.shiftKey === "boolean" ? src.shiftKey : Boolean(activeKeys.ShiftLeft || activeKeys.ShiftRight);
+      var key = !rawKey || rawKey === "Space" || rawKey === "Spacebar" ? inferKey(code, shiftKey) : rawKey;
+      var token = code || key;
+      if (!token) return;
+      var repeat = false;
+      if (domType === "keydown") {
+        repeat = typeof src.repeat === "boolean" ? src.repeat : Boolean(activeKeys[token]);
+        activeKeys[token] = { code: code, key: key };
+      } else {
+        delete activeKeys[token];
+      }
+      var primaryCanvas = canvases[0] || root.__godottsxGodotCanvas || null;
+      var ev = {
+        type: domType,
+        code: code,
+        key: key,
+        keyCode: keyCodeNum,
+        which: keyCodeNum,
+        repeat: Boolean(repeat),
+        shiftKey: shiftKey,
+        altKey: typeof src.altKey === "boolean" ? src.altKey : Boolean(activeKeys.AltLeft || activeKeys.AltRight),
+        ctrlKey: typeof src.ctrlKey === "boolean" ? src.ctrlKey : Boolean(activeKeys.ControlLeft || activeKeys.ControlRight),
+        metaKey: typeof src.metaKey === "boolean" ? src.metaKey : Boolean(activeKeys.MetaLeft || activeKeys.MetaRight),
+        target: primaryCanvas || root,
+        currentTarget: primaryCanvas || root,
+        timeStamp: Number(src.timeStamp || Date.now()) || Date.now(),
+        defaultPrevented: false,
+        preventDefault: function () { this.defaultPrevented = true; },
+        stopPropagation: function () {},
+      };
+      if (primaryCanvas) dispatchTargetListeners(primaryCanvas, ev);
+      if (root.document) dispatchTargetListeners(root.document, ev);
+      dispatchTargetListeners(root, ev);
+    }
+    if (!hostApi) return;
+    if (typeof hostApi.onKeyDown === "function") {
+      try { hostApi.onKeyDown(function (raw) { dispatchKey("keydown", raw); }); } catch (_e) {}
+    }
+    if (typeof hostApi.onKeyUp === "function") {
+      try { hostApi.onKeyUp(function (raw) { dispatchKey("keyup", raw); }); } catch (_e) {}
+    }
+    if (typeof hostApi.onHide === "function") {
+      try {
+        hostApi.onHide(function () {
+          var items = Object.keys(activeKeys).map(function (k) { return activeKeys[k]; });
+          activeKeys = Object.create(null);
+          for (var i = 0; i < items.length; i += 1) {
+            if (items[i]) dispatchKey("keyup", items[i]);
+          }
+        });
+      } catch (_e) {}
+    }
   }
 
   function stripPlatformScheme(rawUrl) {
