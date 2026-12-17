@@ -1133,8 +1133,41 @@ ${runtimeEvidenceChannelSource}
     return event;
   }
 
+  const eventUtf8Decoder = typeof TextDecoder === "function" ? new TextDecoder("utf-8") : null;
+  function decodeGodotEventUtf8View(heapU8, ptr, len) {
+    const start = ptr >>> 0;
+    const size = len | 0;
+    if (!heapU8 || size <= 0) return "";
+    const end = start + size;
+    if (eventUtf8Decoder) return eventUtf8Decoder.decode(heapU8.subarray(start, end));
+    let out = "";
+    let i = start;
+    while (i < end) {
+      const b0 = heapU8[i++];
+      if (b0 < 0x80) out += String.fromCharCode(b0);
+      else if ((b0 & 0xe0) === 0xc0 && i < end) out += String.fromCharCode(((b0 & 0x1f) << 6) | (heapU8[i++] & 0x3f));
+      else if ((b0 & 0xf0) === 0xe0 && i + 1 < end) {
+        const b1 = heapU8[i++], b2 = heapU8[i++];
+        out += String.fromCharCode(((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f));
+      } else if ((b0 & 0xf8) === 0xf0 && i + 2 < end) {
+        const c1 = heapU8[i++], c2 = heapU8[i++], c3 = heapU8[i++];
+        const cp = (((b0 & 0x07) << 18) | ((c1 & 0x3f) << 12) | ((c2 & 0x3f) << 6) | (c3 & 0x3f)) - 0x10000;
+        out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
+      }
+    }
+    return out;
+  }
+  function receiveGodotEventUtf8(heapU8, ptr, len) {
+    if (typeof root.__godottsxReceiveGodotEvent !== "function") return 0;
+    const raw = decodeGodotEventUtf8View(heapU8, ptr, len);
+    if (raw) root.__godottsxReceiveGodotEvent(raw);
+    return 1;
+  }
+
   function installGodotEventReceiverRoots() {
+    receiveGodotEvent.__godottsxDefaultEventReceiver = true;
     root.__godottsxReceiveGodotEvent = receiveGodotEvent;
+    root.__godottsxReceiveGodotEventUtf8 = receiveGodotEventUtf8;
     const wechatWindow =
       typeof window !== "undefined" && window && typeof window === "object"
         ? window
@@ -1143,6 +1176,7 @@ ${runtimeEvidenceChannelSource}
           : null;
     if (wechatWindow && wechatWindow !== root) {
       wechatWindow["__godottsxReceiveGodotEvent"] = receiveGodotEvent;
+      wechatWindow["__godottsxReceiveGodotEventUtf8"] = receiveGodotEventUtf8;
     }
     const gameGlobal =
       typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal === "object"
@@ -1152,6 +1186,7 @@ ${runtimeEvidenceChannelSource}
           : null;
     if (gameGlobal && gameGlobal !== root && gameGlobal !== wechatWindow) {
       gameGlobal["__godottsxReceiveGodotEvent"] = receiveGodotEvent;
+      gameGlobal["__godottsxReceiveGodotEventUtf8"] = receiveGodotEventUtf8;
     }
   }
 

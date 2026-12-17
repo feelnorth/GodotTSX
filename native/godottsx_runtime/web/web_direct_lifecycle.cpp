@@ -86,10 +86,50 @@ EM_JS(int32_t, godottsx_em_direct_destroy, (int32_t slot_id), {
 });
 
 EM_JS(int32_t, godottsx_em_emit_event_utf8, (const char *ptr, int32_t len), {
-  var g = typeof globalThis !== "undefined" ? globalThis : self;
-  if (typeof g.__godottsxReceiveGodotEventUtf8 === "function") {
-    g.__godottsxReceiveGodotEventUtf8(HEAPU8, ptr >>> 0, len | 0);
-    return 1;
+  var fn = null;
+  if (typeof window !== "undefined" && window && typeof window.__godottsxReceiveGodotEventUtf8 === "function") {
+    fn = window.__godottsxReceiveGodotEventUtf8;
+  } else if (typeof globalThis !== "undefined" && globalThis && typeof globalThis.__godottsxReceiveGodotEventUtf8 === "function") {
+    fn = globalThis.__godottsxReceiveGodotEventUtf8;
+  } else if (typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.__godottsxReceiveGodotEventUtf8 === "function") {
+    fn = GameGlobal.__godottsxReceiveGodotEventUtf8;
+  } else if (typeof self !== "undefined" && self && typeof self.__godottsxReceiveGodotEventUtf8 === "function") {
+    fn = self.__godottsxReceiveGodotEventUtf8;
+  }
+  if (fn !== null) {
+    var handled = fn(HEAPU8, ptr >>> 0, len | 0);
+    return handled === false || handled === 0 ? 0 : 1;
+  }
+  return 0;
+});
+
+EM_JS(int32_t, godottsx_em_can_emit_signal_bin, (), {
+  var fn = null;
+  if (typeof window !== "undefined" && window && typeof window.__godottsxCanReceiveGodotSignalBin === "function") {
+    fn = window.__godottsxCanReceiveGodotSignalBin;
+  } else if (typeof globalThis !== "undefined" && globalThis && typeof globalThis.__godottsxCanReceiveGodotSignalBin === "function") {
+    fn = globalThis.__godottsxCanReceiveGodotSignalBin;
+  } else if (typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.__godottsxCanReceiveGodotSignalBin === "function") {
+    fn = GameGlobal.__godottsxCanReceiveGodotSignalBin;
+  } else if (typeof self !== "undefined" && self && typeof self.__godottsxCanReceiveGodotSignalBin === "function") {
+    fn = self.__godottsxCanReceiveGodotSignalBin;
+  }
+  return fn !== null ? (fn() ? 1 : 0) : 0;
+});
+
+EM_JS(int32_t, godottsx_em_emit_signal_bin, (const uint8_t *ptr, int32_t len), {
+  var fn = null;
+  if (typeof window !== "undefined" && window && typeof window.__godottsxReceiveGodotSignalBin === "function") {
+    fn = window.__godottsxReceiveGodotSignalBin;
+  } else if (typeof globalThis !== "undefined" && globalThis && typeof globalThis.__godottsxReceiveGodotSignalBin === "function") {
+    fn = globalThis.__godottsxReceiveGodotSignalBin;
+  } else if (typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.__godottsxReceiveGodotSignalBin === "function") {
+    fn = GameGlobal.__godottsxReceiveGodotSignalBin;
+  } else if (typeof self !== "undefined" && self && typeof self.__godottsxReceiveGodotSignalBin === "function") {
+    fn = self.__godottsxReceiveGodotSignalBin;
+  }
+  if (fn !== null) {
+    return fn(HEAPU8, ptr >>> 0, len | 0) | 0;
   }
   return 0;
 });
@@ -246,6 +286,17 @@ bool godottsx_web_emit_event_utf8(const char *utf8_ptr, int32_t utf8_len) {
     return false;
   }
   return godottsx_em_emit_event_utf8(utf8_ptr, utf8_len) != 0;
+}
+
+bool godottsx_web_can_emit_signal_bin() {
+  return godottsx_em_can_emit_signal_bin() != 0;
+}
+
+int32_t godottsx_web_emit_signal_bin(const uint8_t *bin_ptr, int32_t bin_len) {
+  if (bin_ptr == nullptr || bin_len <= 0) {
+    return 0;
+  }
+  return godottsx_em_emit_signal_bin(bin_ptr, bin_len);
 }
 
 } // namespace godot

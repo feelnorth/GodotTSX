@@ -153,6 +153,7 @@ runtime_env.Append(
         ("GODOTTSX_SHIPPING", 0),
         ("GODOTTSX_DIRECT_GDEXTENSION_CALL", 0),
         ("GODOTTSX_NATIVE_VARIANT_VALUE_FAST", 0),
+        ("GODOTTSX_WEB_DIRECT_LIFECYCLE", 1),
     ]
 )
 
@@ -198,6 +199,9 @@ web_runtime_overlay = write_web_overlay_source(
             '#include "../generated/godot_typed_bindings.h"\n'
             "#if defined(WEB_ENABLED)\n"
             '#include "../web/godottsx_typed_abi_v2.h"\n'
+            "#if defined(GODOTTSX_WEB_DIRECT_LIFECYCLE)\n"
+            '#include "../web/web_direct_lifecycle.h"\n'
+            "#endif\n"
             "#endif",
             '#include "generated/godot_typed_binding_ids.h"\n'
             '#include "generated/godot_builtin_method_bindings.h"\n'
@@ -205,51 +209,10 @@ web_runtime_overlay = write_web_overlay_source(
             '#include "generated/godot_typed_bindings.h"\n'
             "#if defined(WEB_ENABLED)\n"
             '#include "web/godottsx_typed_abi_v2.h"\n'
+            "#if defined(GODOTTSX_WEB_DIRECT_LIFECYCLE)\n"
             '#include "web/web_direct_lifecycle.h"\n'
+            "#endif\n"
             "#endif",
-        ),
-        (
-            "bool GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {\n"
-            "#if GODOTTSX_SHIPPING\n"
-            "  (void)event_type;\n"
-            "  (void)payload;\n"
-            "  return false;\n"
-            "#else\n"
-            '  Ref<JavaScriptObject> receiver_root = find_web_js_root_with_property("__godottsxReceiveGodotEvent");\n'
-            "  if (!receiver_root.is_valid()) {\n"
-            "    return false;\n"
-            "  }\n"
-            "  Dictionary event;\n"
-            '  event["type"] = event_type;\n'
-            '  event["payload"] = payload.duplicate(true);\n'
-            '  event["timestamp"] = Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : uint64_t(0);\n'
-            '  receiver_root->call("__godottsxReceiveGodotEvent", JSON::stringify(event));\n'
-            "  return true;\n"
-            "#endif\n"
-            "}",
-            "bool GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {\n"
-            "#if GODOTTSX_SHIPPING\n"
-            "  (void)event_type;\n"
-            "  (void)payload;\n"
-            "  return false;\n"
-            "#else\n"
-            "  Dictionary event;\n"
-            '  event["type"] = event_type;\n'
-            '  event["payload"] = payload.duplicate(true);\n'
-            '  event["timestamp"] = Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : uint64_t(0);\n'
-            "  const String serialized = JSON::stringify(event);\n"
-            "  const CharString utf8 = serialized.utf8();\n"
-            "  if (godottsx_web_emit_event_utf8(utf8.get_data(), static_cast<int32_t>(utf8.length()))) {\n"
-            "    return true;\n"
-            "  }\n"
-            '  Ref<JavaScriptObject> receiver_root = find_web_js_root_with_property("__godottsxReceiveGodotEvent");\n'
-            "  if (!receiver_root.is_valid()) {\n"
-            "    return false;\n"
-            "  }\n"
-            '  receiver_root->call("__godottsxReceiveGodotEvent", serialized);\n'
-            "  return true;\n"
-            "#endif\n"
-            "}",
         ),
     ],
 )

@@ -12,6 +12,9 @@
 #include "../generated/godot_typed_bindings.h"
 #if defined(WEB_ENABLED)
 #include "../web/godottsx_typed_abi_v2.h"
+#if defined(GODOTTSX_WEB_DIRECT_LIFECYCLE)
+#include "../web/web_direct_lifecycle.h"
+#endif
 #endif
 
 #include <godot_cpp/classes/dir_access.hpp>
@@ -1024,6 +1027,7 @@ GodotTSXRuntime::~GodotTSXRuntime() {
   }
   const int prev_live = g_live_godottsx_runtime_count.fetch_sub(1, std::memory_order_acq_rel);
 #endif
+  invalidate_web_event_receiver_cache();
   dispose_runtime();
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   if (prev_live == 1) {
@@ -2012,22 +2016,80 @@ void GodotTSXRuntime::detach_watched_scene_tree(bool allow_godot_disconnect) {
 #endif
 #endif
 
+void GodotTSXRuntime::invalidate_web_event_receiver_cache() {
+  cached_web_event_receiver_root.unref();
+}
+
+Ref<JavaScriptObject> GodotTSXRuntime::resolve_cached_web_event_receiver_root() {
+  if (cached_web_event_receiver_root.is_valid()) {
+    return cached_web_event_receiver_root;
+  }
+  static const StringName k_receive_prop("__godottsxReceiveGodotEvent");
+  cached_web_event_receiver_root = find_web_js_root_with_property(k_receive_prop);
+  return cached_web_event_receiver_root;
+}
+
+bool GodotTSXRuntime::call_cached_web_event_receiver(const String &serialized) {
+  static const StringName k_receive_prop("__godottsxReceiveGodotEvent");
+  const bool was_cached = cached_web_event_receiver_root.is_valid();
+  Ref<JavaScriptObject> receiver_root = resolve_cached_web_event_receiver_root();
+  if (!receiver_root.is_valid()) {
+    return false;
+  }
+  Variant arg = serialized;
+  const Variant *arg_ptrs[1] = { &arg };
+  Variant ret;
+  GDExtensionCallError call_err{};
+  Variant receiver_var(receiver_root);
+  receiver_var.callp(k_receive_prop, arg_ptrs, 1, ret, call_err);
+  if (call_err.error == GDEXTENSION_CALL_OK) {
+    return true;
+  }
+  invalidate_web_event_receiver_cache();
+  if (!was_cached) {
+    return false;
+  }
+  receiver_root = resolve_cached_web_event_receiver_root();
+  if (!receiver_root.is_valid()) {
+    return false;
+  }
+  call_err = GDExtensionCallError{};
+  Variant retry_var(receiver_root);
+  retry_var.callp(k_receive_prop, arg_ptrs, 1, ret, call_err);
+  if (call_err.error == GDEXTENSION_CALL_OK) {
+    return true;
+  }
+  invalidate_web_event_receiver_cache();
+  return false;
+}
+
 bool GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {
 #if GODOTTSX_SHIPPING
   (void)event_type;
   (void)payload;
   return false;
 #else
-  Ref<JavaScriptObject> receiver_root = find_web_js_root_with_property("__godottsxReceiveGodotEvent");
-  if (!receiver_root.is_valid()) {
+#if defined(WEB_ENABLED) && defined(GODOTTSX_WEB_DIRECT_LIFECYCLE)
+  Dictionary event;
+  event["type"] = event_type;
+  event["payload"] = payload;
+  event["timestamp"] = Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : uint64_t(0);
+  const String serialized = JSON::stringify(event);
+  const CharString utf8 = serialized.utf8();
+  if (godottsx_web_emit_event_utf8(utf8.get_data(), static_cast<int32_t>(utf8.length()))) {
+    return true;
+  }
+  return call_cached_web_event_receiver(serialized);
+#else
+  if (!resolve_cached_web_event_receiver_root().is_valid()) {
     return false;
   }
   Dictionary event;
   event["type"] = event_type;
-  event["payload"] = payload.duplicate(true);
+  event["payload"] = payload;
   event["timestamp"] = Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : uint64_t(0);
-  receiver_root->call("__godottsxReceiveGodotEvent", JSON::stringify(event));
-  return true;
+  return call_cached_web_event_receiver(JSON::stringify(event));
+#endif
 #endif
 }
 
@@ -2451,19 +2513,159 @@ void GodotTSXRuntime::release_transient_host_js_event_handles(
   }
 }
 
+namespace {
+
+struct HostJsSignalBinArena {
+  std::vector<uint8_t> buf;
+  size_t cursor = 0;
+};
+
+HostJsSignalBinArena &host_js_signal_bin_arena() {
+  static HostJsSignalBinArena arena;
+  return arena;
+}
+
+struct HostJsSignalBinFrameGuard {
+  HostJsSignalBinArena &arena;
+  size_t saved_cursor;
+
+  explicit HostJsSignalBinFrameGuard(HostJsSignalBinArena &target)
+      : arena(target), saved_cursor(target.cursor) {
+    if (arena.buf.capacity() < 4096u) {
+      arena.buf.reserve(4096u);
+    }
+    arena.buf.resize(saved_cursor);
+  }
+
+  ~HostJsSignalBinFrameGuard() {
+    arena.cursor = saved_cursor;
+    arena.buf.resize(saved_cursor);
+  }
+};
+
+struct HostJsBinObjectResolveContext {
+  GodotTSXRuntime *runtime = nullptr;
+  std::vector<uint64_t> *transient_handles = nullptr;
+  bool has_ref_counted = false;
+};
+
+} // namespace
+
+int32_t GodotTSXRuntime::try_emit_host_js_signal_binary(
+    const String &callback_id,
+    const String &signal_name,
+    const Variant *const *arg_ptrs,
+    int64_t arg_count) {
+#if GODOTTSX_SHIPPING || !(defined(WEB_ENABLED) && defined(GODOTTSX_WEB_DIRECT_LIFECYCLE))
+  (void)callback_id;
+  (void)signal_name;
+  (void)arg_ptrs;
+  (void)arg_count;
+  return 0;
+#else
+  if (arg_count < 0 || arg_count > 65535 || !godottsx_web_can_emit_signal_bin()) {
+    return 0;
+  }
+  HostJsSignalBinArena &arena = host_js_signal_bin_arena();
+  HostJsSignalBinFrameGuard guard(arena);
+  const size_t frame_start = guard.saved_cursor;
+
+  // Header: u32 magic ("GBIN" = 0x4E494247), u8 version (1), u8 flags, u16 argCount
+  arena.buf.resize(frame_start + 8u);
+  const uint32_t magic = 0x4E494247u;
+  std::memcpy(arena.buf.data() + frame_start, &magic, 4u);
+  arena.buf[frame_start + 4u] = 1u;
+  arena.buf[frame_start + 5u] = 0u;
+  const uint16_t argc_u16 = static_cast<uint16_t>(arg_count);
+  std::memcpy(arena.buf.data() + frame_start + 6u, &argc_u16, 2u);
+
+  NativeGodotVariantCodec::append_binary_string(arena.buf, callback_id);
+  NativeGodotVariantCodec::append_binary_string(arena.buf, signal_name);
+
+  std::vector<uint64_t> transient_handles;
+  HostJsBinObjectResolveContext obj_ctx{ this, &transient_handles, false };
+  const auto resolve_object = [](Object *object, void *ctx_ptr, NativeGodotVariantCodec::BinaryObjectInfo *out_info) -> bool {
+    if (object == nullptr || ctx_ptr == nullptr || out_info == nullptr) {
+      return false;
+    }
+    auto *ctx = static_cast<HostJsBinObjectResolveContext *>(ctx_ptr);
+    const uint32_t class_id = godottsx_typed_class_id_for_object(object);
+    bool is_ref_counted = false;
+    const uint64_t handle = ctx->runtime->acquire_host_js_event_object_handle(
+        object, class_id, *ctx->transient_handles, &is_ref_counted);
+    if (handle == 0) {
+      return false;
+    }
+    out_info->class_id = class_id;
+    out_info->handle = handle;
+    out_info->ref_counted = is_ref_counted;
+    if (is_ref_counted) {
+      ctx->has_ref_counted = true;
+    }
+    return true;
+  };
+
+  NativeGodotVariantCodec codec;
+  for (int64_t i = 0; i < arg_count; ++i) {
+    const Variant &v = (arg_ptrs != nullptr && arg_ptrs[i] != nullptr) ? *arg_ptrs[i] : Variant();
+    codec.append_binary_variant(arena.buf, v, resolve_object, &obj_ctx, 0);
+  }
+  if (obj_ctx.has_ref_counted) {
+    arena.buf[frame_start + 5u] |= 1u;
+  }
+
+  const size_t frame_end = arena.buf.size();
+  const size_t frame_len = frame_end - frame_start;
+  arena.cursor = frame_end;
+
+  const int32_t rc = godottsx_web_emit_signal_bin(
+      arena.buf.data() + frame_start,
+      static_cast<int32_t>(frame_len));
+  if (rc == 0) {
+    release_transient_host_js_event_handles(transient_handles);
+  }
+  return rc;
+#endif
+}
+
 void GodotTSXRuntime::record_api_signal(const String &callback_id, const String &signal_name, const Array &args) {
-  Dictionary payload;
-  payload[JSB_OBF_GD_STR("callbackId", 0x31a2b307u)] = callback_id;
-  payload[JSB_OBF_GD_STR("signalName", 0x31a2b308u)] = signal_name;
-  payload["args"] = args.duplicate(true);
-
-  Dictionary event;
-  event["type"] = JSB_OBF_GD_STR("godot.signal", 0x31a2b309u);
-  event["payload"] = payload;
-  event["timestampUnixMs"] = int64_t(Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : 0);
-  recent_events.push(event.duplicate(true));
-
   if (is_host_js_dispatcher()) {
+    if (should_record_host_js_signal_history()) {
+      Dictionary payload;
+      payload[JSB_OBF_GD_STR("callbackId", 0x31a2b307u)] = callback_id;
+      payload[JSB_OBF_GD_STR("signalName", 0x31a2b308u)] = signal_name;
+      payload["args"] = args.duplicate(true);
+
+      Dictionary event;
+      event["type"] = JSB_OBF_GD_STR("godot.signal", 0x31a2b309u);
+      event["payload"] = payload;
+      event["timestampUnixMs"] = int64_t(Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : 0);
+      recent_events.push(event);
+    }
+
+    const int64_t arg_count = args.size();
+    if (arg_count <= 16) {
+      Variant stack_vals[16];
+      const Variant *arg_ptrs[16];
+      for (int64_t i = 0; i < arg_count; ++i) {
+        stack_vals[i] = args[i];
+        arg_ptrs[i] = &stack_vals[i];
+      }
+      if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, arg_count) != 0) {
+        return;
+      }
+    } else {
+      std::vector<Variant> heap_vals(static_cast<size_t>(arg_count));
+      std::vector<const Variant *> arg_ptrs(static_cast<size_t>(arg_count));
+      for (int64_t i = 0; i < arg_count; ++i) {
+        heap_vals[static_cast<size_t>(i)] = args[i];
+        arg_ptrs[static_cast<size_t>(i)] = &heap_vals[static_cast<size_t>(i)];
+      }
+      if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs.data(), arg_count) != 0) {
+        return;
+      }
+    }
+
     std::vector<uint64_t> transient_handles;
     Array host_args;
     host_args.resize(args.size());
@@ -2480,6 +2682,17 @@ void GodotTSXRuntime::record_api_signal(const String &callback_id, const String 
     return;
   }
 
+  Dictionary payload;
+  payload[JSB_OBF_GD_STR("callbackId", 0x31a2b307u)] = callback_id;
+  payload[JSB_OBF_GD_STR("signalName", 0x31a2b308u)] = signal_name;
+  payload["args"] = args.duplicate(true);
+
+  Dictionary event;
+  event["type"] = JSB_OBF_GD_STR("godot.signal", 0x31a2b309u);
+  event["payload"] = payload;
+  event["timestampUnixMs"] = int64_t(Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : 0);
+  recent_events.push(event.duplicate(true));
+
   if (initialized && bundle_loaded) {
     call_runtime_function_at_safepoint(
         JSB_OBF_GD_STR("__godottsxNativeReceiveGodotEvent", 0x31a2b30au),
@@ -2489,16 +2702,33 @@ void GodotTSXRuntime::record_api_signal(const String &callback_id, const String 
 }
 
 void GodotTSXRuntime::_on_api_signal_0(const String &callback_id, const String &signal_name) {
+  if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    if (try_emit_host_js_signal_binary(callback_id, signal_name, nullptr, 0) != 0) {
+      return;
+    }
+  }
   record_api_signal(callback_id, signal_name, Array());
 }
 
 void GodotTSXRuntime::_on_api_signal_1(const Variant &arg0, const String &callback_id, const String &signal_name) {
+  if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    const Variant *arg_ptrs[1] = { &arg0 };
+    if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 1) != 0) {
+      return;
+    }
+  }
   Array args;
   args.push_back(arg0);
   record_api_signal(callback_id, signal_name, args);
 }
 
 void GodotTSXRuntime::_on_api_signal_2(const Variant &arg0, const Variant &arg1, const String &callback_id, const String &signal_name) {
+  if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    const Variant *arg_ptrs[2] = { &arg0, &arg1 };
+    if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 2) != 0) {
+      return;
+    }
+  }
   Array args;
   args.push_back(arg0);
   args.push_back(arg1);
@@ -2506,6 +2736,12 @@ void GodotTSXRuntime::_on_api_signal_2(const Variant &arg0, const Variant &arg1,
 }
 
 void GodotTSXRuntime::_on_api_signal_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id, const String &signal_name) {
+  if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    const Variant *arg_ptrs[3] = { &arg0, &arg1, &arg2 };
+    if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 3) != 0) {
+      return;
+    }
+  }
   Array args;
   args.push_back(arg0);
   args.push_back(arg1);
@@ -2514,6 +2750,12 @@ void GodotTSXRuntime::_on_api_signal_3(const Variant &arg0, const Variant &arg1,
 }
 
 void GodotTSXRuntime::_on_api_signal_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id, const String &signal_name) {
+  if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+    const Variant *arg_ptrs[4] = { &arg0, &arg1, &arg2, &arg3 };
+    if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 4) != 0) {
+      return;
+    }
+  }
   Array args;
   args.push_back(arg0);
   args.push_back(arg1);
@@ -6456,6 +6698,13 @@ bool GodotTSXRuntime::should_record_v8_lifecycle_history(bool has_receipt) const
   return has_debug_breakpoints || debugger_paused || debug_step_mode ||
       v8_backend.is_debug_hook_enabled() || v8_backend.has_cdp_ws_client();
 #endif
+}
+
+bool GodotTSXRuntime::should_record_host_js_signal_history() const noexcept {
+  if (!is_host_js_dispatcher()) {
+    return true;
+  }
+  return has_debug_breakpoints || debugger_paused || debug_step_mode;
 }
 
 void GodotTSXRuntime::call_typed_delta_lifecycle_compact(
@@ -10582,6 +10831,7 @@ void GodotTSXRuntime::teardown_backend_session() {
   teardown["typedObjectArenaBefore"] =
       v8_backend.get_runtime_stats().get("typedObjectArena", Dictionary());
 
+  invalidate_web_event_receiver_cache();
   dispose_web_typed_abi_v2_session();
   dispose_typed_bindings_if_installed();
   clear_typed_signal_callable_cache_for_runtime(this);
@@ -10745,6 +10995,7 @@ bool GodotTSXRuntime::install_web_typed_abi_v2_session() {
   backend_selection_error = "web_typed_abi_not_compiled";
   return false;
 #else
+  invalidate_web_event_receiver_cache();
   dispose_web_typed_abi_v2_session();
   if (typed_binding_registry.start_native_variant_session() !=
       JSB_NATIVE_VARIANT_OK) {

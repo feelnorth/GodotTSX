@@ -904,6 +904,38 @@
     }
   }
 
+  var bootUtf8Decoder = typeof TextDecoder === "function" ? new TextDecoder("utf-8") : null;
+  function decodeBootUtf8View(heapU8, ptr, len) {
+    var start = ptr >>> 0;
+    var size = len | 0;
+    if (!heapU8 || size <= 0) return "";
+    var end = start + size;
+    if (bootUtf8Decoder) {
+      return bootUtf8Decoder.decode(heapU8.subarray(start, end));
+    }
+    var out = "";
+    var i = start;
+    while (i < end) {
+      var b0 = heapU8[i++];
+      if (b0 < 0x80) {
+        out += String.fromCharCode(b0);
+      } else if ((b0 & 0xe0) === 0xc0 && i < end) {
+        out += String.fromCharCode(((b0 & 0x1f) << 6) | (heapU8[i++] & 0x3f));
+      } else if ((b0 & 0xf0) === 0xe0 && i + 1 < end) {
+        var b1 = heapU8[i++];
+        var b2 = heapU8[i++];
+        out += String.fromCharCode(((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f));
+      } else if ((b0 & 0xf8) === 0xf0 && i + 2 < end) {
+        var c1 = heapU8[i++];
+        var c2 = heapU8[i++];
+        var c3 = heapU8[i++];
+        var cp = (((b0 & 0x07) << 18) | ((c1 & 0x3f) << 12) | ((c2 & 0x3f) << 6) | (c3 & 0x3f)) - 0x10000;
+        out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
+      }
+    }
+    return out;
+  }
+
   root.__godottsxReceiveGodotEvent = function (rawEvent) {
     var ev = typeof rawEvent === "string" ? JSON.parse(rawEvent) : rawEvent;
     if (Array.isArray(ev)) ev = ev[0];
@@ -913,6 +945,15 @@
       releaseDroppedEventRefHandles(ev);
     }
   };
+  root.__godottsxReceiveGodotEvent.__godottsxDefaultEventReceiver = true;
+  if (typeof root.__godottsxReceiveGodotEventUtf8 !== "function") {
+    root.__godottsxReceiveGodotEventUtf8 = function (heapU8, ptr, len) {
+      if (typeof root.__godottsxReceiveGodotEvent !== "function") return 0;
+      var raw = decodeBootUtf8View(heapU8, ptr, len);
+      if (raw) root.__godottsxReceiveGodotEvent(raw);
+      return 1;
+    };
+  }
 
   // ---------------------------------------------------------------------------
   // 7. Start Godot 4.6+ WebGL2 Engine

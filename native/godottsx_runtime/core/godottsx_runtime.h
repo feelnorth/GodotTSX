@@ -762,12 +762,18 @@ private:
       int depth = 0);
   void release_transient_host_js_event_handles(
       const std::vector<uint64_t> &transient_handles);
+  int32_t try_emit_host_js_signal_binary(
+      const String &callback_id,
+      const String &signal_name,
+      const Variant *const *arg_ptrs,
+      int64_t arg_count);
   void register_builtin_typed_objects();
   NativeJsRuntimeBackend &runtime_backend();
   const NativeJsRuntimeBackend &runtime_backend() const;
   void call_typed_lifecycle_internal(const String &instance_handle, int64_t method_id,
       const Array &args, Dictionary *receipt, void *cached_fast_rec = nullptr);
   bool should_record_v8_lifecycle_history(bool has_receipt) const noexcept;
+  bool should_record_host_js_signal_history() const noexcept;
   Dictionary call_runtime_function_at_safepoint(const String &function_name,
       const Dictionary &payload, bool script_instance_data = false, bool native_lifecycle = false,
       bool *success_without_receipt = nullptr, const Variant *input_event = nullptr);
@@ -799,6 +805,10 @@ private:
   void dispose_typed_bindings_if_installed();
   bool install_web_typed_abi_v2_session();
   void dispose_web_typed_abi_v2_session();
+  Ref<JavaScriptObject> cached_web_event_receiver_root;
+  Ref<JavaScriptObject> resolve_cached_web_event_receiver_root();
+  bool call_cached_web_event_receiver(const String &serialized);
+  void invalidate_web_event_receiver_cache();
   bool emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload);
   Dictionary make_debug_probe_state(const String &event_type, const Dictionary &payload) const;
   String make_debug_breakpoint_key(const Dictionary &breakpoint) const;

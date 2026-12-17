@@ -1104,6 +1104,554 @@ assert.throws(
   ]) {
     const src = readRepoText(rel);
     assert.match(src, /releaseDroppedGodotEventRefHandles\s*\(\s*normalized\s*\)/, `${rel} must release dropped RefCounted handles`);
+    assert.match(src, /__godottsxReceiveGodotEventUtf8/, `${rel} must expose __godottsxReceiveGodotEventUtf8 for EM_JS direct bridge`);
+    assert.match(src, /__godottsxDefaultEventReceiver\s*=\s*true/, `${rel} must mark default event receiver for binary signal fast path`);
+  }
+}
+
+// Step H: §3.4 Synchronous binary signal dispatch, re-entrancy, emitter free, disconnect, all Variant types, and all RefCounted drop paths
+{
+  const {
+    NodePathVariant,
+    Rect2i,
+    Vector2i,
+    Vector3i,
+    Vector4i,
+  } = godotSdk;
+
+  // H1: Verify C++ §3.3 Steps 1-5 contracts
+  const codecSource = readRepoText("native/godottsx_runtime/core/native_godot_variant_codec.cpp");
+  const webDirectSource = readRepoText("native/godottsx_runtime/web/web_direct_lifecycle.cpp");
+  const emitEventBody = extractFunctionBody(runtimeSource, "bool GodotTSXRuntime::emit_web_ts_lifecycle_event(");
+  assert.match(recordSignalBody, /should_record_host_js_signal_history\s*\(\s*\)/, "Step 1: host JS signal history must be gated by should_record_host_js_signal_history()");
+  assert.match(recordSignalBody, /try_emit_host_js_signal_binary\s*\(/, "Step 5: record_api_signal must attempt synchronous binary signal dispatch");
+  assert.match(runtimeSource, /resolve_cached_web_event_receiver_root\s*\(/, "Step 2: receiver root must be cached");
+  assert.match(runtimeSource, /invalidate_web_event_receiver_cache\s*\(/, "Step 2: cached receiver root must support invalidation");
+  assert.doesNotMatch(emitEventBody, /payload\.duplicate\s*\(\s*true\s*\)/, "Step 3: emit_web_ts_lifecycle_event must not deep-copy payload");
+  assert.match(emitEventBody, /godottsx_web_emit_event_utf8\s*\(/, "Step 4: emit_web_ts_lifecycle_event must route through EM_JS UTF-8 direct bridge");
+  assert.match(codecSource, /NativeGodotVariantCodec::append_binary_variant\s*\(/, "Step 5: NativeGodotVariantCodec must own binary argument encoding");
+  assert.match(webDirectSource, /godottsx_em_emit_signal_bin/, "Step 5: web_direct_lifecycle.cpp must expose EM_JS binary signal bridge");
+  const tryBinBody = extractFunctionBody(runtimeSource, "int32_t GodotTSXRuntime::try_emit_host_js_signal_binary(");
+  assert.match(tryBinBody, /HostJsSignalBinFrameGuard/, "Step 5: binary arena must use RAII stack-framed cursor for safe re-entrancy");
+  assert.match(tryBinBody, /if\s*\(\s*rc\s*==\s*0\s*\)\s*\{\s*release_transient_host_js_event_handles\s*\(/, "Step 5: declining binary dispatch must release transient RefCounted handles before JSON fallback");
+
+  // Binary wire encoder matching NativeGodotVariantCodec::append_binary_variant (magic 0x4E494247, v1)
+  class SignalBinWriter {
+    constructor(arena, startOffset = 0) {
+      this.arena = arena;
+      this.start = startOffset;
+      this.pos = startOffset;
+      this.dv = new DataView(arena.buffer, arena.byteOffset, arena.byteLength);
+    }
+    u8(v) { this.arena[this.pos++] = v & 0xff; }
+    u16(v) { this.dv.setUint16(this.pos, v, true); this.pos += 2; }
+    u32(v) { this.dv.setUint32(this.pos, v >>> 0, true); this.pos += 4; }
+    i32(v) { this.dv.setInt32(this.pos, v | 0, true); this.pos += 4; }
+    i64(v) {
+      const bi = BigInt(v);
+      const lo = Number(bi & 0xffffffffn);
+      const hi = Number((bi >> 32n) & 0xffffffffn);
+      this.dv.setUint32(this.pos, lo >>> 0, true);
+      this.dv.setUint32(this.pos + 4, hi >>> 0, true);
+      this.pos += 8;
+    }
+    f32(v) { this.dv.setFloat32(this.pos, v, true); this.pos += 4; }
+    f64(v) { this.dv.setFloat64(this.pos, v, true); this.pos += 8; }
+    str(s) {
+      const bytes = Buffer.from(String(s), "utf8");
+      this.u32(bytes.length);
+      this.arena.set(bytes, this.pos);
+      this.pos += bytes.length;
+    }
+    header(callbackId, signalName, argCount, flags = 0) {
+      this.u32(0x4e494247);
+      this.u8(1);
+      this.u8(flags);
+      this.u16(argCount);
+      this.str(callbackId);
+      this.str(signalName);
+    }
+    valNil() { this.u8(0); }
+    valBool(b) { this.u8(1); this.u8(b ? 1 : 0); }
+    valInt64(v) { this.u8(2); this.i64(v); }
+    valFloat64(v) { this.u8(3); this.f64(v); }
+    valString(s) { this.u8(4); this.str(s); }
+    valObject(classId, handle, refCounted = false) {
+      this.u8(5);
+      this.u32(classId);
+      const bi = BigInt(handle);
+      this.u32(Number(bi & 0xffffffffn));
+      this.u32(Number((bi >> 32n) & 0xffffffffn));
+      this.u8(refCounted ? 1 : 0);
+    }
+    valVec2(x, y) { this.u8(6); this.f64(x); this.f64(y); }
+    valVec2i(x, y) { this.u8(7); this.i32(x); this.i32(y); }
+    valVec3(x, y, z) { this.u8(8); this.f64(x); this.f64(y); this.f64(z); }
+    valVec3i(x, y, z) { this.u8(9); this.i32(x); this.i32(y); this.i32(z); }
+    valVec4(x, y, z, w) { this.u8(10); this.f64(x); this.f64(y); this.f64(z); this.f64(w); }
+    valVec4i(x, y, z, w) { this.u8(11); this.i32(x); this.i32(y); this.i32(z); this.i32(w); }
+    valRect2(px, py, sx, sy) { this.u8(12); this.f64(px); this.f64(py); this.f64(sx); this.f64(sy); }
+    valRect2i(px, py, sx, sy) { this.u8(13); this.i32(px); this.i32(py); this.i32(sx); this.i32(sy); }
+    valColor(r, g, b, a) { this.u8(14); this.f64(r); this.f64(g); this.f64(b); this.f64(a); }
+    valQuat(x, y, z, w) { this.u8(15); this.f64(x); this.f64(y); this.f64(z); this.f64(w); }
+    valAabb(px, py, pz, sx, sy, sz) { this.u8(16); this.f64(px); this.f64(py); this.f64(pz); this.f64(sx); this.f64(sy); this.f64(sz); }
+    valPlane(nx, ny, nz, d) { this.u8(17); this.f64(nx); this.f64(ny); this.f64(nz); this.f64(d); }
+    valBasis(c0, c1, c2) { this.u8(18); for (const c of [c0, c1, c2]) { this.f64(c[0]); this.f64(c[1]); this.f64(c[2]); } }
+    valTransform2D(x, y, o) { this.u8(19); for (const v of [x, y, o]) { this.f64(v[0]); this.f64(v[1]); } }
+    valTransform3D(c0, c1, c2, o) { this.u8(20); for (const c of [c0, c1, c2, o]) { this.f64(c[0]); this.f64(c[1]); this.f64(c[2]); } }
+    valProjection(x, y, z, w) { this.u8(21); for (const v of [x, y, z, w]) { this.f64(v[0]); this.f64(v[1]); this.f64(v[2]); this.f64(v[3]); } }
+    valRid(id, valid) { this.u8(22); this.i64(id); this.u8(valid ? 1 : 0); }
+    valCallable(writeTarget, method) {
+      this.u8(23);
+      if (writeTarget) { this.u8(1); writeTarget(this); } else { this.u8(0); }
+      this.str(method);
+    }
+    valSignal(writeTarget, sigName) {
+      this.u8(24);
+      if (writeTarget) { this.u8(1); writeTarget(this); } else { this.u8(0); }
+      this.str(sigName);
+    }
+    valArray(writers) { this.u8(25); this.u32(writers.length); for (const fn of writers) fn(this); }
+    valDict(entries) { this.u8(26); this.u32(entries.length); for (const [k, fn] of entries) { this.str(k); fn(this); } }
+    valPackedBytes(arr) { this.u8(27); this.u32(arr.length); this.arena.set(arr, this.pos); this.pos += arr.length; }
+    valPackedI32(arr) { this.u8(28); this.u32(arr.length); for (const v of arr) this.i32(v); }
+    valPackedI64(arr) { this.u8(29); this.u32(arr.length); for (const v of arr) this.i64(v); }
+    valPackedF32(arr) { this.u8(30); this.u32(arr.length); for (const v of arr) this.f32(v); }
+    valPackedF64(arr) { this.u8(31); this.u32(arr.length); for (const v of arr) this.f64(v); }
+    valPackedStr(arr) { this.u8(32); this.u32(arr.length); for (const s of arr) this.str(s); }
+    valPackedVec2(arr) { this.u8(33); this.u32(arr.length); for (const v of arr) { this.f64(v[0]); this.f64(v[1]); } }
+    valPackedVec3(arr) { this.u8(34); this.u32(arr.length); for (const v of arr) { this.f64(v[0]); this.f64(v[1]); this.f64(v[2]); } }
+    valPackedColor(arr) { this.u8(35); this.u32(arr.length); for (const v of arr) { this.f64(v[0]); this.f64(v[1]); this.f64(v[2]); this.f64(v[3]); } }
+    valPackedVec4(arr) { this.u8(36); this.u32(arr.length); for (const v of arr) { this.f64(v[0]); this.f64(v[1]); this.f64(v[2]); this.f64(v[3]); } }
+    valJsonFallback(obj) { this.u8(37); this.str(JSON.stringify(obj)); }
+    get length() { return this.pos - this.start; }
+  }
+
+  // Mark default receiver in main sandbox so binary signal fast path activates
+  const origMainRecv = sandbox.__godottsxReceiveGodotEvent;
+  origMainRecv.__godottsxDefaultEventReceiver = true;
+  assert.equal(sandbox.__godottsxCanReceiveGodotSignalBin(), 1, "Binary signal receiver must be active when default receiver and host are ready");
+
+  // Reusable stack-framed arena mirroring C++ HostJsSignalBinArena
+  const sharedArena = new Uint8Array(65536);
+  let arenaCursor = 0;
+  function emitBinSync(callbackId, signalName, argCount, writeArgs, flags = 0) {
+    const saved = arenaCursor;
+    const w = new SignalBinWriter(sharedArena, saved);
+    w.header(callbackId, signalName, argCount, flags);
+    if (writeArgs) writeArgs(w);
+    arenaCursor = w.pos;
+    try {
+      return sandbox.__godottsxReceiveGodotSignalBin(sharedArena, saved, w.length);
+    } finally {
+      arenaCursor = saved;
+    }
+  }
+
+  // H2: Synchronous execution order & 3-level nested re-entrant emit on shared reusable arena
+  {
+    const orderTrace = [];
+    const emitterA = typedApiForTargets.wrapObject(Area3D, mockBridge.wrapTypedObject(Area3D.typedClassId, 0x100000002));
+    let cbIdA = "";
+    let cbIdB = "";
+    let cbIdC = "";
+    emitterA.connectBodyEntered((tag) => {
+      orderTrace.push(`enter:A:${tag}`);
+      const rcB = emitBinSync(cbIdB, "body_entered", 1, (w) => w.valString("inner-B"));
+      assert.equal(rcB, 1);
+      orderTrace.push(`exit:A:${tag}`);
+    });
+    cbIdA = connectedSignals[connectedSignals.length - 1].callbackId;
+    emitterA.connectBodyEntered((tag) => {
+      orderTrace.push(`enter:B:${tag}`);
+      const rcC = emitBinSync(cbIdC, "body_entered", 1, (w) => w.valString("innermost-C"));
+      assert.equal(rcC, 1);
+      orderTrace.push(`exit:B:${tag}`);
+    });
+    cbIdB = connectedSignals[connectedSignals.length - 1].callbackId;
+    emitterA.connectBodyEntered((tag) => {
+      orderTrace.push(`enter:C:${tag}`);
+      orderTrace.push(`exit:C:${tag}`);
+    });
+    cbIdC = connectedSignals[connectedSignals.length - 1].callbackId;
+
+    orderTrace.push("before-emit");
+    const rcA = emitBinSync(cbIdA, "body_entered", 1, (w) => w.valString("outer-A"));
+    orderTrace.push("after-emit");
+    assert.equal(rcA, 1);
+    assert.equal(arenaCursor, 0, "Stack-framed arena cursor must unwind to 0 after nested re-entrant emits");
+    assert.deepEqual(
+      orderTrace,
+      [
+        "before-emit",
+        "enter:A:outer-A",
+        "enter:B:inner-B",
+        "enter:C:innermost-C",
+        "exit:C:innermost-C",
+        "exit:B:inner-B",
+        "exit:A:outer-A",
+        "after-emit",
+      ],
+      "Binary signal dispatch must execute synchronously inside emit and support nested re-entrant emits with exact order",
+    );
+  }
+
+  // H3: Freeing emitter inside signal handler
+  {
+    const freeableHandle = 0x500000001;
+    liveHandles.add(freeableHandle);
+    const freeableEmitter = typedApiForTargets.wrapObject(
+      Area3D,
+      mockBridge.wrapTypedObject(Area3D.typedClassId, freeableHandle),
+    );
+    let handlerRan = 0;
+    freeableEmitter.connectBodyEntered(() => {
+      handlerRan += 1;
+      mockBridge.freeObject(freeableHandle);
+    });
+    const freeCbId = connectedSignals[connectedSignals.length - 1].callbackId;
+    const rc = emitBinSync(freeCbId, "body_entered", 0);
+    assert.equal(rc, 1);
+    assert.equal(handlerRan, 1, "Handler freeing emitter must run cleanly");
+    assert.equal(freedObjectHandles.includes(freeableHandle), true, "Emitter handle must be freed when freed inside handler");
+    assert.throws(
+      () => mockBridge.callTypedMethodOutcome(Area3D.typedClassId, freeableHandle, 1, []),
+      /JSB_OBJECT_DISPOSED/,
+      "Accessing emitter after freeing it inside signal handler must throw JSB_OBJECT_DISPOSED",
+    );
+  }
+
+  // H4: Disconnecting signal inside signal handler
+  {
+    const discEmitter = typedApiForTargets.wrapObject(
+      Area3D,
+      mockBridge.wrapTypedObject(Area3D.typedClassId, 0x100000002),
+    );
+    let fireCount = 0;
+    const onDiscHit = () => {
+      fireCount += 1;
+      if (typeof discEmitter.disconnectBodyEntered === "function") {
+        discEmitter.disconnectBodyEntered(onDiscHit);
+      } else {
+        godotSdk.unregisterTypedSignalCallback(discCbId);
+      }
+    };
+    discEmitter.connectBodyEntered(onDiscHit);
+    const discCbId = connectedSignals[connectedSignals.length - 1].callbackId;
+    assert.equal(emitBinSync(discCbId, "body_entered", 0), 1);
+    assert.equal(fireCount, 1, "First emission before disconnect must invoke handler once");
+    assert.equal(emitBinSync(discCbId, "body_entered", 0), 1);
+    assert.equal(fireCount, 1, "Second emission after disconnecting inside handler must NOT invoke handler again");
+  }
+
+  // H5: Round-trip binary hydration of EVERY supported NativeGodotVariantCodec argument type (tags 0..37)
+  {
+    const allTypesEmitter = typedApiForTargets.wrapObject(
+      Area3D,
+      mockBridge.wrapTypedObject(Area3D.typedClassId, 0x100000002),
+    );
+    const binRefHandle = 0x500000021;
+    liveHandles.add(binRefHandle);
+    let capturedArgs = null;
+    allTypesEmitter.connectBodyEntered((...args) => {
+      capturedArgs = args;
+    });
+    const allCbId = connectedSignals[connectedSignals.length - 1].callbackId;
+    const rc = emitBinSync(
+      allCbId,
+      "body_entered",
+      41,
+      (w) => {
+        w.valNil(); // 0
+        w.valBool(true); // 1
+        w.valBool(false); // 2
+        w.valInt64(42); // 3
+        w.valInt64(-12345); // 4
+        w.valInt64(9007199254740993n); // 5 (> 2^53)
+        w.valInt64(-9007199254740993n); // 6 (< -2^53)
+        w.valFloat64(3.1415926535); // 7
+        w.valFloat64(NaN); // 8
+        w.valFloat64(Infinity); // 9
+        w.valFloat64(-Infinity); // 10
+        w.valString("ascii_signal_str"); // 11
+        w.valString("中文🚀信号"); // 12
+        w.valObject(CharacterBody3D.typedClassId, 0x100000003, false); // 13 non-RefCounted
+        w.valObject(Resource.typedClassId, binRefHandle, true); // 14 RefCounted
+        w.valVec2(1.5, -2.5); // 15
+        w.valVec2i(7, -8); // 16
+        w.valVec3(1, 2, 3); // 17
+        w.valVec3i(-1, -2, -3); // 18
+        w.valVec4(1, 2, 3, 4); // 19
+        w.valVec4i(4, 5, 6, 7); // 20
+        w.valRect2(10, 20, 30, 40); // 21
+        w.valRect2i(1, 2, 3, 4); // 22
+        w.valColor(0.25, 0.5, 0.75, 1.0); // 23
+        w.valQuat(0, 0, 0.707, 0.707); // 24
+        w.valAabb(1, 2, 3, 4, 5, 6); // 25
+        w.valPlane(0, 1, 0, 5.5); // 26
+        w.valBasis([1, 0, 0], [0, 1, 0], [0, 0, 1]); // 27
+        w.valTransform2D([1, 0], [0, 1], [9, 8]); // 28
+        w.valTransform3D([1, 0, 0], [0, 1, 0], [0, 0, 1], [7, 8, 9]); // 29
+        w.valProjection([1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]); // 30
+        w.valRid(0x123456789abcn, true); // 31
+        w.valCallable((cw) => cw.valObject(CharacterBody3D.typedClassId, 0x100000003, false), "on_hit"); // 32
+        w.valSignal((sw) => sw.valObject(CharacterBody3D.typedClassId, 0x100000003, false), "died"); // 33
+        w.valArray([(aw) => aw.valVec3(9, 8, 7), (aw) => aw.valString("nested")]); // 34
+        w.valDict([["k", (dw) => dw.valInt64(99)], ["np", (dw) => dw.valDict([["__godotType", (nw) => nw.valString("NodePath")], ["value", (nw) => nw.valString("/root/Main")]])]]); // 35
+        w.valPackedBytes([1, 2, 255]); // 36
+        w.valPackedI32([-10, 20]); // 37
+        w.valPackedI64([9007199254740993n, -5n]); // 38
+        w.valPackedF32([1.5, -2.5]); // 39
+        w.valJsonFallback({ __godotType: "Vector2", x: 11, y: 22 }); // 40
+      },
+      1,
+    );
+    assert.equal(rc, 1);
+    assert.ok(Array.isArray(capturedArgs) && capturedArgs.length === 41);
+    assert.equal(capturedArgs[0], null);
+    assert.equal(capturedArgs[1], true);
+    assert.equal(capturedArgs[2], false);
+    assert.equal(capturedArgs[3], 42);
+    assert.equal(capturedArgs[4], -12345);
+    assert.equal(capturedArgs[5], 9007199254740993n);
+    assert.equal(capturedArgs[6], -9007199254740993n);
+    assert.ok(Math.abs(capturedArgs[7] - 3.1415926535) < 1e-9);
+    assert.equal(Number.isNaN(capturedArgs[8]), true);
+    assert.equal(capturedArgs[9], Infinity);
+    assert.equal(capturedArgs[10], -Infinity);
+    assert.equal(capturedArgs[11], "ascii_signal_str");
+    assert.equal(capturedArgs[12], "中文🚀信号");
+    assert.equal(capturedArgs[13] instanceof CharacterBody3D, true);
+    assert.equal(capturedArgs[14] instanceof Resource, true);
+    assert.equal(capturedArgs[15] instanceof Vector2 && capturedArgs[15].x === 1.5 && capturedArgs[15].y === -2.5, true);
+    assert.equal(capturedArgs[16] instanceof Vector2i && capturedArgs[16].x === 7 && capturedArgs[16].y === -8, true);
+    assert.equal(capturedArgs[17] instanceof Vector3 && capturedArgs[17].z === 3, true);
+    assert.equal(capturedArgs[18] instanceof Vector3i && capturedArgs[18].z === -3, true);
+    assert.equal(capturedArgs[19] instanceof Vector4 && capturedArgs[19].w === 4, true);
+    assert.equal(capturedArgs[20] instanceof Vector4i && capturedArgs[20].w === 7, true);
+    assert.equal(capturedArgs[21] instanceof Rect2 && capturedArgs[21].size.y === 40, true);
+    assert.equal(capturedArgs[22] instanceof Rect2i && capturedArgs[22].size.y === 4, true);
+    assert.equal(capturedArgs[23] instanceof Color && capturedArgs[23].r === 0.25 && capturedArgs[23].a === 1, true);
+    assert.equal(capturedArgs[24] instanceof Quaternion && Math.abs(capturedArgs[24].w - 0.707) < 1e-6, true);
+    assert.equal(capturedArgs[25] instanceof AABB && capturedArgs[25].size.z === 6, true);
+    assert.equal(capturedArgs[26] instanceof Plane && capturedArgs[26].d === 5.5, true);
+    assert.equal(capturedArgs[27] instanceof Basis && capturedArgs[27].z.z === 1, true);
+    assert.equal(capturedArgs[28] instanceof Transform2D && capturedArgs[28].origin.x === 9, true);
+    assert.equal(capturedArgs[29] instanceof Transform3D && capturedArgs[29].origin.z === 9, true);
+    assert.equal(capturedArgs[30] instanceof Projection && capturedArgs[30].w.w === 1, true);
+    assert.equal(capturedArgs[31] instanceof RidVariant && capturedArgs[31].id === 0x123456789abcn && capturedArgs[31].valid === true, true);
+    assert.equal(capturedArgs[32] instanceof CallableVariant && capturedArgs[32].target instanceof CharacterBody3D && capturedArgs[32].method === "on_hit", true);
+    assert.equal(capturedArgs[33] instanceof SignalVariant && capturedArgs[33].target instanceof CharacterBody3D && capturedArgs[33].signalName === "died", true);
+    assert.equal(Array.isArray(capturedArgs[34]) && capturedArgs[34][0] instanceof Vector3 && capturedArgs[34][1] === "nested", true);
+    assert.equal(capturedArgs[35].k, 99);
+    assert.equal(capturedArgs[35].np instanceof NodePathVariant && capturedArgs[35].np.value === "/root/Main", true);
+    assert.equal(capturedArgs[36] instanceof Uint8Array && capturedArgs[36][2] === 255, true);
+    assert.equal(capturedArgs[37] instanceof Int32Array && capturedArgs[37][0] === -10, true);
+    assert.equal(capturedArgs[38] instanceof BigInt64Array && capturedArgs[38][0] === 9007199254740993n, true);
+    assert.equal(capturedArgs[39] instanceof Float32Array && capturedArgs[39][1] === -2.5, true);
+    assert.equal(capturedArgs[40] instanceof Vector2 && capturedArgs[40].x === 11 && capturedArgs[40].y === 22, true);
+
+    // Also test remaining Packed*Array tags (31..36: f64, string, vec2, vec3, color, vec4)
+    const rc2 = emitBinSync(allCbId, "body_entered", 6, (w) => {
+      w.valPackedF64([1.25, -3.5]);
+      w.valPackedStr(["a", "中"]);
+      w.valPackedVec2([[1, 2], [3, 4]]);
+      w.valPackedVec3([[1, 2, 3]]);
+      w.valPackedColor([[0.1, 0.2, 0.3, 0.4]]);
+      w.valPackedVec4([[5, 6, 7, 8]]);
+    });
+    assert.equal(rc2, 1);
+    assert.equal(capturedArgs[0] instanceof Float64Array && capturedArgs[0][1] === -3.5, true);
+    assert.deepEqual(capturedArgs[1], ["a", "中"]);
+    assert.equal(capturedArgs[2][1] instanceof Vector2 && capturedArgs[2][1].y === 4, true);
+    assert.equal(capturedArgs[3][0] instanceof Vector3 && capturedArgs[3][0].z === 3, true);
+    assert.equal(capturedArgs[4][0] instanceof Color && Math.abs(capturedArgs[4][0].a - 0.4) < 1e-6, true);
+    assert.equal(capturedArgs[5][0] instanceof Vector4 && capturedArgs[5][0].w === 8, true);
+
+    // Confirm RefCounted binRefHandle was registered with FinalizationRegistry and NOT eagerly freed
+    assert.equal(
+      finalizerRegistrations.some((r) => r.heldValue && r.heldValue.handle === binRefHandle),
+      true,
+      "Binary RefCounted object handle must be registered in FinalizationRegistry",
+    );
+    assert.equal(freedObjectHandles.includes(binRefHandle), false);
+  }
+
+  // H6: RefCounted handle release across ALL binary & UTF-8 drop/fallback/error paths
+  {
+    // H6a: Truncated binary frame after decoding a RefCounted arg -> deterministically frees RefCounted handle & returns -1
+    const truncRefHandle = 0x500000031;
+    liveHandles.add(truncRefHandle);
+    const badW = new SignalBinWriter(sharedArena, 0);
+    badW.header("cb_trunc", "body_entered", 2, 1);
+    badW.valObject(Resource.typedClassId, truncRefHandle, true); // arg 0 valid RefCounted
+    badW.u8(3); // arg 1 FLOAT64 tag but truncated (missing 8 bytes)!
+    const rcTrunc = sandbox.__godottsxReceiveGodotSignalBin(sharedArena, 0, badW.length);
+    assert.equal(rcTrunc, -1, "Truncated binary frame must return -1 (do not double-dispatch)");
+    assert.equal(
+      freedObjectHandles.includes(truncRefHandle),
+      true,
+      "Truncated binary frame drop path must immediately free decoded RefCounted handles",
+    );
+
+    // H6b: Custom receiver override -> binary fast path declines (returns 0) so C++ releases transient handles and falls back to custom receiver
+    sandbox.__godottsxReceiveGodotEvent = function customUserReceiver() {};
+    assert.equal(sandbox.__godottsxCanReceiveGodotSignalBin(), 0);
+    assert.equal(emitBinSync("cb_custom", "body_entered", 0), 0, "Custom receiver must cause binary fast path to decline (return 0)");
+    sandbox.__godottsxReceiveGodotEvent = origMainRecv;
+
+    // H6c: Diagnostics active -> binary fast path declines (returns 0) so diagnostic logger captures full JSON event
+    sandbox.__godottsxRuntimeLogSession = "diag-session";
+    assert.equal(sandbox.__godottsxCanReceiveGodotSignalBin(), 0);
+    sandbox.__godottsxRuntimeLogSession = "";
+    assert.equal(sandbox.__godottsxCanReceiveGodotSignalBin(), 1);
+
+    // H6d: __godottsxReceiveGodotEventUtf8 returns 0 when __godottsxReceiveGodotEvent is removed
+    sandbox.__godottsxReceiveGodotEvent = undefined;
+    const sampleJsonBytes = Buffer.from('{"type":"godot.signal","payload":{}}', "utf8");
+    assert.equal(
+      sandbox.__godottsxReceiveGodotEventUtf8(sampleJsonBytes, 0, sampleJsonBytes.length),
+      0,
+      "__godottsxReceiveGodotEventUtf8 must return 0 when __godottsxReceiveGodotEvent is absent so C++ releases transient handles",
+    );
+    sandbox.__godottsxReceiveGodotEvent = origMainRecv;
+
+    // H6e: Missing FinalizationRegistry + throwing handler -> frees RefCounted handle immediately in finally
+    const noFrFreed = [];
+    const noFrBridge = {
+      runtimeId: 77,
+      freeObject(h) { noFrFreed.push(h); },
+      wrapTypedObject(classId, handle) { return { classId, handle }; },
+    };
+    const noFrErrors = [];
+    let noFrHandlerShouldThrow = false;
+    const noFrSandbox = {
+      console,
+      JSON,
+      Object,
+      Array,
+      Number,
+      String,
+      Boolean,
+      Set,
+      Map,
+      BigInt,
+      Error,
+      TypeError,
+      DataView,
+      Uint8Array,
+      Int32Array,
+      Float32Array,
+      Float64Array,
+      BigInt64Array,
+      FinalizationRegistry: undefined,
+      __godottsxRecordRuntimeLog(level, source, detail) {
+        if (level === "error") noFrErrors.push({ source, detail });
+      },
+      __godottsxLoadMiniGameModule(specifier) {
+        if (specifier === "entry") {
+          return {
+            createGodotJsBehaviourHost() {
+              return {
+                instances: new Map(),
+                receiveEvent(ev) {
+                  if (noFrHandlerShouldThrow) throw new Error("handler boom");
+                  return { status: "signal_dispatched", ev };
+                },
+              };
+            },
+          };
+        }
+        return null;
+      },
+    };
+    noFrSandbox.globalThis = noFrSandbox;
+    noFrSandbox.self = noFrSandbox;
+    vm.createContext(noFrSandbox);
+    vm.runInContext(compatSource, noFrSandbox, { filename: "godottsx-minigame-compat.js" });
+    noFrSandbox.__godottsxReceiveGodotEvent = function defaultRecv(ev) {
+      noFrSandbox.__godottsxForwardMiniGameGodotEvent(typeof ev === "string" ? JSON.parse(ev) : ev, () => noFrBridge);
+    };
+    noFrSandbox.__godottsxReceiveGodotEvent.__godottsxDefaultEventReceiver = true;
+    // Prime activeBehaviourHost & activeBehaviourBridge via initial event
+    noFrSandbox.__godottsxReceiveGodotEvent(JSON.stringify({ type: "godot.signal", payload: { callbackId: "init", signalName: "init", args: [] } }));
+    assert.equal(noFrSandbox.__godottsxCanReceiveGodotSignalBin(), 1);
+
+    const noFrBuf = new Uint8Array(256);
+    const wNoFr1 = new SignalBinWriter(noFrBuf, 0);
+    wNoFr1.header("cb_nofr_ok", "body_entered", 1, 1);
+    wNoFr1.valObject(Resource.typedClassId, 0x600000001, true);
+    assert.equal(noFrSandbox.__godottsxReceiveGodotSignalBin(noFrBuf, 0, wNoFr1.length), 1);
+    assert.deepEqual(noFrFreed, [0x600000001], "Without FinalizationRegistry, binary dispatch must free RefCounted handle immediately in finally");
+
+    noFrFreed.length = 0;
+    noFrHandlerShouldThrow = true;
+    const wNoFr2 = new SignalBinWriter(noFrBuf, 0);
+    wNoFr2.header("cb_nofr_throw", "body_entered", 1, 1);
+    wNoFr2.valObject(Resource.typedClassId, 0x600000002, true);
+    assert.equal(noFrSandbox.__godottsxReceiveGodotSignalBin(noFrBuf, 0, wNoFr2.length), 1);
+    assert.deepEqual(noFrFreed, [0x600000002], "When handler throws without FinalizationRegistry, binary dispatch must still free RefCounted handle in finally");
+    assert.equal(noFrErrors.length >= 1, true, "Throwing handler error must be caught and logged");
+
+    // H6f: Standalone boot-h5.js __godottsxReceiveGodotEventUtf8 dropped RefCounted release when forwarder is absent
+    const bootH5Source2 = readRepoText("tools/package-web-h5/runtime-templates/boot-h5.js");
+    const bootUtf8Freed = [];
+    const fakeMem2 = new WebAssembly.Memory({ initial: 1 });
+    const fakeEl2 = () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, setAttribute() {}, appendChild() {}, textContent: "" });
+    function FakeEngine2() {
+      this.module = {
+        wasmMemory: fakeMem2,
+        HEAPU8: new Uint8Array(fakeMem2.buffer),
+        wasmExports: {
+          memory: fakeMem2,
+          godottsx_typed_abi_runtime_id: () => 99,
+          godottsx_typed_abi_alloc: () => 64,
+          godottsx_typed_abi_free: () => {},
+        },
+      };
+    }
+    FakeEngine2.prototype.startGame = () => new Promise(() => {});
+    const bootUtf8Sandbox = {
+      console: { log() {}, info() {}, warn() {}, error() {} },
+      JSON, Object, Array, Number, String, Boolean, Math, Set, Map, BigInt, Uint8Array, ArrayBuffer, WebAssembly, Promise, Error, Date, TextDecoder,
+      performance: { now: () => 0 }, navigator: { userAgent: "test" }, location: { search: "", href: "http://localhost/" }, URLSearchParams,
+      fetch: () => new Promise(() => {}), innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
+      setTimeout() { return 1; }, clearTimeout() {}, addEventListener() {}, removeEventListener() {},
+      document: { getElementById: () => fakeEl2(), querySelector: () => fakeEl2(), createElement: () => fakeEl2(), addEventListener() {}, body: fakeEl2() },
+      __GODOTTSX_H5_CONFIG__: { title: "Utf8DropTest", compression: "raw", staticSingleWasm: true },
+      __minigameRequire(id) {
+        if (id === "mini-game-host/shared-sdk/godot-typed-abi.js") {
+          return { createTypedAbiBridge: () => ({ runtimeId: 99, freeObject(h) { bootUtf8Freed.push(h); } }) };
+        }
+        return {};
+      },
+      Engine: FakeEngine2,
+    };
+    bootUtf8Sandbox.window = bootUtf8Sandbox;
+    bootUtf8Sandbox.globalThis = bootUtf8Sandbox;
+    bootUtf8Sandbox.self = bootUtf8Sandbox;
+    vm.createContext(bootUtf8Sandbox);
+    vm.runInContext(bootH5Source2, bootUtf8Sandbox, { filename: "boot-h5.js" });
+    assert.equal(typeof bootUtf8Sandbox.__godottsxReceiveGodotEventUtf8, "function", "Standalone boot-h5.js must install __godottsxReceiveGodotEventUtf8");
+    const droppedUtf8Json = Buffer.from(
+      JSON.stringify({
+        type: "godot.signal",
+        payload: {
+          args: [{
+            __godottsxBackendTypedObjectRef: true,
+            typedClassId: Resource.typedClassId,
+            typedObjectHandle: 0x700000001,
+            typedObjectHandleLo: 0x00000001,
+            typedObjectHandleHi: 0x00000007,
+            refCounted: true,
+            dispatcherContract: "native-typed-binding",
+          }],
+        },
+      }),
+      "utf8",
+    );
+    assert.equal(bootUtf8Sandbox.__godottsxReceiveGodotEventUtf8(droppedUtf8Json, 0, droppedUtf8Json.length), 1);
+    assert.deepEqual(bootUtf8Freed, [0x700000001], "Standalone boot-h5.js __godottsxReceiveGodotEventUtf8 must release dropped RefCounted handles when forwarder is absent");
   }
 }
 

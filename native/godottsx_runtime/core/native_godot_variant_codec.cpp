@@ -1,11 +1,22 @@
 #include "native_godot_variant_codec.h"
 #include "godottsx_bundle_crypto.h"
 
+#include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
+#include <godot_cpp/variant/packed_vector4_array.hpp>
 #include <godot_cpp/variant/plane.hpp>
 #include <godot_cpp/variant/projection.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
@@ -22,6 +33,8 @@
 #include <godot_cpp/variant/vector3i.hpp>
 #include <godot_cpp/variant/vector4.hpp>
 #include <godot_cpp/variant/vector4i.hpp>
+
+#include <cstring>
 
 namespace godot {
 
@@ -470,6 +483,462 @@ Array NativeGodotVariantCodec::decode_array(const Array &value) {
     decoded.append(decode_variant(value.get(index)));
   }
   return decoded;
+}
+
+namespace {
+
+inline void bin_write_u8(std::vector<uint8_t> &out, uint8_t v) {
+  out.push_back(v);
+}
+
+inline void bin_write_u32(std::vector<uint8_t> &out, uint32_t v) {
+  const size_t off = out.size();
+  out.resize(off + 4);
+  std::memcpy(out.data() + off, &v, 4);
+}
+
+inline void bin_write_i32(std::vector<uint8_t> &out, int32_t v) {
+  const size_t off = out.size();
+  out.resize(off + 4);
+  std::memcpy(out.data() + off, &v, 4);
+}
+
+inline void bin_write_i64(std::vector<uint8_t> &out, int64_t v) {
+  const size_t off = out.size();
+  out.resize(off + 8);
+  std::memcpy(out.data() + off, &v, 8);
+}
+
+inline void bin_write_u64(std::vector<uint8_t> &out, uint64_t v) {
+  const size_t off = out.size();
+  out.resize(off + 8);
+  std::memcpy(out.data() + off, &v, 8);
+}
+
+inline void bin_write_f64(std::vector<uint8_t> &out, double v) {
+  const size_t off = out.size();
+  out.resize(off + 8);
+  std::memcpy(out.data() + off, &v, 8);
+}
+
+inline void bin_write_bytes(std::vector<uint8_t> &out, const void *src, size_t n) {
+  if (n == 0 || src == nullptr) return;
+  const size_t off = out.size();
+  out.resize(off + n);
+  std::memcpy(out.data() + off, src, n);
+}
+
+} // namespace
+
+void NativeGodotVariantCodec::append_binary_string(std::vector<uint8_t> &out, const String &text) {
+  const int64_t len = text.length();
+  if (len <= 0) {
+    bin_write_u32(out, 0u);
+    return;
+  }
+  const char32_t *chars = text.ptr();
+  if (chars != nullptr) {
+    bool all_ascii = true;
+    for (int64_t i = 0; i < len; ++i) {
+      if (chars[i] >= 0x80u) {
+        all_ascii = false;
+        break;
+      }
+    }
+    if (all_ascii) {
+      bin_write_u32(out, static_cast<uint32_t>(len));
+      const size_t off = out.size();
+      out.resize(off + static_cast<size_t>(len));
+      uint8_t *dst = out.data() + off;
+      for (int64_t i = 0; i < len; ++i) {
+        dst[i] = static_cast<uint8_t>(chars[i]);
+      }
+      return;
+    }
+  }
+  const CharString utf8 = text.utf8();
+  const uint32_t byte_len = utf8.length() > 0 ? static_cast<uint32_t>(utf8.length()) : 0u;
+  bin_write_u32(out, byte_len);
+  bin_write_bytes(out, utf8.get_data(), byte_len);
+}
+
+void NativeGodotVariantCodec::append_binary_variant(
+    std::vector<uint8_t> &out,
+    const Variant &value,
+    BinaryObjectResolver object_resolver,
+    void *object_ctx,
+    int depth) {
+  if (depth > 12) {
+    bin_write_u8(out, BIN_NIL);
+    return;
+  }
+  switch (value.get_type()) {
+    case Variant::NIL:
+      bin_write_u8(out, BIN_NIL);
+      return;
+    case Variant::BOOL:
+      bin_write_u8(out, BIN_BOOL);
+      bin_write_u8(out, static_cast<bool>(value) ? 1u : 0u);
+      return;
+    case Variant::INT:
+      bin_write_u8(out, BIN_INT64);
+      bin_write_i64(out, static_cast<int64_t>(value));
+      return;
+    case Variant::FLOAT:
+      bin_write_u8(out, BIN_FLOAT64);
+      bin_write_f64(out, static_cast<double>(value));
+      return;
+    case Variant::STRING:
+    case Variant::STRING_NAME:
+    case Variant::NODE_PATH:
+      bin_write_u8(out, BIN_STRING);
+      append_binary_string(out, String(value));
+      return;
+    case Variant::OBJECT: {
+      Object *obj = value;
+      BinaryObjectInfo info;
+      if (obj == nullptr || object_resolver == nullptr || !object_resolver(obj, object_ctx, &info) || info.handle == 0) {
+        bin_write_u8(out, BIN_NIL);
+        return;
+      }
+      bin_write_u8(out, BIN_OBJECT);
+      bin_write_u32(out, info.class_id);
+      bin_write_u32(out, static_cast<uint32_t>(info.handle & 0xFFFFFFFFull));
+      bin_write_u32(out, static_cast<uint32_t>(info.handle >> 32u));
+      bin_write_u8(out, info.ref_counted ? 1u : 0u);
+      return;
+    }
+    case Variant::VECTOR2: {
+      const Vector2 v = value;
+      bin_write_u8(out, BIN_VECTOR2);
+      bin_write_f64(out, static_cast<double>(v.x));
+      bin_write_f64(out, static_cast<double>(v.y));
+      return;
+    }
+    case Variant::VECTOR2I: {
+      const Vector2i v = value;
+      bin_write_u8(out, BIN_VECTOR2I);
+      bin_write_i32(out, v.x);
+      bin_write_i32(out, v.y);
+      return;
+    }
+    case Variant::VECTOR3: {
+      const Vector3 v = value;
+      bin_write_u8(out, BIN_VECTOR3);
+      bin_write_f64(out, static_cast<double>(v.x));
+      bin_write_f64(out, static_cast<double>(v.y));
+      bin_write_f64(out, static_cast<double>(v.z));
+      return;
+    }
+    case Variant::VECTOR3I: {
+      const Vector3i v = value;
+      bin_write_u8(out, BIN_VECTOR3I);
+      bin_write_i32(out, v.x);
+      bin_write_i32(out, v.y);
+      bin_write_i32(out, v.z);
+      return;
+    }
+    case Variant::VECTOR4: {
+      const Vector4 v = value;
+      bin_write_u8(out, BIN_VECTOR4);
+      bin_write_f64(out, static_cast<double>(v.x));
+      bin_write_f64(out, static_cast<double>(v.y));
+      bin_write_f64(out, static_cast<double>(v.z));
+      bin_write_f64(out, static_cast<double>(v.w));
+      return;
+    }
+    case Variant::VECTOR4I: {
+      const Vector4i v = value;
+      bin_write_u8(out, BIN_VECTOR4I);
+      bin_write_i32(out, v.x);
+      bin_write_i32(out, v.y);
+      bin_write_i32(out, v.z);
+      bin_write_i32(out, v.w);
+      return;
+    }
+    case Variant::RECT2: {
+      const Rect2 r = value;
+      bin_write_u8(out, BIN_RECT2);
+      bin_write_f64(out, static_cast<double>(r.position.x));
+      bin_write_f64(out, static_cast<double>(r.position.y));
+      bin_write_f64(out, static_cast<double>(r.size.x));
+      bin_write_f64(out, static_cast<double>(r.size.y));
+      return;
+    }
+    case Variant::RECT2I: {
+      const Rect2i r = value;
+      bin_write_u8(out, BIN_RECT2I);
+      bin_write_i32(out, r.position.x);
+      bin_write_i32(out, r.position.y);
+      bin_write_i32(out, r.size.x);
+      bin_write_i32(out, r.size.y);
+      return;
+    }
+    case Variant::COLOR: {
+      const Color c = value;
+      bin_write_u8(out, BIN_COLOR);
+      bin_write_f64(out, static_cast<double>(c.r));
+      bin_write_f64(out, static_cast<double>(c.g));
+      bin_write_f64(out, static_cast<double>(c.b));
+      bin_write_f64(out, static_cast<double>(c.a));
+      return;
+    }
+    case Variant::QUATERNION: {
+      const Quaternion q = value;
+      bin_write_u8(out, BIN_QUATERNION);
+      bin_write_f64(out, static_cast<double>(q.x));
+      bin_write_f64(out, static_cast<double>(q.y));
+      bin_write_f64(out, static_cast<double>(q.z));
+      bin_write_f64(out, static_cast<double>(q.w));
+      return;
+    }
+    case Variant::AABB: {
+      const AABB a = value;
+      bin_write_u8(out, BIN_AABB);
+      bin_write_f64(out, static_cast<double>(a.position.x));
+      bin_write_f64(out, static_cast<double>(a.position.y));
+      bin_write_f64(out, static_cast<double>(a.position.z));
+      bin_write_f64(out, static_cast<double>(a.size.x));
+      bin_write_f64(out, static_cast<double>(a.size.y));
+      bin_write_f64(out, static_cast<double>(a.size.z));
+      return;
+    }
+    case Variant::PLANE: {
+      const Plane p = value;
+      bin_write_u8(out, BIN_PLANE);
+      bin_write_f64(out, static_cast<double>(p.normal.x));
+      bin_write_f64(out, static_cast<double>(p.normal.y));
+      bin_write_f64(out, static_cast<double>(p.normal.z));
+      bin_write_f64(out, static_cast<double>(p.d));
+      return;
+    }
+    case Variant::BASIS: {
+      const Basis b = value;
+      const Vector3 c0 = b.get_column(0);
+      const Vector3 c1 = b.get_column(1);
+      const Vector3 c2 = b.get_column(2);
+      bin_write_u8(out, BIN_BASIS);
+      bin_write_f64(out, static_cast<double>(c0.x));
+      bin_write_f64(out, static_cast<double>(c0.y));
+      bin_write_f64(out, static_cast<double>(c0.z));
+      bin_write_f64(out, static_cast<double>(c1.x));
+      bin_write_f64(out, static_cast<double>(c1.y));
+      bin_write_f64(out, static_cast<double>(c1.z));
+      bin_write_f64(out, static_cast<double>(c2.x));
+      bin_write_f64(out, static_cast<double>(c2.y));
+      bin_write_f64(out, static_cast<double>(c2.z));
+      return;
+    }
+    case Variant::TRANSFORM2D: {
+      const Transform2D t = value;
+      const Vector2 o = t.get_origin();
+      bin_write_u8(out, BIN_TRANSFORM2D);
+      bin_write_f64(out, static_cast<double>(t[0].x));
+      bin_write_f64(out, static_cast<double>(t[0].y));
+      bin_write_f64(out, static_cast<double>(t[1].x));
+      bin_write_f64(out, static_cast<double>(t[1].y));
+      bin_write_f64(out, static_cast<double>(o.x));
+      bin_write_f64(out, static_cast<double>(o.y));
+      return;
+    }
+    case Variant::TRANSFORM3D: {
+      const Transform3D t = value;
+      const Vector3 c0 = t.basis.get_column(0);
+      const Vector3 c1 = t.basis.get_column(1);
+      const Vector3 c2 = t.basis.get_column(2);
+      bin_write_u8(out, BIN_TRANSFORM3D);
+      bin_write_f64(out, static_cast<double>(c0.x));
+      bin_write_f64(out, static_cast<double>(c0.y));
+      bin_write_f64(out, static_cast<double>(c0.z));
+      bin_write_f64(out, static_cast<double>(c1.x));
+      bin_write_f64(out, static_cast<double>(c1.y));
+      bin_write_f64(out, static_cast<double>(c1.z));
+      bin_write_f64(out, static_cast<double>(c2.x));
+      bin_write_f64(out, static_cast<double>(c2.y));
+      bin_write_f64(out, static_cast<double>(c2.z));
+      bin_write_f64(out, static_cast<double>(t.origin.x));
+      bin_write_f64(out, static_cast<double>(t.origin.y));
+      bin_write_f64(out, static_cast<double>(t.origin.z));
+      return;
+    }
+    case Variant::PROJECTION: {
+      const Projection pr = value;
+      bin_write_u8(out, BIN_PROJECTION);
+      for (int col = 0; col < 4; ++col) {
+        const Vector4 v = pr[col];
+        bin_write_f64(out, static_cast<double>(v.x));
+        bin_write_f64(out, static_cast<double>(v.y));
+        bin_write_f64(out, static_cast<double>(v.z));
+        bin_write_f64(out, static_cast<double>(v.w));
+      }
+      return;
+    }
+    case Variant::RID: {
+      const RID rid = value;
+      bin_write_u8(out, BIN_RID);
+      bin_write_u64(out, static_cast<uint64_t>(rid.get_id()));
+      bin_write_u8(out, rid.is_valid() ? 1u : 0u);
+      return;
+    }
+    case Variant::CALLABLE: {
+      const Callable cb = value;
+      Object *cb_obj = cb.get_object();
+      bin_write_u8(out, BIN_CALLABLE);
+      if (cb_obj != nullptr) {
+        bin_write_u8(out, 1u);
+        append_binary_variant(out, Variant(cb_obj), object_resolver, object_ctx, depth + 1);
+      } else {
+        bin_write_u8(out, 0u);
+      }
+      append_binary_string(out, String(cb.get_method()));
+      return;
+    }
+    case Variant::SIGNAL: {
+      const Signal sig = value;
+      Object *sig_obj = sig.get_object();
+      bin_write_u8(out, BIN_SIGNAL);
+      if (sig_obj != nullptr) {
+        bin_write_u8(out, 1u);
+        append_binary_variant(out, Variant(sig_obj), object_resolver, object_ctx, depth + 1);
+      } else {
+        bin_write_u8(out, 0u);
+      }
+      append_binary_string(out, String(sig.get_name()));
+      return;
+    }
+    case Variant::ARRAY: {
+      const Array src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_ARRAY);
+      bin_write_u32(out, count);
+      for (uint32_t i = 0; i < count; ++i) {
+        append_binary_variant(out, src[static_cast<int64_t>(i)], object_resolver, object_ctx, depth + 1);
+      }
+      return;
+    }
+    case Variant::DICTIONARY: {
+      const Dictionary src = value;
+      const Array keys = src.keys();
+      const uint32_t count = keys.size() > 0 ? static_cast<uint32_t>(keys.size()) : 0u;
+      bin_write_u8(out, BIN_DICTIONARY);
+      bin_write_u32(out, count);
+      for (uint32_t i = 0; i < count; ++i) {
+        const Variant k = keys[static_cast<int64_t>(i)];
+        append_binary_string(out, String(k));
+        append_binary_variant(out, src[k], object_resolver, object_ctx, depth + 1);
+      }
+      return;
+    }
+    case Variant::PACKED_BYTE_ARRAY: {
+      const PackedByteArray src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_BYTE_ARRAY);
+      bin_write_u32(out, count);
+      bin_write_bytes(out, src.ptr(), count);
+      return;
+    }
+    case Variant::PACKED_INT32_ARRAY: {
+      const PackedInt32Array src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_INT32_ARRAY);
+      bin_write_u32(out, count);
+      bin_write_bytes(out, src.ptr(), static_cast<size_t>(count) * 4u);
+      return;
+    }
+    case Variant::PACKED_INT64_ARRAY: {
+      const PackedInt64Array src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_INT64_ARRAY);
+      bin_write_u32(out, count);
+      bin_write_bytes(out, src.ptr(), static_cast<size_t>(count) * 8u);
+      return;
+    }
+    case Variant::PACKED_FLOAT32_ARRAY: {
+      const PackedFloat32Array src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_FLOAT32_ARRAY);
+      bin_write_u32(out, count);
+      bin_write_bytes(out, src.ptr(), static_cast<size_t>(count) * 4u);
+      return;
+    }
+    case Variant::PACKED_FLOAT64_ARRAY: {
+      const PackedFloat64Array src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_FLOAT64_ARRAY);
+      bin_write_u32(out, count);
+      bin_write_bytes(out, src.ptr(), static_cast<size_t>(count) * 8u);
+      return;
+    }
+    case Variant::PACKED_STRING_ARRAY: {
+      const PackedStringArray src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_STRING_ARRAY);
+      bin_write_u32(out, count);
+      for (uint32_t i = 0; i < count; ++i) {
+        append_binary_string(out, src[static_cast<int64_t>(i)]);
+      }
+      return;
+    }
+    case Variant::PACKED_VECTOR2_ARRAY: {
+      const PackedVector2Array src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_VECTOR2_ARRAY);
+      bin_write_u32(out, count);
+      for (uint32_t i = 0; i < count; ++i) {
+        const Vector2 v = src[static_cast<int64_t>(i)];
+        bin_write_f64(out, static_cast<double>(v.x));
+        bin_write_f64(out, static_cast<double>(v.y));
+      }
+      return;
+    }
+    case Variant::PACKED_VECTOR3_ARRAY: {
+      const PackedVector3Array src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_VECTOR3_ARRAY);
+      bin_write_u32(out, count);
+      for (uint32_t i = 0; i < count; ++i) {
+        const Vector3 v = src[static_cast<int64_t>(i)];
+        bin_write_f64(out, static_cast<double>(v.x));
+        bin_write_f64(out, static_cast<double>(v.y));
+        bin_write_f64(out, static_cast<double>(v.z));
+      }
+      return;
+    }
+    case Variant::PACKED_COLOR_ARRAY: {
+      const PackedColorArray src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_COLOR_ARRAY);
+      bin_write_u32(out, count);
+      for (uint32_t i = 0; i < count; ++i) {
+        const Color c = src[static_cast<int64_t>(i)];
+        bin_write_f64(out, static_cast<double>(c.r));
+        bin_write_f64(out, static_cast<double>(c.g));
+        bin_write_f64(out, static_cast<double>(c.b));
+        bin_write_f64(out, static_cast<double>(c.a));
+      }
+      return;
+    }
+    case Variant::PACKED_VECTOR4_ARRAY: {
+      const PackedVector4Array src = value;
+      const uint32_t count = src.size() > 0 ? static_cast<uint32_t>(src.size()) : 0u;
+      bin_write_u8(out, BIN_PACKED_VECTOR4_ARRAY);
+      bin_write_u32(out, count);
+      for (uint32_t i = 0; i < count; ++i) {
+        const Vector4 v = src[static_cast<int64_t>(i)];
+        bin_write_f64(out, static_cast<double>(v.x));
+        bin_write_f64(out, static_cast<double>(v.y));
+        bin_write_f64(out, static_cast<double>(v.z));
+        bin_write_f64(out, static_cast<double>(v.w));
+      }
+      return;
+    }
+    default: {
+      const Variant encoded = encode_variant(value);
+      bin_write_u8(out, BIN_JSON_FALLBACK);
+      append_binary_string(out, JSON::stringify(encoded));
+      return;
+    }
+  }
 }
 
 } // namespace godot

@@ -20,6 +20,8 @@ bool godottsx_web_try_direct_enter_tree(const void *instance_ptr);
 bool godottsx_web_try_direct_exit_tree(const void *instance_ptr);
 void godottsx_web_direct_destroy(const void *instance_ptr);
 bool godottsx_web_emit_event_utf8(const char *utf8_ptr, int32_t utf8_len);
+bool godottsx_web_can_emit_signal_bin();
+int32_t godottsx_web_emit_signal_bin(const uint8_t *bin_ptr, int32_t bin_len);
 
 } // namespace godot
 

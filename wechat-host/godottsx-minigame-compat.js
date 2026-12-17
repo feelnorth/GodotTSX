@@ -561,11 +561,568 @@
     return entry;
   }
 
+  let cachedBinViewBuffer = null;
+  let cachedBinDataView = null;
+
+  function getSignalBinDataView(heapU8) {
+    const buf = heapU8.buffer;
+    if (cachedBinViewBuffer !== buf) {
+      cachedBinViewBuffer = buf;
+      cachedBinDataView = new DataView(buf);
+    }
+    return cachedBinDataView;
+  }
+
+  function decodeBinString(heapU8, start, byteLen) {
+    if (byteLen <= 0) {
+      return "";
+    }
+    if (byteLen <= 64) {
+      let ascii = true;
+      for (let i = 0; i < byteLen; i += 1) {
+        if (heapU8[start + i] >= 0x80) {
+          ascii = false;
+          break;
+        }
+      }
+      if (ascii) {
+        let out = "";
+        for (let i = 0; i < byteLen; i += 1) {
+          out += String.fromCharCode(heapU8[start + i]);
+        }
+        return out;
+      }
+    }
+    return decodeUtf8View(heapU8, start, byteLen);
+  }
+
+  function decodeGodotSignalBinFrame(heapU8, ptr, len, bridge, fallbackTransientHandles, outRefHandles, outPendingFinalizers) {
+    const base = (ptr >>> 0) + (heapU8.byteOffset >>> 0);
+    const end = base + (len | 0);
+    if (!heapU8 || len < 16 || end > heapU8.buffer.byteLength) {
+      throw new Error("JSB_SIGNAL_BIN_TRUNCATED：二进制信号帧头长度不足。");
+    }
+    const dv = getSignalBinDataView(heapU8);
+    const rawU8 = heapU8.byteOffset === 0 ? heapU8 : new Uint8Array(heapU8.buffer);
+    const magic = dv.getUint32(base, true);
+    if (magic !== 0x4e494247) {
+      throw new Error("JSB_SIGNAL_BIN_MAGIC：二进制信号帧魔数无效 0x" + magic.toString(16));
+    }
+    const version = rawU8[base + 4];
+    if (version !== 1) {
+      throw new Error("JSB_SIGNAL_BIN_VERSION：不支持的二进制信号帧版本 " + version);
+    }
+    const flags = rawU8[base + 5];
+    const argCount = dv.getUint16(base + 6, true);
+    let pos = base + 8;
+
+    function readStr() {
+      if (pos + 4 > end) throw new Error("JSB_SIGNAL_BIN_EOF：字符串长度越界。");
+      const slen = dv.getUint32(pos, true);
+      pos += 4;
+      if (pos + slen > end) throw new Error("JSB_SIGNAL_BIN_EOF：字符串内容越界。");
+      const s = decodeBinString(rawU8, pos, slen);
+      pos += slen;
+      return s;
+    }
+
+    function readF64() {
+      if (pos + 8 > end) throw new Error("JSB_SIGNAL_BIN_EOF：双精度浮点越界。");
+      const v = dv.getFloat64(pos, true);
+      pos += 8;
+      return v;
+    }
+
+    function readI32() {
+      if (pos + 4 > end) throw new Error("JSB_SIGNAL_BIN_EOF：32 位有符号整数越界。");
+      const v = dv.getInt32(pos, true);
+      pos += 4;
+      return v;
+    }
+
+    function readU32() {
+      if (pos + 4 > end) throw new Error("JSB_SIGNAL_BIN_EOF：32 位无符号整数越界。");
+      const v = dv.getUint32(pos, true);
+      pos += 4;
+      return v;
+    }
+
+    function readVec2(sdk) {
+      const x = readF64();
+      const y = readF64();
+      return sdk && typeof sdk.Vector2 === "function" ? new sdk.Vector2(x, y) : { __godotType: "Vector2", x, y };
+    }
+
+    function readVec2i(sdk) {
+      const x = readI32();
+      const y = readI32();
+      return sdk && typeof sdk.Vector2i === "function" ? new sdk.Vector2i(x, y) : { __godotType: "Vector2i", x, y };
+    }
+
+    function readVec3(sdk) {
+      const x = readF64();
+      const y = readF64();
+      const z = readF64();
+      return sdk && typeof sdk.Vector3 === "function" ? new sdk.Vector3(x, y, z) : { __godotType: "Vector3", x, y, z };
+    }
+
+    function readVec3i(sdk) {
+      const x = readI32();
+      const y = readI32();
+      const z = readI32();
+      return sdk && typeof sdk.Vector3i === "function" ? new sdk.Vector3i(x, y, z) : { __godotType: "Vector3i", x, y, z };
+    }
+
+    function readVec4(sdk) {
+      const x = readF64();
+      const y = readF64();
+      const z = readF64();
+      const w = readF64();
+      return sdk && typeof sdk.Vector4 === "function" ? new sdk.Vector4(x, y, z, w) : { __godotType: "Vector4", x, y, z, w };
+    }
+
+    function readVec4i(sdk) {
+      const x = readI32();
+      const y = readI32();
+      const z = readI32();
+      const w = readI32();
+      return sdk && typeof sdk.Vector4i === "function" ? new sdk.Vector4i(x, y, z, w) : { __godotType: "Vector4i", x, y, z, w };
+    }
+
+    function readColor(sdk) {
+      const r = readF64();
+      const g = readF64();
+      const b = readF64();
+      const a = readF64();
+      return sdk && typeof sdk.Color === "function" ? new sdk.Color(r, g, b, a) : { __godotType: "Color", r, g, b, a };
+    }
+
+    function readBasis(sdk) {
+      const x = readVec3(sdk);
+      const y = readVec3(sdk);
+      const z = readVec3(sdk);
+      return sdk && typeof sdk.Basis === "function" ? new sdk.Basis(x, y, z) : { __godotType: "Basis", x, y, z };
+    }
+
+    const sdk = activeGodotSdk;
+
+    function readValue(depth) {
+      if (depth > 14 || pos >= end) {
+        throw new Error("JSB_SIGNAL_BIN_EOF：值类型标签越界或嵌套过深。");
+      }
+      const tag = rawU8[pos++];
+      switch (tag) {
+        case 0: // BIN_NIL
+          return null;
+        case 1: { // BIN_BOOL
+          if (pos >= end) throw new Error("JSB_SIGNAL_BIN_EOF：布尔值越界。");
+          return rawU8[pos++] !== 0;
+        }
+        case 2: { // BIN_INT64
+          if (pos + 8 > end) throw new Error("JSB_SIGNAL_BIN_EOF：64 位整数越界。");
+          const lo = dv.getUint32(pos, true);
+          const hi = dv.getInt32(pos + 4, true);
+          pos += 8;
+          if (hi >= -0x200000 && hi <= 0x1fffff) {
+            const num = hi * 4294967296 + lo;
+            if (num >= -9007199254740991 && num <= 9007199254740991) {
+              return num;
+            }
+          }
+          if (typeof BigInt === "function") {
+            return (BigInt(hi) << 32n) | BigInt(lo);
+          }
+          return hi * 4294967296 + lo;
+        }
+        case 3: // BIN_FLOAT64
+          return readF64();
+        case 4: // BIN_STRING (String / StringName / NodePath)
+          return readStr();
+        case 5: { // BIN_OBJECT
+          if (pos + 13 > end) throw new Error("JSB_SIGNAL_BIN_EOF：对象引用越界。");
+          const classId = dv.getUint32(pos, true);
+          const lo = dv.getUint32(pos + 4, true);
+          const hi = dv.getUint32(pos + 8, true);
+          const isRefCounted = rawU8[pos + 12] !== 0;
+          pos += 13;
+          const handle = hi <= 0x1fffff
+            ? (hi * 4294967296 + lo)
+            : (typeof BigInt === "function" ? ((BigInt(hi) << 32n) | BigInt(lo)) : (hi * 4294967296 + lo));
+          if (isRefCounted && Array.isArray(outRefHandles)) {
+            outRefHandles.push(handle);
+          }
+          if (bridge && typeof bridge.wrapTypedObject === "function" && Number(handle) > 0) {
+            const rawHandle = bridge.wrapTypedObject(classId >>> 0, handle);
+            if (isRefCounted) {
+              if (Array.isArray(outPendingFinalizers)) {
+                outPendingFinalizers.push({ rawHandle, handle });
+              } else if (refCountedFinalizationRegistry && rawHandle && typeof rawHandle === "object") {
+                const runtimeId = Number(bridge.runtimeId) >>> 0;
+                const handleKey = String(runtimeId) + ":" + String(handle);
+                if (!registeredRefCountedHandles.has(handleKey)) {
+                  registeredRefCountedHandles.add(handleKey);
+                  refCountedFinalizationRegistry.register(rawHandle, {
+                    key: handleKey,
+                    bridge,
+                    handle,
+                  });
+                }
+              } else if (Array.isArray(fallbackTransientHandles)) {
+                fallbackTransientHandles.push(handle);
+              }
+            }
+            return wrapHandleAsTypedObject(rawHandle);
+          }
+          return {
+            __godottsxBackendTypedObjectRef: true,
+            typedClassId: classId,
+            typedObjectHandle: handle,
+            typedObjectHandleLo: lo,
+            typedObjectHandleHi: hi,
+            ...(isRefCounted ? { refCounted: true } : {}),
+            dispatcherContract: "native-typed-binding",
+          };
+        }
+        case 6: // BIN_VECTOR2
+          return readVec2(sdk);
+        case 7: // BIN_VECTOR2I
+          return readVec2i(sdk);
+        case 8: // BIN_VECTOR3
+          return readVec3(sdk);
+        case 9: // BIN_VECTOR3I
+          return readVec3i(sdk);
+        case 10: // BIN_VECTOR4
+          return readVec4(sdk);
+        case 11: // BIN_VECTOR4I
+          return readVec4i(sdk);
+        case 12: { // BIN_RECT2
+          const position = readVec2(sdk);
+          const size = readVec2(sdk);
+          return sdk && typeof sdk.Rect2 === "function" ? new sdk.Rect2(position, size) : { __godotType: "Rect2", position, size };
+        }
+        case 13: { // BIN_RECT2I
+          const position = readVec2i(sdk);
+          const size = readVec2i(sdk);
+          return sdk && typeof sdk.Rect2i === "function" ? new sdk.Rect2i(position, size) : { __godotType: "Rect2i", position, size };
+        }
+        case 14: // BIN_COLOR
+          return readColor(sdk);
+        case 15: { // BIN_QUATERNION
+          const x = readF64();
+          const y = readF64();
+          const z = readF64();
+          const w = readF64();
+          return sdk && typeof sdk.Quaternion === "function" ? new sdk.Quaternion(x, y, z, w) : { __godotType: "Quaternion", x, y, z, w };
+        }
+        case 16: { // BIN_AABB
+          const position = readVec3(sdk);
+          const size = readVec3(sdk);
+          return sdk && typeof sdk.AABB === "function" ? new sdk.AABB(position, size) : { __godotType: "AABB", position, size };
+        }
+        case 17: { // BIN_PLANE
+          const normal = readVec3(sdk);
+          const d = readF64();
+          return sdk && typeof sdk.Plane === "function" ? new sdk.Plane(normal, d) : { __godotType: "Plane", normal, d };
+        }
+        case 18: // BIN_BASIS
+          return readBasis(sdk);
+        case 19: { // BIN_TRANSFORM2D
+          const x = readVec2(sdk);
+          const y = readVec2(sdk);
+          const origin = readVec2(sdk);
+          return sdk && typeof sdk.Transform2D === "function" ? new sdk.Transform2D(x, y, origin) : { __godotType: "Transform2D", x, y, origin };
+        }
+        case 20: { // BIN_TRANSFORM3D
+          const basis = readBasis(sdk);
+          const origin = readVec3(sdk);
+          return sdk && typeof sdk.Transform3D === "function" ? new sdk.Transform3D(basis, origin) : { __godotType: "Transform3D", basis, origin };
+        }
+        case 21: { // BIN_PROJECTION
+          const x = readVec4(sdk);
+          const y = readVec4(sdk);
+          const z = readVec4(sdk);
+          const w = readVec4(sdk);
+          return sdk && typeof sdk.Projection === "function" ? new sdk.Projection(x, y, z, w) : { __godotType: "Projection", x, y, z, w };
+        }
+        case 22: { // BIN_RID
+          if (pos + 9 > end) throw new Error("JSB_SIGNAL_BIN_EOF：RID 数据越界。");
+          const lo = dv.getUint32(pos, true);
+          const hi = dv.getUint32(pos + 4, true);
+          const valid = rawU8[pos + 8] !== 0;
+          pos += 9;
+          const ridId = typeof BigInt === "function" ? ((BigInt(hi) << 32n) | BigInt(lo)) : (hi * 4294967296 + lo);
+          return sdk && typeof sdk.RidVariant === "function" ? new sdk.RidVariant(ridId, valid) : { __godotType: "RID", id: ridId, valid };
+        }
+        case 23: { // BIN_CALLABLE
+          if (pos >= end) throw new Error("JSB_SIGNAL_BIN_EOF：Callable 数据越界。");
+          const hasTarget = rawU8[pos++] !== 0;
+          const target = hasTarget ? readValue(depth + 1) : null;
+          const method = readStr();
+          return sdk && typeof sdk.CallableVariant === "function"
+            ? new sdk.CallableVariant(target, method)
+            : { __godotType: "Callable", target, method };
+        }
+        case 24: { // BIN_SIGNAL
+          if (pos >= end) throw new Error("JSB_SIGNAL_BIN_EOF：Signal 数据越界。");
+          const hasTarget = rawU8[pos++] !== 0;
+          const target = hasTarget ? readValue(depth + 1) : null;
+          const sigName = readStr();
+          return sdk && typeof sdk.SignalVariant === "function"
+            ? new sdk.SignalVariant(target, sigName)
+            : { __godotType: "Signal", target, signalName: sigName };
+        }
+        case 25: { // BIN_ARRAY
+          const count = readU32();
+          const arr = new Array(count);
+          for (let i = 0; i < count; i += 1) {
+            arr[i] = readValue(depth + 1);
+          }
+          return arr;
+        }
+        case 26: { // BIN_DICTIONARY
+          const count = readU32();
+          const obj = {};
+          for (let i = 0; i < count; i += 1) {
+            const k = readStr();
+            obj[k] = readValue(depth + 1);
+          }
+          if (typeof obj.__godotType === "string") {
+            return hydrateEncodedGodotValueType(obj, sdk);
+          }
+          return obj;
+        }
+        case 27: { // BIN_PACKED_BYTE_ARRAY
+          const count = readU32();
+          if (pos + count > end) throw new Error("JSB_SIGNAL_BIN_EOF：PackedByteArray 数据越界。");
+          const out = new Uint8Array(count);
+          out.set(rawU8.subarray(pos, pos + count));
+          pos += count;
+          return out;
+        }
+        case 28: { // BIN_PACKED_INT32_ARRAY
+          const count = readU32();
+          const bytes = count * 4;
+          if (pos + bytes > end) throw new Error("JSB_SIGNAL_BIN_EOF：PackedInt32Array 数据越界。");
+          const out = new Int32Array(count);
+          for (let i = 0; i < count; i += 1) out[i] = dv.getInt32(pos + i * 4, true);
+          pos += bytes;
+          return out;
+        }
+        case 29: { // BIN_PACKED_INT64_ARRAY
+          const count = readU32();
+          const bytes = count * 8;
+          if (pos + bytes > end) throw new Error("JSB_SIGNAL_BIN_EOF：PackedInt64Array 数据越界。");
+          if (typeof BigInt64Array === "function" && typeof BigInt === "function") {
+            const out = new BigInt64Array(count);
+            for (let i = 0; i < count; i += 1) {
+              const lo = dv.getUint32(pos + i * 8, true);
+              const hi = dv.getInt32(pos + i * 8 + 4, true);
+              out[i] = (BigInt(hi) << 32n) | BigInt(lo);
+            }
+            pos += bytes;
+            return out;
+          }
+          const out = new Array(count);
+          for (let i = 0; i < count; i += 1) {
+            const lo = dv.getUint32(pos + i * 8, true);
+            const hi = dv.getInt32(pos + i * 8 + 4, true);
+            out[i] = hi * 4294967296 + lo;
+          }
+          pos += bytes;
+          return out;
+        }
+        case 30: { // BIN_PACKED_FLOAT32_ARRAY
+          const count = readU32();
+          const bytes = count * 4;
+          if (pos + bytes > end) throw new Error("JSB_SIGNAL_BIN_EOF：PackedFloat32Array 数据越界。");
+          const out = new Float32Array(count);
+          for (let i = 0; i < count; i += 1) out[i] = dv.getFloat32(pos + i * 4, true);
+          pos += bytes;
+          return out;
+        }
+        case 31: { // BIN_PACKED_FLOAT64_ARRAY
+          const count = readU32();
+          const bytes = count * 8;
+          if (pos + bytes > end) throw new Error("JSB_SIGNAL_BIN_EOF：PackedFloat64Array 数据越界。");
+          const out = new Float64Array(count);
+          for (let i = 0; i < count; i += 1) out[i] = dv.getFloat64(pos + i * 8, true);
+          pos += bytes;
+          return out;
+        }
+        case 32: { // BIN_PACKED_STRING_ARRAY
+          const count = readU32();
+          const out = new Array(count);
+          for (let i = 0; i < count; i += 1) out[i] = readStr();
+          return out;
+        }
+        case 33: { // BIN_PACKED_VECTOR2_ARRAY
+          const count = readU32();
+          const out = new Array(count);
+          for (let i = 0; i < count; i += 1) out[i] = readVec2(sdk);
+          return out;
+        }
+        case 34: { // BIN_PACKED_VECTOR3_ARRAY
+          const count = readU32();
+          const out = new Array(count);
+          for (let i = 0; i < count; i += 1) out[i] = readVec3(sdk);
+          return out;
+        }
+        case 35: { // BIN_PACKED_COLOR_ARRAY
+          const count = readU32();
+          const out = new Array(count);
+          for (let i = 0; i < count; i += 1) out[i] = readColor(sdk);
+          return out;
+        }
+        case 36: { // BIN_PACKED_VECTOR4_ARRAY
+          const count = readU32();
+          const out = new Array(count);
+          for (let i = 0; i < count; i += 1) out[i] = readVec4(sdk);
+          return out;
+        }
+        case 37: { // BIN_JSON_FALLBACK
+          const jsonText = readStr();
+          const parsed = JSON.parse(jsonText);
+          return hydrateGodotPayloadValue(parsed, bridge, depth + 1, fallbackTransientHandles);
+        }
+        default:
+          throw new Error("JSB_SIGNAL_BIN_TAG：未知的二进制 Variant 标签 " + tag);
+      }
+    }
+
+    const callbackId = readStr();
+    const signalName = readStr();
+    const args = new Array(argCount);
+    for (let i = 0; i < argCount; i += 1) {
+      args[i] = readValue(0);
+    }
+    return { callbackId, signalName, args, flags };
+  }
+
+  function canReceiveGodotSignalBin() {
+    if (!activeBehaviourHost || !activeBehaviourBridge || pendingGodotEvents.length !== 0) {
+      return 0;
+    }
+    if (root.__godottsxRuntimeLogEndpoint || root.__godottsxRuntimeLogSession) {
+      return 0;
+    }
+    const recv = root.__godottsxReceiveGodotEvent;
+    if (typeof recv !== "function" || recv.__godottsxDefaultEventReceiver !== true) {
+      return 0;
+    }
+    return typeof activeBehaviourHost.receiveEvent === "function" ? 1 : 0;
+  }
+
+  mirrorGlobal("__godottsxCanReceiveGodotSignalBin", canReceiveGodotSignalBin);
+
+  mirrorGlobal("__godottsxDecodeGodotSignalBin", function decodeGodotSignalBinForTest(heapU8, ptr, len, bridge, fallbackTransientHandles, outRefHandles) {
+    return decodeGodotSignalBinFrame(heapU8, ptr, len, bridge || activeBehaviourBridge, fallbackTransientHandles, outRefHandles);
+  });
+
+  mirrorGlobal("__godottsxReceiveGodotSignalBin", function receiveGodotSignalBin(heapU8, ptr, len) {
+    if (!canReceiveGodotSignalBin()) {
+      return 0;
+    }
+    const bridge = activeBehaviourBridge;
+    const host = activeBehaviourHost;
+    drainPendingDroppedRefCountedHandles(bridge);
+    const fallbackTransientHandles = refCountedFinalizationRegistry ? null : [];
+    const decodedRefHandles = [];
+    const pendingFinalizers = [];
+    let decoded = null;
+    try {
+      decoded = decodeGodotSignalBinFrame(
+        heapU8,
+        ptr,
+        len,
+        bridge,
+        fallbackTransientHandles,
+        decodedRefHandles,
+        pendingFinalizers,
+      );
+    } catch (error) {
+      if (decodedRefHandles.length > 0 && bridge && typeof bridge.freeObject === "function") {
+        const runtimeId = Number(bridge.runtimeId) >>> 0;
+        const freedSet = new Set();
+        for (let i = 0; i < decodedRefHandles.length; i += 1) {
+          const h = decodedRefHandles[i];
+          const hk = String(runtimeId) + ":" + String(h);
+          if (registeredRefCountedHandles.has(hk) || freedSet.has(hk)) continue;
+          freedSet.add(hk);
+          try {
+            bridge.freeObject(h);
+          } catch {}
+        }
+      }
+      emitRuntimeLog("error", "minigame-ts-behaviour-error", {
+        eventType: "godot.signal",
+        message: error && error.message ? String(error.message) : String(error || ""),
+        stack: error && error.stack ? String(error.stack) : "",
+      });
+      return -1;
+    }
+    if (pendingFinalizers.length > 0) {
+      const runtimeId = Number(bridge.runtimeId) >>> 0;
+      for (let i = 0; i < pendingFinalizers.length; i += 1) {
+        const entry = pendingFinalizers[i];
+        if (refCountedFinalizationRegistry && entry.rawHandle && typeof entry.rawHandle === "object") {
+          const handleKey = String(runtimeId) + ":" + String(entry.handle);
+          if (!registeredRefCountedHandles.has(handleKey)) {
+            registeredRefCountedHandles.add(handleKey);
+            refCountedFinalizationRegistry.register(entry.rawHandle, {
+              key: handleKey,
+              bridge,
+              handle: entry.handle,
+            });
+          }
+        } else if (Array.isArray(fallbackTransientHandles)) {
+          fallbackTransientHandles.push(entry.handle);
+        }
+      }
+    }
+    // Note: ALL bytes from heapU8 are now decoded before invoking user TS handlers,
+    // so re-entrant emitSignal inside the handler can safely use/grow the WASM arena.
+    let operation = null;
+    try {
+      operation = host.receiveEvent({
+        type: "godot.signal",
+        payload: {
+          callbackId: decoded.callbackId,
+          signalName: decoded.signalName,
+          args: decoded.args,
+        },
+      });
+    } catch (error) {
+      emitRuntimeLog("error", "minigame-ts-behaviour-error", {
+        eventType: "godot.signal",
+        callbackId: decoded.callbackId,
+        signalName: decoded.signalName,
+        message: error && error.message ? String(error.message) : String(error || ""),
+        stack: error && error.stack ? String(error.stack) : "",
+      });
+    } finally {
+      if (fallbackTransientHandles && fallbackTransientHandles.length > 0 && typeof bridge.freeObject === "function") {
+        for (let i = 0; i < fallbackTransientHandles.length; i += 1) {
+          try {
+            bridge.freeObject(fallbackTransientHandles[i]);
+          } catch {}
+        }
+      }
+    }
+    if (operation && typeof operation.then === "function") {
+      operation.catch(onAsyncBehaviourError);
+    }
+    return 1;
+  });
+
   mirrorGlobal("__godottsxReceiveGodotEventUtf8", function receiveGodotEventUtf8(heapU8, ptr, len) {
+    if (typeof root.__godottsxReceiveGodotEvent !== "function") {
+      return 0;
+    }
     const raw = decodeUtf8View(heapU8, ptr, len);
-    if (raw && typeof root.__godottsxReceiveGodotEvent === "function") {
+    if (raw) {
       root.__godottsxReceiveGodotEvent(raw);
     }
+    return 1;
   });
 
   mirrorGlobal("__godottsxWebDirectBindSlotUtf8", function webDirectBindSlotUtf8(slotId, heapU8, ptr, len) {
