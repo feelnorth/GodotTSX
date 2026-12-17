@@ -268,7 +268,7 @@ function ensureGodotIgnoresGeneratedBuilds() {
 }
 
 function assertWebExport() {
-  assertFile(minigameCompatSource, "缺少 Puerts 小游戏兼容层源码。");
+  assertFile(minigameCompatSource, "缺少 GodotTSX 小游戏兼容层源码。");
   for (const filename of requiredWebFiles) {
     const filePath = path.join(webBuildDir, filename);
     assertFile(filePath, `缺少 Godot Web 导出文件：${filePath}。请先运行 npm run test:godot-web-export。`);
@@ -2243,9 +2243,9 @@ function createGeneratedReadme(miniGameAppId, remoteAssetBaseUrl, runtimeLogEndp
 - \`game.js\`：微信小游戏入口，加载 adapter 和 Godot Web runtime。
 - \`game.json\`：小游戏基础配置。
 - ${projectConfigLine}
-- \`adapter/godottsx-minigame-compat.js\`：对齐 Puerts 小游戏公开宿主边界，提供 \`wxRequire\`、\`__tgjsSetPromiseRejectCallback\` 和 \`godottsx_minigame_js_resources\` 模块加载入口。
+- \`adapter/godottsx-minigame-compat.js\`：提供 GodotTSX 小游戏公开宿主边界，包含 \`wxRequire\`、\`__tgjsSetPromiseRejectCallback\` 和 \`godottsx_minigame_js_resources\` 模块加载入口。
 - \`adapter/wechat-godot-adapter.js\`：最小 \`window/document/fetch/canvas/requestAnimationFrame\` 兼容层。
-- \`godottsx_minigame_js_resources/\`：预留给 GodotTSX 业务 JS 资源目录，路径与 Puerts 小游戏构建输出保持一致。
+- \`godottsx_minigame_js_resources/\`：GodotTSX 小游戏业务 JS 资源输出目录。
 - \`godot/\`：Godot Web 导出的 JS/WASM/PCK 资源，不包含浏览器 \`index.html\`。
 
 ## AppID

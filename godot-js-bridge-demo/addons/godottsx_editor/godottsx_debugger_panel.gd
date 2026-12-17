@@ -37,7 +37,7 @@ var _cdp_wait_check: CheckBox
 var _cdp_status_label: Label
 var _cdp_last_status: Dictionary = {}
 
-# Modern Unity / Cocos Creator-style In-Editor CDP Visual Debugger + 1-Click VS Code UI
+# Modern In-Editor CDP Visual Debugger + 1-Click VS Code UI
 var _modern_root: VBoxContainer
 var _legacy_advanced_box: VBoxContainer
 var _conn_badge_label: Label

@@ -1662,7 +1662,7 @@ Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool kno
     }
   }
 
-  // 语言层默认托管 V8 运行时（对标 GodotJS / Cocos Creator）：
+  // 语言层默认托管 V8 运行时：
   // 当业务场景树中未放置显式 GodotTSXRuntime 节点时，直接复用 ScriptLanguageExtension 全局常驻实例，
   // 支持任意新场景零节点直接运行与跨场景切换不掉状态。
   if (!instance->is_editor &&

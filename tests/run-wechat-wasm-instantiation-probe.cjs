@@ -40,7 +40,7 @@ async function main() {
     results: [],
     startedAt: new Date().toISOString(),
     boundary:
-      "This probe validates WXWebAssembly.instantiate source acceptance in WeChat DevTools only. It does not validate Godot runtime, Unity loader behavior, device runtime, upload review, or production CDN policy.",
+      "This probe validates WXWebAssembly.instantiate source acceptance in WeChat DevTools only. It does not validate Godot runtime, third-party loader behavior, device runtime, upload review, or production CDN policy.",
   };
 
   try {

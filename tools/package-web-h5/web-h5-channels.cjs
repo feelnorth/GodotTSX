@@ -1,7 +1,7 @@
 "use strict";
 
 // 海外 WebGL2 / 出海 H5 轻游戏渠道容器规范（纯框架层，零广告/支付/登录业务耦合）。
-// 对齐 Cocos Creator 3.8 Web Mobile / Web Desktop 与海外主流 H5 容器部署规范。
+// 海外主流 Web Mobile / Web Desktop H5 渠道部署规范。
 
 const WEB_H5_CHANNELS = Object.freeze({
   standard: Object.freeze({

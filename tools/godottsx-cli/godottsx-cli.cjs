@@ -1070,7 +1070,7 @@ async function runBundleOnce(projectDir, flags) {
   };
 
   // ---------------------------------------------------------------------------
-  // Mode 1 (Default): Cocos Creator-style Per-File Incremental Dev Build
+  // Mode 1 (Default): Per-File Incremental Dev Build
   // Only modified .ts files are transpiled 1-to-1 to bundle/<rel>.js + .js.map.
   // ---------------------------------------------------------------------------
   if (!isRelease && !flags.entry) {

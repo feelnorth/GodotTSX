@@ -107,7 +107,7 @@ function buildMiniGameJsResources(options = {}) {
       const prefix = commercial ? "商业小游戏" : "小游戏";
       throw new Error(`${prefix} JS 资源构建未生成任何 JavaScript 文件：${sourceDir}`);
     }
-    ensurePuertsMjsEntryAlias(outputDir, resources);
+    ensureMiniGameMjsEntryAlias(outputDir, resources);
     writeManifest(outputDir, {
       sourceDir,
       mode,
@@ -894,7 +894,7 @@ function pushUniqueResource(resources, resource) {
   }
 }
 
-function ensurePuertsMjsEntryAlias(outputDir, resources) {
+function ensureMiniGameMjsEntryAlias(outputDir, resources) {
   if (resources.includes("entry.mjs.js")) {
     return;
   }

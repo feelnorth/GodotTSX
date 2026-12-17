@@ -1194,7 +1194,7 @@ function createPackageManifest({
   return {
     platform: spec.id,
     family: spec.family,
-    cocosTargetId: spec.cocosTargetId,
+    platformTargetId: spec.platformTargetId,
     wasmPackagingMode: godot.wasmPackagingMode,
     project: commercialManifest.project,
     commercialProbe: commercialManifest.commercialProbe,

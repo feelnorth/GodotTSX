@@ -262,7 +262,7 @@ async function main() {
   assert.strictEqual(projectConfig.setting.ignoreDevUnusedFiles, false);
   assert.ok(
     projectConfig.setting.babelSetting.ignore.includes("godot/index.js"),
-    "Godot runtime should be ignored by WeChat Babel compiler like Puerts ignores its WebGL framework.",
+    "Godot runtime should be ignored by WeChat Babel compiler so compiled runtime JS is not transpiled.",
   );
   assert.strictEqual(projectConfig.setting.useIsolateContext, true);
   assert.strictEqual(projectConfig.setting.useCompilerModule, true);
@@ -1136,7 +1136,7 @@ async function main() {
   }
   assert.match(readme, /真机运行、上传审核、WebGL、音频、输入和文件系统兼容仍需要后续验证/);
 
-  await validatePuertsCompatSandbox();
+  await validateMiniGameCompatSandbox();
   await validateAdapterSandbox();
 
   console.log("微信小游戏包验证通过。");
@@ -1571,7 +1571,7 @@ function isInsideDirectory(filePath, directory) {
   return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
 }
 
-async function validatePuertsCompatSandbox() {
+async function validateMiniGameCompatSandbox() {
   const compatPath = path.join(packageDir, "adapter", "godottsx-minigame-compat.js");
   const source = fs.readFileSync(compatPath, "utf8");
   const requiredModules = [];
@@ -1605,7 +1605,8 @@ async function validatePuertsCompatSandbox() {
   assert.ok(sandbox.global && typeof sandbox.global === "object");
   assert.strictEqual(typeof sandbox.wxRequire, "function");
   assert.strictEqual(typeof sandbox.__tgjsSetPromiseRejectCallback, "function");
-  assert.strictEqual(typeof sandbox.__godottsxLoadPuertsMiniGameModule, "function");
+  assert.strictEqual(typeof sandbox.__godottsxLoadMiniGameModule, "function");
+  assert.strictEqual(sandbox.__godottsxLoadPuertsMiniGameModule, undefined);
   assert.strictEqual(sandbox.__godottsxMiniGameCompat.version, "0.1.0");
   assert.strictEqual(sandbox.__godottsxMiniGameCompat.resourceRoot, "godottsx_minigame_js_resources");
   assert.strictEqual(sandbox.__godottsxMiniGameCompat.hasWxRequire, true);
@@ -1616,11 +1617,11 @@ async function validatePuertsCompatSandbox() {
   assert.strictEqual(unhandledRejectionHandler, promiseRejectCallback);
 
   assert.deepStrictEqual(
-    sandbox.__godottsxLoadPuertsMiniGameModule("game/main"),
+    sandbox.__godottsxLoadMiniGameModule("game/main"),
     { modulePath: "godottsx_minigame_js_resources/game/main.js" },
   );
   assert.deepStrictEqual(
-    sandbox.__godottsxLoadPuertsMiniGameModule("game/boot.js"),
+    sandbox.__godottsxLoadMiniGameModule("game/boot.js"),
     { modulePath: "godottsx_minigame_js_resources/game/boot.js" },
   );
   assert.deepStrictEqual(requiredModules, [

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-// GodotTSX 海外 WebGL2 轻游戏渠道打包器（对齐 Cocos Creator 3.8 出海 Web 端）。
+// GodotTSX 海外 WebGL2 轻游戏渠道打包器。
 // 纯框架层零业务耦合：
 // - Brotli (.wasm.br / .pck.br) + Gzip (.wasm.gz / .pck.gz) 双流式压缩与浏览器原生流式解压
 // - 移动端首屏触摸音频自动解锁 + 切后台静音/前台恢复

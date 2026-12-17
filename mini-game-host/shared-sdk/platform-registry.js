@@ -5,7 +5,7 @@
     wechat: Object.freeze({
       id: "wechat",
       displayName: "微信小游戏",
-      cocosTargetId: "wechatgame",
+      platformTargetId: "wechatgame",
       family: "minigame",
       apiNamespace: "wx",
       fallbackNamespaces: Object.freeze([]),
@@ -25,7 +25,7 @@
     douyin: Object.freeze({
       id: "douyin",
       displayName: "抖音小游戏",
-      cocosTargetId: "bytedance-mini-game",
+      platformTargetId: "bytedance-mini-game",
       family: "minigame",
       apiNamespace: "tt",
       fallbackNamespaces: Object.freeze([]),
@@ -45,7 +45,7 @@
     qq: Object.freeze({
       id: "qq",
       displayName: "QQ 小游戏",
-      cocosTargetId: "qqplay",
+      platformTargetId: "qqplay",
       family: "minigame",
       apiNamespace: "qq",
       fallbackNamespaces: Object.freeze(["wx"]),
@@ -65,7 +65,7 @@
     alipay: Object.freeze({
       id: "alipay",
       displayName: "支付宝小游戏",
-      cocosTargetId: "alipay-mini-game",
+      platformTargetId: "alipay-mini-game",
       family: "minigame",
       apiNamespace: "my",
       fallbackNamespaces: Object.freeze([]),
@@ -85,7 +85,7 @@
     taobao: Object.freeze({
       id: "taobao",
       displayName: "淘宝小游戏",
-      cocosTargetId: "taobao-mini-game",
+      platformTargetId: "taobao-mini-game",
       family: "minigame",
       apiNamespace: "my",
       fallbackNamespaces: Object.freeze([]),
@@ -105,7 +105,7 @@
     meituan: Object.freeze({
       id: "meituan",
       displayName: "美团小游戏",
-      cocosTargetId: "meituan-mini-game",
+      platformTargetId: "meituan-mini-game",
       family: "minigame",
       apiNamespace: "mt",
       fallbackNamespaces: Object.freeze(["wx"]),
@@ -125,7 +125,7 @@
     bilibili: Object.freeze({
       id: "bilibili",
       displayName: "哔哩哔哩小游戏",
-      cocosTargetId: "biligame",
+      platformTargetId: "biligame",
       family: "minigame",
       apiNamespace: "bl",
       fallbackNamespaces: Object.freeze(["wx"]),
@@ -145,7 +145,7 @@
     kuaishou: Object.freeze({
       id: "kuaishou",
       displayName: "快手小游戏",
-      cocosTargetId: "kuaishou-mini-game",
+      platformTargetId: "kuaishou-mini-game",
       family: "minigame",
       apiNamespace: "ks",
       fallbackNamespaces: Object.freeze(["kwaigame", "wx"]),
@@ -165,7 +165,7 @@
     huawei: Object.freeze({
       id: "huawei",
       displayName: "华为快游戏",
-      cocosTargetId: "huawei-quick-game",
+      platformTargetId: "huawei-quick-game",
       family: "quickgame-rpk",
       apiNamespace: "qg",
       fallbackNamespaces: Object.freeze(["hbs"]),
@@ -187,7 +187,7 @@
     oppo: Object.freeze({
       id: "oppo",
       displayName: "OPPO 小游戏",
-      cocosTargetId: "oppo-mini-game",
+      platformTargetId: "oppo-mini-game",
       family: "quickgame-rpk",
       apiNamespace: "qg",
       fallbackNamespaces: Object.freeze([]),
@@ -209,7 +209,7 @@
     vivo: Object.freeze({
       id: "vivo",
       displayName: "vivo 小游戏",
-      cocosTargetId: "vivo-mini-game",
+      platformTargetId: "vivo-mini-game",
       family: "quickgame-rpk",
       apiNamespace: "qg",
       fallbackNamespaces: Object.freeze([]),
@@ -232,7 +232,7 @@
     xiaomi: Object.freeze({
       id: "xiaomi",
       displayName: "小米快游戏",
-      cocosTargetId: "xiaomi-quick-game",
+      platformTargetId: "xiaomi-quick-game",
       family: "quickgame-rpk",
       apiNamespace: "qg",
       fallbackNamespaces: Object.freeze([]),
@@ -254,7 +254,7 @@
     honor: Object.freeze({
       id: "honor",
       displayName: "荣耀小游戏",
-      cocosTargetId: "honor-mini-game",
+      platformTargetId: "honor-mini-game",
       family: "quickgame-rpk",
       apiNamespace: "qg",
       fallbackNamespaces: Object.freeze([]),

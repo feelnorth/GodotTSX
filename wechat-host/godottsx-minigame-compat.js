@@ -1,4 +1,4 @@
-(function installGodotTSXPuertsMiniGameCompat(root) {
+(function installGodotTSXMiniGameCompat(root) {
   "use strict";
 
   // BEGIN GENERATED GDCLASS HOOKS
@@ -41,9 +41,9 @@
     }
   });
 
-  safeSetDefault(root, "__godottsxLoadPuertsMiniGameModule", function loadPuertsMiniGameModule(fileName) {
+  safeSetDefault(root, "__godottsxLoadMiniGameModule", function loadMiniGameModule(fileName) {
     if (typeof root.wxRequire !== "function" && !localRequire) {
-      throw new Error("Puerts 风格小游戏模块加载缺少 wxRequire。");
+      throw new Error("GodotTSX 小游戏模块加载缺少 wxRequire。");
     }
     const normalizedFileName = String(fileName || "").replace(/^\/+/, "");
     const resourcePath = resourceRoot + "/" + (normalizedFileName.endsWith(".js") ? normalizedFileName : normalizedFileName + ".js");
@@ -70,13 +70,13 @@
         }
       }
     }
-    emitRuntimeLog("warn", "puerts-minigame-module-load-failed", {
+    emitRuntimeLog("warn", "minigame-module-load-failed", {
       requested: normalizedFileName,
       modulePath,
       message: primaryError && primaryError.message ? String(primaryError.message) : String(primaryError || ""),
     });
     throw new Error(
-      "无法加载 Puerts 风格小游戏模块：" + normalizedFileName + "；路径：" + modulePath +
+      "无法加载 GodotTSX 小游戏模块：" + normalizedFileName + "；路径：" + modulePath +
         "；原因：" + (primaryError && primaryError.message ? String(primaryError.message) : String(primaryError || "未知错误")),
     );
   });
@@ -848,7 +848,7 @@
     activeClassCtorById = null;
     activeParentClassIds = null;
     try {
-      const godotSdk = root.__godottsxLoadPuertsMiniGameModule("godottsx/godot");
+      const godotSdk = root.__godottsxLoadMiniGameModule("godottsx/godot");
       if (!godotSdk || typeof godotSdk.GodotTypedApi !== "function") {
         return;
       }
@@ -894,7 +894,7 @@
     }
     installWebFastInputHost(bridge);
     installTypedObjectClassResolver(bridge);
-    const entryModule = root.__godottsxLoadPuertsMiniGameModule("entry");
+    const entryModule = root.__godottsxLoadMiniGameModule("entry");
     if (!entryModule || typeof entryModule.createGodotJsBehaviourHost !== "function") {
       throw new Error("小游戏业务入口模块缺少 createGodotJsBehaviourHost 导出。");
     }

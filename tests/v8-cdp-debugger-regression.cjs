@@ -254,7 +254,7 @@ async function runCdpBreakpointTest() {
       ].join("\n"),
     );
 
-    // Verify Cocos-style per-file incremental dev compilation:
+    // Verify per-file incremental dev compilation:
     // 1) Initial build compiles both .ts files
     const b1 = await runBundleOnce(projectDir, { sourcemap: true, profile: "compact" });
     assert.equal(b1.mode, "dev-per-file-incremental");

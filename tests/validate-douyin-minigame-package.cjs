@@ -472,7 +472,7 @@ assert.match(adapterJs, /douyin-fetch-local-failed/);
 assert.match(adapterJs, /\.bin/);
 
 const compatJs = fs.readFileSync(path.join(packageDir, "adapter/godottsx-minigame-compat.js"), "utf8");
-validatePuertsCompatSandbox(compatJs);
+validateMiniGameCompatSandbox(compatJs);
 
 const entryJs = fs.readFileSync(path.join(packageDir, "godottsx_minigame_js_resources/entry.mjs.js"), "utf8");
 const resourcesManifest = JSON.parse(fs.readFileSync(path.join(packageDir, "godottsx_minigame_js_resources/godottsx.minigame-resources.json"), "utf8"));
@@ -564,7 +564,7 @@ function assertNoMiniGameNodeProtocolImports(relativePath, source) {
   }
 }
 
-function validatePuertsCompatSandbox(source) {
+function validateMiniGameCompatSandbox(source) {
   const requiredModules = [];
   const runtimeLogs = [];
   const sandbox = {
@@ -591,9 +591,10 @@ function validatePuertsCompatSandbox(source) {
 
   vm.runInNewContext(source, sandbox, { filename: "adapter/godottsx-minigame-compat.js" });
 
-  assert.equal(typeof sandbox.__godottsxLoadPuertsMiniGameModule, "function");
+  assert.equal(typeof sandbox.__godottsxLoadMiniGameModule, "function");
+  assert.equal(sandbox.__godottsxLoadPuertsMiniGameModule, undefined);
   assert.deepEqual(
-    sandbox.__godottsxLoadPuertsMiniGameModule("entry.mjs"),
+    sandbox.__godottsxLoadMiniGameModule("entry.mjs"),
     { modulePath: "./godottsx_minigame_js_resources/entry.mjs.js" },
   );
   assert.deepEqual(requiredModules, [

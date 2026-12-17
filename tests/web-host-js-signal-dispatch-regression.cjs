@@ -406,7 +406,7 @@ const sandbox = {
   __godottsxRecordRuntimeLog(level, source, detail) {
     runtimeLogs.push({ level, source, detail });
   },
-  __godottsxLoadPuertsMiniGameModule(specifier) {
+  __godottsxLoadMiniGameModule(specifier) {
     if (specifier === "godottsx/godot") {
       return godotSdk;
     }
@@ -876,7 +876,7 @@ assert.throws(
     TypeError,
     FinalizationRegistry: TrackingFinalizationRegistry,
     __godottsxRecordRuntimeLog() {},
-    __godottsxLoadPuertsMiniGameModule(specifier) {
+    __godottsxLoadMiniGameModule(specifier) {
       if (specifier === "entry" && entryReturnsNullHost) {
         return { createGodotJsBehaviourHost: () => null };
       }

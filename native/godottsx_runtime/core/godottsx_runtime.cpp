@@ -3470,7 +3470,7 @@ Dictionary GodotTSXRuntime::load_bundle_manifest_internal(
         bootstrap_result);
   }
   godottsx_native_trace("load_bundle_manifest:evaluate-bootstrap-after");
-  const String puerts_host_bootstrap =
+  const String native_host_bootstrap =
       "globalThis.__godottsxNativeRecordedEvents = globalThis.__godottsxNativeRecordedEvents || [];"
       "globalThis.__godottsxNativeReceiveGodotEvent = globalThis.__godottsxNativeReceiveGodotEvent || function(event) {"
       "  const rec = globalThis.__godottsxNativeRecordedEvents;"
@@ -3827,13 +3827,13 @@ Dictionary GodotTSXRuntime::load_bundle_manifest_internal(
 #endif
   godottsx_native_trace("load_bundle_manifest:evaluate-host-bootstrap-before");
   const Dictionary host_bootstrap_result = evaluate_runtime_source_at_safepoint(
-      puerts_host_bootstrap,
-      "godottsx-native-puerts-host-bootstrap.js");
+      native_host_bootstrap,
+      "godottsx-native-host-bootstrap.js");
   if (!bool(Variant(host_bootstrap_result.get("ok", false)))) {
     return fail_bundle_load(
         "bundle_host_bootstrap_execution_failed",
         "Bundle host bootstrap execution failed.",
-        "godottsx-native-puerts-host-bootstrap.js",
+        "godottsx-native-host-bootstrap.js",
         host_bootstrap_result);
   }
   godottsx_native_trace("load_bundle_manifest:evaluate-host-bootstrap-after");

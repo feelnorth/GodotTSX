@@ -2652,7 +2652,7 @@ export type ProjectNodePath = GodotTSXProjectTypes extends { readonly nodePaths:
   : string;
 
 /**
- * 自动绑定子节点引用（对标 GDScript `@onready var x = $Path` / Cocos `@property(Node)`）。
+ * 自动绑定子节点引用（对标 GDScript `@onready var x = $Path`）。
  * 省略路径时默认按属性名作为子节点路径查找，首次读取自动缓存为实例直接字段，且支持 HMR 热更新动态新增。
  */
 export function gdnode(nodePath?: ProjectNodePath): any;
