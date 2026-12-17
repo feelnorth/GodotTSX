@@ -108,10 +108,34 @@
       throw new Error("缺少共享热更虚拟机客户端模块 hotupdate-wasm-client.js。");
     }
 
+    // 0. 静态单 WASM 同址内核优先：若主引擎 WASM 已内嵌 QuickJS+TVM，直接复用共享线性内存（省去第二份 WASM 实例与内存）
+    if (
+      opts.colocatedModule &&
+      typeof sharedClient.MiniGameDualHotUpdateVm.hasColocatedExports === "function" &&
+      sharedClient.MiniGameDualHotUpdateVm.hasColocatedExports(opts.colocatedModule)
+    ) {
+      return sharedClient.MiniGameDualHotUpdateVm.fromColocatedModule(opts.colocatedModule, {
+        nodeCapacity: nodeCapacity,
+      });
+    }
+    if (
+      !opts.wasmSource &&
+      opts.preferColocated !== false &&
+      typeof sharedClient.MiniGameDualHotUpdateVm.resolveColocatedFromGlobal === "function"
+    ) {
+      var detectedColocated = sharedClient.MiniGameDualHotUpdateVm.resolveColocatedFromGlobal(targetRoot);
+      if (detectedColocated) {
+        return sharedClient.MiniGameDualHotUpdateVm.fromColocatedModule(detectedColocated, {
+          nodeCapacity: nodeCapacity,
+        });
+      }
+    }
+
     // 1. 若调用方已显式提供 WebAssembly.Module 或字节缓冲区，直接复用共享实例化逻辑
     if (opts.wasmSource) {
       return sharedClient.MiniGameDualHotUpdateVm.instantiate({
         wasmSource: opts.wasmSource,
+        preferColocated: false,
         wasmPathInPackage: wasmPathInPackage,
         nodeCapacity: nodeCapacity,
       });
@@ -204,6 +228,8 @@
       }
       var vm = await instantiateUniversalHotUpdateVm({
         root: opts.root || root,
+        colocatedModule: opts.colocatedModule,
+        preferColocated: opts.preferColocated,
         wasmSource: opts.wasmSource,
         wasmPathInPackage: opts.wasmPathInPackage,
         nodeCapacity: opts.nodeCapacity,

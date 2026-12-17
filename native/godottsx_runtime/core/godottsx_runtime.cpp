@@ -15,6 +15,9 @@
 #if defined(GODOTTSX_WEB_DIRECT_LIFECYCLE)
 #include "../web/web_direct_lifecycle.h"
 #endif
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+#include "../web/web_colocated_hotupdate_bridge.h"
+#endif
 #endif
 
 #include <godot_cpp/classes/dir_access.hpp>
@@ -2620,6 +2623,57 @@ int32_t GodotTSXRuntime::try_emit_host_js_signal_binary(
 #endif
 }
 
+#if defined(WEB_ENABLED) && defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+uint64_t GodotTSXRuntime::acquire_colocated_signal_object_handle(
+    Object *object,
+    uint32_t *out_class_id,
+    bool *out_is_ref_counted) {
+  if (out_class_id != nullptr) *out_class_id = 0;
+  if (out_is_ref_counted != nullptr) *out_is_ref_counted = false;
+  if (object == nullptr) return 0;
+  const uint32_t class_id = godottsx_typed_class_id_for_object(object);
+  if (out_class_id != nullptr) *out_class_id = class_id;
+  std::vector<uint64_t> transient_handles;
+  bool is_ref = false;
+  const uint64_t handle = acquire_host_js_event_object_handle(
+      object, class_id, transient_handles, &is_ref);
+  if (out_is_ref_counted != nullptr) *out_is_ref_counted = is_ref;
+  return handle;
+}
+
+void GodotTSXRuntime::release_colocated_signal_ref_handle(uint64_t handle) {
+  if (handle == 0) return;
+  std::vector<uint64_t> transient_handles;
+  transient_handles.push_back(handle);
+  release_transient_host_js_event_handles(transient_handles);
+}
+
+uint32_t godottsx_web_colocated_get_runtime_id(const GodotTSXRuntime *runtime) {
+  return runtime != nullptr ? runtime->get_web_typed_abi_runtime_id_colocated() : 0u;
+}
+
+uint64_t godottsx_web_colocated_acquire_signal_object_handle(
+    GodotTSXRuntime *runtime,
+    Object *object,
+    uint32_t *out_class_id,
+    bool *out_is_ref_counted) {
+  if (runtime == nullptr) {
+    if (out_class_id != nullptr) *out_class_id = 0;
+    if (out_is_ref_counted != nullptr) *out_is_ref_counted = false;
+    return 0;
+  }
+  return runtime->acquire_colocated_signal_object_handle(object, out_class_id, out_is_ref_counted);
+}
+
+void godottsx_web_colocated_release_signal_ref_handle(
+    GodotTSXRuntime *runtime,
+    uint64_t handle) {
+  if (runtime != nullptr && handle != 0) {
+    runtime->release_colocated_signal_ref_handle(handle);
+  }
+}
+#endif
+
 void GodotTSXRuntime::record_api_signal(const String &callback_id, const String &signal_name, const Array &args) {
   record_api_signal_internal(callback_id, signal_name, args, false);
 }
@@ -2630,6 +2684,32 @@ void GodotTSXRuntime::record_api_signal_internal(
     const Array &args,
     bool binary_already_attempted) {
   if (is_host_js_dispatcher()) {
+#if defined(WEB_ENABLED) && defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (!binary_already_attempted && godottsx_web_colocated_has_signal_handlers()) {
+      const int64_t arg_count = args.size();
+      if (arg_count <= 16) {
+        Variant stack_vals[16];
+        const Variant *arg_ptrs[16];
+        for (int64_t i = 0; i < arg_count; ++i) {
+          stack_vals[i] = args[i];
+          arg_ptrs[i] = &stack_vals[i];
+        }
+        if (godottsx_web_colocated_try_dispatch_signal(this, callback_id, signal_name, arg_ptrs, arg_count)) {
+          return;
+        }
+      } else {
+        std::vector<Variant> heap_vals(static_cast<size_t>(arg_count));
+        std::vector<const Variant *> arg_ptrs(static_cast<size_t>(arg_count));
+        for (int64_t i = 0; i < arg_count; ++i) {
+          heap_vals[static_cast<size_t>(i)] = args[i];
+          arg_ptrs[static_cast<size_t>(i)] = &heap_vals[static_cast<size_t>(i)];
+        }
+        if (godottsx_web_colocated_try_dispatch_signal(this, callback_id, signal_name, arg_ptrs.data(), arg_count)) {
+          return;
+        }
+      }
+    }
+#endif
     if (should_record_host_js_signal_history()) {
       Dictionary payload;
       payload[JSB_OBF_GD_STR("callbackId", 0x31a2b307u)] = callback_id;
@@ -2706,6 +2786,12 @@ void GodotTSXRuntime::record_api_signal_internal(
 void GodotTSXRuntime::_on_api_signal_0(const String &callback_id, const String &signal_name) {
   bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
+#if defined(WEB_ENABLED) && defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (godottsx_web_colocated_has_signal_handlers() &&
+        godottsx_web_colocated_try_dispatch_signal(this, callback_id, signal_name, nullptr, 0)) {
+      return;
+    }
+#endif
     binary_attempted = true;
     if (try_emit_host_js_signal_binary(callback_id, signal_name, nullptr, 0) != 0) {
       return;
@@ -2717,8 +2803,14 @@ void GodotTSXRuntime::_on_api_signal_0(const String &callback_id, const String &
 void GodotTSXRuntime::_on_api_signal_1(const Variant &arg0, const String &callback_id, const String &signal_name) {
   bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
-    binary_attempted = true;
     const Variant *arg_ptrs[1] = { &arg0 };
+#if defined(WEB_ENABLED) && defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (godottsx_web_colocated_has_signal_handlers() &&
+        godottsx_web_colocated_try_dispatch_signal(this, callback_id, signal_name, arg_ptrs, 1)) {
+      return;
+    }
+#endif
+    binary_attempted = true;
     if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 1) != 0) {
       return;
     }
@@ -2731,8 +2823,14 @@ void GodotTSXRuntime::_on_api_signal_1(const Variant &arg0, const String &callba
 void GodotTSXRuntime::_on_api_signal_2(const Variant &arg0, const Variant &arg1, const String &callback_id, const String &signal_name) {
   bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
-    binary_attempted = true;
     const Variant *arg_ptrs[2] = { &arg0, &arg1 };
+#if defined(WEB_ENABLED) && defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (godottsx_web_colocated_has_signal_handlers() &&
+        godottsx_web_colocated_try_dispatch_signal(this, callback_id, signal_name, arg_ptrs, 2)) {
+      return;
+    }
+#endif
+    binary_attempted = true;
     if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 2) != 0) {
       return;
     }
@@ -2746,8 +2844,14 @@ void GodotTSXRuntime::_on_api_signal_2(const Variant &arg0, const Variant &arg1,
 void GodotTSXRuntime::_on_api_signal_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id, const String &signal_name) {
   bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
-    binary_attempted = true;
     const Variant *arg_ptrs[3] = { &arg0, &arg1, &arg2 };
+#if defined(WEB_ENABLED) && defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (godottsx_web_colocated_has_signal_handlers() &&
+        godottsx_web_colocated_try_dispatch_signal(this, callback_id, signal_name, arg_ptrs, 3)) {
+      return;
+    }
+#endif
+    binary_attempted = true;
     if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 3) != 0) {
       return;
     }
@@ -2762,8 +2866,14 @@ void GodotTSXRuntime::_on_api_signal_3(const Variant &arg0, const Variant &arg1,
 void GodotTSXRuntime::_on_api_signal_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id, const String &signal_name) {
   bool binary_attempted = false;
   if (is_host_js_dispatcher() && !should_record_host_js_signal_history()) {
-    binary_attempted = true;
     const Variant *arg_ptrs[4] = { &arg0, &arg1, &arg2, &arg3 };
+#if defined(WEB_ENABLED) && defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (godottsx_web_colocated_has_signal_handlers() &&
+        godottsx_web_colocated_try_dispatch_signal(this, callback_id, signal_name, arg_ptrs, 4)) {
+      return;
+    }
+#endif
+    binary_attempted = true;
     if (try_emit_host_js_signal_binary(callback_id, signal_name, arg_ptrs, 4) != 0) {
       return;
     }

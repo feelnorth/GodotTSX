@@ -17,6 +17,10 @@ const {
   instantiateUniversalHotUpdateVm,
   bootOrRollbackMiniGameHotUpdate,
 } = require("../mini-game-host/platforms/universal-hotupdate-runtime.js");
+const {
+  MiniGameDualHotUpdateVm,
+  createStandaloneWasmImports,
+} = require("../mini-game-host/shared-sdk/hotupdate-wasm-client.js");
 
 function sha256Hex(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
@@ -370,6 +374,136 @@ async function main() {
       wasmSource: new WebAssembly.Module(rawHotUpdateWasmBytes),
     });
     explicitModVm.dispose();
+
+    // 2. §2 P1 同址静态单 WASM 宿主、零独立 .wasm 加载、Emscripten ASSERTIONS 防误触、
+    //    商业保护（错密钥/篡改密文/明文拒绝）与毒补丁自动回滚回归验证
+    {
+      let colocInstRef = null;
+      const colocImports = createStandaloneWasmImports(() => (colocInstRef ? colocInstRef.exports.memory : null));
+      const colocRes = await WebAssembly.instantiate(rawHotUpdateWasmBytes, colocImports);
+      colocInstRef = colocRes.instance;
+      if (typeof colocInstRef.exports._initialize === "function") {
+        colocInstRef.exports._initialize();
+      }
+
+      // 构造模拟静态单 WASM Emscripten 模块：
+      // - __godottsxStaticWasmExports 暴露 `_jb_hu_*`（与静态链接 EXPORTED_FUNCTIONS 命名一致）
+      // - wasmExports / asm / memory 定义与 Emscripten `-sASSERTIONS=1` 一致的抛错 trap getter
+      const prefixedExports = { memory: colocInstRef.exports.memory };
+      for (const [k, v] of Object.entries(colocInstRef.exports)) {
+        if (typeof v === "function") {
+          prefixedExports[`_${k}`] = v;
+        }
+      }
+      const mockColocatedModule = {
+        __godottsxStaticWasmExports: prefixedExports,
+        wasmMemory: colocInstRef.exports.memory,
+      };
+      for (const trapProp of ["wasmExports", "asm", "memory"]) {
+        Object.defineProperty(mockColocatedModule, trapProp, {
+          configurable: true,
+          enumerable: true,
+          get() {
+            throw new Error(`Aborted('${trapProp}' was not exported on Emscripten module)`);
+          },
+        });
+      }
+
+      assert.equal(MiniGameDualHotUpdateVm.hasColocatedExports(mockColocatedModule), true);
+
+      let standaloneInstantiateCalls = 0;
+      const colocPlatforms = ["wechat", "douyin", "qq", "alipay", "h5"];
+      for (const tag of colocPlatforms) {
+        const colocBackingDir = path.join(tmpRoot, `coloc-${tag}`);
+        let hostRoot;
+        if (tag === "h5") {
+          // 模拟 Web H5 静态单 WASM 宿主：仅挂载 __godottsxGodotWasmModule，无任何 *WebAssembly 扩展全局
+          const spec = getMiniGamePlatformSpec("wechat");
+          const env = createVirtualHostEnvironment(colocBackingDir, spec, remoteFiles, rawHotUpdateWasmBytes);
+          hostRoot = env.hostRoot;
+          delete hostRoot.WXWebAssembly;
+          hostRoot.__godottsxGodotWasmModule = mockColocatedModule;
+        } else {
+          const spec = getMiniGamePlatformSpec(tag);
+          const env = createVirtualHostEnvironment(colocBackingDir, spec, remoteFiles, rawHotUpdateWasmBytes);
+          hostRoot = env.hostRoot;
+          // 删除包内独立 .wasm 并下毒 *WebAssembly.instantiate，证明绝对不会触碰独立 VM！
+          fs.rmSync(path.join(colocBackingDir, "__pkg_wasm"), { recursive: true, force: true });
+          const customGlobal = (spec.wasmGlobals || []).find(g => g !== "WebAssembly");
+          if (customGlobal) {
+            hostRoot[customGlobal] = {
+              instantiate() {
+                standaloneInstantiateCalls += 1;
+                throw new Error(`COLOCATED_VIOLATION: ${tag} 不应再调用 ${customGlobal}.instantiate 加载独立 VM！`);
+              },
+            };
+          }
+          hostRoot.GameGlobal.__godottsxGodotModule = mockColocatedModule;
+        }
+
+        // (a) MiniGameDualHotUpdateVm.instantiate 自动识别同址内核且不触发 ASSERTIONS trap
+        const directVm = await MiniGameDualHotUpdateVm.instantiate({ root: hostRoot });
+        assert.equal(directVm.isColocated(), true, `${tag} 必须复用同址单 WASM 内核`);
+        assert.equal(directVm.exports.memory.buffer, colocInstRef.exports.memory.buffer);
+
+        // (b) 商业保护验证：错密钥、篡改密文、明文 JS 在同址内核上必须全部拒绝
+        const wrongKey = crypto.createHash("sha256").update("wrong-colocated-key").digest();
+        directVm.setMasterKey(wrongKey);
+        assert.throws(
+          () => directVm.loadJseBundle(v1Bundle.vendorSplit.logicJseBuffer, "scripts/entry.js"),
+          /失败|鉴权|解密|code=/i,
+          `${tag} 同址内核必须拒绝错误主密钥`,
+        );
+        directVm.setMasterKey(masterKey);
+        const tamperedCipher = Buffer.from(v1Bundle.vendorSplit.logicJseBuffer);
+        tamperedCipher[tamperedCipher.length - 4] ^= 0x5a;
+        assert.throws(
+          () => directVm.loadJseBundle(tamperedCipher, "scripts/entry.js"),
+          /失败|鉴权|解密|code=/i,
+          `${tag} 同址内核必须拒绝被篡改的 .jse v2 密文/标签`,
+        );
+        assert.throws(
+          () => directVm.loadJseBundle(Buffer.from("exports.computeDamage = () => 999;\n", "utf8"), "scripts/entry.js"),
+          /失败|鉴权|解密|code=/i,
+          `${tag} 同址内核必须拒绝未加密明文 JS`,
+        );
+        directVm.dispose();
+
+        // (c) 完整热更新挂载 -> 增量复用 vendor -> 毒补丁崩溃自动回滚全链路均运行在同址单 WASM 上
+        const manager = new HotUpdateManager(undefined, hostRoot);
+        const u1 = await manager.checkAndUpdate({ manifestUrl: relV1.manifestUrl });
+        assert.equal(u1.updated, true);
+        const m1 = await bootOrRollbackMiniGameHotUpdate({
+          root: hostRoot,
+          manager,
+          masterKeyBytes: masterKey,
+          entryHint: "scripts/entry.js",
+        });
+        assert.equal(m1.status, "mounted");
+        assert.equal(m1.vm.isColocated(), true);
+        assert.equal(m1.vm.callModuleExport("scripts/entry.js", "computeDamage", [25]), 250);
+        m1.vm.dispose();
+
+        const u2 = await manager.checkAndUpdate({ manifestUrl: relV2.manifestUrl });
+        assert.equal(u2.skippedCachedVendor, true);
+        const u3 = await manager.checkAndUpdate({ manifestUrl: relV3Poison.manifestUrl });
+        assert.equal(u3.activeSlot, "slot_a");
+
+        const rec = await bootOrRollbackMiniGameHotUpdate({
+          root: hostRoot,
+          manager,
+          masterKeyBytes: masterKey,
+          entryHint: "scripts/entry.js",
+        });
+        assert.equal(rec.rolledBack, true, `${tag} 同址内核遇到毒补丁必须自动回滚`);
+        assert.equal(rec.status, "rolled-back-to-fallback-slot");
+        assert.equal(rec.activeVersion, "1.2.0");
+        assert.equal(rec.vm.isColocated(), true, `${tag} 回滚后仍必须运行在同一同址单 WASM 内核上`);
+        assert.equal(rec.vm.callModuleExport("scripts/entry.js", "computeDamage", [25]), 375);
+        rec.vm.dispose();
+      }
+      assert.equal(standaloneInstantiateCalls, 0, "同址宿主全程不得触发任何独立 VM 加载");
+    }
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

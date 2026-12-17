@@ -909,7 +909,9 @@ bool TvModuleProgram::execute(
           const float fx = static_cast<float>(rf64[r1]);
           const float fy = static_cast<float>(rf64[r2]);
           const float fz = static_cast<float>(rf64[static_cast<uint8_t>(imm & 0xff)]);
-          if (host->gd_pos3d_table != nullptr && static_cast<uint32_t>(h) < host->gd_pos3d_cap) {
+          if (host->gd_pos3d_table == nullptr && host->gd_set_pos3d != nullptr) {
+            host->gd_set_pos3d(host->opaque_ctx, h, fx, fy, fz);
+          } else if (host->gd_pos3d_table != nullptr && static_cast<uint32_t>(h) < host->gd_pos3d_cap) {
             float *p = host->gd_pos3d_table + static_cast<uint32_t>(h) * 3u;
             p[0] = fx;
             p[1] = fy;
@@ -937,6 +939,26 @@ bool TvModuleProgram::execute(
         if (host != nullptr && host->gd_get_pos3d != nullptr) {
           float xyz[3] = {0.0f, 0.0f, 0.0f};
           host->gd_get_pos3d(host->opaque_ctx, ri32[static_cast<uint8_t>(imm & 0xff)], xyz);
+          rf64[r0] = static_cast<double>(xyz[0]);
+          rf64[r1] = static_cast<double>(xyz[1]);
+          rf64[r2] = static_cast<double>(xyz[2]);
+        } else {
+          rf64[r0] = rf64[r1] = rf64[r2] = 0.0;
+        }
+        break;
+      case TV_OP_GD_SET_ROT3D:
+        if (host != nullptr && host->gd_set_rot3d != nullptr) {
+          const int32_t h = ri32[r0];
+          const float fx = static_cast<float>(rf64[r1]);
+          const float fy = static_cast<float>(rf64[r2]);
+          const float fz = static_cast<float>(rf64[static_cast<uint8_t>(imm & 0xff)]);
+          host->gd_set_rot3d(host->opaque_ctx, h, fx, fy, fz);
+        }
+        break;
+      case TV_OP_GD_GET_ROT3D:
+        if (host != nullptr && host->gd_get_rot3d != nullptr) {
+          float xyz[3] = {0.0f, 0.0f, 0.0f};
+          host->gd_get_rot3d(host->opaque_ctx, ri32[static_cast<uint8_t>(imm & 0xff)], xyz);
           rf64[r0] = static_cast<double>(xyz[0]);
           rf64[r1] = static_cast<double>(xyz[1]);
           rf64[r2] = static_cast<double>(xyz[2]);

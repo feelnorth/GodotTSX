@@ -8,7 +8,9 @@
 #include "../core/godottsx_typed_value_codec.h"
 
 #include "../../godottsx_hotupdate_vm/ts_register_vm.h"
+#if !defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
 #include "../../godottsx_hotupdate_vm/ts_register_vm.cpp"
+#endif
 
 #include <cmath>
 #include <cstring>

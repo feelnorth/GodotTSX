@@ -174,6 +174,10 @@ enum TvOpcode : uint8_t {
 
   // Runtime contract / assertion trap with exact PC capture for `.jse.sym.json` symbolication
   TV_OP_TRAP = 169,          // if (r0 == 0 || i32[r1] == 0) record trap(func_id, pc-1, imm32) & return false
+
+  // Direct Godot Node3D rotation opcodes (colocated in-WASM)
+  TV_OP_GD_SET_ROT3D = 170,  // Direct Godot Node3D::set_rotation(handle=i32[r0], x=f64[r1], y=f64[r2], z=f64[imm32&0xff])
+  TV_OP_GD_GET_ROT3D = 171,  // Direct Godot Node3D::get_rotation -> f64[r0], f64[r1], f64[r2] from handle=i32[imm32&0xff]
 };
 
 enum TvParamKind : uint8_t {
@@ -244,6 +248,8 @@ struct TvHostBridge {
   void (*set_obj_f64)(void *ctx, int32_t obj_id, uint32_t atom_slot, double v) = nullptr;
   void (*gd_set_pos3d)(void *ctx, int32_t node_handle, float x, float y, float z) = nullptr;
   void (*gd_get_pos3d)(void *ctx, int32_t node_handle, float *out_xyz) = nullptr;
+  void (*gd_set_rot3d)(void *ctx, int32_t node_handle, float x, float y, float z) = nullptr;
+  void (*gd_get_rot3d)(void *ctx, int32_t node_handle, float *out_xyz) = nullptr;
   void (*gd_call_void_f64)(void *ctx, int32_t node_handle, int32_t method_id, double v) = nullptr;
   void (*gd_ptrcall_void_0)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id) = nullptr;
   double (*gd_ptrcall_f64_1)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, double a0) = nullptr;

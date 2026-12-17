@@ -46,6 +46,10 @@ ARGUMENTS["debug_symbols"] = "no"
 
 default_out_dir = os.path.normpath(os.path.join("..", "..", ".generated-checks", "web-static-runtime"))
 out_dir = os.path.abspath(ARGUMENTS.pop("static_out_dir", os.environ.get("GODOTTSX_WEB_STATIC_OUT_DIR", default_out_dir)))
+coloc_direct_ptrcall_arg = str(
+    ARGUMENTS.pop("coloc_direct_ptrcall", os.environ.get("GODOTTSX_COLOCATED_DIRECT_PTRCALL", "1"))
+).strip().lower()
+coloc_direct_ptrcall_val = 1 if coloc_direct_ptrcall_arg in ("1", "yes", "true", "on") else 0
 obj_dir = os.path.join(out_dir, "obj")
 os.makedirs(obj_dir, exist_ok=True)
 
@@ -143,6 +147,7 @@ runtime_env.Append(
         "backends/quickjs",
         "backends/javascriptcore",
         "third_party/quickjs-ng",
+        "../godottsx_hotupdate_vm",
         "web",
     ]
 )
@@ -154,6 +159,7 @@ runtime_env.Append(
         ("GODOTTSX_DIRECT_GDEXTENSION_CALL", 0),
         ("GODOTTSX_NATIVE_VARIANT_VALUE_FAST", 0),
         ("GODOTTSX_WEB_DIRECT_LIFECYCLE", 1),
+        ("GODOTTSX_COLOCATED_HOTUPDATE_VM", 1),
     ]
 )
 
@@ -202,6 +208,9 @@ web_runtime_overlay = write_web_overlay_source(
             "#if defined(GODOTTSX_WEB_DIRECT_LIFECYCLE)\n"
             '#include "../web/web_direct_lifecycle.h"\n'
             "#endif\n"
+            "#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)\n"
+            '#include "../web/web_colocated_hotupdate_bridge.h"\n'
+            "#endif\n"
             "#endif",
             '#include "generated/godot_typed_binding_ids.h"\n'
             '#include "generated/godot_builtin_method_bindings.h"\n'
@@ -211,6 +220,9 @@ web_runtime_overlay = write_web_overlay_source(
             '#include "web/godottsx_typed_abi_v2.h"\n'
             "#if defined(GODOTTSX_WEB_DIRECT_LIFECYCLE)\n"
             '#include "web/web_direct_lifecycle.h"\n'
+            "#endif\n"
+            "#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)\n"
+            '#include "web/web_colocated_hotupdate_bridge.h"\n'
             "#endif\n"
             "#endif",
         ),
@@ -644,6 +656,7 @@ WEB_SLIM_SOURCES = [
     "web/godottsx_typed_abi_v2.cpp",
     "web/web_compact_bindings.cpp",
     "web/web_direct_lifecycle.cpp",
+    "web/web_hotupdate_tvm_bridge.cpp",
 ]
 
 runtime_objs = []
@@ -655,6 +668,95 @@ for entry in WEB_SLIM_SOURCES:
         source_path = entry
     obj_target = os.path.join(obj_dir, "godottsx", logical_name + ".o")
     runtime_objs.extend(runtime_env.StaticObject(target=obj_target, source=source_path))
+
+# P1 Colocated QuickJS-ng (-O2, QJS_DISABLE_PARSER=1) compiled as native wasm32 objects so
+# link-time ThinLTO / -Oz does not downgrade interpreter dispatch to -Oz.
+qjs_env = static_env.Clone()
+for key in ("CCFLAGS", "CFLAGS", "CXXFLAGS"):
+    remove_matching_flags(
+        qjs_env,
+        key,
+        ("-Oz", "-Os", "-O3", "-O2", "-O1", "-flto", "-std="),
+    )
+qjs_env.AppendUnique(
+    CCFLAGS=[
+        "-O2",
+        "-msimd128",
+        "-fno-lto",
+        "-fno-exceptions",
+        "-Wno-implicit-const-int-float-conversion",
+        "-Wno-unused-parameter",
+    ]
+)
+qjs_env.Append(
+    CPPPATH=["third_party/quickjs-ng"],
+    CPPDEFINES=[
+        ("_GNU_SOURCE", None),
+        ("CONFIG_VERSION", '"2026-01-01"'),
+        ("QJS_DISABLE_PARSER", 1),
+    ],
+)
+for qjs_file in ("quickjs.c", "dtoa.c", "libregexp.c", "libunicode.c"):
+    src_path = os.path.join("third_party", "quickjs-ng", qjs_file)
+    obj_target = os.path.join(obj_dir, "godottsx", "quickjs_ng", qjs_file + ".o")
+    runtime_objs.extend(qjs_env.StaticObject(target=obj_target, source=src_path))
+
+# P1 Colocated Tier-2 TVM (-O3 -msimd128, matching standalone hot-update VM).
+tvm_env = static_env.Clone()
+for key in ("CCFLAGS", "CXXFLAGS"):
+    remove_matching_flags(
+        tvm_env,
+        key,
+        ("-Oz", "-Os", "-O3", "-O2", "-O1", "-flto"),
+    )
+replace_flags(tvm_env, "CXXFLAGS", ["-std=gnu++17", "-std=c++17"], ["-std=c++20"])
+tvm_env.AppendUnique(
+    CCFLAGS=[
+        "-O3",
+        "-msimd128",
+        "-fno-lto",
+        "-fno-exceptions",
+    ],
+    CXXFLAGS=["-fno-rtti"],
+)
+tvm_env.Append(CPPPATH=["../godottsx_hotupdate_vm"])
+tvm_src_abs = os.path.abspath(os.path.join("..", "godottsx_hotupdate_vm", "ts_register_vm.cpp"))
+runtime_objs.extend(
+    tvm_env.StaticObject(
+        target=os.path.join(obj_dir, "godottsx", "hotupdate_vm", "ts_register_vm.cpp.o"),
+        source=tvm_src_abs,
+    )
+)
+
+# P1 Colocated .jse v2 loader & dual-VM host bridge (-O2 -msimd128, QJS_DISABLE_PARSER=1).
+coloc_env = runtime_env.Clone()
+for key in ("CCFLAGS", "CXXFLAGS"):
+    remove_matching_flags(
+        coloc_env,
+        key,
+        ("-Oz", "-Os", "-O3", "-O2", "-O1", "-flto"),
+    )
+coloc_env.AppendUnique(
+    CCFLAGS=[
+        "-O2",
+        "-msimd128",
+        "-fno-lto",
+        "-fno-exceptions",
+    ],
+)
+coloc_env.Append(
+    CPPDEFINES=[
+        ("QJS_DISABLE_PARSER", 1),
+        ("GODOTTSX_COLOCATED_DIRECT_PTRCALL", coloc_direct_ptrcall_val),
+    ]
+)
+dual_vm_src_abs = os.path.abspath(os.path.join("..", "godottsx_hotupdate_vm", "hotupdate_dual_vm.cpp"))
+runtime_objs.extend(
+    coloc_env.StaticObject(
+        target=os.path.join(obj_dir, "godottsx", "hotupdate_vm", "hotupdate_dual_vm.cpp.o"),
+        source=dual_vm_src_abs,
+    )
+)
 
 runtime_lib = runtime_env.StaticLibrary(
     target=os.path.join(out_dir, "libgodottsx_web_static.a"),

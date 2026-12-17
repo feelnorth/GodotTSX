@@ -806,6 +806,7 @@
     });
     mod._malloc = side.godottsx_typed_abi_alloc;
     mod._free = side.godottsx_typed_abi_free;
+    root.__godottsxGodotWasmModule = mod;
     cachedBridge = typedAbiSdk.createTypedAbiBridge({ module: mod });
     cachedRuntimeId = runtimeId;
     drainPendingDroppedEventRefHandles(cachedBridge);

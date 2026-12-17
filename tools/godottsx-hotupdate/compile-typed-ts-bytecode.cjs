@@ -147,6 +147,8 @@ const OP = Object.freeze({
   GD_PROP_SET_F64: 167,
   GD_PROP_GET_F64: 168,
   TRAP: 169,
+  GD_SET_ROT3D: 170,
+  GD_GET_ROT3D: 171,
 });
 
 const PARAM_KIND = Object.freeze({
@@ -1267,6 +1269,36 @@ class FunctionBuilder {
           const yR = this.asF64(this.compileExpr(expr.arguments[2]));
           const zR = this.asF64(this.compileExpr(expr.arguments[3]));
           this.emit(OP.GD_SET_POS3D, hR, xR, yR, zR);
+          return { type: "void", reg: 0 };
+        }
+        if (fnName === "__jb_gd_set_rot3d" && expr.arguments.length === 4) {
+          const hR = this.asI32(this.compileExpr(expr.arguments[0]));
+          const xR = this.asF64(this.compileExpr(expr.arguments[1]));
+          const yR = this.asF64(this.compileExpr(expr.arguments[2]));
+          const zR = this.asF64(this.compileExpr(expr.arguments[3]));
+          this.emit(OP.GD_SET_ROT3D, hR, xR, yR, zR);
+          return { type: "void", reg: 0 };
+        }
+        if ((fnName === "__jb_gd_get_pos3d_buf" || fnName === "__jb_gd_get_rot3d_buf") && expr.arguments.length === 3) {
+          const hR = this.asI32(this.compileExpr(expr.arguments[0]));
+          const bufArg = unwrapParens(ts, expr.arguments[1]);
+          const bv = ts.isIdentifier(bufArg) ? this.lookupVar(bufArg.text) : null;
+          if (!bv || bv.type !== "buf" || (bv.elemType !== "f32" && bv.elemType !== "f64")) {
+            this.fail(`${fnName} 的第 2 参数必须为 Float32Array 或 Float64Array`, expr);
+          }
+          const idx0 = this.asI32(this.compileExpr(expr.arguments[2]));
+          const rx = this.allocF64();
+          const ry = this.allocF64();
+          const rz = this.allocF64();
+          this.emit(fnName === "__jb_gd_get_pos3d_buf" ? OP.GD_GET_POS3D : OP.GD_GET_ROT3D, rx, ry, rz, hR);
+          const storeOp = bv.elemType === "f32" ? OP.F32_STORE : OP.F64_STORE;
+          const idx1 = this.allocI32();
+          const idx2 = this.allocI32();
+          this.emit(OP.I32_ADD_IMM, idx1, idx0, 0, 1);
+          this.emit(OP.I32_ADD_IMM, idx2, idx0, 0, 2);
+          this.emit(storeOp, bv.reg, idx0, rx, 0);
+          this.emit(storeOp, bv.reg, idx1, ry, 0);
+          this.emit(storeOp, bv.reg, idx2, rz, 0);
           return { type: "void", reg: 0 };
         }
         if ((fnName === "assertFast" || fnName === "__jb_assert_fast") && expr.arguments.length >= 1) {

@@ -68,14 +68,212 @@ function decodeUtf8CString(memory, ptr) {
   return s;
 }
 
+const COLOCATED_EXPORT_NAMES = [
+  "jb_hu_init",
+  "jb_hu_dispose",
+  "jb_hu_alloc",
+  "jb_hu_free",
+  "jb_hu_get_node_pos3d_buffer",
+  "jb_hu_set_master_key",
+  "jb_hu_get_last_error",
+  "jb_hu_get_last_trap_json",
+  "jb_hu_get_script_meta_json",
+  "jb_hu_load_vendor_jse",
+  "jb_hu_load_jse",
+  "jb_hu_load_tvm_jse",
+  "jb_hu_bind_godot_runtime",
+  "jb_hu_bind_godot_node_handle",
+  "jb_hu_clear_godot_node_handles",
+  "jb_hu_get_colocated_capabilities",
+  "jb_hu_call_tvm_f64",
+  "jb_hu_call_tvm_buf_step",
+  "jb_hu_instantiate_gdclass",
+  "jb_hu_tick_instance",
+  "jb_hu_tick_instance_n",
+  "jb_hu_call_instance_json",
+  "jb_hu_call_module_export_json",
+  "godottsx_typed_abi_runtime_id",
+];
+
+function safeReadOwnOrProtoProp(obj, key) {
+  if (!obj || typeof obj !== "object") return undefined;
+  const desc = Object.getOwnPropertyDescriptor(obj, key);
+  if (desc) {
+    if ("value" in desc) return desc.value;
+    // Avoid triggering Emscripten -sASSERTIONS=1 abort getters (e.g. Module.wasmExports / Module.asm / Module.memory)
+    if (typeof desc.get === "function") {
+      const src = String(desc.get);
+      if (src.indexOf("abort(") >= 0 || src.indexOf("was not exported") >= 0) {
+        return undefined;
+      }
+      try {
+        return obj[key];
+      } catch (_e) {
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+  try {
+    return obj[key];
+  } catch (_e) {
+    return undefined;
+  }
+}
+
+function hasColocatedInitExports(src) {
+  if (!src || typeof src !== "object") return false;
+  const initFn = safeReadOwnOrProtoProp(src, "jb_hu_init") || safeReadOwnOrProtoProp(src, "_jb_hu_init");
+  const allocFn = safeReadOwnOrProtoProp(src, "jb_hu_alloc") || safeReadOwnOrProtoProp(src, "_jb_hu_alloc");
+  const loadFn = safeReadOwnOrProtoProp(src, "jb_hu_load_jse") || safeReadOwnOrProtoProp(src, "_jb_hu_load_jse");
+  return typeof initFn === "function" && typeof allocFn === "function" && typeof loadFn === "function";
+}
+
+function resolveColocatedExportBag(candidate) {
+  if (!candidate || typeof candidate !== "object") return null;
+  const mainModule = safeReadOwnOrProtoProp(candidate, "mainModule") || candidate;
+  const probes = [
+    () => safeReadOwnOrProtoProp(candidate, "__godottsxStaticWasmExports"),
+    () => safeReadOwnOrProtoProp(candidate, "exports"),
+    () => candidate,
+    () => safeReadOwnOrProtoProp(candidate, "wasmExports"),
+    () => safeReadOwnOrProtoProp(mainModule, "__godottsxStaticWasmExports"),
+    () => safeReadOwnOrProtoProp(mainModule, "wasmExports"),
+    () => safeReadOwnOrProtoProp(mainModule, "asm"),
+  ];
+  let foundSource = null;
+  for (let i = 0; i < probes.length; i += 1) {
+    const src = probes[i]();
+    if (hasColocatedInitExports(src)) {
+      foundSource = src;
+      break;
+    }
+  }
+  if (!foundSource) return null;
+
+  const normalized = Object.create(null);
+  for (let i = 0; i < COLOCATED_EXPORT_NAMES.length; i += 1) {
+    const name = COLOCATED_EXPORT_NAMES[i];
+    const fn = safeReadOwnOrProtoProp(foundSource, name) || safeReadOwnOrProtoProp(foundSource, "_" + name);
+    if (typeof fn === "function") {
+      normalized[name] = fn;
+    }
+  }
+
+  function resolveLiveMemoryObject() {
+    const memProbes = [
+      () => safeReadOwnOrProtoProp(foundSource, "memory"),
+      () => safeReadOwnOrProtoProp(candidate, "wasmMemory"),
+      () => safeReadOwnOrProtoProp(mainModule, "wasmMemory"),
+      () => safeReadOwnOrProtoProp(candidate, "memory"),
+      () => safeReadOwnOrProtoProp(mainModule, "memory"),
+    ];
+    for (let i = 0; i < memProbes.length; i += 1) {
+      const m = memProbes[i]();
+      if (m && typeof m === "object" && m.buffer instanceof ArrayBuffer) {
+        return m;
+      }
+    }
+    return {
+      get buffer() {
+        const h =
+          safeReadOwnOrProtoProp(mainModule, "HEAPU8") ||
+          safeReadOwnOrProtoProp(mainModule, "HEAP8") ||
+          safeReadOwnOrProtoProp(mainModule, "HEAP32") ||
+          safeReadOwnOrProtoProp(candidate, "HEAPU8");
+        if (h && h.buffer instanceof ArrayBuffer) return h.buffer;
+        const wm = safeReadOwnOrProtoProp(candidate, "wasmMemory");
+        if (wm instanceof ArrayBuffer) return wm;
+        return null;
+      },
+    };
+  }
+
+  Object.defineProperty(normalized, "memory", {
+    configurable: true,
+    enumerable: true,
+    get() {
+      return resolveLiveMemoryObject();
+    },
+  });
+
+  return {
+    exports: normalized,
+    mainModule,
+  };
+}
+
 class MiniGameDualHotUpdateVm {
-  constructor(wasmInstance) {
+  constructor(wasmInstance, options = {}) {
     this.instance = wasmInstance;
     this.exports = wasmInstance.exports;
+    this.colocated = Boolean(options.colocated);
     this.disposed = false;
   }
 
-  static async instantiate({ wasmSource, wasmPathInPackage = "wasm/godottsx_hotupdate_vm.wasm.br", nodeCapacity = 16384 } = {}) {
+  static hasColocatedExports(candidate) {
+    return resolveColocatedExportBag(candidate) !== null;
+  }
+
+  static resolveColocatedFromGlobal(targetRoot) {
+    const r = targetRoot || (typeof globalThis !== "undefined" ? globalThis : null);
+    if (!r || typeof r !== "object") return null;
+    const gg = r.GameGlobal || r.$global || null;
+    const candidates = [
+      r.__godottsxGodotWasmModule,
+      r.__godottsxGodotModule,
+      r.__engine && r.__engine.module,
+      gg && gg.__godottsxGodotWasmModule,
+      gg && gg.__godottsxGodotModule,
+      gg && gg.__engine && gg.__engine.module,
+    ];
+    for (let i = 0; i < candidates.length; i += 1) {
+      if (candidates[i] && MiniGameDualHotUpdateVm.hasColocatedExports(candidates[i])) {
+        return candidates[i];
+      }
+    }
+    return null;
+  }
+
+  static fromColocatedModule(colocatedModule, { nodeCapacity = 16384, runtimeId = 0 } = {}) {
+    const bag = resolveColocatedExportBag(colocatedModule);
+    if (!bag) {
+      throw new Error("未在同址主 WASM 中探测到双核热更导出符号 (jb_hu_init / jb_hu_load_jse)");
+    }
+    const rc = bag.exports.jb_hu_init(nodeCapacity >>> 0);
+    if (rc !== 0) {
+      throw new Error(`初始化同址双核热更虚拟机失败: rc=${rc}`);
+    }
+    if (typeof bag.exports.jb_hu_bind_godot_runtime === "function") {
+      const rid =
+        runtimeId >>> 0 ||
+        (typeof bag.exports.godottsx_typed_abi_runtime_id === "function"
+          ? Number(bag.exports.godottsx_typed_abi_runtime_id()) >>> 0
+          : 0);
+      if (rid > 0) {
+        bag.exports.jb_hu_bind_godot_runtime(rid);
+      }
+    }
+    return new MiniGameDualHotUpdateVm({ exports: bag.exports }, { colocated: true });
+  }
+
+  static async instantiate({
+    wasmSource,
+    colocatedModule = null,
+    preferColocated = true,
+    root = null,
+    wasmPathInPackage = "wasm/godottsx_hotupdate_vm.wasm.br",
+    nodeCapacity = 16384,
+  } = {}) {
+    if (colocatedModule && MiniGameDualHotUpdateVm.hasColocatedExports(colocatedModule)) {
+      return MiniGameDualHotUpdateVm.fromColocatedModule(colocatedModule, { nodeCapacity });
+    }
+    if (!wasmSource && preferColocated !== false) {
+      const detected = MiniGameDualHotUpdateVm.resolveColocatedFromGlobal(root);
+      if (detected) {
+        return MiniGameDualHotUpdateVm.fromColocatedModule(detected, { nodeCapacity });
+      }
+    }
     let instRef = null;
     const imports = createStandaloneWasmImports(() => (instRef ? instRef.exports.memory : null));
 
@@ -108,7 +306,79 @@ class MiniGameDualHotUpdateVm {
     if (rc !== 0) {
       throw new Error(`初始化小游戏双核热更虚拟机失败: rc=${rc}`);
     }
-    return new MiniGameDualHotUpdateVm(instance);
+    return new MiniGameDualHotUpdateVm(instance, { colocated: false });
+  }
+
+  isColocated() {
+    return this.colocated === true;
+  }
+
+  getColocatedCapabilities() {
+    if (typeof this.exports.jb_hu_get_colocated_capabilities !== "function") return 0;
+    return this.exports.jb_hu_get_colocated_capabilities() >>> 0;
+  }
+
+  bindGodotRuntime(runtimeId = 0) {
+    if (typeof this.exports.jb_hu_bind_godot_runtime !== "function") return -1;
+    return this.exports.jb_hu_bind_godot_runtime(runtimeId >>> 0) | 0;
+  }
+
+  bindGodotNodeHandle(slot, classId, handleLo, handleHi) {
+    if (typeof this.exports.jb_hu_bind_godot_node_handle !== "function") return -1;
+    return this.exports.jb_hu_bind_godot_node_handle(
+      slot | 0,
+      classId >>> 0,
+      handleLo >>> 0,
+      handleHi >>> 0,
+    ) | 0;
+  }
+
+  bindGodotObject(slot, sdkOrNativeObj) {
+    if (!sdkOrNativeObj || typeof sdkOrNativeObj !== "object") return -1;
+    const raw = sdkOrNativeObj.nativeObject || sdkOrNativeObj;
+    const classId = Number(raw.classId || raw.typedClassId || 0) >>> 0;
+    const h = raw.objectHandle !== undefined ? raw.objectHandle : raw.typedObjectHandle;
+    if (h === undefined || h === null) return -1;
+    let lo = 0;
+    let hi = 0;
+    if (typeof h === "bigint") {
+      lo = Number(h & 0xffffffffn) >>> 0;
+      hi = Number((h >> 32n) & 0xffffffffn) >>> 0;
+    } else {
+      const n = Number(h);
+      if (!Number.isFinite(n) || n <= 0) return -1;
+      lo = n >>> 0;
+      hi = Math.floor(n / 4294967296) >>> 0;
+    }
+    return this.bindGodotNodeHandle(slot, classId, lo, hi);
+  }
+
+  clearGodotNodeHandles() {
+    if (typeof this.exports.jb_hu_clear_godot_node_handles !== "function") return -1;
+    return this.exports.jb_hu_clear_godot_node_handles() | 0;
+  }
+
+  loadTvmJseBundle(jseBytes) {
+    if (typeof this.exports.jb_hu_load_tvm_jse !== "function") {
+      throw new Error("当前热更虚拟机不支持 jb_hu_load_tvm_jse");
+    }
+    const raw = ArrayBuffer.isView(jseBytes)
+      ? new Uint8Array(jseBytes.buffer, jseBytes.byteOffset, jseBytes.byteLength)
+      : new Uint8Array(jseBytes);
+    const jsePtr = this.exports.jb_hu_alloc(raw.length);
+    if (!jsePtr) throw new Error("WASM TVM .jse 缓冲区分配失败");
+    try {
+      new Uint8Array(this.exports.memory.buffer).set(raw, jsePtr);
+      const rc = this.exports.jb_hu_load_tvm_jse(jsePtr, raw.length);
+      new Uint8Array(this.exports.memory.buffer, jsePtr, raw.length).fill(0);
+      if (rc !== 0) {
+        const err = decodeUtf8CString(this.exports.memory, this.exports.jb_hu_get_last_error());
+        throw new Error(`加载热更 TVM .jse 失败 (rc=${rc}): ${err}`);
+      }
+      return true;
+    } finally {
+      this.exports.jb_hu_free(jsePtr);
+    }
   }
 
   withCString(str, fn) {

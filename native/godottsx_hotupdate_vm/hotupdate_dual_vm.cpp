@@ -4,6 +4,28 @@ extern "C" {
 #include "quickjs.h"
 }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+#include "../godottsx_runtime/web/web_colocated_hotupdate_bridge.h"
+#include "../godottsx_runtime/web/godottsx_typed_abi_v2.h"
+#include "../godottsx_runtime/web/web_compact_bindings.h"
+#include "../godottsx_runtime/core/godottsx_typed_binding_registry.h"
+#include "../godottsx_runtime/core/godottsx_typed_call_frame.h"
+#include "../godottsx_runtime/core/godottsx_typed_value_codec.h"
+#include "../godottsx_runtime/generated/godot_typed_binding_ids.h"
+
+#include <gdextension_interface.h>
+#include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/variant/char_string.hpp>
+#include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/vector3.hpp>
+#endif
+
+#ifndef GODOTTSX_COLOCATED_DIRECT_PTRCALL
+#define GODOTTSX_COLOCATED_DIRECT_PTRCALL 1
+#endif
+
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -471,6 +493,33 @@ struct ActiveInstanceRecord {
   std::vector<double> fast_fields;
 };
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+struct BoundGodotNodeHandle {
+  uint64_t handle = 0;
+  uint32_t class_id = 0;
+};
+
+struct QjsGodotObjPoolEntry {
+  uint64_t handle = 0;
+  uint32_t class_id = 0;
+  godot::GodotTSXRuntime *owner_runtime = nullptr;
+  bool owns_ref_handle = false;
+  bool active = false;
+  uint32_t next_free = 0xffffffffu;
+};
+
+struct ColocatedSignalEntry {
+  bool active = false;
+  uint32_t slot = 0;
+  uint64_t target_handle = 0;
+  uint32_t target_class_id = 0;
+  int32_t arg_count = 0;
+  std::string signal_name;
+  std::string callback_id;
+  JSValue fn = JS_UNDEFINED;
+};
+#endif
+
 struct DualHotUpdateState {
   JSRuntime *rt = nullptr;
   JSContext *ctx = nullptr;
@@ -496,9 +545,27 @@ struct DualHotUpdateState {
 
   // Shared mock/staging transform buffer for pure-WASM headless node transform benchmarks & tests
   std::vector<float> node_pos3d_table;
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  uint32_t godot_runtime_id = 0;
+  std::vector<BoundGodotNodeHandle> godot_node_handles;
+  uint32_t bound_godot_node_count = 0;
+
+  JSClassID godot_obj_class_id = 0;
+  std::vector<QjsGodotObjPoolEntry> godot_obj_pool;
+  uint32_t godot_obj_free_head = 0xffffffffu;
+
+  std::vector<ColocatedSignalEntry> signal_slots;
+  std::unordered_map<std::string, uint32_t> signal_slot_by_id;
+  std::unordered_map<const void *, int32_t> colocated_lifecycle_instances;
+#endif
 };
 
 DualHotUpdateState *g_vm = nullptr;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+uint32_t g_colocated_signal_handler_count = 0;
+uint32_t g_colocated_lifecycle_count = 0;
+#endif
 
 void drain_jobs(JSContext *ctx) {
   if (ctx == nullptr) return;
@@ -563,8 +630,192 @@ void host_set_this_i32(void *opaque_ctx, void *opaque_this, uint32_t atom_slot, 
   (void)JS_SetProperty(st->ctx, *this_ptr, st->tvm_atoms[atom_slot], JS_NewInt32(st->ctx, v));
 }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+inline godot::GodotTSXTypedBindingRegistry *colocated_resolve_registry(DualHotUpdateState *st) {
+  if (st == nullptr) return nullptr;
+  uint32_t rid = st->godot_runtime_id;
+  if (rid == 0) {
+    rid = godottsx_typed_abi_runtime_id();
+    if (rid != 0) st->godot_runtime_id = rid;
+  }
+  return rid != 0 ? godot::godottsx_web_typed_abi_resolve_registry(rid) : nullptr;
+}
+
+inline bool colocated_lookup_bound_node(
+    DualHotUpdateState *st,
+    int32_t slot,
+    uint32_t &out_class_id,
+    uint64_t &out_handle) {
+  if (st == nullptr || slot < 0) return false;
+  const size_t idx = static_cast<size_t>(slot);
+  if (idx >= st->godot_node_handles.size()) return false;
+  const BoundGodotNodeHandle &entry = st->godot_node_handles[idx];
+  if (entry.handle == 0) return false;
+  out_class_id = entry.class_id != 0 ? entry.class_id : JSB_CLASS_NODE3D;
+  out_handle = entry.handle;
+  return true;
+}
+
+inline bool colocated_gd_set_vec3_prop(
+    DualHotUpdateState *st,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint64_t handle,
+    double x,
+    double y,
+    double z) {
+  godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st);
+  if (reg == nullptr || handle == 0) return false;
+#if GODOTTSX_COLOCATED_DIRECT_PTRCALL
+  return godot::web_compact_fast_set_vec3(*reg, class_id, prop_id, handle, x, y, z) == godot::JSB_TYPED_ABI_OK;
+#else
+  const godot::GodotTSXTypedValue val =
+      godot::GodotTSXTypedValueCodec::encode_vector3(godot::Vector3(x, y, z));
+  const godot::GodotTSXTypedCallResult res =
+      godot::web_compact_call_property_set(*reg, class_id, prop_id, handle, &val, 1);
+  return res.error == godot::GodotTSXTypedError::OK;
+#endif
+}
+
+inline bool colocated_gd_get_vec3_prop(
+    DualHotUpdateState *st,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint64_t handle,
+    float *out_xyz) {
+  godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st);
+  if (reg == nullptr || handle == 0 || out_xyz == nullptr) return false;
+#if GODOTTSX_COLOCATED_DIRECT_PTRCALL
+  double out_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_get_prop(
+      *reg, class_id, prop_id, handle, out_f64, nullptr, 0, nullptr, nullptr, nullptr);
+  if (tag == 5) {
+    out_xyz[0] = static_cast<float>(out_f64[0]);
+    out_xyz[1] = static_cast<float>(out_f64[1]);
+    out_xyz[2] = static_cast<float>(out_f64[2]);
+    return true;
+  }
+  return false;
+#else
+  const godot::GodotTSXTypedCallResult res =
+      godot::web_compact_call_property_get(*reg, class_id, prop_id, handle);
+  if (res.error != godot::GodotTSXTypedError::OK) return false;
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::VECTOR3) {
+    out_xyz[0] = static_cast<float>(res.value.typed.vector3.x);
+    out_xyz[1] = static_cast<float>(res.value.typed.vector3.y);
+    out_xyz[2] = static_cast<float>(res.value.typed.vector3.z);
+    return true;
+  }
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::VARIANT_SLOW_PATH) {
+    const godot::Vector3 v = res.value.variant_slow_path;
+    out_xyz[0] = static_cast<float>(v.x);
+    out_xyz[1] = static_cast<float>(v.y);
+    out_xyz[2] = static_cast<float>(v.z);
+    return true;
+  }
+  return false;
+#endif
+}
+
+inline bool colocated_gd_get_string_prop(
+    DualHotUpdateState *st,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint64_t handle,
+    char *buf,
+    uint32_t buf_cap,
+    uint32_t &out_len,
+    std::string &out_heap_fallback) {
+  out_len = 0;
+  out_heap_fallback.clear();
+  godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st);
+  if (reg == nullptr || handle == 0) return false;
+#if GODOTTSX_COLOCATED_DIRECT_PTRCALL
+  double out_f64[4] = {};
+  godot::Variant slow_var;
+  uint8_t slow_tag = 0;
+  uint32_t slow_cid = 0;
+  const int32_t tag = godot::web_compact_fast_get_prop(
+      *reg, class_id, prop_id, handle, out_f64,
+      reinterpret_cast<uint8_t *>(buf), buf_cap,
+      &slow_var, &slow_tag, &slow_cid);
+  if (tag == 11) {
+    out_len = static_cast<uint32_t>(out_f64[0]);
+    return true;
+  }
+  if (tag == godot::kWebFastRetSlowVariant) {
+    const godot::String s = slow_var;
+    const godot::CharString utf8 = s.utf8();
+    out_heap_fallback.assign(utf8.get_data(), static_cast<size_t>(utf8.length()));
+    return true;
+  }
+  return false;
+#else
+  const godot::GodotTSXTypedCallResult res =
+      godot::web_compact_call_property_get(*reg, class_id, prop_id, handle);
+  if (res.error != godot::GodotTSXTypedError::OK) return false;
+  godot::String s;
+  if (res.value.kind == godot::GodotTSXTypedReturnKind::STRING) {
+    s = res.value.typed.string_value;
+  } else if (res.value.kind == godot::GodotTSXTypedReturnKind::VARIANT_SLOW_PATH) {
+    s = godot::String(res.value.variant_slow_path);
+  }
+  const godot::CharString utf8 = s.utf8();
+  const uint32_t len = static_cast<uint32_t>(utf8.length());
+  if (len <= buf_cap) {
+    if (len > 0) std::memcpy(buf, utf8.get_data(), len);
+    out_len = len;
+  } else {
+    out_heap_fallback.assign(utf8.get_data(), len);
+  }
+  return true;
+#endif
+}
+
+inline bool colocated_gd_emit_signal_obj1(
+    DualHotUpdateState *st,
+    uint32_t class_id,
+    uint64_t handle,
+    const char *sig_ptr,
+    uint32_t sig_len,
+    uint32_t arg_class_id,
+    uint64_t arg_handle) {
+  godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st);
+  if (reg == nullptr || handle == 0 || sig_ptr == nullptr || sig_len == 0) return false;
+#if GODOTTSX_COLOCATED_DIRECT_PTRCALL
+  double out_f64[4] = {};
+  const int32_t tag = godot::web_compact_fast_call_str_obj(
+      *reg, class_id, JSB_METHOD_OBJECT_EMIT_SIGNAL, handle,
+      sig_ptr, sig_len, arg_class_id, arg_handle,
+      out_f64, nullptr, 0, nullptr, nullptr, nullptr, nullptr);
+  return tag >= 0;
+#else
+  godot::GodotTSXTypedCallFrame frame;
+  frame.push(godot::GodotTSXTypedValueCodec::encode_string(
+      godot::String::utf8(sig_ptr, static_cast<int64_t>(sig_len))));
+  frame.push(godot::GodotTSXTypedValueCodec::encode_object(arg_class_id, arg_handle));
+  const godot::GodotTSXTypedCallResult res = godot::web_compact_call_method(
+      *reg, class_id, JSB_METHOD_OBJECT_EMIT_SIGNAL, handle, frame,
+      godot::GodotTSXTypedMethodCallKind::INSTANCE);
+  return res.error == godot::GodotTSXTypedError::OK;
+#endif
+}
+#endif
+
 void host_gd_set_pos3d(void *opaque_ctx, int32_t handle, float x, float y, float z) {
   auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (st != nullptr && st->bound_godot_node_count > 0) {
+    uint32_t cid = 0;
+    uint64_t gh = 0;
+    if (colocated_lookup_bound_node(st, handle, cid, gh)) {
+      (void)colocated_gd_set_vec3_prop(
+          st, cid, JSB_PROPERTY_NODE3D_POSITION, gh,
+          static_cast<double>(x), static_cast<double>(y), static_cast<double>(z));
+      return;
+    }
+  }
+#endif
   if (st != nullptr && handle >= 0 && static_cast<size_t>(handle * 3 + 2) < st->node_pos3d_table.size()) {
     float *p = st->node_pos3d_table.data() + handle * 3;
     p[0] = x;
@@ -576,6 +827,18 @@ void host_gd_set_pos3d(void *opaque_ctx, int32_t handle, float x, float y, float
 
 void host_gd_get_pos3d(void *opaque_ctx, int32_t handle, float *out_xyz) {
   auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (st != nullptr && st->bound_godot_node_count > 0) {
+    uint32_t cid = 0;
+    uint64_t gh = 0;
+    if (colocated_lookup_bound_node(st, handle, cid, gh)) {
+      if (!colocated_gd_get_vec3_prop(st, cid, JSB_PROPERTY_NODE3D_POSITION, gh, out_xyz)) {
+        out_xyz[0] = out_xyz[1] = out_xyz[2] = 0.0f;
+      }
+      return;
+    }
+  }
+#endif
   if (st != nullptr && handle >= 0 && static_cast<size_t>(handle * 3 + 2) < st->node_pos3d_table.size()) {
     const float *p = st->node_pos3d_table.data() + handle * 3;
     out_xyz[0] = p[0];
@@ -584,6 +847,43 @@ void host_gd_get_pos3d(void *opaque_ctx, int32_t handle, float *out_xyz) {
     return;
   }
   jb_host_gd_get_pos3d(handle, out_xyz);
+}
+
+void host_gd_set_rot3d(void *opaque_ctx, int32_t handle, float x, float y, float z) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (st != nullptr && st->bound_godot_node_count > 0) {
+    uint32_t cid = 0;
+    uint64_t gh = 0;
+    if (colocated_lookup_bound_node(st, handle, cid, gh)) {
+      (void)colocated_gd_set_vec3_prop(
+          st, cid, JSB_PROPERTY_NODE3D_ROTATION, gh,
+          static_cast<double>(x), static_cast<double>(y), static_cast<double>(z));
+      return;
+    }
+  }
+#else
+  (void)st; (void)handle; (void)x; (void)y; (void)z;
+#endif
+}
+
+void host_gd_get_rot3d(void *opaque_ctx, int32_t handle, float *out_xyz) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (st != nullptr && st->bound_godot_node_count > 0) {
+    uint32_t cid = 0;
+    uint64_t gh = 0;
+    if (colocated_lookup_bound_node(st, handle, cid, gh)) {
+      if (!colocated_gd_get_vec3_prop(st, cid, JSB_PROPERTY_NODE3D_ROTATION, gh, out_xyz)) {
+        out_xyz[0] = out_xyz[1] = out_xyz[2] = 0.0f;
+      }
+      return;
+    }
+  }
+#endif
+  if (out_xyz != nullptr) {
+    out_xyz[0] = out_xyz[1] = out_xyz[2] = 0.0f;
+  }
 }
 
 void host_gd_call_void_f64(void *opaque_ctx, int32_t handle, int32_t method_id, double v) {
@@ -717,14 +1017,26 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
   bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
   bridge.fast_obj_counts_table = g_vm->fast_obj_counts.empty() ? nullptr : g_vm->fast_obj_counts.data();
   bridge.fast_obj_table_cap = static_cast<uint32_t>(g_vm->fast_obj_fields_ptrs.size());
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm->bound_godot_node_count > 0) {
+    bridge.gd_pos3d_table = nullptr;
+    bridge.gd_pos3d_cap = 0;
+  } else {
+    bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+    bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+  }
+#else
   bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
   bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+#endif
   bridge.get_this_f64 = &host_get_this_f64;
   bridge.set_this_f64 = &host_set_this_f64;
   bridge.get_this_i32 = &host_get_this_i32;
   bridge.set_this_i32 = &host_set_this_i32;
   bridge.gd_set_pos3d = &host_gd_set_pos3d;
   bridge.gd_get_pos3d = &host_gd_get_pos3d;
+  bridge.gd_set_rot3d = &host_gd_set_rot3d;
+  bridge.gd_get_rot3d = &host_gd_get_rot3d;
   bridge.gd_call_void_f64 = &host_gd_call_void_f64;
 
   TvCallResult res;
@@ -915,18 +1227,504 @@ JSValue qjs_gd_set_pos3d(JSContext *ctx, JSValueConst, int argc, JSValueConst *a
   return JS_UNDEFINED;
 }
 
+JSValue qjs_gd_set_rot3d(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  if (argc < 4) return JS_UNDEFINED;
+  int32_t h = 0;
+  double x = 0.0, y = 0.0, z = 0.0;
+  (void)JS_ToInt32(ctx, &h, argv[0]);
+  (void)JS_ToFloat64(ctx, &x, argv[1]);
+  (void)JS_ToFloat64(ctx, &y, argv[2]);
+  (void)JS_ToFloat64(ctx, &z, argv[3]);
+  host_gd_set_rot3d(g_vm, h, static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
+  return JS_UNDEFINED;
+}
+
 JSValue qjs_gd_get_pos3d(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
   if (argc < 1) return JS_UNDEFINED;
   int32_t h = 0;
   (void)JS_ToInt32(ctx, &h, argv[0]);
   float xyz[3]{};
   host_gd_get_pos3d(g_vm, h, xyz);
+  if (argc >= 3) {
+    TvBufferView bv;
+    int32_t off = 0;
+    (void)JS_ToInt32(ctx, &off, argv[2]);
+    if (off >= 0 && extract_js_buffer_view(ctx, argv[1], bv) &&
+        static_cast<size_t>(off + 3) * sizeof(float) <= bv.byte_length) {
+      float *dst = reinterpret_cast<float *>(bv.data) + off;
+      dst[0] = xyz[0];
+      dst[1] = xyz[1];
+      dst[2] = xyz[2];
+      return JS_UNDEFINED;
+    }
+  }
   JSValue obj = JS_NewObject(ctx);
   JS_SetPropertyStr(ctx, obj, "x", JS_NewFloat64(ctx, xyz[0]));
   JS_SetPropertyStr(ctx, obj, "y", JS_NewFloat64(ctx, xyz[1]));
   JS_SetPropertyStr(ctx, obj, "z", JS_NewFloat64(ctx, xyz[2]));
   return obj;
 }
+
+JSValue qjs_gd_get_rot3d(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  if (argc < 1) return JS_UNDEFINED;
+  int32_t h = 0;
+  (void)JS_ToInt32(ctx, &h, argv[0]);
+  float xyz[3]{};
+  host_gd_get_rot3d(g_vm, h, xyz);
+  if (argc >= 3) {
+    TvBufferView bv;
+    int32_t off = 0;
+    (void)JS_ToInt32(ctx, &off, argv[2]);
+    if (off >= 0 && extract_js_buffer_view(ctx, argv[1], bv) &&
+        static_cast<size_t>(off + 3) * sizeof(float) <= bv.byte_length) {
+      float *dst = reinterpret_cast<float *>(bv.data) + off;
+      dst[0] = xyz[0];
+      dst[1] = xyz[1];
+      dst[2] = xyz[2];
+      return JS_UNDEFINED;
+    }
+  }
+  JSValue obj = JS_NewObject(ctx);
+  JS_SetPropertyStr(ctx, obj, "x", JS_NewFloat64(ctx, xyz[0]));
+  JS_SetPropertyStr(ctx, obj, "y", JS_NewFloat64(ctx, xyz[1]));
+  JS_SetPropertyStr(ctx, obj, "z", JS_NewFloat64(ctx, xyz[2]));
+  return obj;
+}
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+uint32_t alloc_qjs_godot_obj_slot(
+    DualHotUpdateState *st,
+    uint64_t handle,
+    uint32_t class_id,
+    godot::GodotTSXRuntime *owner_runtime,
+    bool owns_ref_handle) {
+  uint32_t idx = 0;
+  if (st->godot_obj_free_head != 0xffffffffu) {
+    idx = st->godot_obj_free_head;
+    st->godot_obj_free_head = st->godot_obj_pool[idx].next_free;
+  } else {
+    idx = static_cast<uint32_t>(st->godot_obj_pool.size());
+    st->godot_obj_pool.push_back(QjsGodotObjPoolEntry{});
+  }
+  QjsGodotObjPoolEntry &e = st->godot_obj_pool[idx];
+  e.handle = handle;
+  e.class_id = class_id;
+  e.owner_runtime = owner_runtime;
+  e.owns_ref_handle = owns_ref_handle;
+  e.active = true;
+  e.next_free = 0xffffffffu;
+  return idx;
+}
+
+void qjs_godot_obj_finalizer(JSRuntime *rt, JSValue val) {
+  (void)rt;
+  if (g_vm == nullptr || g_vm->godot_obj_class_id == 0) return;
+  void *opaque = JS_GetOpaque(val, g_vm->godot_obj_class_id);
+  const uintptr_t raw = reinterpret_cast<uintptr_t>(opaque);
+  if (raw == 0) return;
+  const uint32_t idx = static_cast<uint32_t>(raw - 1u);
+  if (idx >= g_vm->godot_obj_pool.size()) return;
+  QjsGodotObjPoolEntry &e = g_vm->godot_obj_pool[idx];
+  if (!e.active) return;
+  if (e.owns_ref_handle && e.owner_runtime != nullptr && e.handle != 0) {
+    godot::godottsx_web_colocated_release_signal_ref_handle(e.owner_runtime, e.handle);
+  }
+  e.handle = 0;
+  e.class_id = 0;
+  e.owner_runtime = nullptr;
+  e.owns_ref_handle = false;
+  e.active = false;
+  e.next_free = g_vm->godot_obj_free_head;
+  g_vm->godot_obj_free_head = idx;
+}
+
+JSValue make_qjs_godot_obj(
+    JSContext *ctx,
+    uint64_t handle,
+    uint32_t class_id,
+    godot::GodotTSXRuntime *owner_runtime = nullptr,
+    bool owns_ref_handle = false) {
+  if (g_vm == nullptr || g_vm->godot_obj_class_id == 0 || handle == 0) {
+    return JS_NULL;
+  }
+  JSValue obj = JS_NewObjectClass(ctx, g_vm->godot_obj_class_id);
+  if (JS_IsException(obj)) return obj;
+  const uint32_t idx = alloc_qjs_godot_obj_slot(g_vm, handle, class_id, owner_runtime, owns_ref_handle);
+  JS_SetOpaque(obj, reinterpret_cast<void *>(static_cast<uintptr_t>(idx + 1u)));
+  return obj;
+}
+
+bool extract_qjs_godot_handle(
+    JSContext *ctx,
+    JSValueConst val,
+    uint32_t &out_class_id,
+    uint64_t &out_handle) {
+  if (g_vm == nullptr) return false;
+  if (JS_IsObject(val) && g_vm->godot_obj_class_id != 0) {
+    void *opaque = JS_GetOpaque(val, g_vm->godot_obj_class_id);
+    const uintptr_t raw = reinterpret_cast<uintptr_t>(opaque);
+    if (raw != 0) {
+      const uint32_t idx = static_cast<uint32_t>(raw - 1u);
+      if (idx < g_vm->godot_obj_pool.size() && g_vm->godot_obj_pool[idx].active) {
+        out_class_id = g_vm->godot_obj_pool[idx].class_id;
+        out_handle = g_vm->godot_obj_pool[idx].handle;
+        return out_handle != 0;
+      }
+    }
+  }
+  if (JS_IsNumber(val)) {
+    int32_t slot = -1;
+    if (JS_ToInt32(ctx, &slot, val) == 0) {
+      return colocated_lookup_bound_node(g_vm, slot, out_class_id, out_handle);
+    }
+  }
+  return false;
+}
+
+JSValue qjs_godot_obj_get_name(JSContext *ctx, JSValueConst this_val) {
+  uint32_t cid = 0;
+  uint64_t handle = 0;
+  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) {
+    return JS_NewStringLen(ctx, "", 0);
+  }
+  char stack_buf[256];
+  uint32_t len = 0;
+  std::string heap_fallback;
+  if (!colocated_gd_get_string_prop(
+          g_vm, cid, JSB_PROPERTY_NODE_NAME, handle,
+          stack_buf, sizeof(stack_buf), len, heap_fallback)) {
+    return JS_NewStringLen(ctx, "", 0);
+  }
+  if (!heap_fallback.empty()) {
+    return JS_NewStringLen(ctx, heap_fallback.data(), heap_fallback.size());
+  }
+  return JS_NewStringLen(ctx, stack_buf, len);
+}
+
+JSValue qjs_godot_obj_get_position(JSContext *ctx, JSValueConst this_val) {
+  uint32_t cid = 0;
+  uint64_t handle = 0;
+  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) return JS_UNDEFINED;
+  float xyz[3]{};
+  (void)colocated_gd_get_vec3_prop(g_vm, cid, JSB_PROPERTY_NODE3D_POSITION, handle, xyz);
+  JSValue obj = JS_NewObject(ctx);
+  JS_SetPropertyStr(ctx, obj, "x", JS_NewFloat64(ctx, xyz[0]));
+  JS_SetPropertyStr(ctx, obj, "y", JS_NewFloat64(ctx, xyz[1]));
+  JS_SetPropertyStr(ctx, obj, "z", JS_NewFloat64(ctx, xyz[2]));
+  return obj;
+}
+
+JSValue qjs_godot_obj_set_position(JSContext *ctx, JSValueConst this_val, JSValueConst val) {
+  uint32_t cid = 0;
+  uint64_t handle = 0;
+  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle) || !JS_IsObject(val)) return JS_UNDEFINED;
+  JSValue vx = JS_GetPropertyStr(ctx, val, "x");
+  JSValue vy = JS_GetPropertyStr(ctx, val, "y");
+  JSValue vz = JS_GetPropertyStr(ctx, val, "z");
+  double x = 0.0, y = 0.0, z = 0.0;
+  (void)JS_ToFloat64(ctx, &x, vx);
+  (void)JS_ToFloat64(ctx, &y, vy);
+  (void)JS_ToFloat64(ctx, &z, vz);
+  JS_FreeValue(ctx, vx);
+  JS_FreeValue(ctx, vy);
+  JS_FreeValue(ctx, vz);
+  (void)colocated_gd_set_vec3_prop(g_vm, cid, JSB_PROPERTY_NODE3D_POSITION, handle, x, y, z);
+  return JS_UNDEFINED;
+}
+
+JSValue qjs_godot_obj_get_rotation(JSContext *ctx, JSValueConst this_val) {
+  uint32_t cid = 0;
+  uint64_t handle = 0;
+  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) return JS_UNDEFINED;
+  float xyz[3]{};
+  (void)colocated_gd_get_vec3_prop(g_vm, cid, JSB_PROPERTY_NODE3D_ROTATION, handle, xyz);
+  JSValue obj = JS_NewObject(ctx);
+  JS_SetPropertyStr(ctx, obj, "x", JS_NewFloat64(ctx, xyz[0]));
+  JS_SetPropertyStr(ctx, obj, "y", JS_NewFloat64(ctx, xyz[1]));
+  JS_SetPropertyStr(ctx, obj, "z", JS_NewFloat64(ctx, xyz[2]));
+  return obj;
+}
+
+JSValue qjs_godot_obj_set_rotation(JSContext *ctx, JSValueConst this_val, JSValueConst val) {
+  uint32_t cid = 0;
+  uint64_t handle = 0;
+  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle) || !JS_IsObject(val)) return JS_UNDEFINED;
+  JSValue vx = JS_GetPropertyStr(ctx, val, "x");
+  JSValue vy = JS_GetPropertyStr(ctx, val, "y");
+  JSValue vz = JS_GetPropertyStr(ctx, val, "z");
+  double x = 0.0, y = 0.0, z = 0.0;
+  (void)JS_ToFloat64(ctx, &x, vx);
+  (void)JS_ToFloat64(ctx, &y, vy);
+  (void)JS_ToFloat64(ctx, &z, vz);
+  JS_FreeValue(ctx, vx);
+  JS_FreeValue(ctx, vy);
+  JS_FreeValue(ctx, vz);
+  (void)colocated_gd_set_vec3_prop(g_vm, cid, JSB_PROPERTY_NODE3D_ROTATION, handle, x, y, z);
+  return JS_UNDEFINED;
+}
+
+JSValue colocated_connect_signal_impl(
+    JSContext *ctx,
+    uint32_t cid,
+    uint64_t handle,
+    JSValueConst sig_val,
+    JSValueConst argc_val,
+    JSValueConst fn_val) {
+  if (g_vm == nullptr || !JS_IsFunction(ctx, fn_val)) {
+    return JS_ThrowTypeError(ctx, "connectSignal requires a function callback");
+  }
+  godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(g_vm);
+  if (reg == nullptr) {
+    return JS_ThrowInternalError(ctx, "Godot typed binding registry is not ready");
+  }
+  godot::Object *receiver = reg->resolve_object_ptr(handle, cid);
+  if (receiver == nullptr) {
+    return JS_ThrowInternalError(ctx, "Godot object handle is disposed");
+  }
+  size_t sig_len = 0;
+  const char *sig_c = JS_ToCStringLen(ctx, &sig_len, sig_val);
+  if (sig_c == nullptr || sig_len == 0) {
+    if (sig_c != nullptr) JS_FreeCString(ctx, sig_c);
+    return JS_ThrowTypeError(ctx, "connectSignal requires a non-empty signal name");
+  }
+  std::string sig_str(sig_c, sig_len);
+  JS_FreeCString(ctx, sig_c);
+
+  int32_t sig_argc = 0;
+  (void)JS_ToInt32(ctx, &sig_argc, argc_val);
+  if (sig_argc < 0) sig_argc = 0;
+  if (sig_argc > 4) sig_argc = 4;
+
+  // Allocate 1-based slot ID for O(1) dispatch without hash lookup or string alloc.
+  if (g_vm->signal_slots.empty()) {
+    g_vm->signal_slots.push_back(ColocatedSignalEntry{}); // sentinel 0
+  }
+  uint32_t slot = 0;
+  for (uint32_t i = 1; i < static_cast<uint32_t>(g_vm->signal_slots.size()); ++i) {
+    if (!g_vm->signal_slots[i].active) {
+      slot = i;
+      break;
+    }
+  }
+  if (slot == 0) {
+    slot = static_cast<uint32_t>(g_vm->signal_slots.size());
+    g_vm->signal_slots.push_back(ColocatedSignalEntry{});
+  }
+
+  std::string cb_id = "__qjs_sig_" + std::to_string(slot);
+  const godot::StringName sig_sn(godot::String::utf8(sig_str.c_str(), static_cast<int64_t>(sig_str.size())));
+  const godot::String cb_gd = godot::String::utf8(cb_id.c_str(), static_cast<int64_t>(cb_id.size()));
+  const godot::GodotTSXTypedCallResult cr =
+      reg->method_plan_handle_store().connect_signal(receiver, sig_sn, cb_gd, sig_argc);
+  if (cr.error != godot::GodotTSXTypedError::OK) {
+    return JS_ThrowInternalError(ctx, "Godot connect_signal failed");
+  }
+
+  ColocatedSignalEntry &entry = g_vm->signal_slots[slot];
+  entry.active = true;
+  entry.slot = slot;
+  entry.target_handle = handle;
+  entry.target_class_id = cid;
+  entry.arg_count = sig_argc;
+  entry.signal_name = std::move(sig_str);
+  entry.callback_id = cb_id;
+  entry.fn = JS_DupValue(ctx, fn_val);
+  g_vm->signal_slot_by_id[cb_id] = slot;
+  ++g_colocated_signal_handler_count;
+  return JS_NewStringLen(ctx, cb_id.data(), cb_id.size());
+}
+
+void colocated_disconnect_signal_by_id(DualHotUpdateState *st, const std::string &cb_id) {
+  if (st == nullptr || cb_id.empty()) return;
+  auto it = st->signal_slot_by_id.find(cb_id);
+  if (it == st->signal_slot_by_id.end()) return;
+  const uint32_t slot = it->second;
+  st->signal_slot_by_id.erase(it);
+  if (slot < st->signal_slots.size() && st->signal_slots[slot].active) {
+    ColocatedSignalEntry &entry = st->signal_slots[slot];
+    if (godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st)) {
+      godot::Object *receiver = reg->resolve_object_ptr(entry.target_handle, entry.target_class_id);
+      if (receiver != nullptr) {
+        const godot::StringName sig_sn(
+            godot::String::utf8(entry.signal_name.c_str(), static_cast<int64_t>(entry.signal_name.size())));
+        const godot::String cb_gd =
+            godot::String::utf8(entry.callback_id.c_str(), static_cast<int64_t>(entry.callback_id.size()));
+        (void)reg->method_plan_handle_store().disconnect_signal(receiver, sig_sn, cb_gd, entry.arg_count);
+      }
+    }
+    if (st->ctx != nullptr) {
+      JS_FreeValue(st->ctx, entry.fn);
+    }
+    entry.fn = JS_UNDEFINED;
+    entry.active = false;
+    entry.target_handle = 0;
+    entry.signal_name.clear();
+    entry.callback_id.clear();
+    if (g_colocated_signal_handler_count > 0) --g_colocated_signal_handler_count;
+  }
+}
+
+JSValue qjs_godot_obj_emit_signal(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+  if (argc < 2) return JS_FALSE;
+  uint32_t cid = 0;
+  uint64_t handle = 0;
+  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) return JS_FALSE;
+  size_t sig_len = 0;
+  const char *sig_c = JS_ToCStringLen(ctx, &sig_len, argv[0]);
+  if (sig_c == nullptr || sig_len == 0) {
+    if (sig_c != nullptr) JS_FreeCString(ctx, sig_c);
+    return JS_FALSE;
+  }
+  uint32_t arg_cid = 0;
+  uint64_t arg_handle = 0;
+  const bool arg_ok = extract_qjs_godot_handle(ctx, argv[1], arg_cid, arg_handle);
+  const bool ok = arg_ok && colocated_gd_emit_signal_obj1(
+      g_vm, cid, handle, sig_c, static_cast<uint32_t>(sig_len), arg_cid, arg_handle);
+  JS_FreeCString(ctx, sig_c);
+  return JS_NewBool(ctx, ok);
+}
+
+JSValue qjs_godot_obj_connect_signal(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+  if (argc < 3) return JS_ThrowTypeError(ctx, "connectSignal(signalName, argCount, fn)");
+  uint32_t cid = 0;
+  uint64_t handle = 0;
+  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) {
+    return JS_ThrowInternalError(ctx, "Invalid Godot object");
+  }
+  return colocated_connect_signal_impl(ctx, cid, handle, argv[0], argv[1], argv[2]);
+}
+
+JSValue qjs_godot_obj_disconnect_signal(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  if (g_vm == nullptr || argc < 1) return JS_UNDEFINED;
+  const char *id_c = JS_ToCString(ctx, argv[0]);
+  if (id_c != nullptr) {
+    colocated_disconnect_signal_by_id(g_vm, std::string(id_c));
+    JS_FreeCString(ctx, id_c);
+  }
+  return JS_UNDEFINED;
+}
+
+JSValue qjs_gd_get_bound_object(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  if (g_vm == nullptr || argc < 1) return JS_NULL;
+  int32_t slot = -1;
+  if (JS_ToInt32(ctx, &slot, argv[0]) != 0) return JS_NULL;
+  uint32_t cid = 0;
+  uint64_t handle = 0;
+  if (!colocated_lookup_bound_node(g_vm, slot, cid, handle)) return JS_NULL;
+  return make_qjs_godot_obj(ctx, handle, cid);
+}
+
+JSValue qjs_gd_get_node_name(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  if (argc < 1) return JS_NewStringLen(ctx, "", 0);
+  return qjs_godot_obj_get_name(ctx, argv[0]);
+}
+
+JSValue qjs_gd_emit_signal_obj1(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  if (argc < 3) return JS_FALSE;
+  uint32_t cid = 0, arg_cid = 0;
+  uint64_t handle = 0, arg_handle = 0;
+  if (!extract_qjs_godot_handle(ctx, argv[0], cid, handle)) return JS_FALSE;
+  if (!extract_qjs_godot_handle(ctx, argv[2], arg_cid, arg_handle)) return JS_FALSE;
+  size_t sig_len = 0;
+  const char *sig_c = JS_ToCStringLen(ctx, &sig_len, argv[1]);
+  if (sig_c == nullptr || sig_len == 0) {
+    if (sig_c != nullptr) JS_FreeCString(ctx, sig_c);
+    return JS_FALSE;
+  }
+  const bool ok = colocated_gd_emit_signal_obj1(
+      g_vm, cid, handle, sig_c, static_cast<uint32_t>(sig_len), arg_cid, arg_handle);
+  JS_FreeCString(ctx, sig_c);
+  return JS_NewBool(ctx, ok);
+}
+
+JSValue qjs_gd_connect_signal(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  if (argc < 4) return JS_ThrowTypeError(ctx, "__jb_gd_connect_signal(target, sigName, argCount, fn)");
+  uint32_t cid = 0;
+  uint64_t handle = 0;
+  if (!extract_qjs_godot_handle(ctx, argv[0], cid, handle)) {
+    return JS_ThrowInternalError(ctx, "Invalid Godot target slot/object");
+  }
+  return colocated_connect_signal_impl(ctx, cid, handle, argv[1], argv[2], argv[3]);
+}
+
+JSValue qjs_gd_disconnect_signal(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  return qjs_godot_obj_disconnect_signal(ctx, JS_UNDEFINED, argc, argv);
+}
+
+void ensure_qjs_godot_obj_class(DualHotUpdateState *st) {
+  if (st == nullptr || st->rt == nullptr || st->ctx == nullptr || st->godot_obj_class_id != 0) return;
+  JS_NewClassID(st->rt, &st->godot_obj_class_id);
+  JSClassDef def{};
+  def.class_name = "GodotObject";
+  def.finalizer = &qjs_godot_obj_finalizer;
+  JS_NewClass(st->rt, st->godot_obj_class_id, &def);
+
+  JSContext *ctx = st->ctx;
+  JSValue proto = JS_NewObject(ctx);
+
+  {
+    JSCFunctionType gt{};
+    gt.getter = &qjs_godot_obj_get_name;
+    JSValue gfn = JS_NewCFunction2(ctx, gt.generic, "get name", 0, JS_CFUNC_getter, 0);
+    JSAtom a = JS_NewAtom(ctx, "name");
+    JS_DefinePropertyGetSet(ctx, proto, a, gfn, JS_UNDEFINED, JS_PROP_CONFIGURABLE);
+    JS_FreeAtom(ctx, a);
+  }
+  {
+    JSCFunctionType gt{}, stf{};
+    gt.getter = &qjs_godot_obj_get_position;
+    stf.setter = &qjs_godot_obj_set_position;
+    JSValue gfn = JS_NewCFunction2(ctx, gt.generic, "get position", 0, JS_CFUNC_getter, 0);
+    JSValue sfn = JS_NewCFunction2(ctx, stf.generic, "set position", 1, JS_CFUNC_setter, 0);
+    JSAtom a = JS_NewAtom(ctx, "position");
+    JS_DefinePropertyGetSet(ctx, proto, a, gfn, sfn, JS_PROP_CONFIGURABLE);
+    JS_FreeAtom(ctx, a);
+  }
+  {
+    JSCFunctionType gt{}, stf{};
+    gt.getter = &qjs_godot_obj_get_rotation;
+    stf.setter = &qjs_godot_obj_set_rotation;
+    JSValue gfn = JS_NewCFunction2(ctx, gt.generic, "get rotation", 0, JS_CFUNC_getter, 0);
+    JSValue sfn = JS_NewCFunction2(ctx, stf.generic, "set rotation", 1, JS_CFUNC_setter, 0);
+    JSAtom a = JS_NewAtom(ctx, "rotation");
+    JS_DefinePropertyGetSet(ctx, proto, a, gfn, sfn, JS_PROP_CONFIGURABLE);
+    JS_FreeAtom(ctx, a);
+  }
+  JS_SetPropertyStr(ctx, proto, "emitSignal", JS_NewCFunction(ctx, &qjs_godot_obj_emit_signal, "emitSignal", 2));
+  JS_SetPropertyStr(ctx, proto, "connectSignal", JS_NewCFunction(ctx, &qjs_godot_obj_connect_signal, "connectSignal", 3));
+  JS_SetPropertyStr(ctx, proto, "disconnectSignal", JS_NewCFunction(ctx, &qjs_godot_obj_disconnect_signal, "disconnectSignal", 1));
+
+  JS_SetClassProto(ctx, st->godot_obj_class_id, proto);
+}
+
+void cleanup_colocated_signal_state(DualHotUpdateState *st) {
+  if (st == nullptr) return;
+  for (size_t i = 1; i < st->signal_slots.size(); ++i) {
+    ColocatedSignalEntry &entry = st->signal_slots[i];
+    if (!entry.active) continue;
+    if (godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st)) {
+      godot::Object *receiver = reg->resolve_object_ptr(entry.target_handle, entry.target_class_id);
+      if (receiver != nullptr) {
+        const godot::StringName sig_sn(
+            godot::String::utf8(entry.signal_name.c_str(), static_cast<int64_t>(entry.signal_name.size())));
+        const godot::String cb_gd =
+            godot::String::utf8(entry.callback_id.c_str(), static_cast<int64_t>(entry.callback_id.size()));
+        (void)reg->method_plan_handle_store().disconnect_signal(receiver, sig_sn, cb_gd, entry.arg_count);
+      }
+    }
+    if (st->ctx != nullptr) {
+      JS_FreeValue(st->ctx, entry.fn);
+    }
+    entry.fn = JS_UNDEFINED;
+    entry.active = false;
+  }
+  st->signal_slots.clear();
+  st->signal_slot_by_id.clear();
+  g_colocated_signal_handler_count = 0;
+  st->colocated_lifecycle_instances.clear();
+  g_colocated_lifecycle_count = 0;
+}
+#endif
 
 void cleanup_vendor_bundle_state(DualHotUpdateState *st) {
   if (st == nullptr) return;
@@ -944,6 +1742,9 @@ void cleanup_vendor_bundle_state(DualHotUpdateState *st) {
 
 void cleanup_vm_bundle_state(DualHotUpdateState *st) {
   if (st == nullptr) return;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  cleanup_colocated_signal_state(st);
+#endif
   if (st->ctx != nullptr) {
     for (auto &kv : st->instances) {
       JS_FreeValue(st->ctx, kv.second.js_instance);
@@ -998,7 +1799,17 @@ void install_tvm_global_bindings(DualHotUpdateState *st) {
   }
   JS_SetPropertyStr(ctx, global, "__jb_tvm_fns", fn_table);
   JS_SetPropertyStr(ctx, global, "__jb_gd_set_pos3d", JS_NewCFunction(ctx, &qjs_gd_set_pos3d, "__jb_gd_set_pos3d", 4));
-  JS_SetPropertyStr(ctx, global, "__jb_gd_get_pos3d", JS_NewCFunction(ctx, &qjs_gd_get_pos3d, "__jb_gd_get_pos3d", 1));
+  JS_SetPropertyStr(ctx, global, "__jb_gd_get_pos3d", JS_NewCFunction(ctx, &qjs_gd_get_pos3d, "__jb_gd_get_pos3d", 3));
+  JS_SetPropertyStr(ctx, global, "__jb_gd_set_rot3d", JS_NewCFunction(ctx, &qjs_gd_set_rot3d, "__jb_gd_set_rot3d", 4));
+  JS_SetPropertyStr(ctx, global, "__jb_gd_get_rot3d", JS_NewCFunction(ctx, &qjs_gd_get_rot3d, "__jb_gd_get_rot3d", 3));
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  ensure_qjs_godot_obj_class(st);
+  JS_SetPropertyStr(ctx, global, "__jb_gd_get_bound_object", JS_NewCFunction(ctx, &qjs_gd_get_bound_object, "__jb_gd_get_bound_object", 1));
+  JS_SetPropertyStr(ctx, global, "__jb_gd_get_node_name", JS_NewCFunction(ctx, &qjs_gd_get_node_name, "__jb_gd_get_node_name", 1));
+  JS_SetPropertyStr(ctx, global, "__jb_gd_emit_signal_obj1", JS_NewCFunction(ctx, &qjs_gd_emit_signal_obj1, "__jb_gd_emit_signal_obj1", 3));
+  JS_SetPropertyStr(ctx, global, "__jb_gd_connect_signal", JS_NewCFunction(ctx, &qjs_gd_connect_signal, "__jb_gd_connect_signal", 4));
+  JS_SetPropertyStr(ctx, global, "__jb_gd_disconnect_signal", JS_NewCFunction(ctx, &qjs_gd_disconnect_signal, "__jb_gd_disconnect_signal", 1));
+#endif
 
   JSValue registry = JS_GetPropertyStr(ctx, global, "__jb_gdclasses");
   if (JS_IsUndefined(registry)) {
@@ -1031,9 +1842,14 @@ int32_t jb_hu_init(uint32_t node_table_capacity) {
     g_vm->ctx = JS_NewContext(g_vm->rt);
     if (g_vm->ctx == nullptr) return -2;
     g_vm->atom_jb_inst_id = JS_NewAtom(g_vm->ctx, "__jbInstId");
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    ensure_qjs_godot_obj_class(g_vm);
+#endif
   }
   const size_t cap = node_table_capacity > 0 ? static_cast<size_t>(node_table_capacity) : 16384u;
-  g_vm->node_pos3d_table.assign(cap * 3u, 0.0f);
+  if (g_vm->node_pos3d_table.size() < cap * 3u) {
+    g_vm->node_pos3d_table.assign(cap * 3u, 0.0f);
+  }
   return 0;
 }
 
@@ -1041,6 +1857,10 @@ void jb_hu_dispose() {
   if (g_vm == nullptr) return;
   cleanup_vm_bundle_state(g_vm);
   cleanup_vendor_bundle_state(g_vm);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  g_vm->godot_node_handles.clear();
+  g_vm->bound_godot_node_count = 0;
+#endif
   if (g_vm->ctx != nullptr) {
     if (g_vm->atom_jb_inst_id != JS_ATOM_NULL) {
       JS_FreeAtom(g_vm->ctx, g_vm->atom_jb_inst_id);
@@ -1313,6 +2133,90 @@ int32_t jb_hu_load_jse(const uint8_t *jse_bytes, uint32_t jse_len, const char *e
   return 0;
 }
 
+// Decrypts & authenticates a TVM-only (or dual-tier) `.jse` v2 package and installs ONLY its Tier-2 TVM
+// bytecode into the active VM without clobbering already-loaded QuickJS modules.
+int32_t jb_hu_load_tvm_jse(const uint8_t *jse_bytes, uint32_t jse_len) {
+  std::string manifest_str, meta_str;
+  std::vector<HotModuleEntry> parsed_mods;
+  TvModuleProgram parsed_tvm;
+  bool has_tvm = false;
+  const int32_t rc = decrypt_and_parse_jse_payload(
+      jse_bytes, jse_len, manifest_str, meta_str, parsed_mods, parsed_tvm, has_tvm);
+  for (auto &m : parsed_mods) {
+    if (!m.bytecode.empty()) {
+      secure_zero(m.bytecode.data(), m.bytecode.size());
+    }
+  }
+  if (rc != 0) return rc;
+  if (!has_tvm) {
+    g_vm->last_error = "E_JSE_TVM_SECTION_MISSING";
+    return -10;
+  }
+  g_vm->tvm = std::move(parsed_tvm);
+  install_tvm_global_bindings(g_vm);
+  return 0;
+}
+
+int32_t jb_hu_bind_godot_runtime(uint32_t runtime_id) {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm == nullptr) return -1;
+  g_vm->godot_runtime_id = runtime_id != 0 ? runtime_id : godottsx_typed_abi_runtime_id();
+  return g_vm->godot_runtime_id != 0 ? 0 : -2;
+#else
+  (void)runtime_id;
+  return -1;
+#endif
+}
+
+int32_t jb_hu_bind_godot_node_handle(
+    int32_t slot,
+    uint32_t class_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi) {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm == nullptr || slot < 0 || slot >= 65536) return -1;
+  const size_t idx = static_cast<size_t>(slot);
+  if (idx >= g_vm->godot_node_handles.size()) {
+    g_vm->godot_node_handles.resize(idx + 1u);
+  }
+  const uint64_t new_handle =
+      (static_cast<uint64_t>(handle_hi) << 32u) | static_cast<uint64_t>(handle_lo);
+  const bool was_bound = g_vm->godot_node_handles[idx].handle != 0;
+  const bool now_bound = new_handle != 0;
+  g_vm->godot_node_handles[idx].handle = new_handle;
+  g_vm->godot_node_handles[idx].class_id = class_id;
+  if (!was_bound && now_bound) ++g_vm->bound_godot_node_count;
+  else if (was_bound && !now_bound && g_vm->bound_godot_node_count > 0) --g_vm->bound_godot_node_count;
+  return 0;
+#else
+  (void)slot; (void)class_id; (void)handle_lo; (void)handle_hi;
+  return -1;
+#endif
+}
+
+int32_t jb_hu_clear_godot_node_handles() {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm == nullptr) return -1;
+  g_vm->godot_node_handles.clear();
+  g_vm->bound_godot_node_count = 0;
+  return 0;
+#else
+  return -1;
+#endif
+}
+
+uint32_t jb_hu_get_colocated_capabilities() {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  uint32_t caps = 1u | 2u | 4u; // 1=colocated QJS+TVM, 2=direct Godot handles, 4=direct signals/lifecycles
+#if GODOTTSX_COLOCATED_DIRECT_PTRCALL
+  caps |= 8u; // 8=direct ptrcall fast path (skip Typed ABI encoding)
+#endif
+  return caps;
+#else
+  return 0u;
+#endif
+}
+
 // Direct C execution of Tier-2 Typed-TS function (bypasses QuickJS completely when called from C++/WASM!)
 double jb_hu_call_tvm_f64(uint32_t func_id, double a0, double a1, double a2, double a3, uint32_t argc) {
   if (g_vm == nullptr) return NAN;
@@ -1323,8 +2227,27 @@ double jb_hu_call_tvm_f64(uint32_t func_id, double a0, double a1, double a2, dou
       static_cast<int32_t>(a2),
       static_cast<int32_t>(a3),
   };
+  TvHostBridge bridge;
+  bridge.opaque_ctx = g_vm;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm->bound_godot_node_count > 0) {
+    bridge.gd_pos3d_table = nullptr;
+    bridge.gd_pos3d_cap = 0;
+  } else {
+    bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+    bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+  }
+#else
+  bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+  bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+#endif
+  bridge.gd_set_pos3d = &host_gd_set_pos3d;
+  bridge.gd_get_pos3d = &host_gd_get_pos3d;
+  bridge.gd_set_rot3d = &host_gd_set_rot3d;
+  bridge.gd_get_rot3d = &host_gd_get_rot3d;
+  bridge.gd_call_void_f64 = &host_gd_call_void_f64;
   TvCallResult res;
-  if (!g_vm->tvm.execute(func_id, args_f64, args_i32, nullptr, argc > 4u ? 4u : argc, nullptr, res, 0)) {
+  if (!g_vm->tvm.execute(func_id, args_f64, args_i32, nullptr, argc > 4u ? 4u : argc, &bridge, res, 0)) {
     return NAN;
   }
   return res.f64_val;
@@ -1343,8 +2266,27 @@ int32_t jb_hu_call_tvm_buf_step(
   bviews[0] = TvBufferView{buf_ptr, byte_len};
   const double args_f64[4] = {0.0, static_cast<double>(count_arg), dt_arg, extra_arg};
   const int32_t args_i32[4] = {0, count_arg, static_cast<int32_t>(dt_arg), static_cast<int32_t>(extra_arg)};
+  TvHostBridge bridge;
+  bridge.opaque_ctx = g_vm;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm->bound_godot_node_count > 0) {
+    bridge.gd_pos3d_table = nullptr;
+    bridge.gd_pos3d_cap = 0;
+  } else {
+    bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+    bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+  }
+#else
+  bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+  bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+#endif
+  bridge.gd_set_pos3d = &host_gd_set_pos3d;
+  bridge.gd_get_pos3d = &host_gd_get_pos3d;
+  bridge.gd_set_rot3d = &host_gd_set_rot3d;
+  bridge.gd_get_rot3d = &host_gd_get_rot3d;
+  bridge.gd_call_void_f64 = &host_gd_call_void_f64;
   TvCallResult res;
-  return g_vm->tvm.execute(func_id, args_f64, args_i32, bviews, 4u, nullptr, res, 0) ? 0 : -2;
+  return g_vm->tvm.execute(func_id, args_f64, args_i32, bviews, 4u, &bridge, res, 0) ? 0 : -2;
 }
 
 // Instantiate a hot-updated `@gdclass` class and bind its optional Tier-2 fast `_process` / `_physics_process` slots!
@@ -1497,14 +2439,26 @@ int32_t jb_hu_tick_instance_n(int32_t instance_id, double delta, int32_t ticks) 
     bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
     bridge.fast_obj_counts_table = g_vm->fast_obj_counts.empty() ? nullptr : g_vm->fast_obj_counts.data();
     bridge.fast_obj_table_cap = static_cast<uint32_t>(g_vm->fast_obj_fields_ptrs.size());
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (g_vm->bound_godot_node_count > 0) {
+      bridge.gd_pos3d_table = nullptr;
+      bridge.gd_pos3d_cap = 0;
+    } else {
+      bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+      bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+    }
+#else
     bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
     bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+#endif
     bridge.get_this_f64 = &host_get_this_f64;
     bridge.set_this_f64 = &host_set_this_f64;
     bridge.get_this_i32 = &host_get_this_i32;
     bridge.set_this_i32 = &host_set_this_i32;
     bridge.gd_set_pos3d = &host_gd_set_pos3d;
     bridge.gd_get_pos3d = &host_gd_get_pos3d;
+    bridge.gd_set_rot3d = &host_gd_set_rot3d;
+    bridge.gd_get_rot3d = &host_gd_get_rot3d;
     bridge.gd_call_void_f64 = &host_gd_call_void_f64;
 
     const double af[1] = {delta};
@@ -1754,3 +2708,339 @@ uint8_t *jb_qjs_compile_commonjs_bytecode(
 #endif
 
 } // extern "C"
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+namespace godot {
+
+bool godottsx_web_colocated_has_signal_handlers() noexcept {
+  return g_colocated_signal_handler_count > 0 && g_vm != nullptr && g_vm->ctx != nullptr;
+}
+
+static JSValue colocated_variant_to_jsvalue(
+    JSContext *ctx,
+    GodotTSXRuntime *runtime,
+    const Variant &v) {
+  switch (v.get_type()) {
+    case Variant::NIL:
+      return JS_NULL;
+    case Variant::BOOL:
+      return JS_NewBool(ctx, static_cast<bool>(v));
+    case Variant::INT: {
+      const int64_t iv = static_cast<int64_t>(v);
+      if (iv >= -2147483648LL && iv <= 2147483647LL) {
+        return JS_NewInt32(ctx, static_cast<int32_t>(iv));
+      }
+      return JS_NewFloat64(ctx, static_cast<double>(iv));
+    }
+    case Variant::FLOAT:
+      return JS_NewFloat64(ctx, static_cast<double>(v));
+    case Variant::STRING:
+    case Variant::STRING_NAME:
+    case Variant::NODE_PATH: {
+      const String s = v;
+      char stack_buf[256];
+      const GDExtensionInt utf8_len = ::godot::gdextension_interface::string_to_utf8_chars(
+          s._native_ptr(), stack_buf, static_cast<GDExtensionInt>(sizeof(stack_buf)));
+      if (utf8_len >= 0 && static_cast<size_t>(utf8_len) <= sizeof(stack_buf)) {
+        return JS_NewStringLen(ctx, stack_buf, static_cast<size_t>(utf8_len));
+      }
+      const CharString cs = s.utf8();
+      return JS_NewStringLen(ctx, cs.get_data(), static_cast<size_t>(cs.length()));
+    }
+    case Variant::VECTOR3: {
+      const Vector3 vec = v;
+      JSValue obj = JS_NewObject(ctx);
+      JS_SetPropertyStr(ctx, obj, "x", JS_NewFloat64(ctx, vec.x));
+      JS_SetPropertyStr(ctx, obj, "y", JS_NewFloat64(ctx, vec.y));
+      JS_SetPropertyStr(ctx, obj, "z", JS_NewFloat64(ctx, vec.z));
+      return obj;
+    }
+    case Variant::OBJECT: {
+      Object *obj = v;
+      if (obj == nullptr) return JS_NULL;
+      uint32_t class_id = 0;
+      bool is_ref = false;
+      const uint64_t handle =
+          godottsx_web_colocated_acquire_signal_object_handle(runtime, obj, &class_id, &is_ref);
+      if (handle == 0) return JS_NULL;
+      return make_qjs_godot_obj(ctx, handle, class_id, runtime, is_ref);
+    }
+    default:
+      return JS_UNDEFINED;
+  }
+}
+
+bool godottsx_web_colocated_try_dispatch_signal(
+    GodotTSXRuntime *runtime,
+    const String &callback_id,
+    const String &signal_name,
+    const Variant *const *arg_ptrs,
+    int64_t arg_count) {
+  (void)signal_name;
+  if (g_colocated_signal_handler_count == 0 || g_vm == nullptr || g_vm->ctx == nullptr) {
+    return false;
+  }
+
+  // Zero-allocation stack UTF-8 extraction for O(1) "__qjs_sig_<slot>" lookup.
+  char id_buf[64];
+  const GDExtensionInt id_len = ::godot::gdextension_interface::string_to_utf8_chars(
+      callback_id._native_ptr(), id_buf, static_cast<GDExtensionInt>(sizeof(id_buf) - 1u));
+  if (id_len <= 0 || static_cast<size_t>(id_len) >= sizeof(id_buf)) {
+    return false;
+  }
+  id_buf[id_len] = '\0';
+
+  uint32_t slot = 0;
+  // Fast prefix parse: "__qjs_sig_<digits>" (length >= 11)
+  if (id_len >= 11 &&
+      id_buf[0] == '_' && id_buf[1] == '_' && id_buf[2] == 'q' &&
+      std::memcmp(id_buf, "__qjs_sig_", 10) == 0) {
+    uint32_t parsed = 0;
+    bool ok = true;
+    for (GDExtensionInt i = 10; i < id_len; ++i) {
+      const char ch = id_buf[i];
+      if (ch < '0' || ch > '9') {
+        ok = false;
+        break;
+      }
+      parsed = parsed * 10u + static_cast<uint32_t>(ch - '0');
+    }
+    if (ok && parsed > 0 && parsed < g_vm->signal_slots.size() && g_vm->signal_slots[parsed].active) {
+      slot = parsed;
+    }
+  }
+  if (slot == 0) {
+    auto it = g_vm->signal_slot_by_id.find(std::string(id_buf, static_cast<size_t>(id_len)));
+    if (it == g_vm->signal_slot_by_id.end()) {
+      return false;
+    }
+    slot = it->second;
+    if (slot == 0 || slot >= g_vm->signal_slots.size() || !g_vm->signal_slots[slot].active) {
+      return false;
+    }
+  }
+
+  if (g_vm->godot_runtime_id == 0 && runtime != nullptr) {
+    g_vm->godot_runtime_id = godottsx_web_colocated_get_runtime_id(runtime);
+  }
+
+  JSContext *ctx = g_vm->ctx;
+  // Dup callback before JS_Call so re-entrant disconnectSignal cannot free it mid-call.
+  JSValue fn = JS_DupValue(ctx, g_vm->signal_slots[slot].fn);
+  const int argc = arg_count <= 0 ? 0 : (arg_count > 16 ? 16 : static_cast<int>(arg_count));
+  JSValue js_args[16];
+  for (int i = 0; i < argc; ++i) {
+    const Variant &v = (arg_ptrs != nullptr && arg_ptrs[i] != nullptr) ? *arg_ptrs[i] : Variant();
+    js_args[i] = colocated_variant_to_jsvalue(ctx, runtime, v);
+  }
+
+  JSValue ret = JS_Call(ctx, fn, JS_UNDEFINED, argc, argc > 0 ? js_args : nullptr);
+  for (int i = 0; i < argc; ++i) {
+    JS_FreeValue(ctx, js_args[i]);
+  }
+  JS_FreeValue(ctx, fn);
+
+  if (JS_IsException(ret)) {
+    JSValue ex = JS_GetException(ctx);
+    const char *emsg = JS_ToCString(ctx, ex);
+    g_vm->last_error = emsg != nullptr ? emsg : "colocated_signal_exception";
+    if (emsg != nullptr) JS_FreeCString(ctx, emsg);
+    JS_FreeValue(ctx, ex);
+  } else {
+    JS_FreeValue(ctx, ret);
+  }
+  if (JS_IsJobPending(g_vm->rt)) {
+    drain_jobs(ctx);
+  }
+  return true;
+}
+
+bool godottsx_web_colocated_try_direct_start(
+    const void *instance_ptr,
+    const char *class_name_utf8,
+    int32_t class_name_len,
+    uint32_t typed_class_id,
+    uint64_t typed_object_handle) {
+  if (instance_ptr == nullptr || class_name_utf8 == nullptr || class_name_len <= 0 ||
+      g_vm == nullptr || g_vm->ctx == nullptr || g_vm->modules.empty()) {
+    return false;
+  }
+  JSContext *ctx = g_vm->ctx;
+  std::string cname(class_name_utf8, static_cast<size_t>(class_name_len));
+  JSValue global = JS_GetGlobalObject(ctx);
+  JSValue reg = JS_GetPropertyStr(ctx, global, "__jb_gdclasses");
+  JSValue ctor = JS_GetPropertyStr(ctx, reg, cname.c_str());
+  JS_FreeValue(ctx, reg);
+  JS_FreeValue(ctx, global);
+  if (!JS_IsFunction(ctx, ctor)) {
+    JS_FreeValue(ctx, ctor);
+    return false;
+  }
+  JS_FreeValue(ctx, ctor);
+
+  // Bind Godot object handle to a dedicated node slot so the hot-update @gdclass can access it directly.
+  const int32_t slot = static_cast<int32_t>(g_vm->godot_node_handles.size());
+  (void)jb_hu_bind_godot_node_handle(
+      slot,
+      typed_class_id,
+      static_cast<uint32_t>(typed_object_handle & 0xffffffffull),
+      static_cast<uint32_t>(typed_object_handle >> 32u));
+
+  const int32_t inst_id = jb_hu_instantiate_gdclass(cname.c_str(), slot, "");
+  if (inst_id <= 0) {
+    (void)jb_hu_bind_godot_node_handle(slot, 0, 0, 0);
+    return false;
+  }
+  auto it = g_vm->instances.find(inst_id);
+  if (it != g_vm->instances.end()) {
+    JSValue owner_obj = make_qjs_godot_obj(ctx, typed_object_handle, typed_class_id);
+    JS_SetPropertyStr(ctx, it->second.js_instance, "owner", owner_obj);
+  }
+  g_vm->colocated_lifecycle_instances[instance_ptr] = inst_id;
+  ++g_colocated_lifecycle_count;
+  return true;
+}
+
+bool godottsx_web_colocated_try_direct_tick(
+    const void *instance_ptr,
+    int32_t method_id,
+    double delta) {
+  if (g_colocated_lifecycle_count == 0 || instance_ptr == nullptr || g_vm == nullptr || g_vm->ctx == nullptr) {
+    return false;
+  }
+  auto it = g_vm->colocated_lifecycle_instances.find(instance_ptr);
+  if (it == g_vm->colocated_lifecycle_instances.end()) {
+    return false;
+  }
+  const int32_t inst_id = it->second;
+  if (method_id == 2) {
+    return jb_hu_tick_instance(inst_id, delta) == 0;
+  }
+  if (method_id == 3) {
+    auto rec_it = g_vm->instances.find(inst_id);
+    if (rec_it == g_vm->instances.end()) return false;
+    ActiveInstanceRecord &rec = rec_it->second;
+    if (rec.fast_physics_tvm_id >= 0 &&
+        static_cast<size_t>(rec.fast_physics_tvm_id) < g_vm->tvm.functions.size()) {
+      JSValue this_copy = rec.js_instance;
+      TvHostBridge bridge;
+      bridge.opaque_ctx = g_vm;
+      bridge.opaque_this = &this_copy;
+      bridge.fast_this_fields = rec.fast_fields.empty() ? nullptr : rec.fast_fields.data();
+      bridge.fast_this_count = static_cast<uint32_t>(rec.fast_fields.size());
+      bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
+      bridge.fast_obj_counts_table = g_vm->fast_obj_counts.empty() ? nullptr : g_vm->fast_obj_counts.data();
+      bridge.fast_obj_table_cap = static_cast<uint32_t>(g_vm->fast_obj_fields_ptrs.size());
+      bridge.gd_pos3d_table = nullptr;
+      bridge.gd_pos3d_cap = 0;
+      bridge.get_this_f64 = &host_get_this_f64;
+      bridge.set_this_f64 = &host_set_this_f64;
+      bridge.get_this_i32 = &host_get_this_i32;
+      bridge.set_this_i32 = &host_set_this_i32;
+      bridge.gd_set_pos3d = &host_gd_set_pos3d;
+      bridge.gd_get_pos3d = &host_gd_get_pos3d;
+      bridge.gd_set_rot3d = &host_gd_set_rot3d;
+      bridge.gd_get_rot3d = &host_gd_get_rot3d;
+      bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+      const double af[1] = {delta};
+      const int32_t ai[1] = {static_cast<int32_t>(delta)};
+      TvCallResult res;
+      (void)g_vm->tvm.execute(static_cast<uint32_t>(rec.fast_physics_tvm_id), af, ai, nullptr, 1u, &bridge, res, 0);
+      return true;
+    }
+    JSContext *ctx = g_vm->ctx;
+    JSValue fn = JS_GetPropertyStr(ctx, rec.js_instance, "_physics_process");
+    if (JS_IsFunction(ctx, fn)) {
+      JSValue arg = JS_NewFloat64(ctx, delta);
+      JSValue r = JS_Call(ctx, fn, rec.js_instance, 1, &arg);
+      JS_FreeValue(ctx, arg);
+      if (JS_IsException(r)) {
+        JSValue ex = JS_GetException(ctx);
+        JS_FreeValue(ctx, ex);
+      } else {
+        JS_FreeValue(ctx, r);
+      }
+      if (JS_IsJobPending(g_vm->rt)) drain_jobs(ctx);
+    }
+    JS_FreeValue(ctx, fn);
+    return true;
+  }
+  return false;
+}
+
+bool godottsx_web_colocated_try_direct_enter_tree(const void *instance_ptr) {
+  if (g_colocated_lifecycle_count == 0 || instance_ptr == nullptr || g_vm == nullptr || g_vm->ctx == nullptr) {
+    return false;
+  }
+  auto it = g_vm->colocated_lifecycle_instances.find(instance_ptr);
+  if (it == g_vm->colocated_lifecycle_instances.end()) return false;
+  auto rec_it = g_vm->instances.find(it->second);
+  if (rec_it == g_vm->instances.end()) return false;
+  JSContext *ctx = g_vm->ctx;
+  JSValue fn = JS_GetPropertyStr(ctx, rec_it->second.js_instance, "_enter_tree");
+  if (JS_IsFunction(ctx, fn)) {
+    JSValue r = JS_Call(ctx, fn, rec_it->second.js_instance, 0, nullptr);
+    if (JS_IsException(r)) {
+      JSValue ex = JS_GetException(ctx);
+      JS_FreeValue(ctx, ex);
+    } else {
+      JS_FreeValue(ctx, r);
+    }
+    if (JS_IsJobPending(g_vm->rt)) drain_jobs(ctx);
+  }
+  JS_FreeValue(ctx, fn);
+  return true;
+}
+
+bool godottsx_web_colocated_try_direct_exit_tree(const void *instance_ptr) {
+  if (g_colocated_lifecycle_count == 0 || instance_ptr == nullptr || g_vm == nullptr || g_vm->ctx == nullptr) {
+    return false;
+  }
+  auto it = g_vm->colocated_lifecycle_instances.find(instance_ptr);
+  if (it == g_vm->colocated_lifecycle_instances.end()) return false;
+  auto rec_it = g_vm->instances.find(it->second);
+  if (rec_it == g_vm->instances.end()) return false;
+  JSContext *ctx = g_vm->ctx;
+  JSValue fn = JS_GetPropertyStr(ctx, rec_it->second.js_instance, "_exit_tree");
+  if (JS_IsFunction(ctx, fn)) {
+    JSValue r = JS_Call(ctx, fn, rec_it->second.js_instance, 0, nullptr);
+    if (JS_IsException(r)) {
+      JSValue ex = JS_GetException(ctx);
+      JS_FreeValue(ctx, ex);
+    } else {
+      JS_FreeValue(ctx, r);
+    }
+    if (JS_IsJobPending(g_vm->rt)) drain_jobs(ctx);
+  }
+  JS_FreeValue(ctx, fn);
+  return true;
+}
+
+void godottsx_web_colocated_direct_destroy(const void *instance_ptr) {
+  if (g_colocated_lifecycle_count == 0 || instance_ptr == nullptr || g_vm == nullptr) {
+    return;
+  }
+  auto it = g_vm->colocated_lifecycle_instances.find(instance_ptr);
+  if (it == g_vm->colocated_lifecycle_instances.end()) return;
+  const int32_t inst_id = it->second;
+  g_vm->colocated_lifecycle_instances.erase(it);
+  if (g_colocated_lifecycle_count > 0) --g_colocated_lifecycle_count;
+
+  auto rec_it = g_vm->instances.find(inst_id);
+  if (rec_it != g_vm->instances.end()) {
+    if (rec_it->second.node_handle >= 0) {
+      (void)jb_hu_bind_godot_node_handle(rec_it->second.node_handle, 0, 0, 0);
+    }
+    if (g_vm->ctx != nullptr) {
+      JS_FreeValue(g_vm->ctx, rec_it->second.js_instance);
+    }
+    g_vm->instances.erase(rec_it);
+    if (static_cast<size_t>(inst_id) < g_vm->fast_obj_fields_ptrs.size()) {
+      g_vm->fast_obj_fields_ptrs[static_cast<size_t>(inst_id)] = nullptr;
+      g_vm->fast_obj_counts[static_cast<size_t>(inst_id)] = 0;
+    }
+  }
+}
+
+} // namespace godot
+#endif

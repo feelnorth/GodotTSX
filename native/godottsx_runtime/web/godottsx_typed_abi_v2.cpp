@@ -1950,6 +1950,12 @@ void godottsx_web_typed_abi_unregister_runtime(uint32_t runtime_id, GodotTSXType
 }
 
 GodotTSXTypedBindingRegistry *godottsx_web_typed_abi_resolve_registry(uint32_t runtime_id) {
+#if defined(WEB_ENABLED)
+  if (s_fast_single_registry != nullptr &&
+      (runtime_id == 0 || runtime_id == s_fast_single_runtime_id)) {
+    return s_fast_single_registry;
+  }
+#endif
   if (runtime_id == 0) {
     std::lock_guard<std::mutex> lock(session_map_mutex);
     if (sessions.size() == 1) {

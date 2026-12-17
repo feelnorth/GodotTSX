@@ -1,4 +1,7 @@
 #include "web_direct_lifecycle.h"
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+#include "web_colocated_hotupdate_bridge.h"
+#endif
 
 #include <godot_cpp/variant/char_string.hpp>
 
@@ -201,6 +204,11 @@ bool godottsx_web_try_direct_tick(const void *instance_ptr, int32_t method_id, d
   if (instance_ptr == nullptr) {
     return false;
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (godottsx_web_colocated_try_direct_tick(instance_ptr, method_id, delta)) {
+    return true;
+  }
+#endif
   const auto found = g_instance_slots.find(instance_ptr);
   if (found == g_instance_slots.end() || found->second <= 0) {
     return false;
@@ -217,6 +225,18 @@ bool godottsx_web_try_direct_start(
   if (instance_ptr == nullptr || handle.is_empty() || class_name.is_empty() || typed_object_handle == 0) {
     return false;
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  {
+    const CharString class_utf8 = class_name.utf8();
+    const char *class_ptr = class_utf8.get_data();
+    const int32_t class_len = static_cast<int32_t>(class_utf8.length());
+    if (class_ptr != nullptr && class_len > 0 &&
+        godottsx_web_colocated_try_direct_start(
+            instance_ptr, class_ptr, class_len, typed_class_id, typed_object_handle)) {
+      return true;
+    }
+  }
+#endif
   const int32_t slot_id = acquire_or_allocate_slot(instance_ptr);
   const CharString handle_utf8 = handle.utf8();
   const CharString class_utf8 = class_name.utf8();
@@ -248,6 +268,11 @@ bool godottsx_web_try_direct_enter_tree(const void *instance_ptr) {
   if (instance_ptr == nullptr) {
     return false;
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (godottsx_web_colocated_try_direct_enter_tree(instance_ptr)) {
+    return true;
+  }
+#endif
   const auto found = g_instance_slots.find(instance_ptr);
   if (found == g_instance_slots.end() || found->second <= 0) {
     return false;
@@ -259,6 +284,11 @@ bool godottsx_web_try_direct_exit_tree(const void *instance_ptr) {
   if (instance_ptr == nullptr) {
     return false;
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (godottsx_web_colocated_try_direct_exit_tree(instance_ptr)) {
+    return true;
+  }
+#endif
   const auto found = g_instance_slots.find(instance_ptr);
   if (found == g_instance_slots.end() || found->second <= 0) {
     return false;
@@ -270,6 +300,9 @@ void godottsx_web_direct_destroy(const void *instance_ptr) {
   if (instance_ptr == nullptr) {
     return;
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godottsx_web_colocated_direct_destroy(instance_ptr);
+#endif
   const auto found = g_instance_slots.find(instance_ptr);
   if (found == g_instance_slots.end()) {
     return;

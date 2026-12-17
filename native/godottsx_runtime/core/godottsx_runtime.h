@@ -767,6 +767,16 @@ private:
       const String &signal_name,
       const Variant *const *arg_ptrs,
       int64_t arg_count);
+#if defined(WEB_ENABLED) && defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+ public:
+  uint32_t get_web_typed_abi_runtime_id_colocated() const noexcept { return web_typed_abi_runtime_id; }
+  uint64_t acquire_colocated_signal_object_handle(
+      Object *object,
+      uint32_t *out_class_id,
+      bool *out_is_ref_counted);
+  void release_colocated_signal_ref_handle(uint64_t handle);
+ private:
+#endif
   void record_api_signal_internal(
       const String &callback_id,
       const String &signal_name,
