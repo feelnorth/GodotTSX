@@ -1062,7 +1062,7 @@ function createFixtureProject(tempBase, profile) {
       "",
       "func _ready() -> void:",
       '\tif OS.get_environment("VAULT_HOLD_FOR_MEMSCAN") == "1":',
-      "\t\t_hold_frames = 90",
+      "\t\t_hold_frames = 300",
       '\telif OS.get_environment("VAULT_HOLD_FOR_INJECT_TEST") == "1":',
       "\t\t_hold_frames = 600",
       "\tvar legacy_brand := \"Js\" + \"Bradge\"",
@@ -1107,6 +1107,14 @@ function createFixtureProject(tempBase, profile) {
       "",
       "func _process(_delta: float) -> void:",
       "\t_frames += 1",
+      "\tif _frames == 2 and _hold_frames > 10:",
+      '\t\tprint("[READY_FOR_MEMSCAN_F2]")',
+      '\t\tvar ack_path := OS.get_environment("VAULT_MEMSCAN_F2_ACK_FILE")',
+      '\t\tif ack_path != "":',
+      "\t\t\tvar waited := 0",
+      "\t\t\twhile waited < 10000 and not FileAccess.file_exists(ack_path):",
+      "\t\t\t\tOS.delay_msec(10)",
+      "\t\t\t\twaited += 10",
       "\tif _frames == 5 and _hold_frames > 10:",
       '\t\tprint("[READY_FOR_MEMSCAN]")',
       "\tif _frames >= _hold_frames:",
@@ -1667,6 +1675,7 @@ async function main() {
         "godottsx-v8-fast-suite.js",
         "godottsx-v8-console-capture.js",
         "godottsx-native-bootstrap.js",
+        "godottsx-native-host-bootstrap.js",
         "godottsx-native-puerts-host-bootstrap.js",
         "String.fromCharCode(95",
         'from "godottsx/godot"',
@@ -1718,13 +1727,16 @@ async function main() {
         );
       }
 
-      // 4. Acceptance #1 & #3a: Live Execution + Live Process RAM Scan (Zero CoW Bytecode & Zero Raw AOT PE Header in RAM) + Global Scrub + ClassDB Audit
+      // 4. Acceptance #1 & #3a: Live Execution + Two-Point Live Process RAM Scan (Frame 2 + Frame 5, Zero CoW Bytecode & Zero Raw AOT PE Header in RAM) + Global Scrub + ClassDB Audit
       const cdpProbePort = profile === "compact" ? 29341 : 29342;
+      const memScanF2AckPath = path.join(tempBase, `memscan-f2-ack-${profile}.flag`);
+      if (fs.existsSync(memScanF2AckPath)) fs.unlinkSync(memScanF2AckPath);
       const child = childProcess.spawn(exePath, ["--headless"], {
         cwd: outDir,
         env: {
           ...process.env,
           VAULT_HOLD_FOR_MEMSCAN: "1",
+          VAULT_MEMSCAN_F2_ACK_FILE: memScanF2AckPath,
           GODOTTSX_INSPECTOR_PORT: String(cdpProbePort),
           GODOTTSX_INSPECTOR_WAIT: "1",
           GODOTTSX_HOT_RELOAD: "1",
@@ -1734,12 +1746,25 @@ async function main() {
 
       let stdout = "";
       let stderr = "";
+      let memScanEarlyDone = false;
+      let memScanEarlyOutput = "";
       let memScanDone = false;
       let memScanOutput = "";
 
       const frameworkKernelNeedleHex = Buffer.from("String.fromCharCode(95", "ascii").toString("hex");
 
       const runLiveMemScanIfReady = () => {
+        if (!memScanEarlyDone && stdout.includes("[READY_FOR_MEMSCAN_F2]")) {
+          memScanEarlyDone = true;
+          const earlyRes = childProcess.spawnSync(
+            memScannerExe,
+            [String(child.pid), bcNeedleHeaderHex, bcNeedleMidHex, frameworkKernelNeedleHex],
+            { encoding: "utf8", windowsHide: true, timeout: 10000 },
+          );
+          memScanEarlyOutput = `${earlyRes.stdout || ""}\n${earlyRes.stderr || ""}`.trim();
+          // Release frame 2 barrier without killing the process so execution continues to frame 5.
+          fs.writeFileSync(memScanF2AckPath, "ok", "utf8");
+        }
         if (memScanDone || !stdout.includes("[READY_FOR_MEMSCAN]")) return;
         memScanDone = true;
         const scanRes = childProcess.spawnSync(
@@ -1807,32 +1832,41 @@ async function main() {
         /\[PROTO_TAMPER_AUDIT\] otherProtoOk=true derivedProtoOk=true ownMethodOk=true untamperedOk=true/,
         `[${profile}] Shipping _process prototype & own-method tamper detection failed:\n${combinedOut}`,
       );
-      assert.equal(memScanDone, true, `[${profile}] Live process memory scan did not trigger:\n${combinedOut}`);
-      const scanMatch = memScanOutput.match(
-        /MEMSCAN_OK DACL_BLOCKED=(\d+) SCANNED_BYTES=(\d+) HITS_A=(\d+) HITS_B=(\d+) HITS_C=(\d+)/,
-      );
-      assert.ok(scanMatch, `[${profile}] Live RAM scanner failed: ${memScanOutput}`);
-      assert.equal(
-        Number(scanMatch[1]),
-        1,
-        `[${profile}] Process kernel DACL failed to block unprivileged OpenProcess(PROCESS_VM_READ | WRITE_DAC)! ${memScanOutput}`,
-      );
-      assert.ok(Number(scanMatch[2]) > 20 * 1024 * 1024, `[${profile}] Expected >20MB scanned RAM, got ${scanMatch[2]}`);
-      assert.equal(
-        Number(scanMatch[3]),
-        0,
-        `[${profile}] Plaintext V8 bytecode header still present in live process RAM (CoW leak)! ${memScanOutput}`,
-      );
-      assert.equal(
-        Number(scanMatch[4]),
-        0,
-        `[${profile}] Decrypted AOT PE header/container still present in live process RAM! ${memScanOutput}`,
-      );
-      assert.equal(
-        Number(scanMatch[5]),
-        0,
-        `[${profile}] Framework C++ embedded JS kernel source leaked in live process V8 heap / RAM! ${memScanOutput}`,
-      );
+      assert.equal(memScanEarlyDone, true, `[${profile}] Frame-2 live process memory scan did not trigger:\n${combinedOut}`);
+      assert.equal(memScanDone, true, `[${profile}] Frame-5 live process memory scan did not trigger:\n${combinedOut}`);
+      for (const [label, outputText] of [
+        ["frame2", memScanEarlyOutput],
+        ["frame5", memScanOutput],
+      ]) {
+        const scanMatch = outputText.match(
+          /MEMSCAN_OK DACL_BLOCKED=(\d+) SCANNED_BYTES=(\d+) HITS_A=(\d+) HITS_B=(\d+) HITS_C=(\d+)/,
+        );
+        assert.ok(scanMatch, `[${profile}/${label}] Live RAM scanner failed: ${outputText}`);
+        assert.equal(
+          Number(scanMatch[1]),
+          1,
+          `[${profile}/${label}] Process kernel DACL failed to block unprivileged OpenProcess(PROCESS_VM_READ | WRITE_DAC)! ${outputText}`,
+        );
+        assert.ok(
+          Number(scanMatch[2]) > 20 * 1024 * 1024,
+          `[${profile}/${label}] Expected >20MB scanned RAM, got ${scanMatch[2]}`,
+        );
+        assert.equal(
+          Number(scanMatch[3]),
+          0,
+          `[${profile}/${label}] Plaintext V8 bytecode header still present in live process RAM (CoW leak)! ${outputText}`,
+        );
+        assert.equal(
+          Number(scanMatch[4]),
+          0,
+          `[${profile}/${label}] Decrypted AOT PE header/container still present in live process RAM! ${outputText}`,
+        );
+        assert.equal(
+          Number(scanMatch[5]),
+          0,
+          `[${profile}/${label}] Framework C++ embedded JS kernel source leaked in live process V8 heap / RAM! ${outputText}`,
+        );
+      }
 
       // 4b. Windowed GUI Positive Control (non-headless loads shell32.dll / user32.dll / vulkan-1.dll + signed GPU/overlay layers):
       // Verify legitimate Windows GUI system forwarders & signed Vulkan implicit layers never trigger false-positive E_ENV_799!
