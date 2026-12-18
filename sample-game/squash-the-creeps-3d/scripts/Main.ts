@@ -19,6 +19,7 @@ import {
 } from "godottsx/godot";
 import { Mob } from "./Mob";
 import { ScoreLabel } from "./ScoreLabel";
+import { TouchControls, resetVirtualInput } from "./TouchControls";
 
 @gdclass({ name: "Main", base: "Node" })
 export class Main extends GodotBehaviour<Node> {
@@ -34,6 +35,12 @@ export class Main extends GodotBehaviour<Node> {
 
   @gdnode("UserInterface/Retry")
   retryOverlay!: Control;
+
+  @gdnode("UserInterface/TouchControls")
+  touchControlsOverlay!: Control | null;
+
+  @gdcomp(TouchControls, "UserInterface/TouchControls")
+  touchControls!: TouchControls | null;
 
   @gdnode("MobTimer")
   mobTimer!: Timer;
@@ -66,6 +73,13 @@ export class Main extends GodotBehaviour<Node> {
     }
 
     this.retryOverlay.hide();
+    resetVirtualInput();
+    if (this.touchControls) {
+      this.touchControls.resetAll();
+    }
+    if (this.touchControlsOverlay) {
+      this.touchControlsOverlay.show();
+    }
     this.listenSignal(this.mobTimer, "timeout", () => {
       this.onMobTimerTimeout();
     });
@@ -144,6 +158,13 @@ export class Main extends GodotBehaviour<Node> {
 
   onPlayerHit(): void {
     this.mobTimer.stop();
+    resetVirtualInput();
+    if (this.touchControls) {
+      this.touchControls.resetAll();
+    }
+    if (this.touchControlsOverlay) {
+      this.touchControlsOverlay.hide();
+    }
     this.retryOverlay.show();
   }
 }

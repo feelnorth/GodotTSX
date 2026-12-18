@@ -14,6 +14,7 @@ import {
   gdsignal,
 } from "godottsx/godot";
 import { Mob } from "./Mob";
+import { consumeVirtualJump, getVirtualMoveX, getVirtualMoveZ } from "./TouchControls";
 
 @gdclass({ name: "Player", base: "CharacterBody3D" })
 @gdsignal("hit")
@@ -55,6 +56,10 @@ export class Player extends GodotBehaviour<CharacterBody3D> {
     if (Input.isActionPressed("move_left")) dirX -= 1;
     if (Input.isActionPressed("move_back")) dirZ += 1;
     if (Input.isActionPressed("move_forward")) dirZ -= 1;
+    if (dirX === 0 && dirZ === 0) {
+      dirX = getVirtualMoveX();
+      dirZ = getVirtualMoveZ();
+    }
 
     if (dirX !== 0 || dirZ !== 0) {
       const direction = new Vector3(dirX, 0, dirZ).normalized();
@@ -68,7 +73,8 @@ export class Player extends GodotBehaviour<CharacterBody3D> {
 
     const currentVelocity = this.owner.velocity;
     let vy = currentVelocity.y;
-    if (this.owner.isOnFloor() && Input.isActionJustPressed("jump")) {
+    const jumpPressed = Input.isActionJustPressed("jump") || (this.owner.isOnFloor() && consumeVirtualJump());
+    if (this.owner.isOnFloor() && jumpPressed) {
       vy += this.jumpImpulse;
     }
     vy -= this.fallAcceleration * delta;

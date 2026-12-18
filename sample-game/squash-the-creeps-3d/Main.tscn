@@ -5,6 +5,38 @@
 [ext_resource type="PackedScene" uid="uid://dmnsew30u12ax" path="res://Mob.tscn" id="3"]
 [ext_resource type="Theme" uid="uid://c72x3y3mcpcig" path="res://ui_theme.tres" id="4_gnyca"]
 [ext_resource type="Script" path="res://scripts/ScoreLabel.ts" id="6"]
+[ext_resource type="Script" path="res://scripts/TouchControls.ts" id="7"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_joy_base"]
+bg_color = Color(0, 0, 0, 0.22)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.5)
+corner_radius_top_left = 74
+corner_radius_top_right = 74
+corner_radius_bottom_right = 74
+corner_radius_bottom_left = 74
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_joy_knob"]
+bg_color = Color(1, 1, 1, 0.68)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jump_btn"]
+bg_color = Color(0.95, 0.42, 0.12, 0.58)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.72)
+corner_radius_top_left = 62
+corner_radius_top_right = 62
+corner_radius_bottom_right = 62
+corner_radius_bottom_left = 62
 
 [sub_resource type="BoxShape3D" id="1"]
 size = Vector3(60, 2, 60)
@@ -157,6 +189,69 @@ theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 32
 text = "Score: 0"
 script = ExtResource("6")
+
+[node name="TouchControls" type="Control" parent="UserInterface" unique_id=1901234501]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7")
+
+[node name="JoystickBase" type="Panel" parent="UserInterface/TouchControls" unique_id=1901234502]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -188.0
+offset_right = 188.0
+offset_bottom = -40.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_joy_base")
+
+[node name="JoystickKnob" type="Panel" parent="UserInterface/TouchControls/JoystickBase" unique_id=1901234503]
+layout_mode = 0
+offset_left = 44.0
+offset_top = 44.0
+offset_right = 104.0
+offset_bottom = 104.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_joy_knob")
+
+[node name="JumpButton" type="Panel" parent="UserInterface/TouchControls" unique_id=1901234504]
+modulate = Color(1, 1, 1, 0.82)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -168.0
+offset_top = -172.0
+offset_right = -44.0
+offset_bottom = -48.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_jump_btn")
+
+[node name="Label" type="Label" parent="UserInterface/TouchControls/JumpButton" unique_id=1901234505]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "JUMP"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Retry" type="ColorRect" parent="UserInterface" unique_id=414945007]
 visible = false
