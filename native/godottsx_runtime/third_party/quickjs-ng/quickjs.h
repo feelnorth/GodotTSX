@@ -914,6 +914,9 @@ JS_EXTERN JSValue JS_NewObjectFrom(JSContext *ctx, int count,
 JS_EXTERN JSValue JS_NewObjectFromStr(JSContext *ctx, int count,
                                       const char **props,
                                       const JSValue *values);
+// allocates a fresh plain object sharing tmpl's immutable hashed shape; takes ownership of values
+JS_EXTERN JSValue JS_NewObjectFromTemplate(JSContext *ctx, JSValueConst tmpl,
+                                           int count, const JSValue *values);
 JS_EXTERN JSValue JS_ToObject(JSContext *ctx, JSValueConst val);
 JS_EXTERN JSValue JS_ToObjectString(JSContext *ctx, JSValueConst val);
 

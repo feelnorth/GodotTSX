@@ -12,10 +12,21 @@ function read(rel) {
 }
 
 function extractFunctionBody(source, signature) {
-  const start = source.indexOf(signature);
-  assert.notEqual(start, -1, `${signature} missing`);
-  const open = source.indexOf("{", start);
-  assert.notEqual(open, -1, `${signature} body missing`);
+  let searchFrom = 0;
+  let open = -1;
+  while (true) {
+    const start = source.indexOf(signature, searchFrom);
+    assert.notEqual(start, -1, `${signature} definition missing`);
+    const closeParen = source.indexOf(")", start + signature.length);
+    assert.notEqual(closeParen, -1, `${signature} parameter list missing`);
+    let j = closeParen + 1;
+    while (j < source.length && /\s/.test(source[j])) j += 1;
+    if (source[j] === "{") {
+      open = j;
+      break;
+    }
+    searchFrom = closeParen + 1;
+  }
   let depth = 0;
   for (let i = open; i < source.length; i += 1) {
     const ch = source[i];

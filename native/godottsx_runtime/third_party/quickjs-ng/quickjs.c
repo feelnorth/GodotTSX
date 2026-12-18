@@ -6140,6 +6140,39 @@ JSValue JS_NewObjectFrom(JSContext *ctx, int count, const JSAtom *props,
     return obj;
 }
 
+JSValue JS_NewObjectFromTemplate(JSContext *ctx, JSValueConst tmpl, int count,
+                                 const JSValue *values)
+{
+    JSObject *tp;
+    JSShape *sh;
+    JSProperty props[8];
+    int i;
+
+    if (unlikely(!JS_IsObject(tmpl) || count < 0 || count > (int)countof(props))) {
+        goto fail_values;
+    }
+    tp = JS_VALUE_GET_OBJ(tmpl);
+    sh = tp->shape;
+    if (unlikely(!sh || sh->prop_count != count || !sh->is_hashed)) {
+        goto fail_values;
+    }
+    for (i = 0; i < count; i++) {
+        if (unlikely(sh->prop[i].flags != JS_PROP_C_W_E)) {
+            goto fail_values;
+        }
+        props[i].u.value = values[i];
+    }
+    return JS_NewObjectFromShape(ctx, js_dup_shape(sh), JS_CLASS_OBJECT, props);
+
+fail_values:
+    if (values) {
+        for (i = 0; i < count; i++) {
+            JS_FreeValue(ctx, values[i]);
+        }
+    }
+    return JS_EXCEPTION;
+}
+
 JSValue JS_NewObjectFromStr(JSContext *ctx, int count, const char **props,
                             const JSValue *values)
 {

@@ -579,9 +579,12 @@ struct DualHotUpdateState {
   std::vector<ColocatedSignalEntry> signal_slots;
   std::unordered_map<std::string, uint32_t> signal_slot_by_id;
   std::unordered_set<std::string> sdk_signal_callback_ids;
+  std::vector<JSValue> sdk_signal_fn_by_num_id;
+  std::unordered_map<std::string, JSValue> sdk_signal_fn_by_str_id;
   std::unordered_map<const void *, int32_t> colocated_lifecycle_instances;
 
   JSValue fn_wrap_native_object = JS_UNDEFINED;
+  JSValue fn_get_sdk_signal_cb = JS_UNDEFINED;
   JSValue fn_dispatch_sdk_sig0 = JS_UNDEFINED;
   JSValue fn_dispatch_sdk_sig1 = JS_UNDEFINED;
   JSValue fn_dispatch_sdk_sigN = JS_UNDEFINED;
@@ -669,14 +672,105 @@ inline godot::GodotTSXTypedBindingRegistry *colocated_resolve_registry(DualHotUp
   return rid != 0 ? godot::godottsx_web_typed_abi_resolve_registry(rid) : nullptr;
 }
 
+bool parse_sdk_signal_num_id(const char *buf, size_t len, uint32_t &out_num) {
+  // Strictly match only the QuickJS-isolated prefix ("jsb_qjs_signal_cb_") so
+  // numeric slot lookups can never collide with host-JS ("jsb_signal_cb_") IDs.
+  constexpr size_t kPrefixLen = 18u;
+  if (len <= kPrefixLen || std::memcmp(buf, "jsb_qjs_signal_cb_", kPrefixLen) != 0) {
+    return false;
+  }
+  uint32_t val = 0;
+  for (size_t i = kPrefixLen; i < len; ++i) {
+    const char ch = buf[i];
+    if (ch < '0' || ch > '9') return false;
+    const uint32_t digit = static_cast<uint32_t>(ch - '0');
+    if (val > 4000000u) return false;
+    val = val * 10u + digit;
+  }
+  out_num = val;
+  return val > 0u && val < 65536u;
+}
+
+void remove_cached_sdk_signal_fn(DualHotUpdateState *st, const char *callback_id, size_t len) {
+  if (st == nullptr || callback_id == nullptr || len == 0) return;
+  uint32_t num_id = 0;
+  if (parse_sdk_signal_num_id(callback_id, len, num_id)) {
+    if (num_id < st->sdk_signal_fn_by_num_id.size()) {
+      if (st->ctx != nullptr) {
+        JS_FreeValue(st->ctx, st->sdk_signal_fn_by_num_id[num_id]);
+      }
+      st->sdk_signal_fn_by_num_id[num_id] = JS_UNDEFINED;
+    }
+    return;
+  }
+  auto it = st->sdk_signal_fn_by_str_id.find(std::string(callback_id, len));
+  if (it != st->sdk_signal_fn_by_str_id.end()) {
+    if (st->ctx != nullptr) {
+      JS_FreeValue(st->ctx, it->second);
+    }
+    st->sdk_signal_fn_by_str_id.erase(it);
+  }
+}
+
+void refresh_colocated_sdk_js_helpers(DualHotUpdateState *st);
+
+void cache_sdk_signal_fn_if_available(DualHotUpdateState *st, const char *callback_id, size_t len) {
+  if (st == nullptr || st->ctx == nullptr || callback_id == nullptr || len == 0) return;
+  refresh_colocated_sdk_js_helpers(st);
+  if (!JS_IsFunction(st->ctx, st->fn_get_sdk_signal_cb)) return;
+  JSValue id_val = JS_NewStringLen(st->ctx, callback_id, len);
+  JSValue fn_val = JS_Call(st->ctx, st->fn_get_sdk_signal_cb, JS_UNDEFINED, 1, &id_val);
+  JS_FreeValue(st->ctx, id_val);
+  if (JS_IsException(fn_val)) {
+    JSValue ex = JS_GetException(st->ctx);
+    JS_FreeValue(st->ctx, ex);
+    return;
+  }
+  if (!JS_IsFunction(st->ctx, fn_val)) {
+    JS_FreeValue(st->ctx, fn_val);
+    return;
+  }
+  uint32_t num_id = 0;
+  if (parse_sdk_signal_num_id(callback_id, len, num_id)) {
+    if (num_id >= st->sdk_signal_fn_by_num_id.size()) {
+      st->sdk_signal_fn_by_num_id.resize(num_id + 1u, JS_UNDEFINED);
+    }
+    JS_FreeValue(st->ctx, st->sdk_signal_fn_by_num_id[num_id]);
+    st->sdk_signal_fn_by_num_id[num_id] = fn_val;
+    return;
+  }
+  std::string key(callback_id, len);
+  auto it = st->sdk_signal_fn_by_str_id.find(key);
+  if (it != st->sdk_signal_fn_by_str_id.end()) {
+    JS_FreeValue(st->ctx, it->second);
+    it->second = fn_val;
+  } else {
+    st->sdk_signal_fn_by_str_id.emplace(std::move(key), fn_val);
+  }
+}
+
+JSValue qjs_on_sdk_signal_callback_removed(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  if (g_vm == nullptr || argc < 1 || !JS_IsString(argv[0])) return JS_UNDEFINED;
+  size_t len = 0;
+  const char *cstr = JS_ToCStringLen(ctx, &len, argv[0]);
+  if (cstr != nullptr) {
+    remove_cached_sdk_signal_fn(g_vm, cstr, len);
+    JS_FreeCString(ctx, cstr);
+  }
+  return JS_UNDEFINED;
+}
+
 void on_colocated_sdk_signal_hook(const char *callback_id, bool connected) {
   if (g_vm == nullptr || callback_id == nullptr || callback_id[0] == '\0') return;
-  std::string key(callback_id);
+  const size_t len = std::strlen(callback_id);
+  std::string key(callback_id, len);
   if (connected) {
     if (g_vm->sdk_signal_callback_ids.insert(std::move(key)).second) {
       ++g_colocated_signal_handler_count;
     }
+    cache_sdk_signal_fn_if_available(g_vm, callback_id, len);
   } else {
+    remove_cached_sdk_signal_fn(g_vm, callback_id, len);
     auto it = g_vm->sdk_signal_callback_ids.find(key);
     if (it != g_vm->sdk_signal_callback_ids.end()) {
       g_vm->sdk_signal_callback_ids.erase(it);
@@ -692,6 +786,13 @@ void ensure_colocated_typed_bindings_installed(DualHotUpdateState *st) {
   if (st->typed_bindings_installed && st->typed_bindings_registry == reg) return;
   godot::register_typed_godot_bindings(st->ctx, reg);
   godot::set_quickjs_colocated_signal_hook(&on_colocated_sdk_signal_hook);
+  JSValue global = JS_GetGlobalObject(st->ctx);
+  JS_SetPropertyStr(
+      st->ctx,
+      global,
+      "__godottsxOnSdkSignalCallbackRemoved",
+      JS_NewCFunction(st->ctx, qjs_on_sdk_signal_callback_removed, "__godottsxOnSdkSignalCallbackRemoved", 1));
+  JS_FreeValue(st->ctx, global);
   st->typed_bindings_installed = true;
   st->typed_bindings_registry = reg;
 }
@@ -699,21 +800,33 @@ void ensure_colocated_typed_bindings_installed(DualHotUpdateState *st) {
 void free_colocated_sdk_js_helpers(DualHotUpdateState *st) {
   if (st == nullptr || st->ctx == nullptr) return;
   JS_FreeValue(st->ctx, st->fn_wrap_native_object);
+  JS_FreeValue(st->ctx, st->fn_get_sdk_signal_cb);
   JS_FreeValue(st->ctx, st->fn_dispatch_sdk_sig0);
   JS_FreeValue(st->ctx, st->fn_dispatch_sdk_sig1);
   JS_FreeValue(st->ctx, st->fn_dispatch_sdk_sigN);
   JS_FreeValue(st->ctx, st->fn_create_behaviour_context);
   st->fn_wrap_native_object = JS_UNDEFINED;
+  st->fn_get_sdk_signal_cb = JS_UNDEFINED;
   st->fn_dispatch_sdk_sig0 = JS_UNDEFINED;
   st->fn_dispatch_sdk_sig1 = JS_UNDEFINED;
   st->fn_dispatch_sdk_sigN = JS_UNDEFINED;
   st->fn_create_behaviour_context = JS_UNDEFINED;
+  for (JSValue &fn : st->sdk_signal_fn_by_num_id) {
+    JS_FreeValue(st->ctx, fn);
+    fn = JS_UNDEFINED;
+  }
+  st->sdk_signal_fn_by_num_id.clear();
+  for (auto &kv : st->sdk_signal_fn_by_str_id) {
+    JS_FreeValue(st->ctx, kv.second);
+  }
+  st->sdk_signal_fn_by_str_id.clear();
 }
 
 void refresh_colocated_sdk_js_helpers(DualHotUpdateState *st) {
   if (st == nullptr || st->ctx == nullptr) return;
   JSContext *ctx = st->ctx;
   if (JS_IsFunction(ctx, st->fn_wrap_native_object) &&
+      JS_IsFunction(ctx, st->fn_get_sdk_signal_cb) &&
       JS_IsFunction(ctx, st->fn_dispatch_sdk_sig0) &&
       JS_IsFunction(ctx, st->fn_dispatch_sdk_sig1) &&
       JS_IsFunction(ctx, st->fn_dispatch_sdk_sigN) &&
@@ -732,6 +845,7 @@ void refresh_colocated_sdk_js_helpers(DualHotUpdateState *st) {
     }
   };
   grab("__godottsxWrapNativeObject", st->fn_wrap_native_object);
+  grab("__godottsxGetSdkSignalCallback", st->fn_get_sdk_signal_cb);
   grab("__godottsxDispatchSdkSignal0", st->fn_dispatch_sdk_sig0);
   grab("__godottsxDispatchSdkSignal1", st->fn_dispatch_sdk_sig1);
   grab("__godottsxDispatchSdkSignalN", st->fn_dispatch_sdk_sigN);
@@ -3712,14 +3826,66 @@ bool godottsx_web_colocated_try_dispatch_signal(
     g_vm->godot_runtime_id = godottsx_web_colocated_get_runtime_id(runtime);
   }
 
-  // First check real SDK signal callbacks registered via TypedGodotObject.connectTypedSignalById (e.g. "jsb_signal_cb_1").
+  // First check fast direct SDK signal callback table (O(1) stack-parsed numeric ID, zero JS Map.get / string alloc).
   if (!g_vm->sdk_signal_callback_ids.empty()) {
+    JSContext *ctx = g_vm->ctx;
+    JSValue direct_cb = JS_UNDEFINED;
+    uint32_t sdk_num_id = 0;
+    if (parse_sdk_signal_num_id(id_buf, static_cast<size_t>(id_len), sdk_num_id)) {
+      if (sdk_num_id < g_vm->sdk_signal_fn_by_num_id.size() &&
+          JS_IsFunction(ctx, g_vm->sdk_signal_fn_by_num_id[sdk_num_id])) {
+        direct_cb = JS_DupValue(ctx, g_vm->sdk_signal_fn_by_num_id[sdk_num_id]);
+      }
+    } else if (!g_vm->sdk_signal_fn_by_str_id.empty()) {
+      auto sit = g_vm->sdk_signal_fn_by_str_id.find(std::string(id_buf, static_cast<size_t>(id_len)));
+      if (sit != g_vm->sdk_signal_fn_by_str_id.end() && JS_IsFunction(ctx, sit->second)) {
+        direct_cb = JS_DupValue(ctx, sit->second);
+      }
+    }
+
+    if (JS_IsFunction(ctx, direct_cb)) {
+      GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(g_vm);
+      const int argc = arg_count <= 0 ? 0 : (arg_count > 16 ? 16 : static_cast<int>(arg_count));
+      JSValue ret = JS_UNDEFINED;
+      if (argc == 0) {
+        ret = JS_Call(ctx, direct_cb, JS_UNDEFINED, 0, nullptr);
+      } else if (argc == 1) {
+        const Variant &v0 = (arg_ptrs != nullptr && arg_ptrs[0] != nullptr) ? *arg_ptrs[0] : Variant();
+        JSValue js_a0 = godot::quickjs_variant_to_js_value(ctx, reg, v0);
+        ret = JS_Call(ctx, direct_cb, JS_UNDEFINED, 1, &js_a0);
+        JS_FreeValue(ctx, js_a0);
+      } else {
+        JSValue call_args[16];
+        for (int i = 0; i < argc; ++i) {
+          const Variant &v = (arg_ptrs != nullptr && arg_ptrs[i] != nullptr) ? *arg_ptrs[i] : Variant();
+          call_args[i] = godot::quickjs_variant_to_js_value(ctx, reg, v);
+        }
+        ret = JS_Call(ctx, direct_cb, JS_UNDEFINED, argc, call_args);
+        for (int i = 0; i < argc; ++i) {
+          JS_FreeValue(ctx, call_args[i]);
+        }
+      }
+      JS_FreeValue(ctx, direct_cb);
+      if (JS_IsException(ret)) {
+        JSValue ex = JS_GetException(ctx);
+        const char *emsg = JS_ToCString(ctx, ex);
+        g_vm->last_error = emsg != nullptr ? emsg : "colocated_sdk_signal_exception";
+        if (emsg != nullptr) JS_FreeCString(ctx, emsg);
+        JS_FreeValue(ctx, ex);
+      } else {
+        JS_FreeValue(ctx, ret);
+      }
+      if (JS_IsJobPending(g_vm->rt)) {
+        drain_jobs(ctx);
+      }
+      return true;
+    }
+
     const std::string id_str(id_buf, static_cast<size_t>(id_len));
     if (g_vm->sdk_signal_callback_ids.find(id_str) != g_vm->sdk_signal_callback_ids.end()) {
       ensure_colocated_typed_bindings_installed(g_vm);
       refresh_colocated_sdk_js_helpers(g_vm);
       GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(g_vm);
-      JSContext *ctx = g_vm->ctx;
       const int argc = arg_count <= 0 ? 0 : (arg_count > 16 ? 16 : static_cast<int>(arg_count));
       JSValue cb_id_val = JS_NewStringLen(ctx, id_buf, static_cast<size_t>(id_len));
       JSValue ret = JS_UNDEFINED;

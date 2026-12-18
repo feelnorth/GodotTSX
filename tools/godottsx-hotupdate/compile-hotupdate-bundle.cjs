@@ -203,11 +203,6 @@ function createColocatedQuickJsSdkBootstrapFooter() {
   if (typeof sdk.createGlobalTypedBindingBridge !== "function" || typeof sdk.setGodotRuntimeBridge !== "function") {
     return;
   }
-  let bridge = sdk.activeGodotRuntimeBridge;
-  if (!bridge) {
-    bridge = sdk.createGlobalTypedBindingBridge();
-    sdk.setGodotRuntimeBridge(bridge);
-  }
   const genTyped = require("./generated/godot.typed.generated.js");
   const classCtorById = new Map();
   const genKeys = globalThis.Object.keys(genTyped);
@@ -262,6 +257,14 @@ function createColocatedQuickJsSdkBootstrapFooter() {
     }
     return fallbackCtor || null;
   }
+  if (typeof ns.installDirectClassPrototypes === "function" && sdk.TypedGodotObject && sdk.TypedGodotObject.prototype) {
+    ns.installDirectClassPrototypes(resolveTypedClassCtor, sdk.TypedGodotObject.prototype);
+  }
+  let bridge = sdk.activeGodotRuntimeBridge;
+  if (!bridge || (ns.directNativeObjectInstances === true && bridge.directNativeObjectInstances !== true)) {
+    bridge = sdk.createGlobalTypedBindingBridge();
+    sdk.setGodotRuntimeBridge(bridge);
+  }
   const typedApi = new sdk.GodotTypedApi(bridge);
   function wrapNativeObject(rawObj, classId) {
     if (!rawObj || typeof rawObj !== "object") return rawObj;
@@ -272,6 +275,7 @@ function createColocatedQuickJsSdkBootstrapFooter() {
   }
   globalThis.__godottsxResolveTypedClassCtor = resolveTypedClassCtor;
   globalThis.__godottsxWrapNativeObject = wrapNativeObject;
+  globalThis.__godottsxGetSdkSignalCallback = sdk.getTypedSignalCallback;
   globalThis.__godottsxDispatchSdkSignal0 = sdk.dispatchTypedSignalCallbackDirect0;
   globalThis.__godottsxDispatchSdkSignal1 = sdk.dispatchTypedSignalCallbackDirect1;
   globalThis.__godottsxDispatchSdkSignalN = sdk.dispatchTypedSignalCallbackDirect;

@@ -743,6 +743,7 @@ export declare function normalizeTypedSignalVector3(value: GodotVariant): GodotV
 export declare function normalizeTypedSignalColor(value: GodotVariant): GodotVariant;
 export declare function wrapTypedGodotObject<T extends TypedGodotObject>(ctor: TypedGodotObjectConstructor<T>, value: GodotVariant): T;
 export declare function registerTypedSignalCallback(callback: TypedSignalCallback, argumentNormalizers?: readonly (TypedSignalArgumentNormalizer | undefined)[]): string;
+export declare function getTypedSignalCallback(callbackId: string): TypedSignalCallback | undefined;
 export declare function unregisterTypedSignalCallback(callbackId: string): boolean;
 export declare function dispatchTypedSignalCallback(payload: TypedSignalEventPayload): boolean;
 export declare function dispatchTypedSignalCallbackDirect0(callbackId: string): boolean;
