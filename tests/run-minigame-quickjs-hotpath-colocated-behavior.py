@@ -856,6 +856,204 @@ export function runColocatedBehaviorSuite() {
     passed.push("5_proxy_traps_direct_override_and_plus_z_rejection");
   }
 
+  // 6. Same-context reinstall using real __godottsxResolveTypedClassCtor must NEVER treat
+  //    a user-replaced nativeObject getter on the native base prototype as trusted native,
+  //    and must NOT overwrite the user's descriptor; restoring original descriptor resumes cleanly.
+  {
+    const ns: any = (globalThis as any).__godottsxTypedGodot;
+    const resolve: any = (globalThis as any).__godottsxResolveTypedClassCtor;
+    const typedProto: any = Object.getPrototypeOf(Object.getPrototypeOf(Node.prototype));
+    const nativeProto: any = Object.getPrototypeOf(typedProto);
+    const saved = nativeProto ? Object.getOwnPropertyDescriptor(nativeProto, "nativeObject") : undefined;
+    if (
+      !saved ||
+      typeof saved.get !== "function" ||
+      !saved.configurable ||
+      typeof resolve !== "function" ||
+      !ns ||
+      typeof ns.installDirectClassPrototypes !== "function"
+    ) {
+      throw new Error(
+        "Suite 6 requires direct native prototypes, configurable nativeObject getter, and real __godottsxResolveTypedClassCtor",
+      );
+    }
+
+    const expectExactError = (fn: () => any, expectedErr: Error, label: string) => {
+      let caught: any = null;
+      let threw = false;
+      try {
+        fn();
+      } catch (err) {
+        threw = true;
+        caught = err;
+      }
+      if (!threw) {
+        throw new Error(`EXPECT_EXACT_ERROR did not throw [${label}]`);
+      }
+      if (caught !== expectedErr) {
+        throw new Error(
+          `EXPECT_EXACT_ERROR identity mismatch [${label}]: got=${String(caught?.message ?? caught)}, expected=${expectedErr.message}`,
+        );
+      }
+    };
+
+    const original = new Node3D();
+    const redirected = new Node3D();
+    const area = new Area3D();
+    const hub = new Node3D();
+    original.name = "reinstall_orig";
+    redirected.name = "reinstall_redir";
+    const origId = String(original.getInstanceId());
+    const redirId = String(redirected.getInstanceId());
+
+    const singleEvents: Array<[string, string]> = [];
+    const multiEvents: Array<[string, string, string]> = [];
+    area.connectBodyEntered((node: any) => {
+      singleEvents.push([node ? String(node.name) : "null", node ? String(node.getInstanceId()) : "null"]);
+    });
+    hub.addUserSignal("reinstall_pair");
+    hub.connect("reinstall_pair", (node: any, tag: any) => {
+      multiEvents.push([
+        node ? String(node.name) : "null",
+        node && typeof node.getInstanceId === "function" ? String(node.getInstanceId()) : "null",
+        String(tag),
+      ]);
+    });
+
+    const stopErr = new Error("NATIVE_OBJECT_GETTER_STOP");
+    let hits = 0;
+
+    const assertThrowMode = (phase: string) => {
+      hits = 0;
+      singleEvents.length = 0;
+      multiEvents.length = 0;
+      expectExactError(() => original.toNativeTypedObject(), stopErr, `${phase}: sdk toNativeTypedObject`);
+      assertEq(hits, 1, `${phase}: sdk hits`);
+
+      hits = 0;
+      singleEvents.length = 0;
+      expectExactError(() => area.emitSignal("body_entered", original), stopErr, `${phase}: single body_entered`);
+      assertEq([hits, singleEvents.length], [1, 0], `${phase}: single state`);
+
+      hits = 0;
+      multiEvents.length = 0;
+      expectExactError(() => hub.emitSignal("reinstall_pair", original, "ok"), stopErr, `${phase}: multi reinstall_pair`);
+      assertEq([hits, multiEvents.length], [1, 0], `${phase}: multi state`);
+    };
+
+    const assertRedirectMode = (phase: string) => {
+      hits = 0;
+      const converted = original.toNativeTypedObject();
+      assertEq(converted === redirected, true, `${phase}: sdk redirected identity`);
+      assertEq(hits, 1, `${phase}: sdk redirect hits`);
+
+      hits = 0;
+      singleEvents.length = 0;
+      assertEq(area.emitSignal("body_entered", original), 0, `${phase}: single redirect rc`);
+      assertEq(hits, 1, `${phase}: single redirect hits`);
+      assertEq(singleEvents, [["reinstall_redir", redirId]], `${phase}: single redirect payload`);
+
+      hits = 0;
+      multiEvents.length = 0;
+      assertEq(hub.emitSignal("reinstall_pair", original, "ok"), 0, `${phase}: multi redirect rc`);
+      assertEq(hits, 1, `${phase}: multi redirect hits`);
+      assertEq(multiEvents, [["reinstall_redir", redirId, "ok"]], `${phase}: multi redirect payload`);
+    };
+
+    const assertRestoredMode = (phase: string) => {
+      hits = 0;
+      assertEq(original.toNativeTypedObject() === original, true, `${phase}: sdk restored identity`);
+      assertEq(hits, 0, `${phase}: sdk restored hits`);
+
+      singleEvents.length = 0;
+      assertEq(area.emitSignal("body_entered", original), 0, `${phase}: single restored rc`);
+      assertEq(hits, 0, `${phase}: single restored hits`);
+      assertEq(singleEvents, [["reinstall_orig", origId]], `${phase}: single restored payload`);
+
+      multiEvents.length = 0;
+      assertEq(hub.emitSignal("reinstall_pair", original, "ok"), 0, `${phase}: multi restored rc`);
+      assertEq(hits, 0, `${phase}: multi restored hits`);
+      assertEq(multiEvents, [["reinstall_orig", origId, "ok"]], `${phase}: multi restored payload`);
+    };
+
+    try {
+      // 6a. Throwing wrapped getter before and after reinstall
+      const throwGetter = function (this: any) {
+        if (this !== original) return saved.get!.call(this);
+        hits += 1;
+        throw stopErr;
+      };
+      Object.defineProperty(nativeProto, "nativeObject", { ...saved, get: throwGetter });
+      assertThrowMode("throwBefore");
+      assertEq(ns.installDirectClassPrototypes(resolve, typedProto), true, "reinstall under throwGetter");
+      assertEq(
+        Object.getOwnPropertyDescriptor(nativeProto, "nativeObject")?.get === throwGetter,
+        true,
+        "reinstall must not overwrite user throwGetter descriptor",
+      );
+      assertThrowMode("throwAfter");
+
+      // 6b. Redirecting wrapped getter before and after reinstall
+      const redirectGetter = function (this: any) {
+        if (this !== original) return saved.get!.call(this);
+        hits += 1;
+        return redirected;
+      };
+      Object.defineProperty(nativeProto, "nativeObject", { ...saved, get: redirectGetter });
+      assertRedirectMode("redirectBefore");
+      assertEq(ns.installDirectClassPrototypes(resolve, typedProto), true, "reinstall under redirectGetter");
+      assertEq(
+        Object.getOwnPropertyDescriptor(nativeProto, "nativeObject")?.get === redirectGetter,
+        true,
+        "reinstall must not overwrite user redirectGetter descriptor",
+      );
+      assertRedirectMode("redirectAfter");
+
+      // 6c. Prototype-level toNativeTypedObject override remains honored even after reinstall
+      const savedProtoConv = Object.getOwnPropertyDescriptor(Node3D.prototype, "toNativeTypedObject");
+      let protoConvHits = 0;
+      const protoConvErr = new Error("PROTO_CONV_STOP");
+      try {
+        Object.defineProperty(Node3D.prototype, "toNativeTypedObject", {
+          configurable: true,
+          writable: true,
+          value() {
+            protoConvHits += 1;
+            throw protoConvErr;
+          },
+        });
+        singleEvents.length = 0;
+        expectExactError(
+          () => area.emitSignal("body_entered", original),
+          protoConvErr,
+          "Node3D.prototype.toNativeTypedObject throw after reinstall",
+        );
+        assertEq([protoConvHits, singleEvents.length], [1, 0], "Node3D.prototype.toNativeTypedObject state");
+      } finally {
+        if (savedProtoConv) {
+          Object.defineProperty(Node3D.prototype, "toNativeTypedObject", savedProtoConv);
+        } else {
+          delete (Node3D.prototype as any).toNativeTypedObject;
+        }
+      }
+
+      // 6d. Restore original descriptor, verify normal calls, then repeat reinstall and verify again
+      Object.defineProperty(nativeProto, "nativeObject", saved);
+      assertRestoredMode("restoredBeforeReinstall");
+      assertEq(ns.installDirectClassPrototypes(resolve, typedProto), true, "reinstall #1 after restore");
+      assertEq(ns.installDirectClassPrototypes(resolve, typedProto), true, "reinstall #2 after restore");
+      assertRestoredMode("restoredAfterReinstall");
+    } finally {
+      Object.defineProperty(nativeProto, "nativeObject", saved);
+      ns.installDirectClassPrototypes(resolve, typedProto);
+      hub.free();
+      area.free();
+      original.free();
+      redirected.free();
+    }
+    passed.push("6_reinstall_preserves_native_object_getter_identity");
+  }
+
   return { ok: true, passed };
 }
 """

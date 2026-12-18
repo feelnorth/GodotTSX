@@ -64,6 +64,13 @@ assert.match(installProtoBody, /JS_SetPrototype\(ctx,\s*argv\[1\],\s*native_prot
 assert.match(installProtoBody, /JS_DefinePropertyGetSet\(ctx,\s*cls_proto,\s*atom,\s*gfn,\s*sfn/);
 assert.match(installProtoBody, /JS_NewCFunction\(ctx,\s*quickjs_fast_emit_signal,\s*"emitSignal",\s*1\)/);
 assert.match(installProtoBody, /"directNativeObjectInstances",\s*JS_NewBool\(ctx,\s*true\)/);
+assert.doesNotMatch(
+  installProtoBody,
+  /installed_native_object_getter/,
+  "quickjs_install_direct_class_prototypes must NEVER re-capture or overwrite installed_native_object_getter from a configurable prototype.",
+);
+const ensureClassBody = extractFunctionBody(bindings, "void ensure_quickjs_typed_class(");
+assert.match(ensureClassBody, /cache->installed_native_object_getter\s*=\s*created_native_object_getter/);
 
 // Dispose must free all template objects, cached strings, prototypes, and fallback functions
 const disposeBody = extractFunctionBody(bindings, "void dispose_quickjs_typed_array_intrinsics(");
