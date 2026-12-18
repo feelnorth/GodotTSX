@@ -405,11 +405,16 @@ export function runColocatedBehaviorSuite() {
   //    plus signal unregister and nested reentrant callbacks
   {
     const ns: any = (globalThis as any).__godottsxTypedGodot;
+    const GodotObjectCtor: any = Object.getPrototypeOf(Node);
     const resolveCtor = (cid: number) => {
+      if (cid === (GodotObjectCtor as any)?.typedClassId) return GodotObjectCtor;
       if (cid === (Node3D as any).typedClassId) return Node3D;
       if (cid === (Node as any).typedClassId) return Node;
       if (cid === (Node2D as any).typedClassId) return Node2D;
       if (cid === (Area3D as any).typedClassId) return Area3D;
+      if (cid === (AnimationPlayer as any).typedClassId) return AnimationPlayer;
+      if (cid === (ColorRect as any).typedClassId) return ColorRect;
+      if (cid === (Timer as any).typedClassId) return Timer;
       return undefined;
     };
     const typedProto = Object.getPrototypeOf(Object.getPrototypeOf(Node.prototype));
@@ -480,6 +485,375 @@ export function runColocatedBehaviorSuite() {
     innerArea.free();
     outerArea.free();
     passed.push("4_same_context_reload_and_reentrant_signal_lifecycle");
+  }
+
+  // 5. Proxy getPrototypeOf / prototype getOwnPropertyDescriptor throws (identity, 1 trap, 0 encoder/write/dispatch,
+  //    clean recovery), direct native object toNativeTypedObject() override (single-arg & multi-arg, throw & redirect),
+  //    and exact-Vector2-prototype mutation with extra z / rgb rejected with 0 writeback
+  {
+    const expectExactError = (fn: () => any, expectedErr: Error, label: string) => {
+      let caught: any = null;
+      let threw = false;
+      try {
+        fn();
+      } catch (err) {
+        threw = true;
+        caught = err;
+      }
+      if (!threw) {
+        throw new Error(`EXPECT_EXACT_ERROR did not throw [${label}]`);
+      }
+      if (caught !== expectedErr) {
+        throw new Error(
+          `EXPECT_EXACT_ERROR identity mismatch [${label}]: got=${String(caught?.message ?? caught)}, expected=${expectedErr.message}`,
+        );
+      }
+    };
+
+    // 5a. Property assignment: getPrototypeOf throwing Proxy
+    const n3 = new Node3D();
+    n3.position = new Vector3(12, 13, 14);
+    let traps = 0;
+    let conversions = 0;
+    const propStopErr = new Error("PROP_STOP");
+    const propProxy = new Proxy(
+      {
+        toGodotVariant() {
+          conversions += 1;
+          return new Vector3(98, 97, 96).toGodotVariant();
+        },
+      },
+      {
+        getPrototypeOf() {
+          traps += 1;
+          throw propStopErr;
+        },
+      },
+    );
+    expectExactError(() => {
+      n3.position = propProxy as any;
+    }, propStopErr, "Node3D.position getPrototypeOf Proxy");
+    assertEq([traps, conversions, n3.position.x, n3.position.y, n3.position.z], [1, 0, 12, 13, 14], "propProxy state");
+    // Clean recovery on subsequent normal write
+    n3.position = new Vector3(21, 22, 23);
+    assertEq([n3.position.x, n3.position.y, n3.position.z], [21, 22, 23], "propProxy recovery");
+
+    // 5b. Property assignment: prototype getOwnPropertyDescriptor throwing Proxy
+    traps = 0;
+    conversions = 0;
+    const propDescStopErr = new Error("PROP_DESC_STOP");
+    const guardedPropProto = new Proxy(
+      {},
+      {
+        getOwnPropertyDescriptor() {
+          traps += 1;
+          throw propDescStopErr;
+        },
+      },
+    );
+    const guardedPropObj = Object.create(guardedPropProto);
+    Object.defineProperty(guardedPropObj, "toGodotVariant", {
+      value() {
+        conversions += 1;
+        return new Vector3(99, 98, 97).toGodotVariant();
+      },
+    });
+    expectExactError(() => {
+      n3.position = guardedPropObj;
+    }, propDescStopErr, "Node3D.position prototype getOwnPropertyDescriptor Proxy");
+    assertEq([traps, conversions, n3.position.x, n3.position.y, n3.position.z], [1, 0, 21, 22, 23], "guardedPropObj state");
+    n3.position = new Vector3(31, 32, 33);
+    assertEq([n3.position.x, n3.position.y, n3.position.z], [31, 32, 33], "guardedPropObj recovery");
+
+    // 5c. Non-throwing Proxy with counted getter must not double-read getter
+    let proxyXReads = 0;
+    const countedObj: any = { y: 6, z: 7 };
+    Object.defineProperty(countedObj, "x", {
+      enumerable: true,
+      get() {
+        proxyXReads += 1;
+        return 5;
+      },
+    });
+    const countedProxy = new Proxy(countedObj, {});
+    n3.position = countedProxy;
+    assertEq([proxyXReads, n3.position.x, n3.position.y, n3.position.z], [1, 5, 6, 7], "non-throwing Proxy single getter read");
+
+    // 5d. Signal: getPrototypeOf throwing Proxy (multi-arg & single-arg)
+    const player = new AnimationPlayer();
+    const received: any[] = [];
+    player.connectAnimationChanged((first: any, second: any) => {
+      received.push([String(first), String(second)]);
+    });
+    traps = 0;
+    conversions = 0;
+    const protoStopErr = new Error("PROTO_STOP");
+    const guardedSig = new Proxy(
+      {
+        toGodotVariant() {
+          conversions += 1;
+          return "idle";
+        },
+      },
+      {
+        getPrototypeOf() {
+          traps += 1;
+          throw protoStopErr;
+        },
+      },
+    );
+    expectExactError(() => {
+      player.emitSignal("animation_changed", guardedSig, "run");
+    }, protoStopErr, "emitSignal multi-arg getPrototypeOf Proxy");
+    assertEq([traps, conversions, received.length], [1, 0, 0], "guardedSig multi-arg state");
+    assertEq(player.emitSignal("animation_changed", "idle", "run"), 0, "guardedSig recovery rc");
+    assertEq(received, [["idle", "run"]], "guardedSig recovery dispatch");
+
+    const singleArea = new Area3D();
+    const areaCalls: string[] = [];
+    singleArea.connectBodyEntered((b: any) => {
+      areaCalls.push(b ? String(b.name) : "null");
+    });
+    traps = 0;
+    conversions = 0;
+    expectExactError(() => {
+      singleArea.emitSignal("body_entered", guardedSig);
+    }, protoStopErr, "emitSignal single-arg getPrototypeOf Proxy");
+    assertEq([traps, conversions, areaCalls.length], [1, 0, 0], "guardedSig single-arg state");
+
+    // 5e. Signal: prototype getOwnPropertyDescriptor throwing Proxy (multi-arg & single-arg)
+    received.length = 0;
+    traps = 0;
+    conversions = 0;
+    const descStopErr = new Error("DESC_STOP");
+    const guardedSigProto = new Proxy(
+      {},
+      {
+        getOwnPropertyDescriptor() {
+          traps += 1;
+          throw descStopErr;
+        },
+      },
+    );
+    const guardedSigDesc = Object.create(guardedSigProto);
+    Object.defineProperty(guardedSigDesc, "toGodotVariant", {
+      value() {
+        conversions += 1;
+        return "idle";
+      },
+    });
+    expectExactError(() => {
+      player.emitSignal("animation_changed", guardedSigDesc, "run");
+    }, descStopErr, "emitSignal multi-arg prototype getOwnPropertyDescriptor Proxy");
+    assertEq([traps, conversions, received.length], [1, 0, 0], "guardedSigDesc multi-arg state");
+    assertEq(player.emitSignal("animation_changed", "walk", "jump"), 0, "guardedSigDesc recovery rc");
+    assertEq(received, [["walk", "jump"]], "guardedSigDesc recovery dispatch");
+
+    traps = 0;
+    conversions = 0;
+    expectExactError(() => {
+      singleArea.emitSignal("body_entered", guardedSigDesc);
+    }, descStopErr, "emitSignal single-arg prototype getOwnPropertyDescriptor Proxy");
+    assertEq([traps, conversions, areaCalls.length], [1, 0, 0], "guardedSigDesc single-arg state");
+
+    // 5f. Direct native node argument with overridden toNativeTypedObject() on single-arg & multi-arg paths
+    const directChild = new Node3D();
+    directChild.name = "native";
+    const altNode = new Node3D();
+    altNode.name = "alt_target";
+    let overrides = 0;
+    const overrideStopErr = new Error("OVERRIDE_STOP");
+    Object.defineProperty(directChild, "toNativeTypedObject", {
+      configurable: true,
+      value() {
+        overrides += 1;
+        throw overrideStopErr;
+      },
+    });
+    areaCalls.length = 0;
+    expectExactError(() => {
+      singleArea.emitSignal("body_entered", directChild);
+    }, overrideStopErr, "direct native node single-arg toNativeTypedObject throw");
+    assertEq([overrides, areaCalls.length], [1, 0], "override single-arg throw state");
+
+    // Redirecting to another valid native node on single-arg path
+    overrides = 0;
+    Object.defineProperty(directChild, "toNativeTypedObject", {
+      configurable: true,
+      value() {
+        overrides += 1;
+        return altNode.toNativeTypedObject();
+      },
+    });
+    const receivedIds: string[] = [];
+    const redirectArea = new Area3D();
+    redirectArea.connectBodyEntered((b: any) => {
+      areaCalls.push(b ? String(b.name) : "null");
+      receivedIds.push(b ? String(b.getInstanceId()) : "null");
+    });
+    assertEq(redirectArea.emitSignal("body_entered", directChild), 0, "override single-arg redirect rc");
+    assertEq(overrides, 1, "override single-arg redirect count");
+    assertEq(areaCalls, ["alt_target"], "override single-arg redirect name");
+    assertEq(receivedIds, [String(altNode.getInstanceId())], "override single-arg redirect id");
+
+    // Multi-argument general path with throwing & redirecting direct native node override
+    const multiHub = new Node3D();
+    multiHub.addUserSignal("multi_obj");
+    const multiSeen: any[] = [];
+    multiHub.connect("multi_obj", (a: any, b: any) => {
+      multiSeen.push([
+        a && typeof a.getInstanceId === "function" ? String(a.getInstanceId()) : String(a),
+        b && typeof b.getInstanceId === "function" ? String(b.getInstanceId()) : String(b),
+      ]);
+    });
+    overrides = 0;
+    Object.defineProperty(directChild, "toNativeTypedObject", {
+      configurable: true,
+      value() {
+        overrides += 1;
+        throw overrideStopErr;
+      },
+    });
+    expectExactError(() => {
+      multiHub.emitSignal("multi_obj", directChild, "tag");
+    }, overrideStopErr, "direct native node multi-arg arg0 toNativeTypedObject throw");
+    assertEq([overrides, multiSeen.length], [1, 0], "override multi-arg arg0 throw state");
+
+    overrides = 0;
+    expectExactError(() => {
+      multiHub.emitSignal("multi_obj", "tag", directChild);
+    }, overrideStopErr, "direct native node multi-arg arg1 toNativeTypedObject throw");
+    assertEq([overrides, multiSeen.length], [1, 0], "override multi-arg arg1 throw state");
+
+    overrides = 0;
+    Object.defineProperty(directChild, "toNativeTypedObject", {
+      configurable: true,
+      value() {
+        overrides += 1;
+        return altNode.toNativeTypedObject();
+      },
+    });
+    assertEq(multiHub.emitSignal("multi_obj", directChild, "ok"), 0, "override multi-arg redirect rc");
+    assertEq(overrides, 1, "override multi-arg redirect count");
+    assertEq(multiSeen, [[String(altNode.getInstanceId()), "ok"]], "override multi-arg redirect payload");
+
+    // Direct native node override returning a disposed node must throw JSB_OBJECT_DISPOSED with 0 dispatch
+    const deadNode = new Node3D();
+    const deadNative = deadNode.toNativeTypedObject();
+    deadNode.free();
+    overrides = 0;
+    Object.defineProperty(directChild, "toNativeTypedObject", {
+      configurable: true,
+      value() {
+        overrides += 1;
+        return deadNative;
+      },
+    });
+    areaCalls.length = 0;
+    assertThrows(
+      () => redirectArea.emitSignal("body_entered", directChild),
+      /JSB_OBJECT_DISPOSED/,
+      "override returning disposed node rejected",
+    );
+    assertEq([overrides, areaCalls.length], [1, 0], "override returning disposed node state");
+
+    // Disposed direct native node with throwing toNativeTypedObject() must still invoke override first
+    const deadOverrideNode = new Node3D();
+    deadOverrideNode.free();
+    overrides = 0;
+    Object.defineProperty(deadOverrideNode, "toNativeTypedObject", {
+      configurable: true,
+      value() {
+        overrides += 1;
+        throw overrideStopErr;
+      },
+    });
+    expectExactError(() => {
+      redirectArea.emitSignal("body_entered", deadOverrideNode);
+    }, overrideStopErr, "disposed direct node still invokes toNativeTypedObject override");
+    assertEq(overrides, 1, "disposed direct node override count");
+
+    // Override freeing receiver during conversion must reject with JSB_OBJECT_DISPOSED and 0 dispatch
+    const doomedArea = new Area3D();
+    let doomedCalls = 0;
+    doomedArea.connectBodyEntered(() => {
+      doomedCalls += 1;
+    });
+    overrides = 0;
+    Object.defineProperty(directChild, "toNativeTypedObject", {
+      configurable: true,
+      value() {
+        overrides += 1;
+        doomedArea.free();
+        return altNode.toNativeTypedObject();
+      },
+    });
+    assertThrows(
+      () => doomedArea.emitSignal("body_entered", directChild),
+      /JSB_OBJECT_DISPOSED/,
+      "override freeing receiver rejects with JSB_OBJECT_DISPOSED",
+    );
+    assertEq([overrides, doomedCalls], [1, 0], "override freeing receiver state");
+
+    // 5g. Node2D.position readback + extra numeric z (and Node3D.position + extra numeric w) must throw JSB_TYPE_MISMATCH with 0 writeback
+    const n2 = new Node2D();
+    n2.position = new Vector2(15, 25);
+    const posPlusZ: any = n2.position;
+    posPlusZ.x = 9;
+    posPlusZ.z = 4;
+    assertThrows(
+      () => {
+        n2.position = posPlusZ;
+      },
+      /JSB_TYPE_MISMATCH/,
+      "Node2D.position rejects Vector2 mutated with numeric z",
+    );
+    assertEq([n2.position.x, n2.position.y], [15, 25], "Node2D.position unchanged after plusZ reject");
+
+    n3.position = new Vector3(41, 42, 43);
+    const pos3AsVec4: any = n3.position;
+    pos3AsVec4.__godotType = "Vector4";
+    pos3AsVec4.x = 8;
+    pos3AsVec4.w = 1;
+    assertThrows(
+      () => {
+        n3.position = pos3AsVec4;
+      },
+      /JSB_TYPE_MISMATCH/,
+      "Node3D.position rejects Vector3 mutated to Vector4",
+    );
+    assertEq([n3.position.x, n3.position.y, n3.position.z], [41, 42, 43], "Node3D.position unchanged after vec4 mutation reject");
+
+    // Vector2 with throwing x getter: exact error identity, single getter read, 0 writeback
+    let vec2GetterCalls = 0;
+    const vec2GetterErr = new Error("VEC2_X_GETTER_STOP");
+    const badVec2 = Object.create(Vector2.prototype);
+    Object.defineProperty(badVec2, "x", {
+      get() {
+        vec2GetterCalls += 1;
+        throw vec2GetterErr;
+      },
+    });
+    expectExactError(() => {
+      n2.position = badVec2;
+    }, vec2GetterErr, "Node2D.position throwing x getter");
+    assertEq([vec2GetterCalls, n2.position.x, n2.position.y], [1, 15, 25], "badVec2 single getter read and 0 writeback");
+
+    // Normal Vector2 & structured input recovery after rejections
+    n2.position = new Vector2(33, 44);
+    assertEq([n2.position.x, n2.position.y], [33, 44], "Node2D.position normal Vector2 recovery");
+    n2.position = { x: 55, y: 66 } as any;
+    assertEq([n2.position.x, n2.position.y], [55, 66], "Node2D.position structured input recovery");
+
+    n2.free();
+    multiHub.free();
+    redirectArea.free();
+    altNode.free();
+    directChild.free();
+    singleArea.free();
+    player.free();
+    n3.free();
+    passed.push("5_proxy_traps_direct_override_and_plus_z_rejection");
   }
 
   return { ok: true, passed };

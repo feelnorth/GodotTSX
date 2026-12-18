@@ -285,7 +285,94 @@ async function main() {
     assert.equal(anim.emitSignal("custom", ...Array(15).fill(7)), 0);
     assert.throws(() => anim.emitSignal("custom", ...Array(16).fill(7)), /GODOTTSX_TYPED_MAX_ARGS/);
 
-    // 8. Signal callback lookup & removal hook
+    // 8. Proxy getPrototypeOf / prototype getOwnPropertyDescriptor throws & direct toNativeTypedObject override in SDK
+    {
+      let traps = 0;
+      let enc = 0;
+      const propErr = new Error("PROP_STOP");
+      const proxyVal = new Proxy(
+        {
+          toGodotVariant() {
+            enc += 1;
+            return new Vector3(98, 97, 96).toGodotVariant();
+          },
+        },
+        {
+          getPrototypeOf() {
+            traps += 1;
+            throw propErr;
+          },
+        },
+      );
+      const writesBefore = stateByNative.get(target).propWrites.length;
+      assert.throws(() => {
+        target.position = proxyVal;
+      }, (err) => err === propErr);
+      assert.equal(traps, 1);
+      assert.equal(enc, 0);
+      assert.equal(stateByNative.get(target).propWrites.length, writesBefore);
+
+      traps = 0;
+      enc = 0;
+      const descErr = new Error("DESC_STOP");
+      const guardedProto = new Proxy(
+        {},
+        {
+          getOwnPropertyDescriptor() {
+            traps += 1;
+            throw descErr;
+          },
+        },
+      );
+      const guardedObj = Object.create(guardedProto);
+      Object.defineProperty(guardedObj, "toGodotVariant", {
+        value() {
+          enc += 1;
+          return "idle";
+        },
+      });
+      const callsBefore = stateByNative.get(anim).calls.length;
+      assert.throws(() => {
+        anim.emitSignal("animation_changed", guardedObj, "run");
+      }, (err) => err === descErr);
+      assert.equal(traps, 1);
+      assert.equal(enc, 0);
+      assert.equal(stateByNative.get(anim).calls.length, callsBefore);
+
+      const directArg = new Node3D();
+      const altArg = new Node3D();
+      let ovCalls = 0;
+      const ovErr = new Error("OVERRIDE_STOP");
+      Object.defineProperty(directArg, "toNativeTypedObject", {
+        configurable: true,
+        value() {
+          ovCalls += 1;
+          throw ovErr;
+        },
+      });
+      const callsBeforeOv = stateByNative.get(anim).calls.length;
+      assert.throws(() => {
+        anim.emitSignal("body_entered", directArg);
+      }, (err) => err === ovErr);
+      assert.equal(ovCalls, 1);
+      assert.equal(stateByNative.get(anim).calls.length, callsBeforeOv);
+
+      ovCalls = 0;
+      Object.defineProperty(directArg, "toNativeTypedObject", {
+        configurable: true,
+        value() {
+          ovCalls += 1;
+          return altArg;
+        },
+      });
+      assert.equal(anim.emitSignal("body_entered", directArg), 0);
+      assert.equal(ovCalls, 1);
+      assert.equal(stateByNative.get(anim).calls.at(-1)[1][1], altArg);
+      directArg.free();
+      altArg.free();
+    }
+
+    // 9. Signal callback lookup & removal hook
     const removedIds = [];
     globalThis.__godottsxOnSdkSignalCallbackRemoved = (id) => removedIds.push(id);
     const cbId = sdk.registerTypedSignalCallback((x) => x * 2);
