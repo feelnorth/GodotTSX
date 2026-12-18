@@ -7142,7 +7142,7 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure,
       lines.push("    }");
       lines.push("    const resolvedNativeObject = materialization.nativeObject as NativeTypedGodotObject;");
     }
-    lines.push("    if (bridge.directNativeObjectInstances === true) {");
+    lines.push(`    if (bridge.directNativeObjectInstances === true && new.target === ${cls.name}) {`);
     lines.push("      finishTypedObjectMaterialization(new.target);");
     lines.push("      return resolvedNativeObject as unknown as this;");
     lines.push("    }");

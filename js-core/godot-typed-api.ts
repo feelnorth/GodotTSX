@@ -117,7 +117,9 @@ function constructTypedGodotObject<T extends TypedGodotObject>(
 ): T {
   if (
     isGlobalDirectNativeObjectModeEnabled() &&
-    isDirectNativeTypedGodotObject(nativeObject)
+    isDirectNativeTypedGodotObject(nativeObject) &&
+    (Object.prototype.hasOwnProperty.call(ctor, "typedClassId") ||
+      nativeObject instanceof (ctor as unknown as Function))
   ) {
     return nativeObject as unknown as T;
   }
@@ -2088,8 +2090,8 @@ export class TypedGodotObject {
     const target = this.nativeObject;
     const isDirectSelf = target === (this as unknown as NativeTypedGodotObject);
     const nativeFree = isDirectSelf
-      ? (target as { __godottsxNativeFree?: () => GodotVariant }).__godottsxNativeFree
-      : target.free;
+      ? (this.nativeObject as { __godottsxNativeFree?: () => GodotVariant }).__godottsxNativeFree
+      : this.nativeObject.free;
     if (nativeFree) {
       let disposalCommitted = false;
       try {
@@ -2935,7 +2937,10 @@ export class GodotTypedApi {
     ctor: TypedGodotObjectConstructor<T>,
     value: TypedGodotObject | NativeTypedGodotObject,
   ): T {
-    if (this.isDirectNative && value !== null && typeof value === "object") {
+    const canReturnDirect =
+      this.isDirectNative &&
+      (objectHasOwn(ctor, "typedClassId") || value instanceof (ctor as unknown as Function));
+    if (canReturnDirect && value !== null && typeof value === "object") {
       const proto = getObjectProto(value);
       if (proto !== null) {
         const ok =
@@ -2970,6 +2975,7 @@ export class GodotTypedApi {
     let proto: object | null;
     if (
       !this.isDirectNative ||
+      !objectHasOwn(ctor, "typedClassId") ||
       value === null ||
       typeof value !== "object" ||
       (proto = getObjectProto(value)) === null ||

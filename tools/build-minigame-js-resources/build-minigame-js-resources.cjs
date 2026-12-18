@@ -1399,7 +1399,7 @@ function createLazyMiniGameGodotClassesSource(lazyClassSpecs) {
           }
           resolved = bridge.constructObject(cid, name);
         }
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Ctor) {
           finishMat(new.target);
           return resolved;
         }
