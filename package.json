@@ -121,6 +121,8 @@
     "benchmark:windows-v8-canonical-mechanisms": "node tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs",
     "bootstrap:v8-backend": "node tools/native-runtime-backend-dependencies/bootstrap-puerts-v8-backend.cjs",
     "download:runtime-binaries": "node tools/native-runtime-build-toolchain/download-runtime-binaries.cjs",
+    "package:godot-addon": "node tools/package-godot-addon/package-godot-addon.cjs",
+    "test:editor-installer": "node tests/editor-installer-and-addon-package-regression.cjs",
     "create:godottsx-script": "node tools/create-godottsx-script/create-godottsx-script.cjs",
     "godottsx": "node tools/godottsx-cli/godottsx-cli.cjs"
   },

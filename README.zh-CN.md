@@ -53,15 +53,22 @@
 
 ### 1. 一键接入 Godot 项目
 
-在 GodotTSX 仓库根目录下安装依赖并拉取 GitHub Releases 预编译原生运行时（大体积 `.dll` / `.so` / `.wasm` 不进入 Git 源码历史，保证仓库轻量秒级克隆），然后运行 `init` 自动向你的 Godot 工程（含 `project.godot` 的目录）部署运行时插件、全量 `.d.ts` 类型声明、防虚胖 Web 导出预设、`tsconfig.json` 与 `.vscode/launch.json` 调试配置：
+#### 方式 A：Godot 编辑器内一键安装向导（推荐，类 HybridCLR 体验，免 clone 仓库）
+1. 从 GitHub Releases 下载轻量插件包 `godottsx-addon.zip`（约 70 KB，标准 Godot AssetLib 目录结构，也可本地执行 `npm run package:godot-addon` 生成），将 `addons/` 解压放进任意 Godot 4.6.2+ 项目根目录；
+2. 打开 Godot **项目设置 -> 插件** 启用 **GodotTSX Studio**，编辑器会自动弹出 **`GodotTSX 一键安装与环境向导 (Installer)`**（随时也可通过 **项目 -> 工具 -> GodotTSX: 一键安装与环境向导 (Installer)...** 打开）；
+3. 点 **「一键安装并初始化当前项目」** 自动下载并全局缓存（`~/.godottsx/cache`）当前系统运行库、生成 `.d.ts` / `tsconfig.json` / `.vscode/launch.json` 与示例脚本，再点 **「重启编辑器激活插件」** 即可开写。Android / Web / 小游戏等导出运行库在发布中心按需一键安装。
+
+#### 方式 B：命令行一键初始化
+在 GodotTSX 仓库根目录下安装依赖并运行 `install-runtime`（自动复用本地/全局缓存运行库、自动在 `project.godot` 启用 `GodotTSX Studio` 插件、生成 `.d.ts`、防虚胖 Web 导出预设、`tsconfig.json` 与 VS Code 调试配置）：
 
 ```bash
 npm install
-# 从 GitHub Releases 自动下载并校验 Windows / Android / Web 预编译运行时（支持 GODOTTSX_BINARY_MIRROR_URL 国内镜像）
-npm run download:runtime-binaries
 
 # 将 E:/my_godot_game 替换为你的 Godot 项目根目录
-npm run godottsx -- init --project E:/my_godot_game
+npm run godottsx -- install-runtime --project E:/my_godot_game --platforms host --with-starter
+
+# 可选：随时运行环境体检
+npm run godottsx -- doctor --project E:/my_godot_game
 ```
 
 > 升级已有项目时，原生库和 SDK 必须使用同一版本。可先运行 `npm run godottsx -- upgrade --project E:/my_godot_game --dry-run` 预览脚本迁移，再去掉 `--dry-run` 执行升级。已发行的包需要用新版本重新打包或重新导出，热更新补丁也需要用新版本重新构建。

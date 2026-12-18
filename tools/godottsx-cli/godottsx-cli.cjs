@@ -6,6 +6,15 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const writeCurrentV8Sdk = require(path.resolve(__dirname, "../../tests/helpers/v8-current-sdk.cjs"));
+const {
+  ALL_DOWNLOADABLE_PLATFORMS,
+  checkProjectPlatformBinaries,
+  detectHostDesktopPlatform,
+  downloadRuntimeBinaries,
+  getPlatformSentinelPath,
+  resolveCacheRoot,
+  resolveVersionCacheDir,
+} = require("../native-runtime-build-toolchain/download-runtime-binaries.cjs");
 const { scanAllProjectTsFiles } = require("../godottsx-script-metadata/project-typescript.cjs");
 const { validateProjectHooks, migrateProjectHooks } = require("../godottsx-script-metadata/lifecycle-migration.cjs");
 const { parseTsAuthoringScriptMetadata } = require("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
@@ -368,12 +377,14 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
   return updated;
 }
 
-function syncBinariesAndEditor(projectDir, bindingProfile) {
+function syncBinariesAndEditor(projectDir, bindingProfile, options = {}) {
   const selectionPath = path.join(projectDir, "addons/godottsx_runtime/native-runtime-selection.json");
   const selection = fs.existsSync(selectionPath)
     ? JSON.parse(fs.readFileSync(selectionPath, "utf8"))
     : { engine: "v8", typedHostMode: "public-gdextension" };
-  const updated = syncRuntimeBinaries(repoRoot, projectDir, bindingProfile);
+  const updated = options.skipRuntimeBinarySync
+    ? []
+    : syncRuntimeBinaries(repoRoot, projectDir, bindingProfile);
   const demoProject = path.join(repoRoot, "godot-js-bridge-demo");
   const isDemo = path.relative(fs.realpathSync(demoProject), fs.realpathSync(projectDir)) === "";
   const gdextTarget = path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
@@ -385,10 +396,10 @@ function syncBinariesAndEditor(projectDir, bindingProfile) {
     }
   }
 
-  // Sync addons/godottsx_editor/
+  // Sync addons/godottsx_editor/（从正在运行的编辑器内触发时跳过覆盖，防止 Godot 热重载脚本中断异步回调）
   const editorSrc = path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_editor");
   const editorDst = path.join(projectDir, "addons/godottsx_editor");
-  if (fs.existsSync(editorSrc)) {
+  if (fs.existsSync(editorSrc) && !options.skipEditorPluginOverwrite) {
     if (!isDemo) {
       copyTree(editorSrc, editorDst);
     }
@@ -849,20 +860,245 @@ function ensureStarterMiniGameProjectConfig(projectDir) {
   return true;
 }
 
-function cmdInit(flags) {
-  const projectDir = path.resolve(String(flags.project || process.cwd()));
+const STUDIO_PLUGIN_CFG_RES_PATH = "res://addons/godottsx_editor/plugin.cfg";
+
+function isEditorPluginEnabledInProjectGodot(projectDir) {
+  const projectGodotPath = path.join(projectDir, "project.godot");
+  if (!fs.existsSync(projectGodotPath)) return false;
+  const text = fs.readFileSync(projectGodotPath, "utf8");
+  const sectionMatch = text.match(/\[editor_plugins\]([\s\S]*?)(?:\r?\n\[[^\]]+\]|$)/);
+  if (!sectionMatch) return false;
+  const enabledMatch = sectionMatch[1].match(/^\s*enabled\s*=\s*PackedStringArray\(([^)]*)\)/m);
+  if (!enabledMatch) return false;
+  return enabledMatch[1].includes(`"${STUDIO_PLUGIN_CFG_RES_PATH}"`);
+}
+
+function ensureEditorPluginEnabledInProjectGodot(projectDir) {
+  const projectGodotPath = path.join(projectDir, "project.godot");
+  if (!fs.existsSync(projectGodotPath)) {
+    return false;
+  }
+  const text = fs.readFileSync(projectGodotPath, "utf8");
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const sectionRegex = /(\[editor_plugins\])([\s\S]*?)(?=(\r?\n\[[^\]]+\])|$)/;
+  const match = text.match(sectionRegex);
+  let nextText = text;
+  if (!match) {
+    const trimmed = text.replace(/[\r\n]+$/, "");
+    nextText = `${trimmed}${eol}${eol}[editor_plugins]${eol}${eol}enabled=PackedStringArray("${STUDIO_PLUGIN_CFG_RES_PATH}")${eol}`;
+  } else {
+    const body = match[2];
+    const enabledRegex = /(^\s*enabled\s*=\s*PackedStringArray\()([^)]*)(\))/m;
+    const enabledMatch = body.match(enabledRegex);
+    if (enabledMatch) {
+      const rawItems = enabledMatch[2]
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const quotedTarget = `"${STUDIO_PLUGIN_CFG_RES_PATH}"`;
+      if (rawItems.includes(quotedTarget)) {
+        return false;
+      }
+      rawItems.push(quotedTarget);
+      const updatedBody = body.replace(enabledRegex, `$1${rawItems.join(", ")}$3`);
+      nextText = text.replace(sectionRegex, `${match[1]}${updatedBody}`);
+    } else {
+      const updatedBody = `${body.replace(/[\r\n]+$/, "")}${eol}enabled=PackedStringArray("${STUDIO_PLUGIN_CFG_RES_PATH}")${eol}`;
+      nextText = text.replace(sectionRegex, `${match[1]}${updatedBody}`);
+    }
+  }
+  if (nextText !== text) {
+    fs.writeFileSync(projectGodotPath, nextText, "utf8");
+    return true;
+  }
+  return false;
+}
+
+function ensureStarterHelloScript(projectDir) {
+  const existingTs = scanAllProjectTsFiles(projectDir);
+  if (existingTs.length > 0) {
+    return { created: false, scriptPath: "" };
+  }
+  const relPath = "scripts/HelloGodotTSX.ts";
+  const absPath = path.join(projectDir, relPath);
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  const source = [
+    'import { GodotBehaviour, Node, gdclass, gdexport } from "godottsx/godot";',
+    "",
+    '@gdclass({ name: "HelloGodotTSX", base: "Node" })',
+    "export class HelloGodotTSX extends GodotBehaviour<Node> {",
+    '  @gdexport("string")',
+    '  greeting = "Hello from GodotTSX!";',
+    "",
+    "  _ready(): void {",
+    "    console.log(this.greeting);",
+    "  }",
+    "}",
+    "",
+  ].join("\n");
+  fs.writeFileSync(absPath, source, "utf8");
+  return { created: true, scriptPath: relPath };
+}
+
+function collectProjectDoctorReport(projectDir, flags = {}) {
+  const hostPlatform = detectHostDesktopPlatform(process.platform);
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
+  const version = String(flags.version || process.env.GODOTTSX_RELEASE_TAG || "latest").trim() || "latest";
+  const cacheDir = resolveVersionCacheDir(version, flags["cache-dir"] ? String(flags["cache-dir"]) : "");
+  const installedRuntimes = checkProjectPlatformBinaries(projectDir, ALL_DOWNLOADABLE_PLATFORMS);
+  const repoRuntimes = checkProjectPlatformBinaries(repoRoot, ALL_DOWNLOADABLE_PLATFORMS);
+  for (const p of ALL_DOWNLOADABLE_PLATFORMS) {
+    installedRuntimes[p].availableInLocalRepo = Boolean(repoRuntimes[p] && repoRuntimes[p].installed);
+    installedRuntimes[p].cachedArchiveExists = fs.existsSync(
+      path.join(cacheDir, `godottsx-runtime-${p === "windows" ? "windows-x86_64" : p === "macos" ? "macos-universal" : p === "linux" ? "linux-x86_64" : p === "web" ? "web-wasm" : "android"}.tar.gz`),
+    );
+  }
+  const projectChecks = {
+    projectGodot: fs.existsSync(path.join(projectDir, "project.godot")),
+    gdextension: fs.existsSync(path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension")),
+    hostRuntimeBinary: Boolean(installedRuntimes[hostPlatform] && installedRuntimes[hostPlatform].installed),
+    editorPlugin: fs.existsSync(path.join(projectDir, "addons/godottsx_editor/plugin.cfg")),
+    editorPluginEnabled: isEditorPluginEnabledInProjectGodot(projectDir),
+    tsconfig: fs.existsSync(path.join(projectDir, "tsconfig.json")),
+    sdkTypes: fs.existsSync(path.join(projectDir, "libs/godottsx/types/godot.d.ts")),
+    sdkRuntime: fs.existsSync(path.join(projectDir, "libs/godottsx/sdk/godottsx/godot.js")),
+    vscodeLaunch: fs.existsSync(path.join(projectDir, ".vscode/launch.json")),
+    bundleManifest: fs.existsSync(path.join(projectDir, "bundle/godottsx.bundle.json")),
+  };
+  const issues = [];
+  if (!projectChecks.projectGodot) issues.push("未检测到 project.godot（请确认项目根目录）。");
+  if (!projectChecks.gdextension) issues.push("缺少 addons/godottsx_runtime/godottsx_runtime.gdextension。");
+  if (!projectChecks.hostRuntimeBinary) issues.push(`缺少当前桌面平台（${hostPlatform}）原生运行时二进制。`);
+  if (!projectChecks.tsconfig) issues.push("缺少 tsconfig.json。");
+  if (!projectChecks.sdkTypes || !projectChecks.sdkRuntime) issues.push("缺少 libs/godottsx TypeScript 类型声明或运行时 SDK。");
+  if (!projectChecks.editorPluginEnabled) issues.push("project.godot 尚未启用 GodotTSX Studio 插件。");
+  const nodeMajor = Number(String(process.versions.node || "0").split(".")[0]) || 0;
+  if (nodeMajor < 20) issues.push(`Node.js 版本过低（当前 v${process.versions.node}，需要 >= v20.0.0）。`);
+  const ready =
+    projectChecks.projectGodot &&
+    projectChecks.gdextension &&
+    projectChecks.hostRuntimeBinary &&
+    projectChecks.tsconfig &&
+    projectChecks.sdkTypes &&
+    projectChecks.sdkRuntime &&
+    nodeMajor >= 20;
+  return {
+    ok: true,
+    command: "doctor",
+    projectDir,
+    nodeVersion: `v${process.versions.node}`,
+    nodeOk: nodeMajor >= 20,
+    hostPlatform,
+    bindingProfile,
+    releaseVersion: version,
+    cacheRoot: resolveCacheRoot(flags["cache-dir"] ? String(flags["cache-dir"]) : ""),
+    cacheDir,
+    installedRuntimes,
+    projectChecks,
+    issues,
+    ready,
+  };
+}
+
+function cmdDoctor(flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
   if (!fs.existsSync(projectDir)) {
     throw new Error(`项目目录不存在：${projectDir}`);
   }
+  const report = collectProjectDoctorReport(projectDir, flags);
+  console.log(JSON.stringify(report, null, 2));
+}
 
-  const gdextSrc = path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension");
-  const gdextDst = path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
-  if (fs.existsSync(gdextSrc) && !fs.existsSync(gdextDst)) {
-    fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
-    fs.copyFileSync(gdextSrc, gdextDst);
+async function cmdInstallRuntime(flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  if (!fs.existsSync(projectDir)) {
+    throw new Error(`项目目录不存在：${projectDir}`);
   }
-  const syncRes = syncBinariesAndEditor(projectDir, bindingProfile);
+  const hostPlatform = detectHostDesktopPlatform(process.platform);
+  const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
+  const rawPlatforms = String(flags.platforms || flags.platform || "host").trim().toLowerCase();
+  const requestedPlatforms =
+    rawPlatforms === "all"
+      ? [...ALL_DOWNLOADABLE_PLATFORMS]
+      : Array.from(
+          new Set(
+            rawPlatforms
+              .split(",")
+              .map((s) => (s.trim() === "host" ? hostPlatform : s.trim()))
+              .filter(Boolean),
+          ),
+        );
+  const hostSentinelBefore = fs.existsSync(getPlatformSentinelPath(projectDir, hostPlatform));
+
+  const dlArgv = [
+    `--platforms=${requestedPlatforms.join(",")}`,
+    `--target-dir=${projectDir}`,
+    `--profile=${bindingProfile}`,
+    "--quiet",
+  ];
+  if (flags.version) dlArgv.push(`--version=${String(flags.version).trim()}`);
+  if (flags["base-url"]) dlArgv.push(`--base-url=${String(flags["base-url"]).trim()}`);
+  if (flags.repo) dlArgv.push(`--repo=${String(flags.repo).trim()}`);
+  if (flags["cache-dir"]) dlArgv.push(`--cache-dir=${String(flags["cache-dir"]).trim()}`);
+  if (flags.force) dlArgv.push("--force");
+
+  const binaryResult = await downloadRuntimeBinaries(dlArgv);
+  let initResult = null;
+  let bundleResult = null;
+  if (flags["binaries-only"] !== true) {
+    initResult = runProjectInitInternal(projectDir, {
+      ...flags,
+      profile: bindingProfile,
+      skipRuntimeBinarySync: true,
+      skipEditorPluginOverwrite: Boolean(flags["from-editor"]),
+    });
+    const tsFiles = scanAllProjectTsFiles(projectDir);
+    if (tsFiles.length > 0 && flags["skip-bundle"] !== true) {
+      bundleResult = await runBundleOnce(projectDir, { profile: bindingProfile, sourcemap: true, silent: true });
+    }
+  }
+  const hostSentinelAfter = fs.existsSync(getPlatformSentinelPath(projectDir, hostPlatform));
+  const needsEditorRestart =
+    requestedPlatforms.includes(hostPlatform) &&
+    (!hostSentinelBefore || Boolean(flags.force)) &&
+    hostSentinelAfter;
+
+  const doctor = collectProjectDoctorReport(projectDir, { ...flags, profile: bindingProfile });
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        command: "install-runtime",
+        projectDir,
+        hostPlatform,
+        requestedPlatforms,
+        bindingProfile,
+        needsEditorRestart,
+        binaries: binaryResult,
+        init: initResult,
+        bundle: bundleResult,
+        doctor,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+function runProjectInitInternal(projectDir, flags = {}) {
+  const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
+  const gdextSrc = path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension");
+  const gdextTemplateSrc = path.join(projectDir, "addons/godottsx_editor/templates/godottsx_runtime.gdextension.template");
+  const gdextDst = path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
+  const chosenGdextSrc = fs.existsSync(gdextSrc) ? gdextSrc : (fs.existsSync(gdextTemplateSrc) ? gdextTemplateSrc : "");
+  if (chosenGdextSrc && !fs.existsSync(gdextDst)) {
+    fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
+    fs.copyFileSync(chosenGdextSrc, gdextDst);
+  }
+  const syncRes = syncBinariesAndEditor(projectDir, bindingProfile, {
+    skipRuntimeBinarySync: Boolean(flags.skipRuntimeBinarySync),
+    skipEditorPluginOverwrite: Boolean(flags.skipEditorPluginOverwrite),
+  });
   const launchPath = writeVscodeDebugLaunchConfig(projectDir);
 
   const trimPath = path.join(projectDir, "godottsx.trim.json");
@@ -881,6 +1117,32 @@ function cmdInit(flags) {
   if (ensureProjectGitignoreSecurityEntries(projectDir)) {
     syncRes.updated.push(".gitignore");
   }
+  if (flags["no-enable-plugin"] !== true && ensureEditorPluginEnabledInProjectGodot(projectDir)) {
+    syncRes.updated.push("project.godot (editor_plugins)");
+  }
+  let starterScript = "";
+  if (flags["with-starter"] === true) {
+    const starter = ensureStarterHelloScript(projectDir);
+    if (starter.created) {
+      starterScript = starter.scriptPath;
+      syncRes.updated.push(starter.scriptPath);
+    }
+  }
+  return {
+    bindingProfile,
+    gitRev: syncRes.gitRev,
+    launchJson: path.relative(projectDir, launchPath).replace(/\\/g, "/"),
+    starterScript,
+    updated: syncRes.updated,
+  };
+}
+
+function cmdInit(flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  if (!fs.existsSync(projectDir)) {
+    throw new Error(`项目目录不存在：${projectDir}`);
+  }
+  const initRes = runProjectInitInternal(projectDir, flags);
 
   console.log(
     JSON.stringify(
@@ -888,10 +1150,7 @@ function cmdInit(flags) {
         ok: true,
         command: "init",
         projectDir,
-        bindingProfile,
-        gitRev: syncRes.gitRev,
-        launchJson: path.relative(projectDir, launchPath).replace(/\\/g, "/"),
-        updated: syncRes.updated,
+        ...initRes,
       },
       null,
       2,
@@ -913,7 +1172,10 @@ function cmdUpgrade(flags) {
     return;
   }
   for (const change of changes) fs.writeFileSync(change.absPath, change.sourceText, "utf8");
-  const syncRes = syncBinariesAndEditor(projectDir, bindingProfile);
+  const syncRes = syncBinariesAndEditor(projectDir, bindingProfile, {
+    skipRuntimeBinarySync: Boolean(flags.skipRuntimeBinarySync),
+    skipEditorPluginOverwrite: Boolean(flags.skipEditorPluginOverwrite),
+  });
   ensureProjectTsConfig(projectDir);
   const webPresetRes = ensureCleanWebExportPresetExcludeFilters(projectDir);
   if (webPresetRes.updated) {
@@ -3733,6 +3995,10 @@ async function main() {
   const { command, flags, positionals } = parseCliArgs(process.argv.slice(2));
   if (command === "init") {
     cmdInit(flags);
+  } else if (command === "doctor") {
+    cmdDoctor(flags);
+  } else if (command === "install-runtime") {
+    await cmdInstallRuntime(flags);
   } else if (command === "upgrade") {
     cmdUpgrade(flags);
   } else if (command === "bundle") {
@@ -3804,7 +4070,9 @@ async function main() {
       [
         "Usage: node tools/godottsx-cli/godottsx-cli.cjs <command> [options]",
         "Commands:",
-        "  init --project <dir> [--profile compact|speed]",
+        "  init --project <dir> [--profile compact|speed] [--with-starter] [--no-enable-plugin]",
+        "  doctor --project <dir> [--profile compact|speed]",
+        "  install-runtime --project <dir> [--platforms host|windows,android,web|all] [--profile compact|speed] [--version latest] [--base-url <url>] [--with-starter] [--binaries-only] [--force]",
         "  upgrade --project <dir> [--dry-run] [--profile compact|speed]",
         "  bundle --project <dir> [--profile compact|speed] [--sourcemap] [--release] [--minify] [--watch] [--entry <rel>]",
         "  codegen --project <dir>",

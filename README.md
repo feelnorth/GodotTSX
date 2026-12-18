@@ -53,15 +53,22 @@ Designed for both indie teams and large-scale commercial productions, GodotTSX c
 
 ### 1. Initialize a Godot Project
 
-From the GodotTSX repository root, install dependencies, fetch the prebuilt native runtime binaries from GitHub Releases (kept out of git history to keep the repository lightweight), and run `init` against your Godot project directory (the folder containing `project.godot`). This deploys the runtime addon, Studio editor plugin, `.d.ts` declarations, clean Web export exclusions, `tsconfig.json`, and `.vscode/launch.json`:
+#### Option A: In-Editor 1-Click Installer (Recommended — HybridCLR-style, No Repo Clone Needed)
+1. Download `godottsx-addon.zip` (~70 KB, pure Godot AssetLib layout) from GitHub Releases (or build locally via `npm run package:godot-addon`) and extract `addons/` into your Godot 4.6.2+ project root.
+2. Enable **GodotTSX Studio** under **Project -> Project Settings -> Plugins** — the **GodotTSX Installer** wizard opens automatically (also accessible via **Project -> Tools -> GodotTSX: 一键安装与环境向导 (Installer)...**).
+3. Click **「一键安装并初始化当前项目」** to automatically download & globally cache (`~/.godottsx/cache`) the current desktop runtime binary, generate `.d.ts` / `tsconfig.json` / `.vscode/launch.json` / starter script, and then click **「重启编辑器激活插件」**. Export modules (`Android`, `Web / Mini-Game`, `macOS`, `Linux`) install on demand directly inside the Build & Export Center.
+
+#### Option B: CLI One-Command Setup
+From the GodotTSX repository root, install dependencies and run `install-runtime` against your Godot project directory (automatically downloads/reuses the cached runtime binary, enables **GodotTSX Studio** in `project.godot`, deploys `.d.ts` declarations, clean Web export exclusions, `tsconfig.json`, and `.vscode/launch.json`):
 
 ```bash
 npm install
-# Download prebuilt Windows / Android / Web native binaries from GitHub Releases
-npm run download:runtime-binaries
 
 # Replace E:/my_godot_game with the path to your Godot project directory
-npm run godottsx -- init --project E:/my_godot_game
+npm run godottsx -- install-runtime --project E:/my_godot_game --platforms host --with-starter
+
+# Optional: run environment health check anytime
+npm run godottsx -- doctor --project E:/my_godot_game
 ```
 
 > When upgrading an existing project, always keep native binaries and the SDK in sync. Preview hook migrations first via `npm run godottsx -- upgrade --project E:/my_godot_game --dry-run`, then run without `--dry-run`. Re-export shipped packages and rebuild hot-update patches with the upgraded version.

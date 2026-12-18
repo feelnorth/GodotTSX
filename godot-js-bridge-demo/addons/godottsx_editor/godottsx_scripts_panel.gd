@@ -93,6 +93,11 @@ func _build_ui() -> void:
 	launch_btn.pressed.connect(_on_generate_launch_pressed)
 	actions.add_child(launch_btn)
 
+	var installer_btn := Button.new()
+	installer_btn.text = "一键安装与环境向导 (Installer)"
+	installer_btn.pressed.connect(_on_open_installer_pressed)
+	actions.add_child(installer_btn)
+
 	_output_log = TextEdit.new()
 	_output_log.editable = false
 	_output_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -207,6 +212,11 @@ func _on_debug_play_main_pressed() -> void:
 			ei.play_main_scene()
 			return
 	_append_log("当前不在编辑器模式；已开启 godottsx/debugger/auto_start_cdp = true。")
+
+
+func _on_open_installer_pressed() -> void:
+	if _editor_plugin != null and _editor_plugin.has_method("open_installer_window"):
+		_editor_plugin.call("open_installer_window")
 
 
 func _append_log(msg: String) -> void:

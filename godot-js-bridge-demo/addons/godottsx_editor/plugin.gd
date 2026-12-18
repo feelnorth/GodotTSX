@@ -6,6 +6,7 @@ const ScriptsPanel := preload("res://addons/godottsx_editor/godottsx_scripts_pan
 const DebuggerPanel := preload("res://addons/godottsx_editor/godottsx_debugger_panel.gd")
 const TrimExportPanel := preload("res://addons/godottsx_editor/godottsx_trim_export_panel.gd")
 const ToolsPanel := preload("res://addons/godottsx_editor/godottsx_tools_panel.gd")
+const InstallerPanel := preload("res://addons/godottsx_editor/godottsx_installer_panel.gd")
 
 var _studio_tabs: TabContainer
 var _scripts_panel: Control
@@ -14,11 +15,15 @@ var _trim_panel: Control
 var _tools_panel: Control
 var _export_center_window: Window
 var _export_center_panel: Control
+var _installer_window: Window
+var _installer_panel: Control
 var _export_plugin: RefCounted
 var _editor_runtime: Node
 var _auto_rebuild_in_flight := false
 var _ts_file_mtimes: Dictionary = {}
 var _bg_watch_accum := 0.0
+var _async_cli_next_id := 0
+var _async_cli_callbacks: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -45,6 +50,8 @@ func _enter_tree() -> void:
 	_trim_panel.call("set_cli_runner", Callable(self, "_run_godottsx_cli"))
 	_trim_panel.call("set_async_cli_runner", Callable(self, "run_godottsx_cli_async"))
 	_trim_panel.call("set_popout_callback", Callable(self, "open_build_export_center_window"))
+	if _trim_panel.has_method("set_installer_callback"):
+		_trim_panel.call("set_installer_callback", Callable(self, "open_installer_window"))
 	_studio_tabs.add_child(_trim_panel)
 	_studio_tabs.set_tab_title(2, "构建与全平台发布")
 
@@ -83,6 +90,7 @@ func _enter_tree() -> void:
 		ensure_vscode_launch_json()
 		ensure_editor_tool_runtime()
 		_ts_file_mtimes = _scan_ts_mtimes()
+		add_tool_menu_item("GodotTSX: 一键安装与环境向导 (Installer)...", Callable(self, "_menu_open_installer_window"))
 		add_tool_menu_item("GodotTSX: 打开构建与全平台发布中心...", Callable(self, "_menu_open_export_center_window"))
 		add_tool_menu_item("GodotTSX: 打开 TS 构建与调试面板", Callable(self, "_menu_open_scripts_tab"))
 		add_tool_menu_item("GodotTSX: 后台重编 TS Bundle", Callable(self, "_menu_rebuild_bundle"))
@@ -95,6 +103,7 @@ func _enter_tree() -> void:
 			var fs_sig := ei.get_resource_filesystem().filesystem_changed
 			if not fs_sig.is_connected(Callable(self, "_on_filesystem_changed")):
 				fs_sig.connect(Callable(self, "_on_filesystem_changed"))
+		call_deferred("_check_first_run_installer_prompt")
 
 
 func _exit_tree() -> void:
@@ -104,6 +113,7 @@ func _exit_tree() -> void:
 				_export_plugin.call("restore_release_dll_if_needed")
 			remove_export_plugin(_export_plugin)
 			_export_plugin = null
+		remove_tool_menu_item("GodotTSX: 一键安装与环境向导 (Installer)...")
 		remove_tool_menu_item("GodotTSX: 打开构建与全平台发布中心...")
 		remove_tool_menu_item("GodotTSX: 打开 TS 构建与调试面板")
 		remove_tool_menu_item("GodotTSX: 后台重编 TS Bundle")
@@ -131,6 +141,13 @@ func _exit_tree() -> void:
 		_export_center_window.queue_free()
 	_export_center_window = null
 	_export_center_panel = null
+
+	if _installer_window != null and is_instance_valid(_installer_window):
+		if _installer_window.get_parent() != null:
+			_installer_window.get_parent().remove_child(_installer_window)
+		_installer_window.queue_free()
+	_installer_window = null
+	_installer_panel = null
 
 	if _studio_tabs != null:
 		remove_control_from_bottom_panel(_studio_tabs)
@@ -180,7 +197,8 @@ func _resolve_cli_script_path() -> String:
 		project_dir.path_join("tools/godottsx-cli/godottsx-cli.cjs"),
 		project_dir.get_base_dir().path_join("tools/godottsx-cli/godottsx-cli.cjs"),
 		project_dir.path_join("../tools/godottsx-cli/godottsx-cli.cjs").simplify_path(),
-		project_dir.path_join("libs/godottsx/cli/godottsx-cli.cjs")
+		project_dir.path_join("libs/godottsx/cli/godottsx-cli.cjs"),
+		project_dir.path_join("libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs")
 	]
 	for cand in candidates:
 		if FileAccess.file_exists(cand):
@@ -219,18 +237,39 @@ func _build_cli_exec_command(args: Array) -> Dictionary:
 	return {"ok": true, "program": "node", "args": full_args}
 
 
+func _parse_cli_output(exit_code: int, stdout_text: String) -> Dictionary:
+	var trimmed := stdout_text.strip_edges()
+	var parsed: Variant = JSON.parse_string(trimmed)
+	if parsed is Dictionary:
+		var dict: Dictionary = parsed
+		dict["exitCode"] = exit_code
+		return dict
+	# 若 stderr/stdout 混入非 JSON 日志行，从末尾回溯提取最后一个顶层 JSON 对象
+	var close_idx := trimmed.rfind("}")
+	if close_idx >= 0:
+		var search_pos := close_idx
+		while search_pos >= 0:
+			var open_idx := trimmed.rfind("\n{", search_pos)
+			var candidate_start := open_idx + 1 if open_idx >= 0 else (0 if trimmed.begins_with("{") else -1)
+			if candidate_start >= 0:
+				var candidate := trimmed.substr(candidate_start, close_idx - candidate_start + 1)
+				var sub_parsed: Variant = JSON.parse_string(candidate)
+				if sub_parsed is Dictionary:
+					var sub_dict: Dictionary = sub_parsed
+					sub_dict["exitCode"] = exit_code
+					return sub_dict
+			if open_idx <= 0:
+				break
+			search_pos = open_idx - 1
+	return {"ok": exit_code == 0, "exitCode": exit_code, "output": stdout_text}
+
+
 func _execute_cli_spec(cmd_spec: Dictionary) -> Dictionary:
 	if not bool(cmd_spec.get("ok", false)):
 		return cmd_spec
 	var output := []
 	var exit_code := OS.execute(String(cmd_spec["program"]), PackedStringArray(cmd_spec["args"]), output, true)
-	var stdout_text := "\n".join(output)
-	var parsed: Variant = JSON.parse_string(stdout_text)
-	if parsed is Dictionary:
-		var dict: Dictionary = parsed
-		dict["exitCode"] = exit_code
-		return dict
-	return {"ok": exit_code == 0, "exitCode": exit_code, "output": stdout_text}
+	return _parse_cli_output(exit_code, "\n".join(output))
 
 
 func _run_godottsx_cli(args: Array) -> Dictionary:
@@ -243,20 +282,30 @@ func run_godottsx_cli_async(args: Array, on_complete: Callable) -> bool:
 		if on_complete.is_valid():
 			on_complete.call(cmd_spec)
 		return false
-	WorkerThreadPool.add_task(Callable(self, "_worker_exec_cli").bind(cmd_spec, on_complete), false, "GodotTSXCLI")
+	_async_cli_next_id += 1
+	var job_id := _async_cli_next_id
+	_async_cli_callbacks[job_id] = on_complete
+	var program := String(cmd_spec["program"])
+	var exec_args := PackedStringArray(cmd_spec["args"])
+	WorkerThreadPool.add_task(Callable(self, "_worker_exec_cli_raw").bind(job_id, program, exec_args), false, "GodotTSXCLI")
 	return true
 
 
-func _worker_exec_cli(cmd_spec: Dictionary, on_complete: Callable) -> void:
-	var res := _execute_cli_spec(cmd_spec)
-	call_deferred("_on_async_cli_finished", res, on_complete)
+func _worker_exec_cli_raw(job_id: int, program: String, exec_args: PackedStringArray) -> void:
+	var output := []
+	var exit_code := OS.execute(program, exec_args, output, true)
+	var stdout_text := "\n".join(output)
+	call_deferred("_on_async_cli_raw_finished", job_id, exit_code, stdout_text)
 
 
-func _on_async_cli_finished(res: Dictionary, on_complete: Callable) -> void:
+func _on_async_cli_raw_finished(job_id: int, exit_code: int, stdout_text: String) -> void:
+	var on_complete: Variant = _async_cli_callbacks.get(job_id, null)
+	_async_cli_callbacks.erase(job_id)
 	if _studio_tabs == null:
 		return
-	if on_complete.is_valid():
-		on_complete.call(res)
+	var res := _parse_cli_output(exit_code, stdout_text)
+	if on_complete is Callable and (on_complete as Callable).is_valid():
+		(on_complete as Callable).call(res)
 
 
 func open_build_export_center_window(initial_target: String = "") -> Window:
@@ -269,6 +318,8 @@ func open_build_export_center_window(initial_target: String = "") -> Window:
 		)
 		_export_center_window.close_requested.connect(_on_export_center_window_close_requested)
 		_export_center_panel = _export_center_window.find_child("StandaloneTrimExportPanel", true, false) as Control
+		if _export_center_panel != null and _export_center_panel.has_method("set_installer_callback"):
+			_export_center_panel.call("set_installer_callback", Callable(self, "open_installer_window"))
 
 		var host_parent: Node = null
 		if Engine.is_editor_hint():
@@ -294,6 +345,64 @@ func open_build_export_center_window(initial_target: String = "") -> Window:
 func _on_export_center_window_close_requested() -> void:
 	if _export_center_window != null and is_instance_valid(_export_center_window):
 		_export_center_window.hide()
+
+
+func open_installer_window() -> Window:
+	if _installer_window == null or not is_instance_valid(_installer_window):
+		_installer_window = InstallerPanel.create_standalone_installer_window(
+			InstallerPanel,
+			self,
+			Callable(self, "_run_godottsx_cli"),
+			Callable(self, "run_godottsx_cli_async")
+		)
+		_installer_window.close_requested.connect(_on_installer_window_close_requested)
+		_installer_panel = _installer_window.find_child("GodotTSXInstallerPanel", true, false) as Control
+		if _installer_panel != null and _installer_panel.has_method("set_status_refresh_callback"):
+			_installer_panel.call("set_status_refresh_callback", Callable(self, "_on_installer_status_refreshed"))
+		var host_parent: Node = null
+		if Engine.is_editor_hint():
+			var ei := get_editor_interface()
+			if ei != null:
+				host_parent = ei.get_base_control()
+		if host_parent == null and get_tree() != null:
+			host_parent = get_tree().root
+		if host_parent != null:
+			host_parent.add_child(_installer_window)
+	if _installer_panel != null and _installer_panel.has_method("refresh_status"):
+		_installer_panel.call("refresh_status")
+	if _installer_window.is_inside_tree():
+		_installer_window.popup_centered(Vector2i(860, 680))
+		if _installer_panel != null and _installer_panel.has_method("scroll_to_top"):
+			_installer_panel.call_deferred("scroll_to_top")
+	return _installer_window
+
+
+func _on_installer_window_close_requested() -> void:
+	if _installer_window != null and is_instance_valid(_installer_window):
+		_installer_window.hide()
+
+
+func _on_installer_status_refreshed() -> void:
+	_ts_file_mtimes = _scan_ts_mtimes()
+	if _trim_panel != null and _trim_panel.has_method("refresh_runtime_module_banner"):
+		_trim_panel.call("refresh_runtime_module_banner")
+	if _export_center_panel != null and _export_center_panel.has_method("refresh_runtime_module_banner"):
+		_export_center_panel.call("refresh_runtime_module_banner")
+
+
+func _check_first_run_installer_prompt() -> void:
+	if not Engine.is_editor_hint():
+		return
+	if DisplayServer.get_name() == "headless":
+		return
+	if not bool(ProjectSettings.get_setting("godottsx/installer/auto_prompt_on_missing", true)):
+		return
+	if not InstallerPanel.is_project_initialized_for_host():
+		open_installer_window()
+
+
+func _menu_open_installer_window() -> void:
+	open_installer_window()
 
 
 func _menu_open_export_center_window() -> void:
@@ -379,6 +488,10 @@ func _scan_ts_mtimes_dir(dir_path: String, out_mtimes: Dictionary) -> void:
 
 func _on_filesystem_changed() -> void:
 	if _auto_rebuild_in_flight or _scripts_panel == null:
+		return
+	if _installer_panel != null and is_instance_valid(_installer_panel) and _installer_panel.has_method("is_busy") and bool(_installer_panel.call("is_busy")):
+		return
+	if not ClassDB.class_exists("GodotTSXRuntime"):
 		return
 	if not bool(_scripts_panel.call("is_auto_build_enabled")):
 		return

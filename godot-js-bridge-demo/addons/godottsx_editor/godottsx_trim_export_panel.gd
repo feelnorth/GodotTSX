@@ -442,6 +442,12 @@ var _primary_action_btn: Button
 var _cli_runner_callback: Callable
 var _async_cli_runner_callback: Callable
 var _popout_callback: Callable
+var _installer_callback: Callable
+var _runtime_module_banner: PanelContainer
+var _runtime_module_banner_lbl: Label
+var _runtime_module_install_btn: Button
+var _runtime_module_open_installer_btn: Button
+var _missing_runtime_module_id := ""
 var _trim_config_path := "res://godottsx.trim.json"
 var _export_profiles_path := "res://.godottsx/export-profiles.json"
 
@@ -537,6 +543,12 @@ func set_async_cli_runner(cb: Callable) -> void:
 func set_popout_callback(cb: Callable) -> void:
 	_popout_callback = cb
 	_refresh_popout_button_visibility()
+
+
+func set_installer_callback(cb: Callable) -> void:
+	_installer_callback = cb
+	if _runtime_module_open_installer_btn != null:
+		_runtime_module_open_installer_btn.visible = cb.is_valid()
 
 
 func set_export_profiles_path(custom_path: String) -> void:
@@ -790,6 +802,39 @@ func _build_right_workspace(parent: Control) -> void:
 	_popout_window_btn.visible = false
 	_popout_window_btn.pressed.connect(_on_popout_window_pressed)
 	header_btns.add_child(_popout_window_btn)
+
+	# 1b. On-demand missing runtime module banner (Unity Hub style)
+	_runtime_module_banner = PanelContainer.new()
+	_runtime_module_banner.name = "RuntimeModuleMissingBanner"
+	_runtime_module_banner.visible = false
+	_runtime_module_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_runtime_module_banner.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.24, 0.17, 0.08, 0.88), Color(0.92, 0.65, 0.22, 0.95), 3, 12, 8)
+	)
+	right_col.add_child(_runtime_module_banner)
+
+	var mod_row := HBoxContainer.new()
+	mod_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mod_row.add_theme_constant_override("separation", 10)
+	_runtime_module_banner.add_child(mod_row)
+
+	_runtime_module_banner_lbl = Label.new()
+	_runtime_module_banner_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_runtime_module_banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_runtime_module_banner_lbl.modulate = Color(1.0, 0.88, 0.62)
+	mod_row.add_child(_runtime_module_banner_lbl)
+
+	_runtime_module_install_btn = Button.new()
+	_runtime_module_install_btn.text = "一键安装该平台运行库"
+	_runtime_module_install_btn.pressed.connect(_on_install_missing_runtime_module_pressed)
+	mod_row.add_child(_runtime_module_install_btn)
+
+	_runtime_module_open_installer_btn = Button.new()
+	_runtime_module_open_installer_btn.text = "打开安装向导"
+	_runtime_module_open_installer_btn.visible = _installer_callback.is_valid()
+	_runtime_module_open_installer_btn.pressed.connect(_on_open_installer_from_export_pressed)
+	mod_row.add_child(_runtime_module_open_installer_btn)
 
 	# 2. Scrollable Contextual Inspector Area
 	var scroll := ScrollContainer.new()
@@ -1666,6 +1711,7 @@ func _apply_target_selection(target_id: String, sync_tree: bool) -> void:
 
 	var is_single_minigame := (active_page == "minigame" and target_id != "batch-minigames")
 	var is_rpk_quickgame := QUICKGAME_RPK_IDS.has(target_id)
+	refresh_runtime_module_banner()
 	if _audit_pkg_btn != null:
 		_audit_pkg_btn.visible = (active_page == "minigame")
 	if _open_devtools_btn != null:
@@ -2024,6 +2070,97 @@ func _on_open_output_dir_pressed() -> void:
 func _on_popout_window_pressed() -> void:
 	if _popout_callback.is_valid():
 		_popout_callback.call(_selected_target_id)
+
+
+func resolve_required_runtime_module_for_target(target_id: String) -> Dictionary:
+	var tid := target_id.strip_edges().to_lower()
+	if tid == "windows":
+		return {
+			"id": "windows",
+			"label": "Windows x64 V8",
+			"sentinel": "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"
+		}
+	if tid == "macos":
+		return {
+			"id": "macos",
+			"label": "macOS Universal JSC",
+			"sentinel": "res://addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib"
+		}
+	if tid == "linux":
+		return {
+			"id": "linux",
+			"label": "Linux x64 QuickJS-ng",
+			"sentinel": "res://addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so"
+		}
+	if tid == "android":
+		return {
+			"id": "android",
+			"label": "Android ARM64 / x64 V8",
+			"sentinel": "res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so"
+		}
+	if tid == "web-h5" or tid == "batch-minigames" or tid == "all" or tid == "domestic-extended" or get_supported_minigame_platform_ids().has(tid):
+		return {
+			"id": "web",
+			"label": "Web / 小游戏 Wasm",
+			"sentinel": "res://addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm"
+		}
+	return {}
+
+
+func refresh_runtime_module_banner() -> void:
+	if _runtime_module_banner == null:
+		return
+	var req := resolve_required_runtime_module_for_target(_selected_target_id)
+	if req.is_empty():
+		_missing_runtime_module_id = ""
+		_runtime_module_banner.visible = false
+		return
+	var sentinel := String(req.get("sentinel", ""))
+	var abs_sentinel := ProjectSettings.globalize_path(sentinel)
+	if (not abs_sentinel.is_empty() and FileAccess.file_exists(abs_sentinel)) or FileAccess.file_exists(sentinel):
+		_missing_runtime_module_id = ""
+		_runtime_module_banner.visible = false
+		return
+	_missing_runtime_module_id = String(req.get("id", ""))
+	if _runtime_module_banner_lbl != null:
+		_runtime_module_banner_lbl.text = "当前工程尚未安装 %s 导出运行库模块（按需下载并自动缓存，装完即可导出）。" % String(req.get("label", _missing_runtime_module_id))
+	if _runtime_module_install_btn != null:
+		_runtime_module_install_btn.text = "一键安装 %s 模块" % _missing_runtime_module_id
+		_runtime_module_install_btn.disabled = false
+	_runtime_module_banner.visible = true
+
+
+func _on_open_installer_from_export_pressed() -> void:
+	if _installer_callback.is_valid():
+		_installer_callback.call()
+
+
+func _on_install_missing_runtime_module_pressed() -> void:
+	if _missing_runtime_module_id.is_empty():
+		return
+	var mod_id := _missing_runtime_module_id
+	if _runtime_module_install_btn != null:
+		_runtime_module_install_btn.disabled = true
+		_runtime_module_install_btn.text = "正在安装 %s..." % mod_id
+	_write_build_output("正在按需安装 %s 平台运行时模块..." % mod_id, "正在安装 %s 模块..." % mod_id)
+	var args := ["install-runtime", "--from-editor", "--platforms", mod_id, "--binaries-only"]
+	if _async_cli_runner_callback.is_valid():
+		_async_cli_runner_callback.call(args, Callable(self, "_on_missing_runtime_module_installed").bind(mod_id))
+	elif _cli_runner_callback.is_valid():
+		var res: Dictionary = _cli_runner_callback.call(args)
+		_on_missing_runtime_module_installed(res, mod_id)
+	else:
+		_write_build_output("当前未找到本地 CLI，正在打开 GodotTSX 安装向导...", "请通过安装向导完成安装")
+		refresh_runtime_module_banner()
+		_on_open_installer_from_export_pressed()
+
+
+func _on_missing_runtime_module_installed(res: Dictionary, mod_id: String) -> void:
+	if bool(res.get("ok", false)):
+		_write_build_output("平台运行时模块 %s 安装完成！\n%s" % [mod_id, JSON.stringify(res, "\t")], "%s 运行库已就绪" % mod_id)
+	else:
+		_write_build_output("平台运行时模块 %s 安装失败：\n%s" % [mod_id, JSON.stringify(res, "\t")], "%s 运行库安装失败" % mod_id)
+	refresh_runtime_module_banner()
 
 
 func build_open_devtools_cli_args(platform_override: String = "") -> Array:
