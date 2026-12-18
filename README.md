@@ -18,7 +18,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-[Full Documentation](./doc/en/README.md) · [Quick Launch](#-quick-launch) · [Architecture](#️-core-architecture) · [Usage Tour](#-core-usage-tour) · [Best Practices](#-best-practices) · [Sample Project](./sample-game/high-performance-patterns/README.en.md)
+[Full Documentation](./doc/en/README.md) · [Quick Launch](#-quick-launch) · [Official 3D Sample](#-official-3d-sample-squash-the-creeps-3d) · [Architecture](#️-core-architecture) · [Usage Tour](#-core-usage-tour) · [Best Practices](#-best-practices)
 
 </div>
 
@@ -105,6 +105,41 @@ npm run godottsx -- bundle --project E:/my_godot_game --sourcemap --watch
 ```
 
 Open Godot Editor, drag `res://scripts/HelloSpinner.ts` into the **Script** slot of any `Node3D` or `MeshInstance3D`, tweak `rotateSpeed` directly in the **Inspector**, and press **`F5`** in Godot (or press **`F5`** in VS Code to launch with breakpoints attached).
+
+---
+
+## 🎮 Official 3D Sample: Squash the Creeps (3D)
+
+[`sample-game/squash-the-creeps-3d`](./sample-game/squash-the-creeps-3d/README.md) is a complete **1:1 TypeScript port** of Godot's official **"Your First 3D Game" (`Squash the Creeps`)** demo (`MIT` license, zero `.gd` glue scripts), sharing identical scenes and 3D assets with Godot's official GDScript and C# (.NET) editions for direct **3-way code and performance comparisons**, plus a built-in zero-texture mobile virtual joystick & jump button (`TouchControls.ts`).
+
+### 5-Platform Live-Verified Status
+
+| Platform | Runtime Backend | Input Verified | Verification Status |
+| :--- | :--- | :--- | :--- |
+| **Windows (x64)** | Stock Godot 4.6.2 + V8 `13.6` | `WASD` / Arrow + `Space` | Verified (`npm run test:squash-the-creeps-3d` & desktop playtest, 0 errors) |
+| **WebGL2 Browser (H5)** | Browser Host JS + Wasm | `WASD` / Arrow + `Space` + Mouse/Touch | Verified (live Chromium WebGL2 playtest, 0 errors) |
+| **Android (ARM64 APK)** | Stock Godot 4.6.2 + V8 `13.6` | Touch Virtual Joystick + `JUMP` | Verified (live Android emulator APK launch & touch playtest, 0 errors) |
+| **WeChat MiniGame** | WeChat Wasm Subpackage + Brotli | `WASD`/`Space` + Touch Joystick + `JUMP` | Verified (live WeChat DevTools simulator + multi-touch playtest, 0 errors) |
+| **Douyin MiniGame** | Douyin Wasm Subpackage + Brotli | Touch Virtual Joystick + `JUMP` (PC keyboard via `tt.onKeyDown`) | Verified (live Douyin DevTools V4.5.6 playtest, 0 errors) |
+
+### Run & Export in One Command
+
+```bash
+# 1. Initialize & bundle the official 3D sample, then open sample-game/squash-the-creeps-3d/project.godot in Godot 4.6.2+
+npm run godottsx -- init --project sample-game/squash-the-creeps-3d
+npm run godottsx -- bundle --project sample-game/squash-the-creeps-3d --sourcemap
+
+# 2. Automated Godot 4.6.2 headless end-to-end verification
+npm run test:squash-the-creeps-3d
+
+# 3. Export to WebGL2 H5 / Android / WeChat MiniGame / Douyin MiniGame
+npm run godottsx -- export-web-h5 --project sample-game/squash-the-creeps-3d --channel standard
+npm run godottsx -- export-android --project sample-game/squash-the-creeps-3d --archs arm64
+npm run godottsx -- export-minigame --project sample-game/squash-the-creeps-3d --platform wechat --orientation landscape
+npm run godottsx -- export-minigame --project sample-game/squash-the-creeps-3d --platform douyin --orientation landscape
+```
+
+> See the full sample walkthrough, GDScript vs C# vs GodotTSX code comparison, and `stressMobBurst` benchmark toggle in [`sample-game/squash-the-creeps-3d/README.md`](./sample-game/squash-the-creeps-3d/README.md).
 
 ---
 
@@ -387,7 +422,7 @@ Complete tutorials and references are available in both **English** ([`doc/en/RE
 
 ### Companion Sample Projects
 
-- **[Squash the Creeps (3D) — Official MIT 1:1 TypeScript Port](./sample-game/squash-the-creeps-3d/README.md)** — Complete 3D action game ported 1:1 from Godot's official `godot-demo-projects` (`MIT` license) with zero `.gd` glue, full `@gdclass` / `@gdnode` / `@gdcomp` / `@gdsignal` / `asScript` ergonomics, and built-in `stressMobBurst` toggle for apples-to-apples **GDScript vs C# (.NET) vs GodotTSX (TypeScript)** comparisons (verified end-to-end in Godot 4.6.2 via `npm run test:squash-the-creeps-3d`).
+- **[Squash the Creeps (3D) — Official MIT 1:1 TypeScript Port](./sample-game/squash-the-creeps-3d/README.md)** — Complete 3D action game ported 1:1 from Godot's official `godot-demo-projects` (`MIT` license) with zero `.gd` glue, full `@gdclass` / `@gdnode` / `@gdcomp` / `@gdsignal` / `asScript` ergonomics, built-in mobile virtual joystick + jump controls (`TouchControls.ts`), and `stressMobBurst` toggle for **GDScript vs C# (.NET) vs GodotTSX (TypeScript)** comparisons — live-verified across **Windows, WebGL2 H5, Android, WeChat MiniGame, and Douyin MiniGame**.
 - **[High-Performance & Multithreading Sample](./sample-game/high-performance-patterns/README.en.md)** — End-to-end runnable showcase covering `.aot.ts` kernels, `import * as` calls, `defineStruct` cursors, `parallelFor`, and `WorkerPool` (verified headlessly via `npm run test:developer-guide-patterns`).
 
 ---

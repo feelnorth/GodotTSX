@@ -13,10 +13,11 @@
 ```text
 sample-game/squash-the-creeps-3d/
 ├── scripts/
-│   ├── Main.ts        # 刷怪调度、Compatibility 光影适配、重开循环与可选压测波次
-│   ├── Player.ts      # CharacterBody3D 移动跳跃、踩怪反弹碰撞与 @gdsignal("hit")
-│   ├── Mob.ts         # 怪物随机朝向/速度、moveAndSlide 与 @gdsignal("squashed")
-│   └── ScoreLabel.ts  # 通过 @gdcomp 零开销绑定的 HUD 计分组件
+│   ├── Main.ts           # 刷怪调度、Compatibility 光影适配、重开循环与可选压测波次
+│   ├── Player.ts         # CharacterBody3D 移动跳跃、踩怪反弹碰撞与 @gdsignal("hit")
+│   ├── Mob.ts            # 怪物随机朝向/速度、moveAndSlide 与 @gdsignal("squashed")
+│   ├── ScoreLabel.ts     # 通过 @gdcomp 零开销绑定的 HUD 计分组件
+│   └── TouchControls.ts  # 零贴图纯 Godot StyleBoxFlat 移动端虚拟摇杆 + JUMP 按钮（多点触控与跳跃预输入）
 ├── Main.tscn / Player.tscn / Mob.tscn / MusicPlayer.tscn
 ├── art/               # 官方 MIT player.glb / mob.glb 模型与材质；CC BY 3.0 背景音乐
 ├── fonts/             # Montserrat-Medium.ttf 字体（SIL OFL）
@@ -42,11 +43,29 @@ npm run godottsx -- bundle --project sample-game/squash-the-creeps-3d --sourcema
 
 ### 一键无头真机回归验证
 
-自动在隔离工程中用官方 Godot 4.6.2 headless 启动完整场景，实测 4 个 `@gdclass` 组件挂载、`CharacterBody3D` 移动跳跃、怪物生成、踩怪加分与角色死亡重开流程：
+自动在隔离工程中用官方 Godot 4.6.2 headless 启动完整场景，实测全部 5 个 `@gdclass` 组件挂载、`CharacterBody3D` 移动跳跃、怪物生成、踩怪加分与角色死亡重开流程：
 
 ```bash
 npm run test:squash-the-creeps-3d
 ```
+
+---
+
+## 五端实机验证矩阵与一键导出命令
+
+同一套 TypeScript 业务源码已完成以下 **5 大平台 0 报错实机验证**：
+
+| 目标平台 | 运行时后端 | 操控方式 | 一键导出命令 |
+| :--- | :--- | :--- | :--- |
+| **Windows (x64)** | 官方 Godot 4.6.2 + V8 `13.6` | `WASD` / 方向键 + `空格` | `npm run godottsx -- export-windows --project sample-game/squash-the-creeps-3d` |
+| **WebGL2 浏览器 (H5)** | 浏览器宿主 JS + Wasm | `WASD` / 方向键 + `空格` + 虚拟摇杆 / `JUMP` | `npm run godottsx -- export-web-h5 --project sample-game/squash-the-creeps-3d --channel standard` |
+| **Android (ARM64 APK)** | 官方 Godot 4.6.2 + V8 `13.6` | 屏幕虚拟摇杆 + `JUMP` 按钮 | `npm run godottsx -- export-android --project sample-game/squash-the-creeps-3d --archs arm64` |
+| **微信小游戏** | 微信 Wasm 分包 + Brotli | `WASD`/`空格` + 虚拟摇杆 / `JUMP` | `npm run godottsx -- export-minigame --project sample-game/squash-the-creeps-3d --platform wechat --orientation landscape` |
+| **抖音小游戏** | 抖音 Wasm 分包 + Brotli | 虚拟摇杆 / `JUMP`（PC 端支持 `tt.onKeyDown`） | `npm run godottsx -- export-minigame --project sample-game/squash-the-creeps-3d --platform douyin --orientation landscape` |
+
+> **小游戏 CDN 远程加载提示**：导出小游戏时追加 `--remote-url https://cdn.example.com/squash3d`，即可把 `/godot/`（引擎 Wasm）、`/godot-pack/`（`.pck` 游戏资源包）与业务脚本改为远程首屏拉取 + 本地缓存，代码包仅保留约 350–530 KB 的轻量启动主包。
+>
+> **抖音开发者工具模拟器说明**：抖音 IDE 的手机机型模拟器（如 iPhone 15 Pro）外层默认不向小游戏沙箱转发 PC 物理键盘事件，请在模拟器中直接拖动左下角**虚拟摇杆**并点击右下角橙色 **`JUMP`** 按钮游玩（或点右上角「预览」扫码真机测试）。
 
 ---
 

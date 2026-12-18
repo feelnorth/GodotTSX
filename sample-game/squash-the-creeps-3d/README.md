@@ -11,10 +11,11 @@ A 1:1 TypeScript port of Godot's official **"Your First 3D Game" (`Squash the Cr
 ```text
 sample-game/squash-the-creeps-3d/
 ├── scripts/
-│   ├── Main.ts        # Spawner, GL Compatibility lighting parity, retry loop & optional stress wave
-│   ├── Player.ts      # CharacterBody3D movement, jumping, mob-squash bounce & @gdsignal("hit")
-│   ├── Mob.ts         # Enemy heading spread, moveAndSlide & @gdsignal("squashed")
-│   └── ScoreLabel.ts  # Score HUD component bound via @gdcomp
+│   ├── Main.ts           # Spawner, GL Compatibility lighting parity, retry loop & optional stress wave
+│   ├── Player.ts         # CharacterBody3D movement, jumping, mob-squash bounce & @gdsignal("hit")
+│   ├── Mob.ts            # Enemy heading spread, moveAndSlide & @gdsignal("squashed")
+│   ├── ScoreLabel.ts     # Score HUD component bound via @gdcomp
+│   └── TouchControls.ts  # Zero-texture Godot StyleBoxFlat virtual joystick + JUMP button (multi-touch + jump buffer)
 ├── Main.tscn / Player.tscn / Mob.tscn / MusicPlayer.tscn
 ├── art/               # Official MIT player.glb, mob.glb and materials; CC BY 3.0 BGM loop
 ├── fonts/             # Montserrat-Medium.ttf (SIL OFL)
@@ -40,11 +41,29 @@ npm run godottsx -- bundle --project sample-game/squash-the-creeps-3d --sourcema
 
 ### Automated Headless End-to-End Verification
 
-Run the official Godot 4.6.2 headless gameplay verification (mounts all 4 `@gdclass` scripts, tests `CharacterBody3D` movement, mob spawning, mob squash scoring, and player death retry flow):
+Run the official Godot 4.6.2 headless gameplay verification (mounts all 5 `@gdclass` scripts, tests `CharacterBody3D` movement, mob spawning, mob squash scoring, and player death retry flow):
 
 ```bash
 npm run test:squash-the-creeps-3d
 ```
+
+---
+
+## Verified Cross-Platform Matrix & Export Commands
+
+This sample has been live-verified with **0 runtime errors** across 5 platforms from the exact same TypeScript codebase:
+
+| Platform | Backend | Controls | Export Command |
+| :--- | :--- | :--- | :--- |
+| **Windows (x64)** | Godot 4.6.2 + V8 `13.6` | `WASD` / Arrow + `Space` | `npm run godottsx -- export-windows --project sample-game/squash-the-creeps-3d` |
+| **WebGL2 Browser (H5)** | Browser JS + Wasm | `WASD` / Arrow + `Space` + Virtual Joystick / `JUMP` | `npm run godottsx -- export-web-h5 --project sample-game/squash-the-creeps-3d --channel standard` |
+| **Android (ARM64 APK)** | Godot 4.6.2 + V8 `13.6` | On-screen Virtual Joystick + `JUMP` | `npm run godottsx -- export-android --project sample-game/squash-the-creeps-3d --archs arm64` |
+| **WeChat MiniGame** | WeChat Wasm Subpackage | `WASD`/`Space` + Virtual Joystick / `JUMP` | `npm run godottsx -- export-minigame --project sample-game/squash-the-creeps-3d --platform wechat --orientation landscape` |
+| **Douyin MiniGame** | Douyin Wasm Subpackage | Virtual Joystick / `JUMP` (PC keyboard via `tt.onKeyDown`) | `npm run godottsx -- export-minigame --project sample-game/squash-the-creeps-3d --platform douyin --orientation landscape` |
+
+> **Tip for Mini-Game CDN Remote Loading**: Pass `--remote-url https://cdn.example.com/squash3d` to `export-minigame` to offload `/godot/` (engine Wasm), `/godot-pack/` (`.pck` game assets), and script bundles to CDN while keeping only the lightweight bootstrap main package (~350–530 KB) inside the mini-game upload.
+>
+> **Note on Douyin DevTools Mobile Simulator**: Douyin DevTools's phone simulator (e.g., iPhone 15 Pro) does not forward PC physical keyboard events into the mini-game sandbox by design; use the built-in on-screen virtual joystick and orange `JUMP` button (or real-device preview QR code) to playtest.
 
 ---
 

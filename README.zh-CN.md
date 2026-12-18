@@ -18,7 +18,7 @@
 
 [English](./README.md) | **简体中文**
 
-[完整文档](./doc/README.md) · [快速开始](#-快速开始) · [核心架构](#️-核心架构) · [用法速览](#-核心用法速览) · [最佳实践](#-最佳实践) · [示例工程](./sample-game/high-performance-patterns/README.md)
+[完整文档](./doc/README.md) · [快速开始](#-快速开始) · [官方 3D 示例](#-官方跨端-3d-示例squash-the-creeps-3d) · [核心架构](#️-核心架构) · [用法速览](#-核心用法速览) · [最佳实践](#-最佳实践)
 
 </div>
 
@@ -105,6 +105,41 @@ npm run godottsx -- bundle --project E:/my_godot_game --sourcemap --watch
 ```
 
 打开 Godot 编辑器，将 `res://scripts/HelloSpinner.ts` 拖入任意 `Node3D` / `MeshInstance3D` 的 **Script** 槽位，即可在右侧 **Inspector** 直接拖动 `rotateSpeed` 滑条并按 **`F5`** 运行（或在 VS Code 中按 **`F5`** 启动断点调试）。
+
+---
+
+## 🎮 官方跨端 3D 示例：Squash the Creeps (3D)
+
+[`sample-game/squash-the-creeps-3d`](./sample-game/squash-the-creeps-3d/README.zh-CN.md) 是 Godot 官方 **"你的第一个 3D 游戏"（`Squash the Creeps`）**（`MIT` 协议）的 **1:1 强类型 TypeScript 完整移植版**，全程 **0 `.gd` 胶水脚本**，与 Godot 官方 GDScript / C# (.NET) 版本共用完全一致的场景与 3D 资产，支持直接开展 **GDScript vs C# vs GodotTSX** 三语写法与性能对照，并内置纯 Godot UI 绘制的移动端虚拟摇杆与跳跃按键（`TouchControls.ts`）。
+
+### 五端实机全链路验证状态
+
+| 目标平台 | 运行时后端 | 实测操控方式 | 实机验证状态 |
+| :--- | :--- | :--- | :--- |
+| **Windows (x64)** | 官方标准版 Godot 4.6.2 + V8 `13.6` | `WASD` / 方向键 + `空格` | 已实机验证（`npm run test:squash-the-creeps-3d` + 桌面端游玩，0 报错） |
+| **WebGL2 浏览器 (H5)** | 浏览器宿主 JS + Wasm | `WASD` / 方向键 + `空格` + 鼠标/触控 | 已实机验证（Chromium WebGL2 实机游玩，0 报错） |
+| **Android (ARM64 APK)** | 官方标准版 Godot 4.6.2 + V8 `13.6` | 屏幕虚拟摇杆 + `JUMP` 按钮 | 已实机验证（Android 模拟器安装 APK 实机游玩，0 报错） |
+| **微信小游戏** | 微信 Wasm 分包 + Brotli | `WASD`/`空格` + 虚拟摇杆 + `JUMP` | 已实机验证（微信开发者工具键盘与多点触控实测通过，0 报错） |
+| **抖音小游戏** | 抖音 Wasm 分包 + Brotli | 屏幕虚拟摇杆 + `JUMP`（PC 端支持 `tt.onKeyDown`） | 已实机验证（抖音开发者工具 V4.5.6 触控实测通过，0 报错） |
+
+### 一键运行与多端导出命令
+
+```bash
+# 1. 初始化并编译官方 3D 示例，然后用 Godot 4.6.2+ 打开 sample-game/squash-the-creeps-3d/project.godot 按 F5 游玩
+npm run godottsx -- init --project sample-game/squash-the-creeps-3d
+npm run godottsx -- bundle --project sample-game/squash-the-creeps-3d --sourcemap
+
+# 2. 官方 Godot 4.6.2 无头端到端玩法回归验证
+npm run test:squash-the-creeps-3d
+
+# 3. 一键导出 WebGL2 H5 / Android APK / 微信小游戏 / 抖音小游戏
+npm run godottsx -- export-web-h5 --project sample-game/squash-the-creeps-3d --channel standard
+npm run godottsx -- export-android --project sample-game/squash-the-creeps-3d --archs arm64
+npm run godottsx -- export-minigame --project sample-game/squash-the-creeps-3d --platform wechat --orientation landscape
+npm run godottsx -- export-minigame --project sample-game/squash-the-creeps-3d --platform douyin --orientation landscape
+```
+
+> 完整目录说明、三语言代码对照与 `stressMobBurst` 同屏压测开关说明见 [`sample-game/squash-the-creeps-3d/README.zh-CN.md`](./sample-game/squash-the-creeps-3d/README.zh-CN.md)。
 
 ---
 
@@ -335,7 +370,7 @@ GodotTSX Studio (底部停靠栏 & 独立构建与全平台发布中心大窗)
 
 ### 配套示例工程
 
-- **[Squash the Creeps (3D) — Godot 官方 MIT 示例 1:1 TypeScript 移植](./sample-game/squash-the-creeps-3d/README.zh-CN.md)** — 完整移植自 Godot 官方 `godot-demo-projects`（`MIT` 协议）的 3D 动作游戏示例，零 `.gd` 胶水脚本，完整演示 `@gdclass` / `@gdnode` / `@gdcomp` / `@gdsignal` / `asScript` 工程写法，并内置 `stressMobBurst` 开关便于开展 **GDScript vs C# (.NET) vs GodotTSX (TypeScript)** 同场景对照评测（支持 `npm run test:squash-the-creeps-3d` 一键实机端到端验证）。
+- **[Squash the Creeps (3D) — Godot 官方 MIT 示例 1:1 TypeScript 移植](./sample-game/squash-the-creeps-3d/README.zh-CN.md)** — 完整移植自 Godot 官方 `godot-demo-projects`（`MIT` 协议）的 3D 动作游戏示例，零 `.gd` 胶水脚本，完整演示 `@gdclass` / `@gdnode` / `@gdcomp` / `@gdsignal` / `asScript` 工程写法，内置移动端虚拟摇杆与跳跃按钮（`TouchControls.ts`）以及 `stressMobBurst` 三语对照压测开关——已完成 **Windows / WebGL2 H5 / Android / 微信小游戏 / 抖音小游戏** 五端实机验证。
 - **[高性能与多线程综合实战范例](./sample-game/high-performance-patterns/README.md)** — 涵盖 `.aot.ts` 核函数、`import * as` 点号调用、`defineStruct` 游标、`parallelFor` 与 `WorkerPool` 的端到端可运行代码模板（可通过 `npm run test:developer-guide-patterns` 一键实机验证）。
 
 ---
