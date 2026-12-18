@@ -205,7 +205,7 @@ function injectDouyinRuntimeSessionInPlace(endpoint, session) {
   installJsonModuleWrappers(path.join(packageDir, "mini-game-host", "shared-sdk"));
   const projectCfgPath = path.join(packageDir, "project.config.json");
   const projectCfg = JSON.parse(fs.readFileSync(projectCfgPath, "utf8"));
-  projectCfg.setting = { ...(projectCfg.setting || {}), es6: true, urlCheck: false };
+  projectCfg.setting = { ...(projectCfg.setting || {}), es6: false, minified: false, postcss: false, urlCheck: false };
   fs.writeFileSync(projectCfgPath, `${JSON.stringify(projectCfg, null, 2)}\n`, "utf8");
 
   const pkgManifestPath = path.join(packageDir, "godottsx.package.json");

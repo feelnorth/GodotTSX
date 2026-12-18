@@ -14,6 +14,11 @@
   var activeTouchDispatchDepth = 0;
   var activeDouyinKeys = Object.create(null);
   var lastDouyinKeyUpByToken = Object.create(null);
+  var handledNativeDomKeyEvents = typeof WeakSet === 'function' ? new WeakSet() : null;
+  var attachedNativeDomKeyboardTargets = typeof WeakSet === 'function' ? new WeakSet() : null;
+  var attachedNativeDomKeyboardTargetList = [];
+  var keyboardBridgeTargetCount = 0;
+  var sharedOnNativeDomKey = null;
   var touchEventLogCounts = Object.create(null);
   var TOUCH_EVENT_TYPES = {
     touchstart: true,
@@ -99,6 +104,8 @@
     wasmInstantiateMode: isPathBasedWasmInstantiate ? 'path' : 'arraybuffer',
     hasInstantiateWasm: typeof root.__godottsxInstantiateWasm === 'function',
     hasTouchLifecycle: !!(tt && tt.onTouchStart && tt.onTouchEnd),
+    hasKeyboardLifecycle: !!(tt && typeof tt.onKeyDown === 'function' && typeof tt.onKeyUp === 'function'),
+    keyboardBridgeTargetCount: keyboardBridgeTargetCount,
   };
   gameGlobal.__godottsxDouyinAdapterSnapshot = root.__godottsxDouyinAdapterSnapshot;
 
@@ -266,6 +273,7 @@
     safeSetDefaultProp(canvas, 'releasePointerCapture', function releasePointerCapture() {});
     installTouchTargetProperties(canvas);
     installEventTarget(canvas);
+    attachCanvasOwnerKeyboardTargets(canvas);
     return canvas;
   }
 
@@ -667,6 +675,85 @@
     }
   }
 
+  function attachNativeDomKeyboardTarget(bridgeTarget) {
+    if (!sharedOnNativeDomKey || !bridgeTarget || (typeof bridgeTarget !== 'object' && typeof bridgeTarget !== 'function')) {
+      return false;
+    }
+    if (attachedNativeDomKeyboardTargets) {
+      if (attachedNativeDomKeyboardTargets.has(bridgeTarget)) return false;
+    } else if (attachedNativeDomKeyboardTargetList.indexOf(bridgeTarget) >= 0) {
+      return false;
+    }
+    var nativeAdd = null;
+    try {
+      nativeAdd = nativeEventTargetAdders && nativeEventTargetAdders.has(bridgeTarget)
+        ? nativeEventTargetAdders.get(bridgeTarget)
+        : (typeof bridgeTarget.addEventListener === 'function' ? bridgeTarget.addEventListener : null);
+    } catch (_accessErr) {
+      return false;
+    }
+    if (typeof nativeAdd !== 'function') {
+      return false;
+    }
+    try {
+      nativeAdd.call(bridgeTarget, 'keydown', function (ev) { sharedOnNativeDomKey('keydown', ev); }, true);
+      nativeAdd.call(bridgeTarget, 'keyup', function (ev) { sharedOnNativeDomKey('keyup', ev); }, true);
+      nativeAdd.call(bridgeTarget, 'blur', function () { releaseAllActiveDouyinKeys(); }, false);
+      if (attachedNativeDomKeyboardTargets) {
+        attachedNativeDomKeyboardTargets.add(bridgeTarget);
+      } else {
+        attachedNativeDomKeyboardTargetList.push(bridgeTarget);
+      }
+      keyboardBridgeTargetCount += 1;
+      if (root.__godottsxDouyinAdapterSnapshot && typeof root.__godottsxDouyinAdapterSnapshot === 'object') {
+        root.__godottsxDouyinAdapterSnapshot.keyboardBridgeTargetCount = keyboardBridgeTargetCount;
+      }
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  function attachFrameAndAncestorsKeyboardTargets(win) {
+    if (!win || (typeof win !== 'object' && typeof win !== 'function')) return;
+    attachNativeDomKeyboardTarget(win);
+    try {
+      if (win.document) attachNativeDomKeyboardTarget(win.document);
+    } catch (_docErr) {}
+    try {
+      var parentWin = win.parent;
+      if (parentWin && parentWin !== win) {
+        attachNativeDomKeyboardTarget(parentWin);
+        try {
+          if (parentWin.document) attachNativeDomKeyboardTarget(parentWin.document);
+        } catch (_pDocErr) {}
+      }
+    } catch (_pErr) {}
+    try {
+      var topWin = win.top;
+      if (topWin && topWin !== win) {
+        attachNativeDomKeyboardTarget(topWin);
+        try {
+          if (topWin.document) attachNativeDomKeyboardTarget(topWin.document);
+        } catch (_tDocErr) {}
+      }
+    } catch (_tErr) {}
+  }
+
+  function attachCanvasOwnerKeyboardTargets(canvas) {
+    if (!canvas || typeof canvas !== 'object') return;
+    try {
+      var ownerDoc = canvas.ownerDocument;
+      if (ownerDoc && typeof ownerDoc === 'object') {
+        attachNativeDomKeyboardTarget(ownerDoc);
+        var ownerWin = ownerDoc.defaultView;
+        if (ownerWin) {
+          attachFrameAndAncestorsKeyboardTargets(ownerWin);
+        }
+      }
+    } catch (_ownerErr) {}
+  }
+
   function installKeyboardLifecycle() {
     if (typeof root.KeyboardEvent !== 'function') {
       safeSetProp(root, 'KeyboardEvent', function DouyinMiniGameKeyboardEvent(type, init) {
@@ -699,54 +786,71 @@
         });
       } catch (_err) {}
     }
-    if (nativeEventTargetAdders) {
-      var bridgeTarget = nativeEventTargetAdders.has(root)
-        ? root
-        : root.document && nativeEventTargetAdders.has(root.document)
-          ? root.document
-          : null;
-      var nativeAdd = bridgeTarget ? nativeEventTargetAdders.get(bridgeTarget) : null;
-      if (typeof nativeAdd === 'function') {
-        var onNativeDomKey = function (eventType, domEvent) {
-          if (!domEvent || domEvent.__godottsxSyntheticKeyboardEvent === true) return;
-          var tag = domEvent.target && typeof domEvent.target.tagName === 'string' ? domEvent.target.tagName.toUpperCase() : '';
-          if ((tag === 'INPUT' || tag === 'TEXTAREA') && !domEvent.target.readOnly) return;
-          var canvas = canvases[0] || null;
-          var identity = normalizeDouyinKeyIdentity(domEvent);
-          if (!identity.token) return;
-          var now = Date.now();
-          if (canvas && domEvent.target === canvas) {
-            if (eventType === 'keydown') {
-              var existing = activeDouyinKeys[identity.token];
-              if (existing && existing.source === 'tt' && now - existing.downAt < 50) {
-                if (typeof domEvent.stopImmediatePropagation === 'function') domEvent.stopImmediatePropagation();
-                return;
-              }
-              if (!existing) {
-                activeDouyinKeys[identity.token] = { source: 'dom-canvas', downAt: now, code: identity.code, key: identity.key };
-              }
-            } else if (eventType === 'keyup') {
-              var lastUp = lastDouyinKeyUpByToken[identity.token];
-              if (lastUp && lastUp.source === 'tt' && now - lastUp.upAt < 50) {
-                if (typeof domEvent.stopImmediatePropagation === 'function') domEvent.stopImmediatePropagation();
-                return;
-              }
-              delete activeDouyinKeys[identity.token];
-              lastDouyinKeyUpByToken[identity.token] = { source: 'dom-canvas', upAt: now };
-            }
+    sharedOnNativeDomKey = function onNativeDomKey(eventType, domEvent) {
+      if (!domEvent || domEvent.__godottsxSyntheticKeyboardEvent === true) return;
+      if (handledNativeDomKeyEvents) {
+        if (handledNativeDomKeyEvents.has(domEvent)) return;
+        handledNativeDomKeyEvents.add(domEvent);
+      } else if (domEvent.__godottsxDomKeyHandled === true) {
+        return;
+      } else {
+        try { domEvent.__godottsxDomKeyHandled = true; } catch (_e) {}
+      }
+      var tag = domEvent.target && typeof domEvent.target.tagName === 'string' ? domEvent.target.tagName.toUpperCase() : '';
+      if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && !domEvent.target.readOnly) return;
+      if (domEvent.target && domEvent.target.isContentEditable) return;
+      var canvas = canvases[0] || null;
+      var identity = normalizeDouyinKeyIdentity(domEvent);
+      if (!identity.token) return;
+      var now = Date.now();
+      var canvasHasNativeDomListeners = Boolean(
+        canvas &&
+        domEvent.target === canvas &&
+        nativeEventTargetAdders &&
+        nativeEventTargetAdders.has(canvas) &&
+        typeof canvas.nodeType === 'number'
+      );
+      if (canvasHasNativeDomListeners) {
+        if (eventType === 'keydown') {
+          var existing = activeDouyinKeys[identity.token];
+          if (existing && existing.source === 'tt' && now - existing.downAt < 50) {
+            if (typeof domEvent.stopImmediatePropagation === 'function') domEvent.stopImmediatePropagation();
             return;
           }
-          var dispatched = dispatchDouyinKeyboardEvent(eventType, domEvent, 'dom');
-          if (dispatched && dispatched.defaultPrevented && typeof domEvent.preventDefault === 'function') {
-            try { domEvent.preventDefault(); } catch (_e) {}
+          if (!existing) {
+            activeDouyinKeys[identity.token] = { source: 'dom-canvas', downAt: now, code: identity.code, key: identity.key };
           }
-        };
-        try {
-          nativeAdd.call(bridgeTarget, 'keydown', function (ev) { onNativeDomKey('keydown', ev); }, true);
-          nativeAdd.call(bridgeTarget, 'keyup', function (ev) { onNativeDomKey('keyup', ev); }, true);
-          nativeAdd.call(bridgeTarget, 'blur', function () { releaseAllActiveDouyinKeys(); }, false);
-        } catch (_err) {}
+        } else if (eventType === 'keyup') {
+          var lastUp = lastDouyinKeyUpByToken[identity.token];
+          if (lastUp && lastUp.source === 'tt' && now - lastUp.upAt < 50) {
+            if (typeof domEvent.stopImmediatePropagation === 'function') domEvent.stopImmediatePropagation();
+            return;
+          }
+          delete activeDouyinKeys[identity.token];
+          lastDouyinKeyUpByToken[identity.token] = { source: 'dom-canvas', upAt: now };
+        }
+        return;
       }
+      var dispatched = dispatchDouyinKeyboardEvent(eventType, domEvent, 'dom');
+      if (dispatched && dispatched.defaultPrevented && typeof domEvent.preventDefault === 'function') {
+        try { domEvent.preventDefault(); } catch (_e) {}
+      }
+    };
+    attachFrameAndAncestorsKeyboardTargets(root);
+    if (root.window && root.window !== root) {
+      attachFrameAndAncestorsKeyboardTargets(root.window);
+    }
+    if (typeof window !== 'undefined' && window && window !== root) {
+      attachFrameAndAncestorsKeyboardTargets(window);
+    }
+    if (root.document) {
+      attachNativeDomKeyboardTarget(root.document);
+    }
+    if (typeof document !== 'undefined' && document && document !== root.document) {
+      attachNativeDomKeyboardTarget(document);
+    }
+    if (canvases.length > 0) {
+      attachCanvasOwnerKeyboardTargets(canvases[0]);
     }
   }
 
@@ -762,6 +866,9 @@
       try {
         var normalized = createTouchEvent(eventType, event);
         var canvas = canvases[0] || null;
+        if (eventType === 'touchstart' && canvas && typeof canvas.focus === 'function') {
+          try { canvas.focus(); } catch (_focusErr) {}
+        }
         if (canvas) {
           normalized.currentTarget = canvas;
           dispatchTargetListeners(canvas, normalized);

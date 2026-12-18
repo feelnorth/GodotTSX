@@ -195,10 +195,15 @@ function main() {
     deviceOrientation: miniGameProjectConfig.orientation,
     subpackages,
   });
+  // 抖音开发者工具开启 es6:true 时会由 byted-tma-pack 调用旧版 Babylon 6（Babel 6）全量解析所有 JS，
+  // 遇到 ES2019 catch{} / ES2020 ?. ?? BigInt（含 Emscripten 4.x 生成的 godot/index.js）会直接报编译语法错误；
+  // 现代抖音小游戏运行环境（Helium/Krypton/V8/JSC）已原生支持 ES2020，故对齐商业引擎默认关闭 IDE 二次转译与压缩。
   const projectConfig = {
     appid: douyinAppId,
     projectname: miniGameProjectConfig.projectName,
-    setting: runtimeLogEndpoint ? { es6: true, urlCheck: false } : { es6: true },
+    setting: runtimeLogEndpoint
+      ? { es6: false, minified: false, postcss: false, urlCheck: false }
+      : { es6: false, minified: false, postcss: false },
     packOptions: createDouyinPackOptions(isStaticSingleWasm),
   };
   writeJson(path.join(outputDir, "project.config.json"), projectConfig);

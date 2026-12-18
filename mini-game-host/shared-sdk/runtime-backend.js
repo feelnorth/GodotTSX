@@ -214,7 +214,7 @@ function readNativeRuntimeDependencyStatuses() {
       v8: dependencyStatusFromReport(report, "v8", fallback.v8),
       javascriptcore: dependencyStatusFromReport(report, "javascriptcore", fallback.javascriptcore),
     };
-  } catch {
+  } catch (_error) {
     return fallback;
   }
 }
@@ -258,7 +258,7 @@ function readNativeRuntimeTargetEvidenceStatuses() {
         macos: platformEvidenceClosed(nativeTargetReport, "macos"),
       },
     };
-  } catch {
+  } catch (_error) {
     return fallback;
   }
 }

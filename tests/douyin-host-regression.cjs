@@ -571,6 +571,124 @@ for (const freezeCanvasDispatch of [false, true]) {
   ]);
 }
 
+// Case 6: Multi-target DOM keyboard bridge (stub root.addEventListener + real DOM document + dedup + touchstart focus).
+{
+  const docListeners = Object.create(null);
+  const rootStubAdds = [];
+  let focusCalls = 0;
+  const kbTt = ttMock.createTtMock();
+  const baseCreateCanvas = kbTt.createCanvas.bind(kbTt);
+  kbTt.createCanvas = function createFocusableCanvas() {
+    const c = baseCreateCanvas();
+    c.focus = function focus() { focusCalls += 1; };
+    return c;
+  };
+  let onKeyDownCb = null;
+  let onKeyUpCb = null;
+  kbTt.onKeyDown = function onKeyDown(cb) { onKeyDownCb = cb; };
+  kbTt.onKeyUp = function onKeyUp(cb) { onKeyUpCb = cb; };
+  const realDomDocument = {
+    body: { children: [], appendChild(child) { this.children.push(child); return child; } },
+    head: { appendChild(child) { return child; } },
+    addEventListener(type, fn) {
+      (docListeners[type] || (docListeners[type] = [])).push(fn);
+    },
+    removeEventListener(type, fn) {
+      docListeners[type] = (docListeners[type] || []).filter(item => item !== fn);
+    },
+  };
+  const kbSandbox = {
+    console,
+    require: requireWithSharedBinaryIo,
+    setTimeout,
+    clearTimeout,
+    tt: kbTt,
+    GameGlobal: {},
+    document: realDomDocument,
+    addEventListener(type) {
+      rootStubAdds.push(type);
+    },
+    removeEventListener() {},
+  };
+  kbSandbox.globalThis = kbSandbox;
+  vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), kbSandbox);
+
+  assert.equal(kbSandbox.__godottsxDouyinAdapterSnapshot.hasKeyboardLifecycle, true);
+  assert.ok(kbSandbox.__godottsxDouyinAdapterSnapshot.keyboardBridgeTargetCount >= 2, "Must bridge both root and document native targets.");
+  assert.ok(rootStubAdds.includes("keydown"), "Root native target must register keydown.");
+  assert.ok(Array.isArray(docListeners.keydown) && docListeners.keydown.length >= 1, "Document native target must also register keydown when root has a stub addEventListener.");
+
+  const kbCanvas = kbSandbox.__godottsxCreateCanvas("godot-canvas");
+  const canvasKeys = [];
+  kbCanvas.addEventListener("keydown", ev => canvasKeys.push({ type: ev.type, code: ev.code, key: ev.key, repeat: ev.repeat }));
+  kbCanvas.addEventListener("keyup", ev => canvasKeys.push({ type: ev.type, code: ev.code, key: ev.key }));
+
+  // Touchstart must focus the canvas so simulator webview/iframe captures keyboard focus.
+  kbTt.__callbacks.touchstart({ touches: [{ identifier: 1, x: 50, y: 50 }], changedTouches: [{ identifier: 1, x: 50, y: 50 }] });
+  assert.equal(focusCalls, 1, "touchstart must invoke canvas.focus().");
+
+  // Native DOM keydown arriving only on document (even if root's addEventListener was a no-op stub) must reach Godot canvas.
+  const domKeyDown = { type: "keydown", code: "KeyW", key: "w", target: realDomDocument.body, preventDefault() {} };
+  for (const fn of docListeners.keydown) fn(domKeyDown);
+  // Re-delivering the exact same DOM event object must be deduplicated cleanly.
+  for (const fn of docListeners.keydown) fn(domKeyDown);
+  const domKeyUp = { type: "keyup", code: "KeyW", key: "w", target: realDomDocument.body, preventDefault() {} };
+  for (const fn of docListeners.keyup) fn(domKeyUp);
+
+  // tt.onKeyDown / tt.onKeyUp must also bridge to canvas, and blur must release held keys.
+  assert.equal(typeof onKeyDownCb, "function");
+  assert.equal(typeof onKeyUpCb, "function");
+  onKeyDownCb({ code: "Space", key: " " });
+  for (const fn of docListeners.blur || []) fn();
+
+  assert.deepEqual(canvasKeys, [
+    { type: "keydown", code: "KeyW", key: "w", repeat: false },
+    { type: "keyup", code: "KeyW", key: "w" },
+    { type: "keydown", code: "Space", key: " ", repeat: false },
+    { type: "keyup", code: "Space", key: " " },
+  ]);
+
+  // Case 6b: Canvas hosted in a different frame (canvas.ownerDocument.defaultView / parent).
+  const ownerWinListeners = Object.create(null);
+  const ownerWin = {
+    addEventListener(type, fn) {
+      (ownerWinListeners[type] || (ownerWinListeners[type] = [])).push(fn);
+    },
+  };
+  const ownerDoc = {
+    defaultView: ownerWin,
+    addEventListener() {},
+  };
+  const mfTt = ttMock.createTtMock();
+  const mfBaseCanvas = mfTt.createCanvas.bind(mfTt);
+  mfTt.createCanvas = function createCrossFrameCanvas() {
+    const c = mfBaseCanvas();
+    c.ownerDocument = ownerDoc;
+    return c;
+  };
+  const mfSandbox = {
+    console,
+    require: requireWithSharedBinaryIo,
+    setTimeout,
+    clearTimeout,
+    tt: mfTt,
+    GameGlobal: {},
+  };
+  mfSandbox.globalThis = mfSandbox;
+  vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), mfSandbox);
+  const mfCanvas = mfSandbox.__godottsxCreateCanvas("godot-canvas");
+  const mfKeys = [];
+  mfCanvas.addEventListener("keydown", ev => mfKeys.push({ type: ev.type, code: ev.code }));
+  mfCanvas.addEventListener("keyup", ev => mfKeys.push({ type: ev.type, code: ev.code }));
+  assert.ok(Array.isArray(ownerWinListeners.keydown) && ownerWinListeners.keydown.length >= 1, "Canvas ownerDocument.defaultView must receive keydown bridge.");
+  for (const fn of ownerWinListeners.keydown) fn({ type: "keydown", code: "KeyD", key: "d", target: {} });
+  for (const fn of ownerWinListeners.keyup) fn({ type: "keyup", code: "KeyD", key: "d", target: {} });
+  assert.deepEqual(mfKeys, [
+    { type: "keydown", code: "KeyD" },
+    { type: "keyup", code: "KeyD" },
+  ]);
+}
+
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "game.js"), "utf8"), sandbox);
 assert.equal(sandbox.__godottsxDouyinBooted, true);
 assert.deepEqual(Object.keys(sandbox.__godottsxDouyinRuntimeRegistry), []);

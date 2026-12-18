@@ -125,7 +125,9 @@ assert.deepEqual(gameJson.subpackages, [
 const projectConfig = JSON.parse(fs.readFileSync(path.join(packageDir, "project.config.json"), "utf8"));
 assert.equal(projectConfig.appid, rawMiniGameProjectConfig.platforms.douyin.appId);
 assert.equal(projectConfig.projectname, miniGameProjectConfig.projectName);
-assert.equal(projectConfig.setting.es6, true);
+assert.equal(projectConfig.setting.es6, false, "Douyin project.config.json must disable legacy Babylon 6 ES6->ES5 transpilation.");
+assert.equal(projectConfig.setting.minified, false, "Douyin project.config.json must disable legacy IDE JS minifier.");
+assert.equal(projectConfig.setting.postcss, false);
 assert.ok(projectConfig.packOptions && Array.isArray(projectConfig.packOptions.ignore), "Douyin project.config.json must configure packOptions.ignore.");
 assert.ok(projectConfig.packOptions.ignore.some(item => item.value === "godot/index.wasm"), "Douyin upload must ignore raw godot/index.wasm.");
 assert.ok(projectConfig.packOptions.ignore.some(item => item.value === "godot/index.bin"), "Douyin upload must ignore raw godot/index.bin.");
