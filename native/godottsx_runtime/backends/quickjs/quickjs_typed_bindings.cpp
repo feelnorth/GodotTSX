@@ -5539,30 +5539,11 @@ JSValue quickjs_install_direct_class_prototypes(
     return JS_FALSE;
   }
   const int set_proto_rc = JS_SetPrototype(ctx, argv[1], native_proto);
+  JS_FreeValue(ctx, native_proto);
   if (set_proto_rc < 0) {
-    JS_FreeValue(ctx, native_proto);
     clear_quickjs_pending_exception(ctx);
     return JS_FALSE;
   }
-
-  // Capture unmodified nativeObject getter on GodotTSXTypedGodotObject.prototype
-  if (cache->atom_native_object != JS_ATOM_NULL) {
-    JSPropertyDescriptor ndesc{};
-    const int has_n = JS_GetOwnProperty(ctx, &ndesc, native_proto, cache->atom_native_object);
-    if (has_n < 0) {
-      clear_quickjs_pending_exception(ctx);
-    } else if (has_n > 0) {
-      if ((ndesc.flags & JS_PROP_GETSET) != 0 && JS_IsFunction(ctx, ndesc.getter)) {
-        JS_FreeValue(ctx, cache->installed_native_object_getter);
-        cache->installed_native_object_getter = ndesc.getter;
-      } else {
-        JS_FreeValue(ctx, ndesc.getter);
-      }
-      JS_FreeValue(ctx, ndesc.value);
-      JS_FreeValue(ctx, ndesc.setter);
-    }
-  }
-  JS_FreeValue(ctx, native_proto);
 
   // Update resolver and TypedGodotObject.prototype, clearing cached class protos
   // while preserving original JS fallback functions if the same prototypes are re-installed.
@@ -6392,8 +6373,12 @@ void mark_quickjs_runtime_has_typed_class(JSRuntime *runtime) {
 }
 
 void ensure_quickjs_typed_class(JSContext *ctx) {
-  std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
-  JSRuntime *runtime = JS_GetRuntime(ctx);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
+  JSValue created_native_object_getter = JS_UNDEFINED;
+#endif
+  {
+    std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
+    JSRuntime *runtime = JS_GetRuntime(ctx);
   if (g_quickjs_typed_godot_object_class_id == 0) {
     JS_NewClassID(runtime, &g_quickjs_typed_godot_object_class_id);
   }
@@ -6518,15 +6503,30 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
       gt.getter = &quickjs_typed_obj_get_native_object;
       JSCFunctionType st{};
       st.setter = &quickjs_typed_obj_set_native_object;
-      JSAtom atom = JS_NewAtom(ctx, "nativeObject");
-      JS_DefinePropertyGetSet(
-          ctx,
-          prototype,
-          atom,
-          JS_NewCFunction2(ctx, gt.generic, "nativeObject", 0, JS_CFUNC_getter, 0),
-          JS_NewCFunction2(ctx, st.generic, "nativeObject", 1, JS_CFUNC_setter, 0),
-          JS_PROP_CONFIGURABLE);
-      JS_FreeAtom(ctx, atom);
+      JSValue native_getter = JS_NewCFunction2(ctx, gt.generic, "nativeObject", 0, JS_CFUNC_getter, 0);
+      JSValue native_setter = JS_NewCFunction2(ctx, st.generic, "nativeObject", 1, JS_CFUNC_setter, 0);
+      if (JS_IsException(native_getter) || JS_IsException(native_setter)) {
+        JS_FreeValue(ctx, native_getter);
+        JS_FreeValue(ctx, native_setter);
+        clear_quickjs_pending_exception(ctx);
+      } else {
+        // Capture the genuine native C getter before the prototype is ever exposed to JS.
+        created_native_object_getter = JS_DupValue(ctx, native_getter);
+        JSAtom atom = JS_NewAtom(ctx, "nativeObject");
+        const int def_rc = JS_DefinePropertyGetSet(
+            ctx,
+            prototype,
+            atom,
+            native_getter,
+            native_setter,
+            JS_PROP_CONFIGURABLE);
+        JS_FreeAtom(ctx, atom);
+        if (def_rc < 0) {
+          JS_FreeValue(ctx, created_native_object_getter);
+          created_native_object_getter = JS_UNDEFINED;
+          clear_quickjs_pending_exception(ctx);
+        }
+      }
     }
   }
 #endif
@@ -6612,6 +6612,18 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
   JS_SetPropertyStr(ctx, dictionary_cell_prototype, "dispose", JS_NewCFunction(ctx, quickjs_variant_cell_dispose, "dispose", 0));
   JS_SetClassProto(ctx, g_quickjs_variant_cell_dictionary_class_id, dictionary_cell_prototype);
   g_quickjs_registered_runtimes.push_back(runtime);
+  }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
+  if (JS_IsFunction(ctx, created_native_object_getter)) {
+    QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+    if (cache != nullptr) {
+      JS_FreeValue(ctx, cache->installed_native_object_getter);
+      cache->installed_native_object_getter = created_native_object_getter;
+      created_native_object_getter = JS_UNDEFINED;
+    }
+  }
+  JS_FreeValue(ctx, created_native_object_getter);
+#endif
 }
 
 struct QuickJsGeneratedClassRegistrationContext {
