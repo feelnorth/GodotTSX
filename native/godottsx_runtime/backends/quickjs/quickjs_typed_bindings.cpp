@@ -2805,7 +2805,11 @@ GodotTSXTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
     }
     QuickJsTypedGodotObjectOpaque *typed_object =
         static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
-    if (typed_object != nullptr && typed_object->object_handle != 0) {
+    if (typed_object != nullptr) {
+      if (typed_object->object_handle == 0) {
+        throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is disposed.");
+        return GodotTSXTypedValue();
+      }
       return GodotTSXTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
     }
     QuickJsTypedRidOpaque *typed_rid =
@@ -2820,6 +2824,9 @@ GodotTSXTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
       if (quickjs_builtin_object_to_typed_value(ctx, value, godot_type, typed_builtin)) {
         return typed_builtin;
       }
+      if (JS_HasException(ctx)) {
+        return GodotTSXTypedValue();
+      }
       if (is_native_codec_builtin_godot_type(godot_type)) {
         Variant variant_value;
         if (quickjs_value_to_variant_slow_path(ctx, value, variant_value)) {
@@ -2827,10 +2834,25 @@ GodotTSXTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
         }
       }
     }
+    if (JS_HasException(ctx)) {
+      return GodotTSXTypedValue();
+    }
 
     JSValue x_value = JS_GetPropertyStr(ctx, value, "x");
+    if (JS_IsException(x_value)) {
+      return GodotTSXTypedValue();
+    }
     JSValue y_value = JS_GetPropertyStr(ctx, value, "y");
+    if (JS_IsException(y_value)) {
+      JS_FreeValue(ctx, x_value);
+      return GodotTSXTypedValue();
+    }
     JSValue z_value = JS_GetPropertyStr(ctx, value, "z");
+    if (JS_IsException(z_value)) {
+      JS_FreeValue(ctx, x_value);
+      JS_FreeValue(ctx, y_value);
+      return GodotTSXTypedValue();
+    }
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
@@ -2841,14 +2863,35 @@ GodotTSXTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
     JS_FreeValue(ctx, x_value);
     JS_FreeValue(ctx, y_value);
     JS_FreeValue(ctx, z_value);
+    if (JS_HasException(ctx)) {
+      return GodotTSXTypedValue();
+    }
     if (is_vector3) {
       return GodotTSXTypedValueCodec::encode_vector3(Vector3(real_t(x), real_t(y), real_t(z)));
     }
 
     JSValue r_value = JS_GetPropertyStr(ctx, value, "r");
+    if (JS_IsException(r_value)) {
+      return GodotTSXTypedValue();
+    }
     JSValue g_value = JS_GetPropertyStr(ctx, value, "g");
+    if (JS_IsException(g_value)) {
+      JS_FreeValue(ctx, r_value);
+      return GodotTSXTypedValue();
+    }
     JSValue b_value = JS_GetPropertyStr(ctx, value, "b");
+    if (JS_IsException(b_value)) {
+      JS_FreeValue(ctx, r_value);
+      JS_FreeValue(ctx, g_value);
+      return GodotTSXTypedValue();
+    }
     JSValue a_value = JS_GetPropertyStr(ctx, value, "a");
+    if (JS_IsException(a_value)) {
+      JS_FreeValue(ctx, r_value);
+      JS_FreeValue(ctx, g_value);
+      JS_FreeValue(ctx, b_value);
+      return GodotTSXTypedValue();
+    }
     double r = 0.0;
     double g = 0.0;
     double b = 0.0;
@@ -2862,12 +2905,22 @@ GodotTSXTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
     JS_FreeValue(ctx, g_value);
     JS_FreeValue(ctx, b_value);
     JS_FreeValue(ctx, a_value);
+    if (JS_HasException(ctx)) {
+      return GodotTSXTypedValue();
+    }
     if (is_color) {
       return GodotTSXTypedValueCodec::encode_color(Color(real_t(r), real_t(g), real_t(b), real_t(has_alpha ? a : 1.0)));
     }
 
     x_value = JS_GetPropertyStr(ctx, value, "x");
+    if (JS_IsException(x_value)) {
+      return GodotTSXTypedValue();
+    }
     y_value = JS_GetPropertyStr(ctx, value, "y");
+    if (JS_IsException(y_value)) {
+      JS_FreeValue(ctx, x_value);
+      return GodotTSXTypedValue();
+    }
     x = 0.0;
     y = 0.0;
     const bool is_vector2 =
@@ -2875,6 +2928,9 @@ GodotTSXTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
         read_quickjs_number(ctx, y_value, y);
     JS_FreeValue(ctx, x_value);
     JS_FreeValue(ctx, y_value);
+    if (JS_HasException(ctx)) {
+      return GodotTSXTypedValue();
+    }
     if (is_vector2) {
       return GodotTSXTypedValueCodec::encode_vector2(Vector2(real_t(x), real_t(y)));
     }
@@ -4336,31 +4392,31 @@ JSValue quickjs_fast_abi_return_to_js(
   }
 }
 
-bool quickjs_read_atom_f64(JSContext *ctx, JSValueConst obj, JSAtom atom, double &out_val) {
-  JSValue prop = JS_GetProperty(ctx, obj, atom);
-  const bool ok = JS_IsNumber(prop) && JS_ToFloat64(ctx, &out_val, prop) == 0;
-  JS_FreeValue(ctx, prop);
-  return ok;
-}
+enum class QuickJsReadF64Status : uint8_t {
+  NOT_NUMBER = 0,
+  OK = 1,
+  EXCEPTION = 2,
+};
 
-QuickJsTypedGodotObjectOpaque *quickjs_unwrap_typed_object_opaque(JSContext *ctx, JSValueConst value) {
-  if (!JS_IsObject(value)) return nullptr;
-  QuickJsTypedGodotObjectOpaque *direct =
-      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
-  if (direct != nullptr && direct->object_handle != 0) return direct;
-  QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
-  if (cache != nullptr && cache->atom_native_object != JS_ATOM_NULL) {
-    JSValue inner = JS_GetProperty(ctx, value, cache->atom_native_object);
-    if (JS_IsObject(inner)) {
-      QuickJsTypedGodotObjectOpaque *wrapped =
-          static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(inner, g_quickjs_typed_godot_object_class_id));
-      JS_FreeValue(ctx, inner);
-      if (wrapped != nullptr && wrapped->object_handle != 0) return wrapped;
-    } else {
-      JS_FreeValue(ctx, inner);
-    }
+QuickJsReadF64Status quickjs_read_atom_f64_checked(
+    JSContext *ctx,
+    JSValueConst obj,
+    JSAtom atom,
+    double &out_val) {
+  JSValue prop = JS_GetProperty(ctx, obj, atom);
+  if (JS_IsException(prop)) {
+    return QuickJsReadF64Status::EXCEPTION;
   }
-  return nullptr;
+  if (!JS_IsNumber(prop)) {
+    JS_FreeValue(ctx, prop);
+    return QuickJsReadF64Status::NOT_NUMBER;
+  }
+  const int rc = JS_ToFloat64(ctx, &out_val, prop);
+  JS_FreeValue(ctx, prop);
+  if (rc != 0) {
+    return QuickJsReadF64Status::EXCEPTION;
+  }
+  return QuickJsReadF64Status::OK;
 }
 
 JSValue quickjs_typed_obj_get_class_id(JSContext *ctx, JSValueConst this_val) {
@@ -4435,14 +4491,15 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
       } else if (JS_IsString(a0)) {
         size_t slen = 0;
         const char *sc = JS_ToCStringLen(ctx, &slen, a0);
-        if (sc != nullptr) {
-          fast_rc = web_compact_fast_call_1_str(
-              *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
-              sc, static_cast<uint32_t>(slen),
-              out_f64, str_buf, sizeof(str_buf),
-              &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
-          JS_FreeCString(ctx, sc);
+        if (sc == nullptr) {
+          return JS_EXCEPTION;
         }
+        fast_rc = web_compact_fast_call_1_str(
+            *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+            sc, static_cast<uint32_t>(slen),
+            out_f64, str_buf, sizeof(str_buf),
+            &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+        JS_FreeCString(ctx, sc);
       } else if (JS_IsNull(a0)) {
         fast_rc = web_compact_fast_call_1_obj(
             *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
@@ -4450,40 +4507,75 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
             out_f64, str_buf, sizeof(str_buf),
             &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
       } else if (JS_IsObject(a0)) {
-        if (QuickJsTypedGodotObjectOpaque *arg_obj = quickjs_unwrap_typed_object_opaque(ctx, a0)) {
+        QuickJsPinnedTypedObject arg_pin;
+        const QuickJsUnwrapStatus unwrap_st = quickjs_pin_typed_godot_object(ctx, a0, arg_pin);
+        if (unwrap_st == QuickJsUnwrapStatus::EXCEPTION) {
+          return JS_EXCEPTION;
+        }
+        if (unwrap_st == QuickJsUnwrapStatus::DISPOSED) {
+          return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot argument handle is disposed.");
+        }
+        if (unwrap_st == QuickJsUnwrapStatus::OK) {
+          if (opaque->object_handle == 0) {
+            return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+          }
           fast_rc = web_compact_fast_call_1_obj(
               *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
-              arg_obj->class_id, arg_obj->object_handle,
+              arg_pin.class_id, arg_pin.object_handle,
               out_f64, str_buf, sizeof(str_buf),
               &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
         } else if (!JS_IsFunction(ctx, a0) && !JS_IsArray(a0)) {
           QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
           double x = 0.0, y = 0.0, z = 0.0;
-          if (cache != nullptr &&
-              quickjs_read_atom_f64(ctx, a0, cache->atom_x, x) &&
-              quickjs_read_atom_f64(ctx, a0, cache->atom_y, y) &&
-              quickjs_read_atom_f64(ctx, a0, cache->atom_z, z)) {
-            fast_rc = web_compact_fast_call_1_vec3(
-                *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
-                x, y, z,
-                out_f64, str_buf, sizeof(str_buf),
-                &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+          if (cache != nullptr) {
+            const QuickJsReadF64Status sx = quickjs_read_atom_f64_checked(ctx, a0, cache->atom_x, x);
+            if (sx == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+            if (sx == QuickJsReadF64Status::OK) {
+              const QuickJsReadF64Status sy = quickjs_read_atom_f64_checked(ctx, a0, cache->atom_y, y);
+              if (sy == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+              if (sy == QuickJsReadF64Status::OK) {
+                const QuickJsReadF64Status sz = quickjs_read_atom_f64_checked(ctx, a0, cache->atom_z, z);
+                if (sz == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+                if (sz == QuickJsReadF64Status::OK) {
+                  if (opaque->object_handle == 0) {
+                    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+                  }
+                  fast_rc = web_compact_fast_call_1_vec3(
+                      *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+                      x, y, z,
+                      out_f64, str_buf, sizeof(str_buf),
+                      &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+                }
+              }
+            }
           }
         }
       }
     } else if (argc == 3 && JS_IsString(argv[1])) {
-      if (QuickJsTypedGodotObjectOpaque *arg_obj = quickjs_unwrap_typed_object_opaque(ctx, argv[2])) {
+      QuickJsPinnedTypedObject arg_pin;
+      const QuickJsUnwrapStatus unwrap_st = quickjs_pin_typed_godot_object(ctx, argv[2], arg_pin);
+      if (unwrap_st == QuickJsUnwrapStatus::EXCEPTION) {
+        return JS_EXCEPTION;
+      }
+      if (unwrap_st == QuickJsUnwrapStatus::DISPOSED) {
+        return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot argument handle is disposed.");
+      }
+      if (unwrap_st == QuickJsUnwrapStatus::OK) {
+        if (opaque->object_handle == 0) {
+          return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+        }
         size_t slen = 0;
         const char *sc = JS_ToCStringLen(ctx, &slen, argv[1]);
-        if (sc != nullptr) {
-          fast_rc = web_compact_fast_call_str_obj(
-              *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
-              sc, static_cast<uint32_t>(slen),
-              arg_obj->class_id, arg_obj->object_handle,
-              out_f64, str_buf, sizeof(str_buf),
-              &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
-          JS_FreeCString(ctx, sc);
+        if (sc == nullptr) {
+          return JS_EXCEPTION;
         }
+        fast_rc = web_compact_fast_call_str_obj(
+            *opaque->registry, opaque->class_id, method_id, opaque->object_handle,
+            sc, static_cast<uint32_t>(slen),
+            arg_pin.class_id, arg_pin.object_handle,
+            out_f64, str_buf, sizeof(str_buf),
+            &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+        JS_FreeCString(ctx, sc);
       }
     }
 
@@ -4642,56 +4734,106 @@ JSValue quickjs_typed_property_set(JSContext *ctx, JSValueConst this_value, int 
     } else if (JS_IsString(val)) {
       size_t slen = 0;
       const char *sc = JS_ToCStringLen(ctx, &slen, val);
-      if (sc != nullptr) {
-        fast_rc = web_compact_fast_set_str(
-            *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
-            sc, static_cast<uint32_t>(slen));
-        JS_FreeCString(ctx, sc);
+      if (sc == nullptr) {
+        return JS_EXCEPTION;
       }
+      fast_rc = web_compact_fast_set_str(
+          *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+          sc, static_cast<uint32_t>(slen));
+      JS_FreeCString(ctx, sc);
     } else if (JS_IsNull(val)) {
       fast_rc = web_compact_fast_set_obj(
           *opaque->registry, opaque->class_id, property_id, opaque->object_handle, 0, 0);
     } else if (JS_IsObject(val)) {
-      if (QuickJsTypedGodotObjectOpaque *arg_obj = quickjs_unwrap_typed_object_opaque(ctx, val)) {
+      QuickJsPinnedTypedObject arg_pin;
+      const QuickJsUnwrapStatus unwrap_st = quickjs_pin_typed_godot_object(ctx, val, arg_pin);
+      if (unwrap_st == QuickJsUnwrapStatus::EXCEPTION) {
+        return JS_EXCEPTION;
+      }
+      if (unwrap_st == QuickJsUnwrapStatus::DISPOSED) {
+        return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot argument handle is disposed.");
+      }
+      if (unwrap_st == QuickJsUnwrapStatus::OK) {
+        if (opaque->object_handle == 0) {
+          return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+        }
         fast_rc = web_compact_fast_set_obj(
             *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
-            arg_obj->class_id, arg_obj->object_handle);
+            arg_pin.class_id, arg_pin.object_handle);
       } else if (!JS_IsArray(val) && !JS_IsFunction(ctx, val)) {
         QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
         if (cache != nullptr) {
           double a = 0.0, b = 0.0, c = 0.0, d = 1.0;
-          if (quickjs_read_atom_f64(ctx, val, cache->atom_x, a) &&
-              quickjs_read_atom_f64(ctx, val, cache->atom_y, b)) {
-            if (quickjs_read_atom_f64(ctx, val, cache->atom_z, c)) {
-              if (quickjs_read_atom_f64(ctx, val, cache->atom_w, d)) {
-                int32_t kind = 0;
-                JSValue gt = JS_GetProperty(ctx, val, cache->atom_godot_type);
-                if (JS_IsString(gt)) {
-                  const char *gs = JS_ToCString(ctx, gt);
-                  if (gs != nullptr && std::strcmp(gs, "Quaternion") == 0) kind = 1;
-                  if (gs != nullptr) JS_FreeCString(ctx, gs);
+          const QuickJsReadF64Status sx = quickjs_read_atom_f64_checked(ctx, val, cache->atom_x, a);
+          if (sx == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+          if (sx == QuickJsReadF64Status::OK) {
+            const QuickJsReadF64Status sy = quickjs_read_atom_f64_checked(ctx, val, cache->atom_y, b);
+            if (sy == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+            if (sy == QuickJsReadF64Status::OK) {
+              const QuickJsReadF64Status sz = quickjs_read_atom_f64_checked(ctx, val, cache->atom_z, c);
+              if (sz == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+              if (sz == QuickJsReadF64Status::OK) {
+                const QuickJsReadF64Status sw = quickjs_read_atom_f64_checked(ctx, val, cache->atom_w, d);
+                if (sw == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+                if (sw == QuickJsReadF64Status::OK) {
+                  int32_t kind = 0;
+                  JSValue gt = JS_GetProperty(ctx, val, cache->atom_godot_type);
+                  if (JS_IsException(gt)) return JS_EXCEPTION;
+                  if (JS_IsString(gt)) {
+                    const char *gs = JS_ToCString(ctx, gt);
+                    if (gs == nullptr) {
+                      JS_FreeValue(ctx, gt);
+                      return JS_EXCEPTION;
+                    }
+                    if (std::strcmp(gs, "Quaternion") == 0) kind = 1;
+                    JS_FreeCString(ctx, gs);
+                  }
+                  JS_FreeValue(ctx, gt);
+                  if (opaque->object_handle == 0) {
+                    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+                  }
+                  fast_rc = web_compact_fast_set_vec4(
+                      *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+                      a, b, c, d, kind);
+                } else {
+                  if (opaque->object_handle == 0) {
+                    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+                  }
+                  fast_rc = web_compact_fast_set_vec3(
+                      *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+                      a, b, c);
                 }
-                JS_FreeValue(ctx, gt);
-                fast_rc = web_compact_fast_set_vec4(
-                    *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
-                    a, b, c, d, kind);
               } else {
-                fast_rc = web_compact_fast_set_vec3(
+                if (opaque->object_handle == 0) {
+                  return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+                }
+                fast_rc = web_compact_fast_set_vec2(
                     *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
-                    a, b, c);
+                    a, b);
               }
-            } else {
-              fast_rc = web_compact_fast_set_vec2(
-                  *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
-                  a, b);
             }
-          } else if (quickjs_read_atom_f64(ctx, val, cache->atom_r, a) &&
-                     quickjs_read_atom_f64(ctx, val, cache->atom_g, b) &&
-                     quickjs_read_atom_f64(ctx, val, cache->atom_b, c)) {
-            if (!quickjs_read_atom_f64(ctx, val, cache->atom_a, d)) d = 1.0;
-            fast_rc = web_compact_fast_set_vec4(
-                *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
-                a, b, c, d, 2);
+          } else {
+            const QuickJsReadF64Status sr = quickjs_read_atom_f64_checked(ctx, val, cache->atom_r, a);
+            if (sr == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+            if (sr == QuickJsReadF64Status::OK) {
+              const QuickJsReadF64Status sg = quickjs_read_atom_f64_checked(ctx, val, cache->atom_g, b);
+              if (sg == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+              if (sg == QuickJsReadF64Status::OK) {
+                const QuickJsReadF64Status sb = quickjs_read_atom_f64_checked(ctx, val, cache->atom_b, c);
+                if (sb == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+                if (sb == QuickJsReadF64Status::OK) {
+                  const QuickJsReadF64Status sa = quickjs_read_atom_f64_checked(ctx, val, cache->atom_a, d);
+                  if (sa == QuickJsReadF64Status::EXCEPTION) return JS_EXCEPTION;
+                  if (sa != QuickJsReadF64Status::OK) d = 1.0;
+                  if (opaque->object_handle == 0) {
+                    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+                  }
+                  fast_rc = web_compact_fast_set_vec4(
+                      *opaque->registry, opaque->class_id, property_id, opaque->object_handle,
+                      a, b, c, d, 2);
+                }
+              }
+            }
           }
         }
       }
@@ -5419,37 +5561,54 @@ JSValue quickjs_variant_to_js_value(
   return js_val;
 }
 
-bool quickjs_extract_typed_godot_object_handle(
+QuickJsUnwrapStatus quickjs_pin_typed_godot_object(
     JSContext *ctx,
     JSValueConst value,
-    uint32_t &out_class_id,
-    uint64_t &out_object_handle) {
+    QuickJsPinnedTypedObject &out_pin) {
+  out_pin.reset();
   if (!JS_IsObject(value) || g_quickjs_typed_godot_object_class_id == 0) {
-    return false;
+    return QuickJsUnwrapStatus::NOT_TYPED_OBJECT;
   }
   QuickJsTypedGodotObjectOpaque *direct =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
-  if (direct != nullptr && direct->object_handle != 0) {
-    out_class_id = direct->class_id;
-    out_object_handle = direct->object_handle;
-    return true;
+  if (direct != nullptr) {
+    if (direct->object_handle == 0) {
+      return QuickJsUnwrapStatus::DISPOSED;
+    }
+    out_pin.ctx = ctx;
+    out_pin.kept_value = ctx != nullptr ? JS_DupValue(ctx, value) : JS_UNDEFINED;
+    out_pin.opaque = direct;
+    out_pin.class_id = direct->class_id;
+    out_pin.object_handle = direct->object_handle;
+    return QuickJsUnwrapStatus::OK;
   }
   if (ctx != nullptr) {
-    JSValue inner = JS_GetPropertyStr(ctx, value, "nativeObject");
+    QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+    JSValue inner = (cache != nullptr && cache->atom_native_object != JS_ATOM_NULL)
+        ? JS_GetProperty(ctx, value, cache->atom_native_object)
+        : JS_GetPropertyStr(ctx, value, "nativeObject");
+    if (JS_IsException(inner)) {
+      return QuickJsUnwrapStatus::EXCEPTION;
+    }
     if (JS_IsObject(inner)) {
       QuickJsTypedGodotObjectOpaque *wrapped =
           static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(inner, g_quickjs_typed_godot_object_class_id));
-      JS_FreeValue(ctx, inner);
-      if (wrapped != nullptr && wrapped->object_handle != 0) {
-        out_class_id = wrapped->class_id;
-        out_object_handle = wrapped->object_handle;
-        return true;
+      if (wrapped != nullptr) {
+        if (wrapped->object_handle == 0) {
+          JS_FreeValue(ctx, inner);
+          return QuickJsUnwrapStatus::DISPOSED;
+        }
+        out_pin.ctx = ctx;
+        out_pin.kept_value = inner;
+        out_pin.opaque = wrapped;
+        out_pin.class_id = wrapped->class_id;
+        out_pin.object_handle = wrapped->object_handle;
+        return QuickJsUnwrapStatus::OK;
       }
-    } else {
-      JS_FreeValue(ctx, inner);
     }
+    JS_FreeValue(ctx, inner);
   }
-  return false;
+  return QuickJsUnwrapStatus::NOT_TYPED_OBJECT;
 }
 
 Dictionary get_quickjs_variant_cell_debug_stats(JSRuntime *runtime) {

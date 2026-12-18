@@ -564,6 +564,7 @@ struct DualHotUpdateState {
   godot::GodotTSXTypedBindingRegistry *typed_bindings_registry = nullptr;
   std::vector<BoundGodotNodeHandle> godot_node_handles;
   std::vector<BoundGodotNodeHandle> transient_tvm_godot_handles;
+  std::vector<JSValue> transient_tvm_pinned_values;
   uint32_t bound_godot_node_count = 0;
 #else
   std::unordered_map<uint64_t, std::array<double, 4>> standalone_generic_props;
@@ -1575,54 +1576,81 @@ std::string format_tvm_trap_token(const TvTrapInfo &trap) {
       ":code=" + std::to_string(trap.trap_code);
 }
 
-int32_t extract_js_inst_id(JSContext *ctx, JSValueConst val) {
-  if (g_vm == nullptr || !JS_IsObject(val)) return -1;
+bool extract_js_inst_id_checked(JSContext *ctx, JSValueConst val, int32_t &out_id) {
+  out_id = -1;
+  if (g_vm == nullptr || !JS_IsObject(val)) return true;
   JSValue id_val = g_vm->atom_jb_inst_id != JS_ATOM_NULL
       ? JS_GetProperty(ctx, val, g_vm->atom_jb_inst_id)
       : JS_GetPropertyStr(ctx, val, "__jbInstId");
-  int32_t iid = -1;
+  if (JS_IsException(id_val)) {
+    return false;
+  }
   if (JS_IsNumber(id_val)) {
-    (void)JS_ToInt32(ctx, &iid, id_val);
+    (void)JS_ToInt32(ctx, &out_id, id_val);
   }
   JS_FreeValue(ctx, id_val);
-  return iid;
+  return true;
 }
 
-int32_t extract_tvm_obj_handle_or_inst_id(JSContext *ctx, JSValueConst val) {
-  if (g_vm == nullptr) return kInvalidTvmObjHandle;
+bool extract_tvm_obj_handle_or_inst_id(JSContext *ctx, JSValueConst val, int32_t &out_handle) {
+  out_handle = kInvalidTvmObjHandle;
+  if (g_vm == nullptr) return true;
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
   if (JS_IsObject(val)) {
-    uint32_t cid = 0;
-    uint64_t gh = 0;
-    if (godot::quickjs_extract_typed_godot_object_handle(ctx, val, cid, gh) && gh != 0) {
-      const size_t tidx = g_vm->transient_tvm_godot_handles.size();
-      g_vm->transient_tvm_godot_handles.push_back(BoundGodotNodeHandle{gh, cid});
-      return -1 - static_cast<int32_t>(tidx);
+    godot::QuickJsPinnedTypedObject pin;
+    const godot::QuickJsUnwrapStatus st = godot::quickjs_pin_typed_godot_object(ctx, val, pin);
+    if (st == godot::QuickJsUnwrapStatus::EXCEPTION) {
+      return false;
     }
-    const int32_t iid = extract_js_inst_id(ctx, val);
-    if (iid >= 0) return iid;
-    return kInvalidTvmObjHandle;
+    if (st == godot::QuickJsUnwrapStatus::DISPOSED) {
+      out_handle = kInvalidTvmObjHandle;
+      return true;
+    }
+    if (st == godot::QuickJsUnwrapStatus::OK && pin.object_handle != 0) {
+      const size_t tidx = g_vm->transient_tvm_godot_handles.size();
+      g_vm->transient_tvm_godot_handles.push_back(BoundGodotNodeHandle{pin.object_handle, pin.class_id});
+      JSValue kept = pin.release_kept_value();
+      if (!JS_IsUndefined(kept)) {
+        g_vm->transient_tvm_pinned_values.push_back(kept);
+      }
+      out_handle = -1 - static_cast<int32_t>(tidx);
+      return true;
+    }
+    int32_t iid = -1;
+    if (!extract_js_inst_id_checked(ctx, val, iid)) {
+      return false;
+    }
+    if (iid >= 0) out_handle = iid;
+    return true;
   }
-  return kInvalidTvmObjHandle;
+  return true;
 #else
   if (JS_IsNumber(val)) {
     int32_t h = kInvalidTvmObjHandle;
     (void)JS_ToInt32(ctx, &h, val);
-    return h;
+    out_handle = h;
+    return true;
   }
   if (JS_IsObject(val)) {
     JSValue nh = JS_GetPropertyStr(ctx, val, "__nodeHandle");
+    if (JS_IsException(nh)) {
+      return false;
+    }
     if (JS_IsNumber(nh)) {
       int32_t h = kInvalidTvmObjHandle;
       (void)JS_ToInt32(ctx, &h, nh);
       JS_FreeValue(ctx, nh);
-      return h;
+      out_handle = h;
+      return true;
     }
     JS_FreeValue(ctx, nh);
-    const int32_t iid = extract_js_inst_id(ctx, val);
-    if (iid >= 0) return iid;
+    int32_t iid = -1;
+    if (!extract_js_inst_id_checked(ctx, val, iid)) {
+      return false;
+    }
+    if (iid >= 0) out_handle = iid;
   }
-  return kInvalidTvmObjHandle;
+  return true;
 #endif
 }
 
@@ -1689,33 +1717,66 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
   uint32_t obj_scratch_used = 0;
   const uint32_t n = static_cast<uint32_t>(argc < 16 ? (argc < 0 ? 0 : argc) : 16);
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
-  const size_t transient_base = g_vm->transient_tvm_godot_handles.size();
+  struct ScopedTvmTransientPinGuard {
+    DualHotUpdateState *vm = nullptr;
+    JSContext *ctx = nullptr;
+    size_t handle_base = 0;
+    size_t pin_base = 0;
+    ScopedTvmTransientPinGuard(DualHotUpdateState *v, JSContext *c)
+        : vm(v),
+          ctx(c),
+          handle_base(v->transient_tvm_godot_handles.size()),
+          pin_base(v->transient_tvm_pinned_values.size()) {}
+    ~ScopedTvmTransientPinGuard() {
+      if (vm == nullptr) return;
+      if (ctx != nullptr) {
+        for (size_t idx = vm->transient_tvm_pinned_values.size(); idx > pin_base; --idx) {
+          JS_FreeValue(ctx, vm->transient_tvm_pinned_values[idx - 1u]);
+        }
+      }
+      vm->transient_tvm_pinned_values.resize(pin_base);
+      vm->transient_tvm_godot_handles.resize(handle_base);
+    }
+  };
+  ScopedTvmTransientPinGuard transient_guard(g_vm, ctx);
 #endif
 
   for (uint32_t i = 0; i < n && i < fn.param_count; ++i) {
     const uint8_t pkind = fn.param_kinds[i];
     if (pkind == TV_PARAM_F64) {
-      (void)JS_ToFloat64(ctx, &arg_f64[i], argv[i]);
+      if (JS_ToFloat64(ctx, &arg_f64[i], argv[i]) != 0) return JS_EXCEPTION;
     } else if (pkind == TV_PARAM_I32) {
-      (void)JS_ToInt32(ctx, &arg_i32[i], argv[i]);
+      if (JS_ToInt32(ctx, &arg_i32[i], argv[i]) != 0) return JS_EXCEPTION;
     } else if (pkind == TV_PARAM_BOOL) {
-      arg_i32[i] = JS_ToBool(ctx, argv[i]) > 0 ? 1 : 0;
+      const int bv = JS_ToBool(ctx, argv[i]);
+      if (bv < 0) return JS_EXCEPTION;
+      arg_i32[i] = bv > 0 ? 1 : 0;
     } else if (pkind == TV_PARAM_BUF_VIEW) {
       (void)extract_js_buffer_view(ctx, argv[i], arg_bufs[i]);
     } else if (pkind == TV_PARAM_OBJ_ID) {
-      arg_i32[i] = extract_tvm_obj_handle_or_inst_id(ctx, argv[i]);
+      if (!extract_tvm_obj_handle_or_inst_id(ctx, argv[i], arg_i32[i])) {
+        return JS_EXCEPTION;
+      }
     } else if (pkind == TV_PARAM_OBJ_ARRAY) {
       // Accept Int32Array of handles, JS Array of SDK Godot objects (Node3D[]), or `@gdclass` instances!
       if (!extract_js_buffer_view(ctx, argv[i], arg_bufs[i]) && JS_IsArray(argv[i]) && obj_scratch_used < 4u) {
         int64_t alen = 0;
-        (void)JS_GetLength(ctx, argv[i], &alen);
+        if (JS_GetLength(ctx, argv[i], &alen) != 0) {
+          return JS_EXCEPTION;
+        }
         std::vector<int32_t> &slot_vec = obj_array_scratch[obj_scratch_used++];
         const size_t cap = alen > 0 ? static_cast<size_t>(alen) : 0u;
         slot_vec.resize(cap);
         for (size_t k = 0; k < cap; ++k) {
           JSValue elem = JS_GetPropertyUint32(ctx, argv[i], static_cast<uint32_t>(k));
-          slot_vec[k] = extract_tvm_obj_handle_or_inst_id(ctx, elem);
+          if (JS_IsException(elem)) {
+            return JS_EXCEPTION;
+          }
+          const bool elem_ok = extract_tvm_obj_handle_or_inst_id(ctx, elem, slot_vec[k]);
           JS_FreeValue(ctx, elem);
+          if (!elem_ok) {
+            return JS_EXCEPTION;
+          }
         }
         arg_bufs[i].data = slot_vec.empty() ? nullptr : reinterpret_cast<uint8_t *>(slot_vec.data());
         arg_bufs[i].byte_length = static_cast<uint32_t>(slot_vec.size() * sizeof(int32_t));
@@ -1727,7 +1788,10 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
   TvHostBridge bridge;
   bridge.opaque_ctx = g_vm;
   bridge.opaque_this = &this_copy;
-  const int32_t self_id = extract_js_inst_id(ctx, this_val);
+  int32_t self_id = -1;
+  if (!extract_js_inst_id_checked(ctx, this_val, self_id)) {
+    return JS_EXCEPTION;
+  }
   if (self_id >= 0 && static_cast<size_t>(self_id) < g_vm->fast_obj_fields_ptrs.size()) {
     bridge.fast_this_fields = g_vm->fast_obj_fields_ptrs[static_cast<size_t>(self_id)];
     bridge.fast_this_count = g_vm->fast_obj_counts[static_cast<size_t>(self_id)];
@@ -1764,9 +1828,6 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
 
   TvCallResult res;
   const bool exec_ok = g_vm->tvm.execute(func_id, arg_f64, arg_i32, arg_bufs, n, &bridge, res, 0);
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
-  g_vm->transient_tvm_godot_handles.resize(transient_base);
-#endif
   if (!exec_ok) {
     const std::string tok = format_tvm_trap_token(g_vm->tvm.last_trap);
     g_vm->last_error = tok;
@@ -2087,40 +2148,56 @@ JSValue make_qjs_godot_obj(
   return obj;
 }
 
-bool extract_qjs_godot_handle(
+godot::QuickJsUnwrapStatus extract_qjs_godot_handle(
     JSContext *ctx,
     JSValueConst val,
+    godot::QuickJsPinnedTypedObject &out_pin,
     uint32_t &out_class_id,
     uint64_t &out_handle) {
-  if (g_vm == nullptr) return false;
-  if (godot::quickjs_extract_typed_godot_object_handle(ctx, val, out_class_id, out_handle)) {
-    return out_handle != 0;
+  out_pin.reset();
+  out_class_id = 0;
+  out_handle = 0;
+  if (g_vm == nullptr) return godot::QuickJsUnwrapStatus::NOT_TYPED_OBJECT;
+  const godot::QuickJsUnwrapStatus st = godot::quickjs_pin_typed_godot_object(ctx, val, out_pin);
+  if (st == godot::QuickJsUnwrapStatus::EXCEPTION || st == godot::QuickJsUnwrapStatus::DISPOSED) {
+    return st;
+  }
+  if (st == godot::QuickJsUnwrapStatus::OK && out_pin.object_handle != 0) {
+    out_class_id = out_pin.class_id;
+    out_handle = out_pin.object_handle;
+    return godot::QuickJsUnwrapStatus::OK;
   }
   if (JS_IsObject(val) && g_vm->godot_obj_class_id != 0) {
     void *opaque = JS_GetOpaque(val, g_vm->godot_obj_class_id);
     const uintptr_t raw = reinterpret_cast<uintptr_t>(opaque);
     if (raw != 0) {
       const uint32_t idx = static_cast<uint32_t>(raw - 1u);
-      if (idx < g_vm->godot_obj_pool.size() && g_vm->godot_obj_pool[idx].active) {
+      if (idx < g_vm->godot_obj_pool.size() && g_vm->godot_obj_pool[idx].active &&
+          g_vm->godot_obj_pool[idx].handle != 0) {
         out_class_id = g_vm->godot_obj_pool[idx].class_id;
         out_handle = g_vm->godot_obj_pool[idx].handle;
-        return out_handle != 0;
+        return godot::QuickJsUnwrapStatus::OK;
       }
+      return godot::QuickJsUnwrapStatus::DISPOSED;
     }
   }
   if (JS_IsNumber(val)) {
     int32_t slot = -1;
-    if (JS_ToInt32(ctx, &slot, val) == 0) {
-      return colocated_lookup_bound_node(g_vm, slot, out_class_id, out_handle);
+    if (JS_ToInt32(ctx, &slot, val) == 0 &&
+        colocated_lookup_bound_node(g_vm, slot, out_class_id, out_handle)) {
+      return godot::QuickJsUnwrapStatus::OK;
     }
   }
-  return false;
+  return godot::QuickJsUnwrapStatus::NOT_TYPED_OBJECT;
 }
 
 JSValue qjs_godot_obj_get_name(JSContext *ctx, JSValueConst this_val) {
+  godot::QuickJsPinnedTypedObject pin;
   uint32_t cid = 0;
   uint64_t handle = 0;
-  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) {
+  const godot::QuickJsUnwrapStatus st = extract_qjs_godot_handle(ctx, this_val, pin, cid, handle);
+  if (st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (st != godot::QuickJsUnwrapStatus::OK) {
     return JS_NewStringLen(ctx, "", 0);
   }
   char stack_buf[256];
@@ -2138,9 +2215,12 @@ JSValue qjs_godot_obj_get_name(JSContext *ctx, JSValueConst this_val) {
 }
 
 JSValue qjs_godot_obj_get_position(JSContext *ctx, JSValueConst this_val) {
+  godot::QuickJsPinnedTypedObject pin;
   uint32_t cid = 0;
   uint64_t handle = 0;
-  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) return JS_UNDEFINED;
+  const godot::QuickJsUnwrapStatus st = extract_qjs_godot_handle(ctx, this_val, pin, cid, handle);
+  if (st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (st != godot::QuickJsUnwrapStatus::OK) return JS_UNDEFINED;
   float xyz[3]{};
   (void)colocated_gd_get_vec3_prop(g_vm, cid, JSB_PROPERTY_NODE3D_POSITION, handle, xyz);
   JSValue obj = JS_NewObject(ctx);
@@ -2151,27 +2231,37 @@ JSValue qjs_godot_obj_get_position(JSContext *ctx, JSValueConst this_val) {
 }
 
 JSValue qjs_godot_obj_set_position(JSContext *ctx, JSValueConst this_val, JSValueConst val) {
+  godot::QuickJsPinnedTypedObject pin;
   uint32_t cid = 0;
   uint64_t handle = 0;
-  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle) || !JS_IsObject(val)) return JS_UNDEFINED;
+  const godot::QuickJsUnwrapStatus st = extract_qjs_godot_handle(ctx, this_val, pin, cid, handle);
+  if (st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (st != godot::QuickJsUnwrapStatus::OK || !JS_IsObject(val)) return JS_UNDEFINED;
   JSValue vx = JS_GetPropertyStr(ctx, val, "x");
+  if (JS_IsException(vx)) return JS_EXCEPTION;
   JSValue vy = JS_GetPropertyStr(ctx, val, "y");
+  if (JS_IsException(vy)) { JS_FreeValue(ctx, vx); return JS_EXCEPTION; }
   JSValue vz = JS_GetPropertyStr(ctx, val, "z");
+  if (JS_IsException(vz)) { JS_FreeValue(ctx, vx); JS_FreeValue(ctx, vy); return JS_EXCEPTION; }
   double x = 0.0, y = 0.0, z = 0.0;
-  (void)JS_ToFloat64(ctx, &x, vx);
-  (void)JS_ToFloat64(ctx, &y, vy);
-  (void)JS_ToFloat64(ctx, &z, vz);
+  const bool conv_ok = JS_ToFloat64(ctx, &x, vx) == 0 &&
+      JS_ToFloat64(ctx, &y, vy) == 0 &&
+      JS_ToFloat64(ctx, &z, vz) == 0;
   JS_FreeValue(ctx, vx);
   JS_FreeValue(ctx, vy);
   JS_FreeValue(ctx, vz);
+  if (!conv_ok) return JS_EXCEPTION;
   (void)colocated_gd_set_vec3_prop(g_vm, cid, JSB_PROPERTY_NODE3D_POSITION, handle, x, y, z);
   return JS_UNDEFINED;
 }
 
 JSValue qjs_godot_obj_get_rotation(JSContext *ctx, JSValueConst this_val) {
+  godot::QuickJsPinnedTypedObject pin;
   uint32_t cid = 0;
   uint64_t handle = 0;
-  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) return JS_UNDEFINED;
+  const godot::QuickJsUnwrapStatus st = extract_qjs_godot_handle(ctx, this_val, pin, cid, handle);
+  if (st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (st != godot::QuickJsUnwrapStatus::OK) return JS_UNDEFINED;
   float xyz[3]{};
   (void)colocated_gd_get_vec3_prop(g_vm, cid, JSB_PROPERTY_NODE3D_ROTATION, handle, xyz);
   JSValue obj = JS_NewObject(ctx);
@@ -2182,19 +2272,26 @@ JSValue qjs_godot_obj_get_rotation(JSContext *ctx, JSValueConst this_val) {
 }
 
 JSValue qjs_godot_obj_set_rotation(JSContext *ctx, JSValueConst this_val, JSValueConst val) {
+  godot::QuickJsPinnedTypedObject pin;
   uint32_t cid = 0;
   uint64_t handle = 0;
-  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle) || !JS_IsObject(val)) return JS_UNDEFINED;
+  const godot::QuickJsUnwrapStatus st = extract_qjs_godot_handle(ctx, this_val, pin, cid, handle);
+  if (st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (st != godot::QuickJsUnwrapStatus::OK || !JS_IsObject(val)) return JS_UNDEFINED;
   JSValue vx = JS_GetPropertyStr(ctx, val, "x");
+  if (JS_IsException(vx)) return JS_EXCEPTION;
   JSValue vy = JS_GetPropertyStr(ctx, val, "y");
+  if (JS_IsException(vy)) { JS_FreeValue(ctx, vx); return JS_EXCEPTION; }
   JSValue vz = JS_GetPropertyStr(ctx, val, "z");
+  if (JS_IsException(vz)) { JS_FreeValue(ctx, vx); JS_FreeValue(ctx, vy); return JS_EXCEPTION; }
   double x = 0.0, y = 0.0, z = 0.0;
-  (void)JS_ToFloat64(ctx, &x, vx);
-  (void)JS_ToFloat64(ctx, &y, vy);
-  (void)JS_ToFloat64(ctx, &z, vz);
+  const bool conv_ok = JS_ToFloat64(ctx, &x, vx) == 0 &&
+      JS_ToFloat64(ctx, &y, vy) == 0 &&
+      JS_ToFloat64(ctx, &z, vz) == 0;
   JS_FreeValue(ctx, vx);
   JS_FreeValue(ctx, vy);
   JS_FreeValue(ctx, vz);
+  if (!conv_ok) return JS_EXCEPTION;
   (void)colocated_gd_set_vec3_prop(g_vm, cid, JSB_PROPERTY_NODE3D_ROTATION, handle, x, y, z);
   return JS_UNDEFINED;
 }
@@ -2302,19 +2399,28 @@ void colocated_disconnect_signal_by_id(DualHotUpdateState *st, const std::string
 
 JSValue qjs_godot_obj_emit_signal(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
   if (argc < 2) return JS_FALSE;
+  godot::QuickJsPinnedTypedObject recv_pin;
   uint32_t cid = 0;
   uint64_t handle = 0;
-  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) return JS_FALSE;
+  const godot::QuickJsUnwrapStatus recv_st = extract_qjs_godot_handle(ctx, this_val, recv_pin, cid, handle);
+  if (recv_st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (recv_st != godot::QuickJsUnwrapStatus::OK) return JS_FALSE;
   size_t sig_len = 0;
   const char *sig_c = JS_ToCStringLen(ctx, &sig_len, argv[0]);
-  if (sig_c == nullptr || sig_len == 0) {
-    if (sig_c != nullptr) JS_FreeCString(ctx, sig_c);
+  if (sig_c == nullptr) return JS_EXCEPTION;
+  if (sig_len == 0) {
+    JS_FreeCString(ctx, sig_c);
     return JS_FALSE;
   }
+  godot::QuickJsPinnedTypedObject arg_pin;
   uint32_t arg_cid = 0;
   uint64_t arg_handle = 0;
-  const bool arg_ok = extract_qjs_godot_handle(ctx, argv[1], arg_cid, arg_handle);
-  const bool ok = arg_ok && colocated_gd_emit_signal_obj1(
+  const godot::QuickJsUnwrapStatus arg_st = extract_qjs_godot_handle(ctx, argv[1], arg_pin, arg_cid, arg_handle);
+  if (arg_st == godot::QuickJsUnwrapStatus::EXCEPTION) {
+    JS_FreeCString(ctx, sig_c);
+    return JS_EXCEPTION;
+  }
+  const bool ok = arg_st == godot::QuickJsUnwrapStatus::OK && colocated_gd_emit_signal_obj1(
       g_vm, cid, handle, sig_c, static_cast<uint32_t>(sig_len), arg_cid, arg_handle);
   JS_FreeCString(ctx, sig_c);
   return JS_NewBool(ctx, ok);
@@ -2322,9 +2428,12 @@ JSValue qjs_godot_obj_emit_signal(JSContext *ctx, JSValueConst this_val, int arg
 
 JSValue qjs_godot_obj_connect_signal(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
   if (argc < 3) return JS_ThrowTypeError(ctx, "connectSignal(signalName, argCount, fn)");
+  godot::QuickJsPinnedTypedObject recv_pin;
   uint32_t cid = 0;
   uint64_t handle = 0;
-  if (!extract_qjs_godot_handle(ctx, this_val, cid, handle)) {
+  const godot::QuickJsUnwrapStatus st = extract_qjs_godot_handle(ctx, this_val, recv_pin, cid, handle);
+  if (st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (st != godot::QuickJsUnwrapStatus::OK) {
     return JS_ThrowInternalError(ctx, "Invalid Godot object");
   }
   return colocated_connect_signal_impl(ctx, cid, handle, argv[0], argv[1], argv[2]);
@@ -2361,14 +2470,21 @@ JSValue qjs_gd_get_node_name(JSContext *ctx, JSValueConst, int argc, JSValueCons
 
 JSValue qjs_gd_emit_signal_obj1(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
   if (argc < 3) return JS_FALSE;
+  godot::QuickJsPinnedTypedObject recv_pin;
+  godot::QuickJsPinnedTypedObject arg_pin;
   uint32_t cid = 0, arg_cid = 0;
   uint64_t handle = 0, arg_handle = 0;
-  if (!extract_qjs_godot_handle(ctx, argv[0], cid, handle)) return JS_FALSE;
-  if (!extract_qjs_godot_handle(ctx, argv[2], arg_cid, arg_handle)) return JS_FALSE;
+  const godot::QuickJsUnwrapStatus recv_st = extract_qjs_godot_handle(ctx, argv[0], recv_pin, cid, handle);
+  if (recv_st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (recv_st != godot::QuickJsUnwrapStatus::OK) return JS_FALSE;
+  const godot::QuickJsUnwrapStatus arg_st = extract_qjs_godot_handle(ctx, argv[2], arg_pin, arg_cid, arg_handle);
+  if (arg_st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (arg_st != godot::QuickJsUnwrapStatus::OK) return JS_FALSE;
   size_t sig_len = 0;
   const char *sig_c = JS_ToCStringLen(ctx, &sig_len, argv[1]);
-  if (sig_c == nullptr || sig_len == 0) {
-    if (sig_c != nullptr) JS_FreeCString(ctx, sig_c);
+  if (sig_c == nullptr) return JS_EXCEPTION;
+  if (sig_len == 0) {
+    JS_FreeCString(ctx, sig_c);
     return JS_FALSE;
   }
   const bool ok = colocated_gd_emit_signal_obj1(
@@ -2379,9 +2495,12 @@ JSValue qjs_gd_emit_signal_obj1(JSContext *ctx, JSValueConst, int argc, JSValueC
 
 JSValue qjs_gd_connect_signal(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
   if (argc < 4) return JS_ThrowTypeError(ctx, "__jb_gd_connect_signal(target, sigName, argCount, fn)");
+  godot::QuickJsPinnedTypedObject recv_pin;
   uint32_t cid = 0;
   uint64_t handle = 0;
-  if (!extract_qjs_godot_handle(ctx, argv[0], cid, handle)) {
+  const godot::QuickJsUnwrapStatus st = extract_qjs_godot_handle(ctx, argv[0], recv_pin, cid, handle);
+  if (st == godot::QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
+  if (st != godot::QuickJsUnwrapStatus::OK) {
     return JS_ThrowInternalError(ctx, "Invalid Godot target slot/object");
   }
   return colocated_connect_signal_impl(ctx, cid, handle, argv[1], argv[2], argv[3]);
@@ -2607,6 +2726,13 @@ void jb_hu_dispose() {
   cleanup_vm_bundle_state(g_vm);
   cleanup_vendor_bundle_state(g_vm);
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm->ctx != nullptr) {
+    for (JSValue &pinned : g_vm->transient_tvm_pinned_values) {
+      JS_FreeValue(g_vm->ctx, pinned);
+    }
+  }
+  g_vm->transient_tvm_pinned_values.clear();
+  g_vm->transient_tvm_godot_handles.clear();
   g_vm->godot_node_handles.clear();
   g_vm->bound_godot_node_count = 0;
   godot::set_quickjs_colocated_signal_hook(nullptr);
