@@ -62,7 +62,7 @@ assert.match(bindings, /JS_NewObjectFromTemplate\(ctx,\s*cache->tmpl_color,\s*5,
 const installProtoBody = extractFunctionBody(bindings, "JSValue quickjs_install_direct_class_prototypes(");
 assert.match(installProtoBody, /JS_SetPrototype\(ctx,\s*argv\[1\],\s*native_proto\)/);
 assert.match(installProtoBody, /JS_DefinePropertyGetSet\(ctx,\s*cls_proto,\s*atom,\s*gfn,\s*sfn/);
-assert.match(installProtoBody, /"emitSignal",\s*\r?\n\s*JS_NewCFunction\(ctx,\s*quickjs_fast_emit_signal/);
+assert.match(installProtoBody, /JS_NewCFunction\(ctx,\s*quickjs_fast_emit_signal,\s*"emitSignal",\s*1\)/);
 assert.match(installProtoBody, /"directNativeObjectInstances",\s*JS_NewBool\(ctx,\s*true\)/);
 
 // Dispose must free all template objects, cached strings, prototypes, and fallback functions
@@ -75,16 +75,20 @@ for (const field of [
   "entry.tmpl_vec3",
   "entry.tmpl_color",
   "entry.resolve_ctor_fn",
+  "entry.typed_godot_object_proto",
   "entry.fallback_emit_signal_fn",
+  "entry.installed_fast_emit_signal_fn",
   "entry.direct_class_protos_low",
   "entry.direct_class_protos_ext",
   "entry.fallback_prop_getters",
   "entry.fallback_prop_setters",
+  "entry.installed_fast_prop_getters",
+  "entry.installed_fast_prop_setters",
 ]) {
   assert.ok(disposeBody.includes(field), `dispose_quickjs_typed_array_intrinsics must free ${field}`);
 }
 
-// 3. A2 fast property get/set & emitSignal must preserve pinning, exception propagation, and non-recursive C slow fallback
+// 3. A2 fast property get/set & emitSignal must preserve pinning, normalization, exception propagation, and non-recursive C slow fallback
 const fastGetBody = extractFunctionBody(bindings, "JSValue quickjs_fast_prop_get_magic(");
 assert.match(fastGetBody, /quickjs_pin_typed_godot_object\(ctx,\s*this_val,\s*recv_pin\)/);
 assert.match(fastGetBody, /return quickjs_typed_property_get\(ctx,\s*target_this,\s*1,\s*&pid_arg\)/);
@@ -92,12 +96,14 @@ assert.match(fastGetBody, /return quickjs_typed_property_get\(ctx,\s*target_this
 const fastSetBody = extractFunctionBody(bindings, "JSValue quickjs_fast_prop_set_magic(");
 assert.match(fastSetBody, /quickjs_pin_typed_godot_object\(ctx,\s*this_val,\s*recv_pin\)/);
 assert.match(fastSetBody, /quickjs_read_atom_f64_checked\(ctx,\s*val,\s*cache->atom_x,\s*x\)/);
-assert.match(fastSetBody, /return quickjs_typed_property_set\(ctx,\s*target_this,\s*2,\s*args\)/);
+assert.match(fastSetBody, /quickjs_normalize_typed_arg\(ctx,\s*cache,\s*val\)/);
+assert.match(fastSetBody, /quickjs_typed_property_set\(ctx,\s*target_this,\s*2,\s*args\)/);
 
 const fastEmitBody = extractFunctionBody(bindings, "JSValue quickjs_fast_emit_signal(");
 assert.match(fastEmitBody, /quickjs_pin_typed_godot_object\(ctx,\s*this_val,\s*recv_pin\)/);
-assert.match(fastEmitBody, /quickjs_pin_typed_godot_object\(ctx,\s*argv\[1\],\s*arg_pin\)/);
-assert.match(fastEmitBody, /return quickjs_typed_method_call\(ctx,\s*target_this,\s*argc \+ 1,\s*call_argv\)/);
+assert.match(fastEmitBody, /quickjs_normalize_typed_arg\(ctx,\s*cache,\s*argv\[i\]\)/);
+assert.match(fastEmitBody, /argc > GODOTTSX_TYPED_MAX_ARGS/);
+assert.match(fastEmitBody, /quickjs_typed_method_call\(ctx,\s*target_this,\s*argc \+ 1,\s*call_argv\)/);
 
 // 4. Signal direct callback cache must strictly isolate QuickJS prefix ("jsb_qjs_signal_cb_") from host-JS ("jsb_signal_cb_")
 const parseSigBody = extractFunctionBody(dualVm, "bool parse_sdk_signal_num_id(");
