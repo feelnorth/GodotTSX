@@ -1,4 +1,5 @@
 #include "ts_register_vm.h"
+#include "p3_diag_counters.h"
 
 extern "C" {
 #include "quickjs.h"
@@ -38,6 +39,7 @@ extern "C" {
 #include <cstring>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -500,9 +502,113 @@ struct ActiveInstanceRecord {
   int32_t instance_id = 0;
   int32_t node_handle = 0;
   JSValue js_instance = JS_UNDEFINED;
+  JSValue bound_owner_js = JS_UNDEFINED;
+  bool has_bound_owner_js = false;
   int32_t fast_update_tvm_id = -1;
   int32_t fast_physics_tvm_id = -1;
+  int32_t fast_update_guard_id = -1;
+  int32_t fast_physics_guard_id = -1;
   std::vector<double> fast_fields;
+};
+
+struct GuardedGodotMethodCheck {
+  JSValue declaring_proto = JS_UNDEFINED;
+  JSAtom method_atom = JS_ATOM_NULL;
+  std::string member_name;
+  bool is_accessor = false;
+  bool require_setter = false;
+  JSValue expected_fn = JS_UNDEFINED;
+  JSValue expected_getter = JS_UNDEFINED;
+  JSValue expected_setter = JS_UNDEFINED;
+};
+
+struct GuardedHelperCheck {
+  JSAtom helper_atom = JS_ATOM_NULL;
+  JSValue expected_fn = JS_UNDEFINED;
+};
+
+struct GuardedObjArrayBoundCheck {
+  uint8_t array_param_idx = 0;
+  uint32_t min_len = 0;
+  int8_t bound_param_idx = -1;
+};
+
+struct GuardedTvmEntry {
+  uint32_t func_id = 0;
+  uint32_t expected_epoch = 0;
+  bool is_class_method = false;
+  bool is_update = false;
+  bool is_physics = false;
+  bool has_prop_get = false;
+  bool has_prop_set = false;
+  uint8_t vec2_check_flags = 0;
+  JSValue fallback_fn = JS_UNDEFINED;
+  JSValue guarded_fn = JS_UNDEFINED;
+  JSValue expected_proto = JS_UNDEFINED;
+  JSAtom method_atom = JS_ATOM_NULL;
+  JSValue behaviour_proto = JS_UNDEFINED;
+  JSValue expected_owner_getter = JS_UNDEFINED;
+  JSValue expected_get_native_node = JS_UNDEFINED;
+  bool has_behaviour_owner_chain = false;
+  std::vector<GuardedGodotMethodCheck> godot_method_checks;
+  std::vector<GuardedHelperCheck> helper_checks;
+  std::vector<GuardedObjArrayBoundCheck> array_bounds;
+};
+
+struct TrustedSdkMemberRecord {
+  JSValue declaring_proto = JS_UNDEFINED;
+  JSAtom member_atom = JS_ATOM_NULL;
+  bool is_accessor = false;
+  JSValue expected_fn = JS_UNDEFINED;
+  JSValue expected_getter = JS_UNDEFINED;
+  JSValue expected_setter = JS_UNDEFINED;
+};
+
+struct TrustedSdkSnapshot {
+  // Tier A: JSContext-lifetime singletons (captured once when first created; freed only in jb_hu_dispose)
+  bool typed_api_captured = false;
+  JSValue typed_api_exports = JS_UNDEFINED;
+  JSValue vector2_ctor = JS_UNDEFINED;
+  JSValue vector2_proto = JS_UNDEFINED;
+  JSValue typed_godot_object_proto = JS_UNDEFINED;
+  JSValue expected_get_direct_native_object = JS_UNDEFINED;
+  JSValue expected_call_direct_typed_method = JS_UNDEFINED;
+  JSValue expected_get_direct_typed_property = JS_UNDEFINED;
+  JSValue expected_get_typed_property = JS_UNDEFINED;
+  JSValue expected_set_typed_property = JS_UNDEFINED;
+
+  bool native_proto_captured = false;
+  JSValue native_object_proto = JS_UNDEFINED;
+  JSValue expected_native_object_getter = JS_UNDEFINED;
+  JSValue expected_call_by_id = JS_UNDEFINED;
+  JSValue expected_native_get_property = JS_UNDEFINED;
+  JSValue expected_native_set_property = JS_UNDEFINED;
+
+  // JS intrinsics captured once in jb_hu_init before any bundle executes
+  JSValue js_array_proto = JS_UNDEFINED;
+  JSValue js_array_proto_map = JS_UNDEFINED;
+  JSValue js_function_proto = JS_UNDEFINED;
+  JSValue js_function_proto_has_instance = JS_UNDEFINED;
+
+  // Tier B: Bundle/Vendor-lifetime SDK exports & prototypes (cleared when owning bundle/vendor unloads)
+  bool behaviour_captured = false;
+  bool behaviour_from_vendor = false;
+  JSValue behaviour_proto = JS_UNDEFINED;
+  JSValue expected_owner_getter = JS_UNDEFINED;
+  JSValue expected_get_native_node = JS_UNDEFINED;
+  JSValue godot_object_ref_ctor = JS_UNDEFINED;
+
+  bool generated_captured = false;
+  bool generated_from_vendor = false;
+  std::unordered_map<std::string, TrustedSdkMemberRecord> members;
+
+  bool index_captured = false;
+  bool index_from_vendor = false;
+  JSValue index_exports = JS_UNDEFINED;
+
+  bool godot_entry_captured = false;
+  bool godot_entry_from_vendor = false;
+  JSValue godot_exports = JS_UNDEFINED;
 };
 
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
@@ -541,6 +647,33 @@ struct DualHotUpdateState {
   TvModuleProgram tvm;
   std::vector<JSAtom> tvm_atoms;
   JSAtom atom_jb_inst_id = JS_ATOM_NULL;
+  JSAtom atom_node_handle = JS_ATOM_NULL;
+  JSAtom atom_owner = JS_ATOM_NULL;
+  JSAtom atom_node = JS_ATOM_NULL;
+  JSAtom atom_get_native_node = JS_ATOM_NULL;
+  JSAtom atom_get_direct_native_object = JS_ATOM_NULL;
+  JSAtom atom_call_direct_typed_method = JS_ATOM_NULL;
+  JSAtom atom_get_direct_typed_property = JS_ATOM_NULL;
+  JSAtom atom_get_typed_property = JS_ATOM_NULL;
+  JSAtom atom_set_typed_property = JS_ATOM_NULL;
+  JSAtom atom_native_object = JS_ATOM_NULL;
+  JSAtom atom_call_by_id = JS_ATOM_NULL;
+  JSAtom atom_get_property = JS_ATOM_NULL;
+  JSAtom atom_set_property = JS_ATOM_NULL;
+  JSAtom atom_prototype = JS_ATOM_NULL;
+  JSAtom atom_vector2 = JS_ATOM_NULL;
+  JSAtom atom_x = JS_ATOM_NULL;
+  JSAtom atom_y = JS_ATOM_NULL;
+  JSAtom atom_map = JS_ATOM_NULL;
+  JSAtom atom_has_instance = JS_ATOM_NULL;
+  JSAtom atom_process = JS_ATOM_NULL;
+  JSAtom atom_physics_process = JS_ATOM_NULL;
+  uint32_t reload_epoch = 1u;
+  TrustedSdkSnapshot trusted_sdk;
+  std::vector<GuardedTvmEntry> guarded_tvm_entries;
+  std::unordered_map<void *, int32_t> guarded_update_by_ctor_ptr;
+  std::unordered_map<void *, int32_t> guarded_physics_by_ctor_ptr;
+  std::unordered_set<uint32_t> guarded_tvm_func_ids;
   std::unordered_map<std::string, size_t> module_index_by_id;
   std::vector<HotModuleEntry> modules;
   std::unordered_map<std::string, size_t> vendor_index_by_id;
@@ -569,6 +702,7 @@ struct DualHotUpdateState {
 #else
   std::unordered_map<uint64_t, std::array<double, 4>> standalone_generic_props;
   uint32_t standalone_generic_call_count = 0;
+  std::vector<std::array<uint8_t, 16>> standalone_tvm_param_modes;
 #endif
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
 
@@ -779,6 +913,8 @@ void on_colocated_sdk_signal_hook(const char *callback_id, bool connected) {
   }
 }
 
+void capture_trusted_native_object_proto(DualHotUpdateState *st);
+
 void ensure_colocated_typed_bindings_installed(DualHotUpdateState *st) {
   if (st == nullptr || st->ctx == nullptr) return;
   godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st);
@@ -795,6 +931,7 @@ void ensure_colocated_typed_bindings_installed(DualHotUpdateState *st) {
   JS_FreeValue(st->ctx, global);
   st->typed_bindings_installed = true;
   st->typed_bindings_registry = reg;
+  capture_trusted_native_object_proto(st);
 }
 
 void free_colocated_sdk_js_helpers(DualHotUpdateState *st) {
@@ -1611,6 +1748,27 @@ bool host_gd_generic_call_1_num(
 #endif
 }
 
+bool host_gd_generic_call_1_vec2(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t method_id, double x, double y) {
+  auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
+  if (st == nullptr) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!colocated_resolve_generic_target(st, slot, class_id, reg, target_cid, gh)) return false;
+  return godot::web_compact_fast_call_1_vec2_void(*reg, target_cid, method_id, gh, x, y) == godot::JSB_TYPED_ABI_OK;
+#else
+  if (slot < 0 || class_id == 0u || method_id == 0u) return false;
+  st->standalone_generic_call_count += 1u;
+  if (class_id == 1017u && method_id == 202003u) {
+    auto &cur = st->standalone_generic_props[standalone_prop_key(slot, class_id, 4020u)];
+    cur[0] += x;
+    cur[1] += y;
+  }
+  return true;
+#endif
+}
+
 bool host_gd_generic_call_1_vec3(void *opaque_ctx, int32_t slot, uint32_t class_id, uint32_t method_id, double x, double y, double z) {
   auto *st = static_cast<DualHotUpdateState *>(opaque_ctx);
   if (st == nullptr) return false;
@@ -1680,6 +1838,7 @@ void attach_generic_godot_tvm_callbacks(TvHostBridge &bridge) noexcept {
   bridge.gd_generic_call_0 = &host_gd_generic_call_0;
   bridge.gd_generic_call_1_num = &host_gd_generic_call_1_num;
   bridge.gd_generic_call_1_vec3 = &host_gd_generic_call_1_vec3;
+  bridge.gd_generic_call_1_vec2 = &host_gd_generic_call_1_vec2;
   bridge.gd_generic_call_1_obj = &host_gd_generic_call_1_obj;
 }
 
@@ -1705,6 +1864,271 @@ bool extract_js_inst_id_checked(JSContext *ctx, JSValueConst val, int32_t &out_i
   JS_FreeValue(ctx, id_val);
   return true;
 }
+
+#if !defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+static constexpr uint8_t kStandaloneParamScriptBit = 1u;
+static constexpr uint8_t kStandaloneParamNodeBit = 2u;
+
+static inline bool standalone_js_same_obj(JSValueConst a, JSValueConst b) noexcept {
+  return JS_IsObject(a) && JS_IsObject(b) && JS_VALUE_GET_PTR(a) == JS_VALUE_GET_PTR(b);
+}
+
+static inline bool standalone_extract_strict_nonneg_int32(JSContext *ctx, JSValueConst val, int32_t &out_val) noexcept {
+  out_val = -1;
+  if (!JS_IsNumber(val)) return false;
+  double d = 0.0;
+  if (JS_ToFloat64(ctx, &d, val) != 0) return false;
+  if (!std::isfinite(d) || std::floor(d) != d || d < 0.0 || d > 2147483647.0) return false;
+  out_val = static_cast<int32_t>(d);
+  return true;
+}
+
+static inline bool standalone_extract_strict_int32(JSContext *ctx, JSValueConst val, int32_t &out_val) noexcept {
+  out_val = kInvalidTvmObjHandle;
+  if (!JS_IsNumber(val)) return false;
+  double d = 0.0;
+  if (JS_ToFloat64(ctx, &d, val) != 0) return false;
+  if (!std::isfinite(d) || std::floor(d) != d || d < -2147483648.0 || d > 2147483647.0) return false;
+  out_val = static_cast<int32_t>(d);
+  return true;
+}
+
+static inline uint8_t standalone_get_tvm_param_mode(
+    const DualHotUpdateState *st,
+    uint32_t func_id,
+    uint32_t param_idx) noexcept {
+  if (st == nullptr || func_id >= st->standalone_tvm_param_modes.size() || param_idx >= 16u) {
+    return 0u;
+  }
+  return st->standalone_tvm_param_modes[func_id][param_idx];
+}
+
+static void compute_standalone_tvm_param_modes(DualHotUpdateState *st) {
+  if (st == nullptr) return;
+  const size_t fn_count = st->tvm.functions.size();
+  st->standalone_tvm_param_modes.assign(fn_count, std::array<uint8_t, 16>{});
+  if (fn_count == 0u) return;
+
+  struct FnRegParamOrigins {
+    std::array<uint16_t, 128> reg_mask{};
+    std::array<uint16_t, 16> buf_mask{};
+  };
+  std::vector<FnRegParamOrigins> origins(fn_count);
+
+  for (size_t fi = 0; fi < fn_count; ++fi) {
+    const TvFunction &fn = st->tvm.functions[fi];
+    if (fn.code.empty()) continue;
+    auto &orig = origins[fi];
+    const uint32_t pcnt = fn.param_count < 16u ? fn.param_count : 16u;
+    for (uint32_t p = 0; p < pcnt; ++p) {
+      const uint8_t pk = fn.param_kinds[p];
+      const uint8_t pr = fn.param_regs[p];
+      if (pk == TV_PARAM_OBJ_ID) {
+        orig.reg_mask[pr & 127u] |= static_cast<uint16_t>(1u << p);
+      } else if (pk == TV_PARAM_OBJ_ARRAY && pr < 16u) {
+        orig.buf_mask[pr] |= static_cast<uint16_t>(1u << p);
+      }
+    }
+    for (int pass = 0; pass < 4; ++pass) {
+      bool changed = false;
+      for (uint64_t inst : fn.code) {
+        const uint8_t op = static_cast<uint8_t>(inst & 0xffu);
+        const uint8_t r0 = static_cast<uint8_t>((inst >> 8) & 0x7fu);
+        const uint8_t r1 = static_cast<uint8_t>((inst >> 16) & 0x7fu);
+        if (op == TV_OP_MOV_I32) {
+          const uint16_t next = static_cast<uint16_t>(orig.reg_mask[r0] | orig.reg_mask[r1]);
+          if (next != orig.reg_mask[r0]) {
+            orig.reg_mask[r0] = next;
+            changed = true;
+          }
+        } else if (op == TV_OP_I32_LOAD || op == TV_OP_BYTE_LOAD_I32) {
+          const uint16_t next = static_cast<uint16_t>(orig.reg_mask[r0] | orig.buf_mask[r1 & 15u]);
+          if (next != orig.reg_mask[r0]) {
+            orig.reg_mask[r0] = next;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) break;
+    }
+
+    uint16_t script_mask = 0u;
+    uint16_t node_mask = 0u;
+    for (uint64_t inst : fn.code) {
+      const uint8_t op = static_cast<uint8_t>(inst & 0xffu);
+      const uint8_t r0 = static_cast<uint8_t>((inst >> 8) & 0x7fu);
+      const uint8_t r1 = static_cast<uint8_t>((inst >> 16) & 0x7fu);
+      const uint8_t r2 = static_cast<uint8_t>((inst >> 24) & 0x7fu);
+      const uint32_t uimm = static_cast<uint32_t>(inst >> 32);
+      switch (op) {
+        case TV_OP_OBJ_GET_F64:
+        case TV_OP_OBJ_SET_F64:
+          script_mask |= orig.reg_mask[r1];
+          break;
+        case TV_OP_OBJ_FMA_F64:
+        case TV_OP_OBJ_FMS_F64:
+          script_mask |= orig.reg_mask[r0];
+          break;
+        case TV_OP_GD_SET_POS3D:
+        case TV_OP_GD_SET_ROT3D:
+        case TV_OP_GD_CALL_VOID_F64:
+        case TV_OP_GD_PTRCALL_VOID_0:
+        case TV_OP_GD_PTRCALL_VEC3:
+        case TV_OP_GD_PROP_SET_F64:
+        case TV_OP_GD_PROP_SET_VEC2:
+        case TV_OP_GD_PROP_SET_F64_EX:
+        case TV_OP_GD_PROP_SET_BOOL:
+        case TV_OP_GD_PROP_SET_COLOR:
+        case TV_OP_GD_CALL_1_VEC2_EX:
+          node_mask |= orig.reg_mask[r0];
+          break;
+        case TV_OP_GD_PTRCALL_F64_1:
+        case TV_OP_GD_PROP_GET_F64:
+        case TV_OP_GD_PROP_GET_F64_EX:
+        case TV_OP_GD_PROP_GET_BOOL:
+        case TV_OP_GD_PROP_GET_COLOR:
+        case TV_OP_GD_CALL_0_EX:
+        case TV_OP_GD_CALL_1_F64_EX:
+          node_mask |= orig.reg_mask[r1];
+          break;
+        case TV_OP_GD_PROP_GET_VEC2:
+          node_mask |= orig.reg_mask[r2];
+          break;
+        case TV_OP_GD_GET_POS3D:
+        case TV_OP_GD_GET_ROT3D:
+        case TV_OP_GD_PROP_GET_VEC3:
+        case TV_OP_GD_PROP_SET_VEC3:
+        case TV_OP_GD_CALL_1_VEC3_EX:
+          node_mask |= orig.reg_mask[static_cast<uint8_t>(uimm & 0x7fu)];
+          break;
+        case TV_OP_GD_CALL_1_OBJ_EX:
+          node_mask |= orig.reg_mask[r0];
+          node_mask |= orig.reg_mask[r1];
+          break;
+        default:
+          break;
+      }
+    }
+    for (uint32_t p = 0; p < pcnt; ++p) {
+      uint8_t m = 0u;
+      if ((script_mask & static_cast<uint16_t>(1u << p)) != 0u) m |= kStandaloneParamScriptBit;
+      if ((node_mask & static_cast<uint16_t>(1u << p)) != 0u) m |= kStandaloneParamNodeBit;
+      st->standalone_tvm_param_modes[fi][p] = m;
+    }
+  }
+
+  for (size_t iter = 0; iter < fn_count; ++iter) {
+    bool changed = false;
+    for (size_t fi = 0; fi < fn_count; ++fi) {
+      const TvFunction &fn = st->tvm.functions[fi];
+      if (fn.code.empty()) continue;
+      const auto &orig = origins[fi];
+      const uint32_t pcnt = fn.param_count < 16u ? fn.param_count : 16u;
+      for (uint64_t inst : fn.code) {
+        if (static_cast<uint8_t>(inst & 0xffu) != TV_OP_CALL_TVM) continue;
+        const uint8_t r1 = static_cast<uint8_t>((inst >> 16) & 0xffu);
+        const uint8_t call_argc = static_cast<uint8_t>((inst >> 24) & 0x0fu);
+        const uint32_t callee_id = static_cast<uint32_t>(inst >> 32);
+        if (callee_id >= fn_count) continue;
+        for (uint32_t a = 0; a < call_argc && a < 16u; ++a) {
+          const uint8_t cmode = st->standalone_tvm_param_modes[callee_id][a];
+          if (cmode == 0u) continue;
+          const uint8_t sreg = static_cast<uint8_t>(r1 + a);
+          uint16_t pmask = sreg < 128u ? orig.reg_mask[sreg] : 0u;
+          if (sreg < 16u) pmask |= orig.buf_mask[sreg];
+          for (uint32_t p = 0; p < pcnt; ++p) {
+            if ((pmask & static_cast<uint16_t>(1u << p)) != 0u) {
+              const uint8_t next = static_cast<uint8_t>(st->standalone_tvm_param_modes[fi][p] | cmode);
+              if (next != st->standalone_tvm_param_modes[fi][p]) {
+                st->standalone_tvm_param_modes[fi][p] = next;
+                changed = true;
+              }
+            }
+          }
+        }
+      }
+    }
+    if (!changed) break;
+  }
+}
+
+static bool resolve_standalone_script_instance(
+    JSContext *ctx,
+    JSValueConst val,
+    bool &out_has_tag,
+    int32_t &out_inst_id,
+    int32_t &out_node_handle) {
+  out_has_tag = false;
+  out_inst_id = -1;
+  out_node_handle = kInvalidTvmObjHandle;
+  if (g_vm == nullptr || !JS_IsObject(val)) return true;
+  JSValue id_val = g_vm->atom_jb_inst_id != JS_ATOM_NULL
+      ? JS_GetProperty(ctx, val, g_vm->atom_jb_inst_id)
+      : JS_GetPropertyStr(ctx, val, "__jbInstId");
+  if (JS_IsException(id_val)) {
+    return false;
+  }
+  if (!JS_IsUndefined(id_val)) {
+    out_has_tag = true;
+    int32_t iid = -1;
+    const bool ok_num = standalone_extract_strict_nonneg_int32(ctx, id_val, iid);
+    JS_FreeValue(ctx, id_val);
+    if (ok_num) {
+      auto it = g_vm->instances.find(iid);
+      if (it != g_vm->instances.end() && standalone_js_same_obj(it->second.js_instance, val)) {
+        out_inst_id = iid;
+        out_node_handle = it->second.node_handle;
+      }
+    }
+    return true;
+  }
+  JS_FreeValue(ctx, id_val);
+  return true;
+}
+
+static bool extract_standalone_tvm_obj_arg(
+    JSContext *ctx,
+    JSValueConst val,
+    uint8_t param_mode,
+    int32_t &out_handle) {
+  out_handle = kInvalidTvmObjHandle;
+  if (g_vm == nullptr) return true;
+  if (JS_IsNumber(val)) {
+    if (param_mode == kStandaloneParamScriptBit) {
+      return true;
+    }
+    (void)standalone_extract_strict_int32(ctx, val, out_handle);
+    return true;
+  }
+  if (!JS_IsObject(val)) {
+    return true;
+  }
+  bool has_inst_tag = false;
+  int32_t live_iid = -1;
+  int32_t live_nh = kInvalidTvmObjHandle;
+  if (!resolve_standalone_script_instance(ctx, val, has_inst_tag, live_iid, live_nh)) {
+    return false;
+  }
+  if (has_inst_tag) {
+    if (live_iid >= 0) {
+      out_handle = (param_mode == kStandaloneParamNodeBit) ? live_nh : live_iid;
+    }
+    return true;
+  }
+  if (param_mode == kStandaloneParamScriptBit) {
+    return true;
+  }
+  JSValue nh = g_vm->atom_node_handle != JS_ATOM_NULL
+      ? JS_GetProperty(ctx, val, g_vm->atom_node_handle)
+      : JS_GetPropertyStr(ctx, val, "__nodeHandle");
+  if (JS_IsException(nh)) {
+    return false;
+  }
+  (void)standalone_extract_strict_int32(ctx, nh, out_handle);
+  JS_FreeValue(ctx, nh);
+  return true;
+}
+#endif
 
 bool extract_tvm_obj_handle_or_inst_id(JSContext *ctx, JSValueConst val, int32_t &out_handle) {
   out_handle = kInvalidTvmObjHandle;
@@ -1739,32 +2163,7 @@ bool extract_tvm_obj_handle_or_inst_id(JSContext *ctx, JSValueConst val, int32_t
   }
   return true;
 #else
-  if (JS_IsNumber(val)) {
-    int32_t h = kInvalidTvmObjHandle;
-    (void)JS_ToInt32(ctx, &h, val);
-    out_handle = h;
-    return true;
-  }
-  if (JS_IsObject(val)) {
-    JSValue nh = JS_GetPropertyStr(ctx, val, "__nodeHandle");
-    if (JS_IsException(nh)) {
-      return false;
-    }
-    if (JS_IsNumber(nh)) {
-      int32_t h = kInvalidTvmObjHandle;
-      (void)JS_ToInt32(ctx, &h, nh);
-      JS_FreeValue(ctx, nh);
-      out_handle = h;
-      return true;
-    }
-    JS_FreeValue(ctx, nh);
-    int32_t iid = -1;
-    if (!extract_js_inst_id_checked(ctx, val, iid)) {
-      return false;
-    }
-    if (iid >= 0) out_handle = iid;
-  }
-  return true;
+  return extract_standalone_tvm_obj_arg(ctx, val, 0u, out_handle);
 #endif
 }
 
@@ -1817,11 +2216,15 @@ bool extract_js_buffer_view(JSContext *ctx, JSValueConst val, TvBufferView &out_
 }
 
 // Direct 1-hop QuickJS -> Typed-TS Register & SIMD Kernel trampoline (`magic` = func_id)
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
 JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv, int magic) {
   if (g_vm == nullptr || magic < 0 || static_cast<size_t>(magic) >= g_vm->tvm.functions.size()) {
     return JS_ThrowInternalError(ctx, "Invalid TVM function slot");
   }
   const uint32_t func_id = static_cast<uint32_t>(magic);
+  JB_P3_DIAG_INC(trampoline_calls);
+  JB_P3_DIAG_INC_FUNC(func_trampoline_counts, func_id);
+  JB_P3_DIAG_SCOPE(LAYER_TRAMPOLINE);
   const TvFunction &fn = g_vm->tvm.functions[func_id];
 
   double arg_f64[16]{};
@@ -1830,7 +2233,6 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
   std::vector<int32_t> obj_array_scratch[4];
   uint32_t obj_scratch_used = 0;
   const uint32_t n = static_cast<uint32_t>(argc < 16 ? (argc < 0 ? 0 : argc) : 16);
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
   struct ScopedTvmTransientPinGuard {
     DualHotUpdateState *vm = nullptr;
     JSContext *ctx = nullptr;
@@ -1853,7 +2255,6 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
     }
   };
   ScopedTvmTransientPinGuard transient_guard(g_vm, ctx);
-#endif
 
   for (uint32_t i = 0; i < n && i < fn.param_count; ++i) {
     const uint8_t pkind = fn.param_kinds[i];
@@ -1917,6 +2318,1506 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
   bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
   bridge.fast_obj_counts_table = g_vm->fast_obj_counts.empty() ? nullptr : g_vm->fast_obj_counts.data();
   bridge.fast_obj_table_cap = static_cast<uint32_t>(g_vm->fast_obj_fields_ptrs.size());
+  if (g_vm->bound_godot_node_count > 0) {
+    bridge.gd_pos3d_table = nullptr;
+    bridge.gd_pos3d_cap = 0;
+  } else {
+    bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+    bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+  }
+  bridge.get_this_f64 = &host_get_this_f64;
+  bridge.set_this_f64 = &host_set_this_f64;
+  bridge.get_this_i32 = &host_get_this_i32;
+  bridge.set_this_i32 = &host_set_this_i32;
+  bridge.gd_set_pos3d = &host_gd_set_pos3d;
+  bridge.gd_get_pos3d = &host_gd_get_pos3d;
+  bridge.gd_set_rot3d = &host_gd_set_rot3d;
+  bridge.gd_get_rot3d = &host_gd_get_rot3d;
+  bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+  attach_generic_godot_tvm_callbacks(bridge);
+
+  TvCallResult res;
+  const bool exec_ok = g_vm->tvm.execute(func_id, arg_f64, arg_i32, arg_bufs, n, &bridge, res, 0);
+  if (!exec_ok) {
+    JB_P3_DIAG_INC(trampoline_traps);
+    const std::string tok = format_tvm_trap_token(g_vm->tvm.last_trap);
+    g_vm->last_error = tok;
+    return JS_ThrowInternalError(ctx, "%s", tok.c_str());
+  }
+
+  switch (res.kind) {
+    case TV_RET_KIND_VOID: return JS_UNDEFINED;
+    case TV_RET_KIND_F64:  return JS_NewFloat64(ctx, res.f64_val);
+    case TV_RET_KIND_I32:  return JS_NewInt32(ctx, res.i32_val);
+    case TV_RET_KIND_U32:  return JS_NewUint32(ctx, res.u32_val);
+    case TV_RET_KIND_BOOL: return JS_NewBool(ctx, res.i32_val != 0);
+    default:               return JS_UNDEFINED;
+  }
+}
+#else
+static JSValue qjs_tvm_trampoline_standalone(
+    JSContext *ctx,
+    JSValueConst this_val,
+    int argc,
+    JSValueConst *argv,
+    int magic,
+    JSValue *func_data) {
+  uint32_t expected_epoch = 0u;
+  if (func_data != nullptr) {
+    (void)JS_ToUint32(ctx, &expected_epoch, func_data[0]);
+  }
+  if (g_vm == nullptr ||
+      expected_epoch == 0u ||
+      g_vm->reload_epoch != expected_epoch ||
+      magic < 0 ||
+      static_cast<size_t>(magic) >= g_vm->tvm.functions.size()) {
+    return JS_ThrowTypeError(ctx, "JSB_OBJECT_DISPOSED: Stale TVM function from previous bundle reload");
+  }
+  const uint32_t func_id = static_cast<uint32_t>(magic);
+  const uint32_t start_epoch = g_vm->reload_epoch;
+  JB_P3_DIAG_INC(trampoline_calls);
+  JB_P3_DIAG_INC_FUNC(func_trampoline_counts, func_id);
+  JB_P3_DIAG_SCOPE(LAYER_TRAMPOLINE);
+
+  // Snapshot parameter metadata before argument coercion so reentrant reloads cannot dangle `TvFunction&`.
+  const TvFunction &fn_snap = g_vm->tvm.functions[func_id];
+  const uint32_t param_count = fn_snap.param_count < 16u ? fn_snap.param_count : 16u;
+  uint8_t param_kinds[16]{};
+  uint8_t param_modes[16]{};
+  for (uint32_t i = 0; i < param_count; ++i) {
+    param_kinds[i] = fn_snap.param_kinds[i];
+    param_modes[i] = standalone_get_tvm_param_mode(g_vm, func_id, i);
+  }
+
+  double arg_f64[16]{};
+  int32_t arg_i32[16]{};
+  TvBufferView arg_bufs[16]{};
+  std::vector<int32_t> obj_array_scratch[4];
+  uint32_t obj_scratch_used = 0;
+  const uint32_t n = static_cast<uint32_t>(argc < 16 ? (argc < 0 ? 0 : argc) : 16);
+
+  for (uint32_t i = 0; i < n && i < param_count; ++i) {
+    const uint8_t pkind = param_kinds[i];
+    if (pkind == TV_PARAM_F64) {
+      if (JS_ToFloat64(ctx, &arg_f64[i], argv[i]) != 0) return JS_EXCEPTION;
+    } else if (pkind == TV_PARAM_I32) {
+      if (JS_ToInt32(ctx, &arg_i32[i], argv[i]) != 0) return JS_EXCEPTION;
+    } else if (pkind == TV_PARAM_BOOL) {
+      const int bv = JS_ToBool(ctx, argv[i]);
+      if (bv < 0) return JS_EXCEPTION;
+      arg_i32[i] = bv > 0 ? 1 : 0;
+    } else if (pkind == TV_PARAM_BUF_VIEW) {
+      (void)extract_js_buffer_view(ctx, argv[i], arg_bufs[i]);
+    } else if (pkind == TV_PARAM_OBJ_ID) {
+      if (!extract_standalone_tvm_obj_arg(ctx, argv[i], param_modes[i], arg_i32[i])) {
+        return JS_EXCEPTION;
+      }
+    } else if (pkind == TV_PARAM_OBJ_ARRAY) {
+      // Only non-script-only object arrays may take zero-copy Int32Array handle buffers;
+      // script-instance arrays MUST unpack live JS object identity element-by-element.
+      const bool allow_raw_buf = (param_modes[i] != kStandaloneParamScriptBit);
+      if (!(allow_raw_buf && extract_js_buffer_view(ctx, argv[i], arg_bufs[i])) &&
+          JS_IsArray(argv[i]) &&
+          obj_scratch_used < 4u) {
+        int64_t alen = 0;
+        if (JS_GetLength(ctx, argv[i], &alen) != 0) {
+          return JS_EXCEPTION;
+        }
+        std::vector<int32_t> &slot_vec = obj_array_scratch[obj_scratch_used++];
+        const size_t cap = alen > 0 ? static_cast<size_t>(alen) : 0u;
+        slot_vec.resize(cap);
+        for (size_t k = 0; k < cap; ++k) {
+          JSValue elem = JS_GetPropertyUint32(ctx, argv[i], static_cast<uint32_t>(k));
+          if (JS_IsException(elem)) {
+            return JS_EXCEPTION;
+          }
+          const bool elem_ok = extract_standalone_tvm_obj_arg(ctx, elem, param_modes[i], slot_vec[k]);
+          JS_FreeValue(ctx, elem);
+          if (!elem_ok) {
+            return JS_EXCEPTION;
+          }
+        }
+        arg_bufs[i].data = slot_vec.empty() ? nullptr : reinterpret_cast<uint8_t *>(slot_vec.data());
+        arg_bufs[i].byte_length = static_cast<uint32_t>(slot_vec.size() * sizeof(int32_t));
+      }
+    }
+  }
+  for (uint32_t i = n; i < param_count; ++i) {
+    if (param_kinds[i] == TV_PARAM_OBJ_ID) {
+      arg_i32[i] = kInvalidTvmObjHandle;
+    }
+  }
+
+  bool this_has_inst_tag = false;
+  int32_t self_id = -1;
+  int32_t self_nh = kInvalidTvmObjHandle;
+  if (!resolve_standalone_script_instance(ctx, this_val, this_has_inst_tag, self_id, self_nh)) {
+    return JS_EXCEPTION;
+  }
+  if (this_has_inst_tag && self_id < 0) {
+    return JS_ThrowTypeError(ctx, "JSB_OBJECT_DISPOSED: Stale or mismatched @gdclass instance");
+  }
+  if (g_vm == nullptr || g_vm->reload_epoch != start_epoch || func_id >= g_vm->tvm.functions.size()) {
+    return JS_ThrowTypeError(ctx, "JSB_OBJECT_DISPOSED: Bundle reloaded during TVM call");
+  }
+
+  JSValue this_copy = this_val;
+  TvHostBridge bridge;
+  bridge.opaque_ctx = g_vm;
+  bridge.opaque_this = &this_copy;
+  bridge.self_node_handle = kInvalidTvmObjHandle;
+  if (self_id >= 0 && static_cast<size_t>(self_id) < g_vm->fast_obj_fields_ptrs.size()) {
+    auto sit = g_vm->instances.find(self_id);
+    if (sit != g_vm->instances.end() && standalone_js_same_obj(sit->second.js_instance, this_val)) {
+      bridge.fast_this_fields = g_vm->fast_obj_fields_ptrs[static_cast<size_t>(self_id)];
+      bridge.fast_this_count = g_vm->fast_obj_counts[static_cast<size_t>(self_id)];
+      bridge.self_node_handle = sit->second.node_handle;
+    } else {
+      return JS_ThrowTypeError(ctx, "JSB_OBJECT_DISPOSED: Stale or mismatched @gdclass instance");
+    }
+  }
+  bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
+  bridge.fast_obj_counts_table = g_vm->fast_obj_counts.empty() ? nullptr : g_vm->fast_obj_counts.data();
+  bridge.fast_obj_table_cap = static_cast<uint32_t>(g_vm->fast_obj_fields_ptrs.size());
+  bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+  bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+  bridge.get_this_f64 = &host_get_this_f64;
+  bridge.set_this_f64 = &host_set_this_f64;
+  bridge.get_this_i32 = &host_get_this_i32;
+  bridge.set_this_i32 = &host_set_this_i32;
+  bridge.gd_set_pos3d = &host_gd_set_pos3d;
+  bridge.gd_get_pos3d = &host_gd_get_pos3d;
+  bridge.gd_set_rot3d = &host_gd_set_rot3d;
+  bridge.gd_get_rot3d = &host_gd_get_rot3d;
+  bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+  attach_generic_godot_tvm_callbacks(bridge);
+
+  TvCallResult res;
+  const uint32_t exec_argc = n < param_count ? param_count : n;
+  const bool exec_ok = g_vm->tvm.execute(func_id, arg_f64, arg_i32, arg_bufs, exec_argc, &bridge, res, 0);
+  if (!exec_ok) {
+    JB_P3_DIAG_INC(trampoline_traps);
+    const std::string tok = format_tvm_trap_token(g_vm->tvm.last_trap);
+    g_vm->last_error = tok;
+    return JS_ThrowInternalError(ctx, "%s", tok.c_str());
+  }
+
+  switch (res.kind) {
+    case TV_RET_KIND_VOID: return JS_UNDEFINED;
+    case TV_RET_KIND_F64:  return JS_NewFloat64(ctx, res.f64_val);
+    case TV_RET_KIND_I32:  return JS_NewInt32(ctx, res.i32_val);
+    case TV_RET_KIND_U32:  return JS_NewUint32(ctx, res.u32_val);
+    case TV_RET_KIND_BOOL: return JS_NewBool(ctx, res.i32_val != 0);
+    default:               return JS_UNDEFINED;
+  }
+}
+#endif
+
+struct ScopedJsPropDesc {
+  JSContext *ctx = nullptr;
+  JSPropertyDescriptor desc{};
+  bool valid = false;
+
+  ScopedJsPropDesc(JSContext *c) noexcept : ctx(c) {
+    desc.value = JS_UNDEFINED;
+    desc.getter = JS_UNDEFINED;
+    desc.setter = JS_UNDEFINED;
+    desc.flags = 0;
+  }
+  ~ScopedJsPropDesc() noexcept {
+    reset();
+  }
+  void reset() noexcept {
+    if (valid && ctx != nullptr) {
+      JS_FreeValue(ctx, desc.value);
+      JS_FreeValue(ctx, desc.getter);
+      JS_FreeValue(ctx, desc.setter);
+    }
+    desc.value = JS_UNDEFINED;
+    desc.getter = JS_UNDEFINED;
+    desc.setter = JS_UNDEFINED;
+    desc.flags = 0;
+    valid = false;
+  }
+  int query(JSValueConst obj, JSAtom atom) noexcept {
+    reset();
+    const int r = JS_GetOwnProperty(ctx, &desc, obj, atom);
+    if (r > 0) valid = true;
+    return r;
+  }
+};
+
+static inline bool js_same_obj(JSValueConst a, JSValueConst b) noexcept {
+  return JS_IsObject(a) && JS_IsObject(b) && JS_VALUE_GET_PTR(a) == JS_VALUE_GET_PTR(b);
+}
+
+static void clear_pending_js_exception(JSContext *ctx) noexcept {
+  if (ctx == nullptr) return;
+  JSValue ex = JS_GetException(ctx);
+  JS_FreeValue(ctx, ex);
+}
+
+static void free_guarded_tvm_entry(JSContext *ctx, GuardedTvmEntry &e) noexcept {
+  if (ctx != nullptr) {
+    JS_FreeValue(ctx, e.fallback_fn);
+    JS_FreeValue(ctx, e.guarded_fn);
+    JS_FreeValue(ctx, e.expected_proto);
+    if (e.method_atom != JS_ATOM_NULL) JS_FreeAtom(ctx, e.method_atom);
+    JS_FreeValue(ctx, e.behaviour_proto);
+    JS_FreeValue(ctx, e.expected_owner_getter);
+    JS_FreeValue(ctx, e.expected_get_native_node);
+    for (auto &gc : e.godot_method_checks) {
+      JS_FreeValue(ctx, gc.declaring_proto);
+      if (gc.method_atom != JS_ATOM_NULL) JS_FreeAtom(ctx, gc.method_atom);
+      JS_FreeValue(ctx, gc.expected_fn);
+      JS_FreeValue(ctx, gc.expected_getter);
+      JS_FreeValue(ctx, gc.expected_setter);
+    }
+    for (auto &hc : e.helper_checks) {
+      if (hc.helper_atom != JS_ATOM_NULL) JS_FreeAtom(ctx, hc.helper_atom);
+      JS_FreeValue(ctx, hc.expected_fn);
+    }
+  }
+  e.fallback_fn = JS_UNDEFINED;
+  e.guarded_fn = JS_UNDEFINED;
+  e.expected_proto = JS_UNDEFINED;
+  e.method_atom = JS_ATOM_NULL;
+  e.behaviour_proto = JS_UNDEFINED;
+  e.expected_owner_getter = JS_UNDEFINED;
+  e.expected_get_native_node = JS_UNDEFINED;
+  e.godot_method_checks.clear();
+  e.helper_checks.clear();
+  e.array_bounds.clear();
+}
+
+static void free_guarded_tvm_entries(DualHotUpdateState *st) {
+  if (st == nullptr) return;
+  if (st->ctx != nullptr) {
+    JSContext *ctx = st->ctx;
+    for (auto &e : st->guarded_tvm_entries) {
+      free_guarded_tvm_entry(ctx, e);
+    }
+  }
+  st->guarded_tvm_entries.clear();
+  st->guarded_update_by_ctor_ptr.clear();
+  st->guarded_physics_by_ctor_ptr.clear();
+  st->guarded_tvm_func_ids.clear();
+  st->reload_epoch += 1u;
+}
+
+static void free_trusted_sdk_bundle_tier(DualHotUpdateState *st, bool clear_non_vendor, bool clear_vendor) {
+  if (st == nullptr) return;
+  JSContext *ctx = st->ctx;
+  TrustedSdkSnapshot &sdk = st->trusted_sdk;
+  auto match_tier = [&](bool from_vendor) -> bool {
+    return from_vendor ? clear_vendor : clear_non_vendor;
+  };
+  if (sdk.behaviour_captured && match_tier(sdk.behaviour_from_vendor)) {
+    if (ctx != nullptr) {
+      JS_FreeValue(ctx, sdk.behaviour_proto);
+      JS_FreeValue(ctx, sdk.expected_owner_getter);
+      JS_FreeValue(ctx, sdk.expected_get_native_node);
+      JS_FreeValue(ctx, sdk.godot_object_ref_ctor);
+    }
+    sdk.behaviour_proto = JS_UNDEFINED;
+    sdk.expected_owner_getter = JS_UNDEFINED;
+    sdk.expected_get_native_node = JS_UNDEFINED;
+    sdk.godot_object_ref_ctor = JS_UNDEFINED;
+    sdk.behaviour_captured = false;
+    sdk.behaviour_from_vendor = false;
+  }
+  if (sdk.generated_captured && match_tier(sdk.generated_from_vendor)) {
+    if (ctx != nullptr) {
+      for (auto &kv : sdk.members) {
+        JS_FreeValue(ctx, kv.second.declaring_proto);
+        if (kv.second.member_atom != JS_ATOM_NULL) JS_FreeAtom(ctx, kv.second.member_atom);
+        JS_FreeValue(ctx, kv.second.expected_fn);
+        JS_FreeValue(ctx, kv.second.expected_getter);
+        JS_FreeValue(ctx, kv.second.expected_setter);
+      }
+    }
+    sdk.members.clear();
+    sdk.generated_captured = false;
+    sdk.generated_from_vendor = false;
+  }
+  if (sdk.index_captured && match_tier(sdk.index_from_vendor)) {
+    if (ctx != nullptr) {
+      JS_FreeValue(ctx, sdk.index_exports);
+    }
+    sdk.index_exports = JS_UNDEFINED;
+    sdk.index_captured = false;
+    sdk.index_from_vendor = false;
+  }
+  if (sdk.godot_entry_captured && match_tier(sdk.godot_entry_from_vendor)) {
+    if (ctx != nullptr) {
+      JS_FreeValue(ctx, sdk.godot_exports);
+    }
+    sdk.godot_exports = JS_UNDEFINED;
+    sdk.godot_entry_captured = false;
+    sdk.godot_entry_from_vendor = false;
+  }
+}
+
+static void free_trusted_sdk_context_tier(DualHotUpdateState *st) {
+  if (st == nullptr) return;
+  free_trusted_sdk_bundle_tier(st, true, true);
+  JSContext *ctx = st->ctx;
+  TrustedSdkSnapshot &sdk = st->trusted_sdk;
+  if (ctx != nullptr) {
+    JS_FreeValue(ctx, sdk.typed_api_exports);
+    JS_FreeValue(ctx, sdk.vector2_ctor);
+    JS_FreeValue(ctx, sdk.vector2_proto);
+    JS_FreeValue(ctx, sdk.typed_godot_object_proto);
+    JS_FreeValue(ctx, sdk.expected_get_direct_native_object);
+    JS_FreeValue(ctx, sdk.expected_call_direct_typed_method);
+    JS_FreeValue(ctx, sdk.expected_get_direct_typed_property);
+    JS_FreeValue(ctx, sdk.expected_get_typed_property);
+    JS_FreeValue(ctx, sdk.expected_set_typed_property);
+    JS_FreeValue(ctx, sdk.native_object_proto);
+    JS_FreeValue(ctx, sdk.expected_native_object_getter);
+    JS_FreeValue(ctx, sdk.expected_call_by_id);
+    JS_FreeValue(ctx, sdk.expected_native_get_property);
+    JS_FreeValue(ctx, sdk.expected_native_set_property);
+    JS_FreeValue(ctx, sdk.js_array_proto);
+    JS_FreeValue(ctx, sdk.js_array_proto_map);
+    JS_FreeValue(ctx, sdk.js_function_proto);
+    JS_FreeValue(ctx, sdk.js_function_proto_has_instance);
+  }
+  sdk.typed_api_captured = false;
+  sdk.typed_api_exports = JS_UNDEFINED;
+  sdk.vector2_ctor = JS_UNDEFINED;
+  sdk.vector2_proto = JS_UNDEFINED;
+  sdk.typed_godot_object_proto = JS_UNDEFINED;
+  sdk.expected_get_direct_native_object = JS_UNDEFINED;
+  sdk.expected_call_direct_typed_method = JS_UNDEFINED;
+  sdk.expected_get_direct_typed_property = JS_UNDEFINED;
+  sdk.expected_get_typed_property = JS_UNDEFINED;
+  sdk.expected_set_typed_property = JS_UNDEFINED;
+  sdk.native_proto_captured = false;
+  sdk.native_object_proto = JS_UNDEFINED;
+  sdk.expected_native_object_getter = JS_UNDEFINED;
+  sdk.expected_call_by_id = JS_UNDEFINED;
+  sdk.expected_native_get_property = JS_UNDEFINED;
+  sdk.expected_native_set_property = JS_UNDEFINED;
+  sdk.js_array_proto = JS_UNDEFINED;
+  sdk.js_array_proto_map = JS_UNDEFINED;
+  sdk.js_function_proto = JS_UNDEFINED;
+  sdk.js_function_proto_has_instance = JS_UNDEFINED;
+}
+
+static void capture_js_intrinsics_snapshot(DualHotUpdateState *st) {
+  if (st == nullptr || st->ctx == nullptr) return;
+  JSContext *ctx = st->ctx;
+  TrustedSdkSnapshot &sdk = st->trusted_sdk;
+  JSValue global = JS_GetGlobalObject(ctx);
+  JSAtom atom_array = JS_NewAtom(ctx, "Array");
+  JSAtom atom_function = JS_NewAtom(ctx, "Function");
+  ScopedJsPropDesc arr_ctor(ctx);
+  if (arr_ctor.query(global, atom_array) > 0 && (arr_ctor.desc.flags & JS_PROP_GETSET) == 0 && JS_IsFunction(ctx, arr_ctor.desc.value)) {
+    ScopedJsPropDesc ap(ctx);
+    if (ap.query(arr_ctor.desc.value, st->atom_prototype) > 0 && (ap.desc.flags & JS_PROP_GETSET) == 0 && JS_IsObject(ap.desc.value)) {
+      ScopedJsPropDesc md(ctx);
+      if (md.query(ap.desc.value, st->atom_map) > 0 && (md.desc.flags & JS_PROP_GETSET) == 0 && JS_IsFunction(ctx, md.desc.value)) {
+        JS_FreeValue(ctx, sdk.js_array_proto);
+        JS_FreeValue(ctx, sdk.js_array_proto_map);
+        sdk.js_array_proto = JS_DupValue(ctx, ap.desc.value);
+        sdk.js_array_proto_map = JS_DupValue(ctx, md.desc.value);
+      }
+    }
+  }
+  ScopedJsPropDesc fn_ctor(ctx);
+  if (fn_ctor.query(global, atom_function) > 0 && (fn_ctor.desc.flags & JS_PROP_GETSET) == 0 && JS_IsFunction(ctx, fn_ctor.desc.value)) {
+    ScopedJsPropDesc fp(ctx);
+    if (fp.query(fn_ctor.desc.value, st->atom_prototype) > 0 && (fp.desc.flags & JS_PROP_GETSET) == 0 && JS_IsObject(fp.desc.value)) {
+      if (st->atom_has_instance != JS_ATOM_NULL) {
+        ScopedJsPropDesc hd(ctx);
+        if (hd.query(fp.desc.value, st->atom_has_instance) > 0 && (hd.desc.flags & JS_PROP_GETSET) == 0 && JS_IsFunction(ctx, hd.desc.value)) {
+          JS_FreeValue(ctx, sdk.js_function_proto);
+          JS_FreeValue(ctx, sdk.js_function_proto_has_instance);
+          sdk.js_function_proto = JS_DupValue(ctx, fp.desc.value);
+          sdk.js_function_proto_has_instance = JS_DupValue(ctx, hd.desc.value);
+        }
+      }
+    }
+  }
+  JS_FreeAtom(ctx, atom_array);
+  JS_FreeAtom(ctx, atom_function);
+  JS_FreeValue(ctx, global);
+}
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+void capture_trusted_native_object_proto(DualHotUpdateState *st) {
+  if (st == nullptr || st->ctx == nullptr || st->trusted_sdk.native_proto_captured) return;
+  JSContext *ctx = st->ctx;
+  TrustedSdkSnapshot &sdk = st->trusted_sdk;
+  JSValue global = JS_GetGlobalObject(ctx);
+  JSAtom atom_ns = JS_NewAtom(ctx, "__godottsxTypedGodot");
+  ScopedJsPropDesc ns_desc(ctx);
+  if (ns_desc.query(global, atom_ns) > 0 &&
+      (ns_desc.desc.flags & JS_PROP_GETSET) == 0 &&
+      JS_IsObject(ns_desc.desc.value) &&
+      !JS_IsProxy(ns_desc.desc.value)) {
+    JSValue proto = JS_GetPrototype(ctx, ns_desc.desc.value);
+    if (!JS_IsException(proto) && JS_IsObject(proto) && !JS_IsProxy(proto)) {
+      ScopedJsPropDesc no_desc(ctx);
+      ScopedJsPropDesc cbi_desc(ctx);
+      ScopedJsPropDesc gp_desc(ctx);
+      ScopedJsPropDesc sp_desc(ctx);
+      if (no_desc.query(proto, st->atom_native_object) > 0 &&
+          (no_desc.desc.flags & JS_PROP_GETSET) != 0 &&
+          JS_IsFunction(ctx, no_desc.desc.getter) &&
+          cbi_desc.query(proto, st->atom_call_by_id) > 0 &&
+          (cbi_desc.desc.flags & JS_PROP_GETSET) == 0 &&
+          JS_IsFunction(ctx, cbi_desc.desc.value) &&
+          gp_desc.query(proto, st->atom_get_property) > 0 &&
+          (gp_desc.desc.flags & JS_PROP_GETSET) == 0 &&
+          JS_IsFunction(ctx, gp_desc.desc.value) &&
+          sp_desc.query(proto, st->atom_set_property) > 0 &&
+          (sp_desc.desc.flags & JS_PROP_GETSET) == 0 &&
+          JS_IsFunction(ctx, sp_desc.desc.value)) {
+        sdk.native_object_proto = JS_DupValue(ctx, proto);
+        sdk.expected_native_object_getter = JS_DupValue(ctx, no_desc.desc.getter);
+        sdk.expected_call_by_id = JS_DupValue(ctx, cbi_desc.desc.value);
+        sdk.expected_native_get_property = JS_DupValue(ctx, gp_desc.desc.value);
+        sdk.expected_native_set_property = JS_DupValue(ctx, sp_desc.desc.value);
+        sdk.native_proto_captured = true;
+      }
+    } else if (JS_IsException(proto)) {
+      clear_pending_js_exception(ctx);
+    }
+    JS_FreeValue(ctx, proto);
+  }
+  JS_FreeAtom(ctx, atom_ns);
+  JS_FreeValue(ctx, global);
+}
+#endif
+
+static void capture_trusted_sdk_typed_api(JSContext *ctx, DualHotUpdateState *st, JSValueConst final_exports) {
+  if (ctx == nullptr || st == nullptr || st->trusted_sdk.typed_api_captured) return;
+  if (!JS_IsObject(final_exports) || JS_IsProxy(final_exports)) return;
+  TrustedSdkSnapshot &sdk = st->trusted_sdk;
+
+  JSAtom atom_tgo = JS_NewAtom(ctx, "TypedGodotObject");
+  ScopedJsPropDesc v2_desc(ctx);
+  ScopedJsPropDesc tgo_desc(ctx);
+  const bool have_v2 = v2_desc.query(final_exports, st->atom_vector2) > 0 &&
+      (v2_desc.desc.flags & JS_PROP_GETSET) == 0 &&
+      JS_IsFunction(ctx, v2_desc.desc.value);
+  const bool have_tgo = tgo_desc.query(final_exports, atom_tgo) > 0 &&
+      (tgo_desc.desc.flags & JS_PROP_GETSET) == 0 &&
+      JS_IsFunction(ctx, tgo_desc.desc.value);
+  JS_FreeAtom(ctx, atom_tgo);
+  if (!have_v2 || !have_tgo) return;
+
+  ScopedJsPropDesc v2p_desc(ctx);
+  ScopedJsPropDesc tgop_desc(ctx);
+  if (v2p_desc.query(v2_desc.desc.value, st->atom_prototype) <= 0 ||
+      (v2p_desc.desc.flags & JS_PROP_GETSET) != 0 ||
+      !JS_IsObject(v2p_desc.desc.value) ||
+      JS_IsProxy(v2p_desc.desc.value) ||
+      tgop_desc.query(tgo_desc.desc.value, st->atom_prototype) <= 0 ||
+      (tgop_desc.desc.flags & JS_PROP_GETSET) != 0 ||
+      !JS_IsObject(tgop_desc.desc.value) ||
+      JS_IsProxy(tgop_desc.desc.value)) {
+    return;
+  }
+
+  ScopedJsPropDesc gdno_desc(ctx);
+  ScopedJsPropDesc cdtm_desc(ctx);
+  ScopedJsPropDesc gdtp_desc(ctx);
+  ScopedJsPropDesc gtp_desc(ctx);
+  ScopedJsPropDesc stp_desc(ctx);
+  if (gdno_desc.query(tgop_desc.desc.value, st->atom_get_direct_native_object) <= 0 ||
+      (gdno_desc.desc.flags & JS_PROP_GETSET) != 0 || !JS_IsFunction(ctx, gdno_desc.desc.value) ||
+      cdtm_desc.query(tgop_desc.desc.value, st->atom_call_direct_typed_method) <= 0 ||
+      (cdtm_desc.desc.flags & JS_PROP_GETSET) != 0 || !JS_IsFunction(ctx, cdtm_desc.desc.value) ||
+      gdtp_desc.query(tgop_desc.desc.value, st->atom_get_direct_typed_property) <= 0 ||
+      (gdtp_desc.desc.flags & JS_PROP_GETSET) != 0 || !JS_IsFunction(ctx, gdtp_desc.desc.value) ||
+      gtp_desc.query(tgop_desc.desc.value, st->atom_get_typed_property) <= 0 ||
+      (gtp_desc.desc.flags & JS_PROP_GETSET) != 0 || !JS_IsFunction(ctx, gtp_desc.desc.value) ||
+      stp_desc.query(tgop_desc.desc.value, st->atom_set_typed_property) <= 0 ||
+      (stp_desc.desc.flags & JS_PROP_GETSET) != 0 || !JS_IsFunction(ctx, stp_desc.desc.value)) {
+    return;
+  }
+
+  sdk.typed_api_exports = JS_DupValue(ctx, final_exports);
+  sdk.vector2_ctor = JS_DupValue(ctx, v2_desc.desc.value);
+  sdk.vector2_proto = JS_DupValue(ctx, v2p_desc.desc.value);
+  sdk.typed_godot_object_proto = JS_DupValue(ctx, tgop_desc.desc.value);
+  sdk.expected_get_direct_native_object = JS_DupValue(ctx, gdno_desc.desc.value);
+  sdk.expected_call_direct_typed_method = JS_DupValue(ctx, cdtm_desc.desc.value);
+  sdk.expected_get_direct_typed_property = JS_DupValue(ctx, gdtp_desc.desc.value);
+  sdk.expected_get_typed_property = JS_DupValue(ctx, gtp_desc.desc.value);
+  sdk.expected_set_typed_property = JS_DupValue(ctx, stp_desc.desc.value);
+  sdk.typed_api_captured = true;
+}
+
+static void capture_trusted_sdk_behaviour(JSContext *ctx, DualHotUpdateState *st, JSValueConst final_exports, bool is_vendor) {
+  if (ctx == nullptr || st == nullptr || st->trusted_sdk.behaviour_captured) return;
+  if (!JS_IsObject(final_exports) || JS_IsProxy(final_exports)) return;
+  TrustedSdkSnapshot &sdk = st->trusted_sdk;
+
+  JSAtom atom_gb = JS_NewAtom(ctx, "GodotBehaviour");
+  JSAtom atom_gor = JS_NewAtom(ctx, "GodotObjectRef");
+  ScopedJsPropDesc gb_desc(ctx);
+  ScopedJsPropDesc gor_desc(ctx);
+  const bool have_gb = gb_desc.query(final_exports, atom_gb) > 0 &&
+      (gb_desc.desc.flags & JS_PROP_GETSET) == 0 && JS_IsFunction(ctx, gb_desc.desc.value);
+  const bool have_gor = gor_desc.query(final_exports, atom_gor) > 0 &&
+      (gor_desc.desc.flags & JS_PROP_GETSET) == 0 && JS_IsFunction(ctx, gor_desc.desc.value);
+  JS_FreeAtom(ctx, atom_gb);
+  JS_FreeAtom(ctx, atom_gor);
+  if (!have_gb) return;
+
+  ScopedJsPropDesc gbp_desc(ctx);
+  if (gbp_desc.query(gb_desc.desc.value, st->atom_prototype) <= 0 ||
+      (gbp_desc.desc.flags & JS_PROP_GETSET) != 0 ||
+      !JS_IsObject(gbp_desc.desc.value) ||
+      JS_IsProxy(gbp_desc.desc.value)) {
+    return;
+  }
+  ScopedJsPropDesc odesc(ctx);
+  ScopedJsPropDesc gdesc(ctx);
+  if (odesc.query(gbp_desc.desc.value, st->atom_owner) <= 0 ||
+      (odesc.desc.flags & JS_PROP_GETSET) == 0 ||
+      !JS_IsFunction(ctx, odesc.desc.getter) ||
+      gdesc.query(gbp_desc.desc.value, st->atom_get_native_node) <= 0 ||
+      (gdesc.desc.flags & JS_PROP_GETSET) != 0 ||
+      !JS_IsFunction(ctx, gdesc.desc.value)) {
+    return;
+  }
+
+  sdk.behaviour_proto = JS_DupValue(ctx, gbp_desc.desc.value);
+  sdk.expected_owner_getter = JS_DupValue(ctx, odesc.desc.getter);
+  sdk.expected_get_native_node = JS_DupValue(ctx, gdesc.desc.value);
+  sdk.godot_object_ref_ctor = have_gor ? JS_DupValue(ctx, gor_desc.desc.value) : JS_UNDEFINED;
+  sdk.behaviour_from_vendor = is_vendor;
+  sdk.behaviour_captured = true;
+}
+
+static void capture_trusted_sdk_generated(JSContext *ctx, DualHotUpdateState *st, JSValueConst final_exports, bool is_vendor) {
+  if (ctx == nullptr || st == nullptr || st->trusted_sdk.generated_captured) return;
+  if (!JS_IsObject(final_exports) || JS_IsProxy(final_exports)) return;
+  TrustedSdkSnapshot &sdk = st->trusted_sdk;
+
+  JSPropertyEnum *cls_tab = nullptr;
+  uint32_t cls_len = 0;
+  if (JS_GetOwnPropertyNames(ctx, &cls_tab, &cls_len, final_exports, JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) != 0) {
+    clear_pending_js_exception(ctx);
+    return;
+  }
+
+  for (uint32_t i = 0; i < cls_len; ++i) {
+    ScopedJsPropDesc cdesc(ctx);
+    if (cdesc.query(final_exports, cls_tab[i].atom) <= 0 ||
+        (cdesc.desc.flags & JS_PROP_GETSET) != 0 ||
+        !JS_IsFunction(ctx, cdesc.desc.value)) {
+      continue;
+    }
+    ScopedJsPropDesc pdesc(ctx);
+    if (pdesc.query(cdesc.desc.value, st->atom_prototype) <= 0 ||
+        (pdesc.desc.flags & JS_PROP_GETSET) != 0 ||
+        !JS_IsObject(pdesc.desc.value) ||
+        JS_IsProxy(pdesc.desc.value)) {
+      continue;
+    }
+    const char *cname_c = JS_AtomToCString(ctx, cls_tab[i].atom);
+    if (cname_c == nullptr) continue;
+    std::string cname(cname_c);
+    JS_FreeCString(ctx, cname_c);
+
+    JSPropertyEnum *mtab = nullptr;
+    uint32_t mlen = 0;
+    if (JS_GetOwnPropertyNames(ctx, &mtab, &mlen, pdesc.desc.value, JS_GPN_STRING_MASK) != 0) {
+      clear_pending_js_exception(ctx);
+      continue;
+    }
+    for (uint32_t j = 0; j < mlen; ++j) {
+      ScopedJsPropDesc mdesc(ctx);
+      if (mdesc.query(pdesc.desc.value, mtab[j].atom) <= 0) continue;
+      const bool is_getset = (mdesc.desc.flags & JS_PROP_GETSET) != 0;
+      if (!is_getset && !JS_IsFunction(ctx, mdesc.desc.value)) continue;
+      if (is_getset && !JS_IsFunction(ctx, mdesc.desc.getter) && !JS_IsFunction(ctx, mdesc.desc.setter)) continue;
+      const char *mname_c = JS_AtomToCString(ctx, mtab[j].atom);
+      if (mname_c == nullptr) continue;
+      std::string key = cname + "." + mname_c;
+      JS_FreeCString(ctx, mname_c);
+      if (sdk.members.find(key) != sdk.members.end()) continue;
+
+      TrustedSdkMemberRecord rec;
+      rec.declaring_proto = JS_DupValue(ctx, pdesc.desc.value);
+      rec.member_atom = JS_DupAtom(ctx, mtab[j].atom);
+      rec.is_accessor = is_getset;
+      if (is_getset) {
+        rec.expected_getter = JS_IsFunction(ctx, mdesc.desc.getter) ? JS_DupValue(ctx, mdesc.desc.getter) : JS_UNDEFINED;
+        rec.expected_setter = JS_IsFunction(ctx, mdesc.desc.setter) ? JS_DupValue(ctx, mdesc.desc.setter) : JS_UNDEFINED;
+      } else {
+        rec.expected_fn = JS_DupValue(ctx, mdesc.desc.value);
+      }
+      sdk.members.emplace(std::move(key), std::move(rec));
+    }
+    JS_FreePropertyEnum(ctx, mtab, mlen);
+  }
+  JS_FreePropertyEnum(ctx, cls_tab, cls_len);
+  sdk.generated_from_vendor = is_vendor;
+  sdk.generated_captured = true;
+}
+
+static void capture_trusted_sdk_index(JSContext *ctx, DualHotUpdateState *st, JSValueConst final_exports, bool is_vendor) {
+  if (ctx == nullptr || st == nullptr || st->trusted_sdk.index_captured) return;
+  if (!JS_IsObject(final_exports) || JS_IsProxy(final_exports)) return;
+  st->trusted_sdk.index_exports = JS_DupValue(ctx, final_exports);
+  st->trusted_sdk.index_from_vendor = is_vendor;
+  st->trusted_sdk.index_captured = true;
+}
+
+static void capture_trusted_sdk_godot_entry(JSContext *ctx, DualHotUpdateState *st, JSValueConst final_exports, bool is_vendor) {
+  if (ctx == nullptr || st == nullptr || st->trusted_sdk.godot_entry_captured) return;
+  if (!JS_IsObject(final_exports) || JS_IsProxy(final_exports)) return;
+  st->trusted_sdk.godot_exports = JS_DupValue(ctx, final_exports);
+  st->trusted_sdk.godot_entry_from_vendor = is_vendor;
+  st->trusted_sdk.godot_entry_captured = true;
+}
+
+static bool has_own_prop_none(JSContext *ctx, JSValueConst obj, JSAtom atom) noexcept {
+  ScopedJsPropDesc d(ctx);
+  const int r = d.query(obj, atom);
+  if (r < 0) {
+    clear_pending_js_exception(ctx);
+    return false;
+  }
+  return r == 0;
+}
+
+static bool has_own_data_same_obj(JSContext *ctx, JSValueConst obj, JSAtom atom, JSValueConst expected) noexcept {
+  ScopedJsPropDesc d(ctx);
+  const int r = d.query(obj, atom);
+  if (r <= 0) {
+    if (r < 0) clear_pending_js_exception(ctx);
+    return false;
+  }
+  if ((d.desc.flags & JS_PROP_GETSET) != 0) return false;
+  return js_same_obj(d.desc.value, expected);
+}
+
+static bool verify_trusted_sdk_call_chain(
+    JSContext *ctx,
+    DualHotUpdateState *st,
+    uint8_t vec2_check_flags,
+    bool check_behaviour_ref,
+    bool check_prop_get,
+    bool check_prop_set) {
+  if (st == nullptr) return false;
+  const TrustedSdkSnapshot &sdk = st->trusted_sdk;
+
+  if (JS_IsObject(sdk.js_array_proto) && JS_IsFunction(ctx, sdk.js_array_proto_map)) {
+    if (!has_own_data_same_obj(ctx, sdk.js_array_proto, st->atom_map, sdk.js_array_proto_map)) {
+      return false;
+    }
+  }
+  if (check_behaviour_ref) {
+    if (st->atom_has_instance != JS_ATOM_NULL &&
+        JS_IsObject(sdk.js_function_proto) &&
+        JS_IsFunction(ctx, sdk.js_function_proto_has_instance)) {
+      if (!has_own_data_same_obj(ctx, sdk.js_function_proto, st->atom_has_instance, sdk.js_function_proto_has_instance)) {
+        return false;
+      }
+      if (JS_IsObject(sdk.godot_object_ref_ctor) &&
+          !has_own_prop_none(ctx, sdk.godot_object_ref_ctor, st->atom_has_instance)) {
+        return false;
+      }
+    }
+  }
+  if (vec2_check_flags != 0u) {
+    if (!sdk.typed_api_captured) return false;
+    if (!has_own_data_same_obj(ctx, sdk.typed_api_exports, st->atom_vector2, sdk.vector2_ctor)) {
+      return false;
+    }
+    if (!has_own_prop_none(ctx, sdk.vector2_proto, st->atom_x) ||
+        !has_own_prop_none(ctx, sdk.vector2_proto, st->atom_y)) {
+      return false;
+    }
+    if ((vec2_check_flags & 1u) != 0u) {
+      if (!sdk.index_captured || !has_own_data_same_obj(ctx, sdk.index_exports, st->atom_vector2, sdk.vector2_ctor)) {
+        return false;
+      }
+      if (sdk.godot_entry_captured &&
+          !has_own_data_same_obj(ctx, sdk.godot_exports, st->atom_vector2, sdk.vector2_ctor)) {
+        return false;
+      }
+    }
+    if ((vec2_check_flags & 2u) != 0u) {
+      JSValue global = JS_GetGlobalObject(ctx);
+      const bool ok_global_v2 = has_own_data_same_obj(ctx, global, st->atom_vector2, sdk.vector2_ctor);
+      JS_FreeValue(ctx, global);
+      if (!ok_global_v2) return false;
+    }
+  }
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (st->typed_bindings_installed) {
+    if (!sdk.typed_api_captured || !sdk.native_proto_captured) return false;
+    if (JS_IsProxy(sdk.typed_godot_object_proto) || JS_IsProxy(sdk.native_object_proto)) return false;
+    if (!has_own_data_same_obj(ctx, sdk.typed_godot_object_proto, st->atom_get_direct_native_object, sdk.expected_get_direct_native_object) ||
+        !has_own_data_same_obj(ctx, sdk.typed_godot_object_proto, st->atom_call_direct_typed_method, sdk.expected_call_direct_typed_method)) {
+      return false;
+    }
+    if (check_prop_get &&
+        (!has_own_data_same_obj(ctx, sdk.typed_godot_object_proto, st->atom_get_direct_typed_property, sdk.expected_get_direct_typed_property) ||
+         !has_own_data_same_obj(ctx, sdk.typed_godot_object_proto, st->atom_get_typed_property, sdk.expected_get_typed_property) ||
+         !has_own_prop_none(ctx, sdk.vector2_proto, st->atom_x) ||
+         !has_own_prop_none(ctx, sdk.vector2_proto, st->atom_y))) {
+      return false;
+    }
+    if (check_prop_set &&
+        !has_own_data_same_obj(ctx, sdk.typed_godot_object_proto, st->atom_set_typed_property, sdk.expected_set_typed_property)) {
+      return false;
+    }
+    if (!has_own_prop_none(ctx, sdk.typed_godot_object_proto, st->atom_native_object) ||
+        !has_own_prop_none(ctx, sdk.typed_godot_object_proto, st->atom_call_by_id)) {
+      return false;
+    }
+    JSValue tgo_parent = JS_GetPrototype(ctx, sdk.typed_godot_object_proto);
+    if (JS_IsException(tgo_parent)) {
+      clear_pending_js_exception(ctx);
+      return false;
+    }
+    const bool linked_native = js_same_obj(tgo_parent, sdk.native_object_proto);
+    JS_FreeValue(ctx, tgo_parent);
+    if (!linked_native) return false;
+
+    ScopedJsPropDesc no_desc(ctx);
+    if (no_desc.query(sdk.native_object_proto, st->atom_native_object) <= 0 ||
+        (no_desc.desc.flags & JS_PROP_GETSET) == 0 ||
+        !js_same_obj(no_desc.desc.getter, sdk.expected_native_object_getter)) {
+      return false;
+    }
+    if (!has_own_data_same_obj(ctx, sdk.native_object_proto, st->atom_call_by_id, sdk.expected_call_by_id)) {
+      return false;
+    }
+    if (check_prop_get &&
+        !has_own_data_same_obj(ctx, sdk.native_object_proto, st->atom_get_property, sdk.expected_native_get_property)) {
+      return false;
+    }
+    if (check_prop_set &&
+        !has_own_data_same_obj(ctx, sdk.native_object_proto, st->atom_set_property, sdk.expected_native_set_property)) {
+      return false;
+    }
+  }
+#else
+  (void)check_prop_get;
+  (void)check_prop_set;
+#endif
+  return true;
+}
+
+static bool has_no_shadowed_typed_dispatch_props(
+    JSContext *ctx,
+    DualHotUpdateState *st,
+    JSValueConst obj,
+    bool check_accessor_props) noexcept {
+  if (!has_own_prop_none(ctx, obj, st->atom_get_direct_native_object) ||
+      !has_own_prop_none(ctx, obj, st->atom_call_direct_typed_method) ||
+      !has_own_prop_none(ctx, obj, st->atom_native_object) ||
+      !has_own_prop_none(ctx, obj, st->atom_call_by_id)) {
+    return false;
+  }
+  if (check_accessor_props) {
+    if (!has_own_prop_none(ctx, obj, st->atom_get_direct_typed_property) ||
+        !has_own_prop_none(ctx, obj, st->atom_get_typed_property) ||
+        !has_own_prop_none(ctx, obj, st->atom_set_typed_property) ||
+        !has_own_prop_none(ctx, obj, st->atom_get_property) ||
+        !has_own_prop_none(ctx, obj, st->atom_set_property)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static bool check_godot_proto_unmodified(
+    JSContext *ctx,
+    DualHotUpdateState *st,
+    const GuardedGodotMethodCheck &chk) {
+  if (st == nullptr || chk.method_atom == JS_ATOM_NULL) return false;
+  if (!JS_IsObject(chk.declaring_proto) || JS_IsProxy(chk.declaring_proto)) return false;
+  ScopedJsPropDesc pdesc(ctx);
+  const int pr = pdesc.query(chk.declaring_proto, chk.method_atom);
+  if (pr <= 0) {
+    if (pr < 0) clear_pending_js_exception(ctx);
+    return false;
+  }
+  if (chk.is_accessor) {
+    if ((pdesc.desc.flags & JS_PROP_GETSET) == 0) return false;
+    bool accessor_ok = true;
+    if (JS_IsFunction(ctx, chk.expected_getter) && !js_same_obj(pdesc.desc.getter, chk.expected_getter)) {
+      accessor_ok = false;
+    }
+    if (accessor_ok && chk.require_setter &&
+        (!JS_IsFunction(ctx, chk.expected_setter) || !js_same_obj(pdesc.desc.setter, chk.expected_setter))) {
+      accessor_ok = false;
+    }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (!accessor_ok && st->typed_bindings_installed && !chk.member_name.empty()) {
+      accessor_ok = godot::quickjs_is_trusted_fast_prop_accessor(
+          ctx,
+          chk.declaring_proto,
+          chk.member_name.c_str(),
+          pdesc.desc.getter,
+          pdesc.desc.setter,
+          chk.expected_getter,
+          chk.expected_setter,
+          chk.require_setter);
+    }
+#endif
+    if (!accessor_ok) return false;
+  } else {
+    if ((pdesc.desc.flags & JS_PROP_GETSET) != 0) return false;
+    if (!js_same_obj(pdesc.desc.value, chk.expected_fn)) return false;
+  }
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (st->typed_bindings_installed) {
+    if (!st->trusted_sdk.typed_api_captured) return false;
+    JSValue cur = JS_DupValue(ctx, chk.declaring_proto);
+    bool reached_tgo = false;
+    for (int hop = 0; hop < 16; ++hop) {
+      if (!JS_IsObject(cur) || JS_IsProxy(cur)) {
+        JS_FreeValue(ctx, cur);
+        return false;
+      }
+      if (js_same_obj(cur, st->trusted_sdk.typed_godot_object_proto)) {
+        reached_tgo = true;
+        JS_FreeValue(ctx, cur);
+        break;
+      }
+      if (!has_no_shadowed_typed_dispatch_props(ctx, st, cur, chk.is_accessor)) {
+        JS_FreeValue(ctx, cur);
+        return false;
+      }
+      JSValue next = JS_GetPrototype(ctx, cur);
+      JS_FreeValue(ctx, cur);
+      if (JS_IsException(next)) {
+        clear_pending_js_exception(ctx);
+        return false;
+      }
+      cur = next;
+    }
+    if (!reached_tgo) return false;
+  }
+#endif
+  return true;
+}
+
+static bool check_godot_receiver_unmodified(
+    JSContext *ctx,
+    DualHotUpdateState *st,
+    JSValueConst recv_val,
+    const GuardedGodotMethodCheck &chk) {
+  if (st == nullptr || chk.method_atom == JS_ATOM_NULL) return false;
+  if (!JS_IsObject(recv_val) || JS_IsProxy(recv_val)) return false;
+#if !defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  // Standalone non-Godot VM: allow plain `{ __nodeHandle }` mock receivers while still
+  // checking declaring prototype integrity against TrustedSdkSnapshot and rejecting own overrides/getters.
+  if (!check_godot_proto_unmodified(ctx, st, chk)) return false;
+  return has_own_prop_none(ctx, recv_val, chk.method_atom);
+#else
+  if (!JS_IsObject(chk.declaring_proto) || JS_IsProxy(chk.declaring_proto)) return false;
+  JSValue cur = JS_DupValue(ctx, recv_val);
+  for (int hop = 0; hop < 16; ++hop) {
+    if (!JS_IsObject(cur) || JS_IsProxy(cur)) {
+      JS_FreeValue(ctx, cur);
+      return false;
+    }
+    if (js_same_obj(cur, chk.declaring_proto)) {
+      JS_FreeValue(ctx, cur);
+      return true;
+    }
+    if (!has_own_prop_none(ctx, cur, chk.method_atom) ||
+        !has_no_shadowed_typed_dispatch_props(ctx, st, cur, chk.is_accessor)) {
+      JS_FreeValue(ctx, cur);
+      return false;
+    }
+    JSValue next = JS_GetPrototype(ctx, cur);
+    JS_FreeValue(ctx, cur);
+    if (JS_IsException(next)) {
+      clear_pending_js_exception(ctx);
+      return false;
+    }
+    cur = next;
+  }
+  JS_FreeValue(ctx, cur);
+  return false;
+#endif
+}
+
+static bool verify_guarded_class_instance(
+    JSContext *ctx,
+    DualHotUpdateState *st,
+    const GuardedTvmEntry &entry,
+    JSValueConst this_val,
+    int32_t &out_inst_id,
+    int32_t &out_node_handle) {
+  out_inst_id = -1;
+  out_node_handle = -1;
+  if (st == nullptr || st->reload_epoch != entry.expected_epoch) return false;
+  if (!JS_IsObject(this_val) || JS_IsProxy(this_val)) return false;
+
+  // 0. Verify pristine SDK call-chain invariants before reading any instance/owner state
+  if (!verify_trusted_sdk_call_chain(
+          ctx, st, entry.vec2_check_flags, entry.has_behaviour_owner_chain, entry.has_prop_get, entry.has_prop_set)) {
+    return false;
+  }
+
+  // 1. Live ActiveInstanceRecord identity (zero getter execution)
+  ScopedJsPropDesc id_desc(ctx);
+  if (id_desc.query(this_val, st->atom_jb_inst_id) <= 0 ||
+      (id_desc.desc.flags & JS_PROP_GETSET) != 0 ||
+      !JS_IsNumber(id_desc.desc.value)) {
+    return false;
+  }
+  int32_t iid = -1;
+  if (JS_ToInt32(ctx, &iid, id_desc.desc.value) != 0 || iid < 0) return false;
+  auto it = st->instances.find(iid);
+  if (it == st->instances.end()) return false;
+  const ActiveInstanceRecord &rec = it->second;
+  if (!js_same_obj(rec.js_instance, this_val)) return false;
+
+  // 2. Method & helper prototype-chain identity walk: this_val -> expected_proto (zero getter execution)
+  bool reached_proto = false;
+  JSValue cur = JS_DupValue(ctx, this_val);
+  for (int hop = 0; hop < 16; ++hop) {
+    if (!JS_IsObject(cur) || JS_IsProxy(cur)) {
+      JS_FreeValue(ctx, cur);
+      return false;
+    }
+    if (js_same_obj(cur, entry.expected_proto)) {
+      if (!has_own_data_same_obj(ctx, cur, entry.method_atom, entry.guarded_fn)) {
+        JS_FreeValue(ctx, cur);
+        return false;
+      }
+      for (const auto &hc : entry.helper_checks) {
+        if (!has_own_data_same_obj(ctx, cur, hc.helper_atom, hc.expected_fn)) {
+          JS_FreeValue(ctx, cur);
+          return false;
+        }
+      }
+      reached_proto = true;
+      JS_FreeValue(ctx, cur);
+      break;
+    }
+    if (!has_own_prop_none(ctx, cur, entry.method_atom)) {
+      JS_FreeValue(ctx, cur);
+      return false;
+    }
+    for (const auto &hc : entry.helper_checks) {
+      if (!has_own_prop_none(ctx, cur, hc.helper_atom)) {
+        JS_FreeValue(ctx, cur);
+        return false;
+      }
+    }
+    JSValue next = JS_GetPrototype(ctx, cur);
+    JS_FreeValue(ctx, cur);
+    if (JS_IsException(next)) {
+      clear_pending_js_exception(ctx);
+      return false;
+    }
+    cur = next;
+  }
+  if (!reached_proto) return false;
+
+  // 3. Owner / node chain check against PRISTINE GodotBehaviour.prototype captured at SDK load time
+  if (entry.has_behaviour_owner_chain) {
+    bool reached_beh = false;
+    JSValue bcur = JS_DupValue(ctx, this_val);
+    for (int hop = 0; hop < 16; ++hop) {
+      if (!JS_IsObject(bcur) || JS_IsProxy(bcur)) {
+        JS_FreeValue(ctx, bcur);
+        return false;
+      }
+      if (js_same_obj(bcur, entry.behaviour_proto)) {
+        ScopedJsPropDesc odesc(ctx);
+        if (odesc.query(bcur, st->atom_owner) <= 0 ||
+            (odesc.desc.flags & JS_PROP_GETSET) == 0 ||
+            !js_same_obj(odesc.desc.getter, entry.expected_owner_getter)) {
+          JS_FreeValue(ctx, bcur);
+          return false;
+        }
+        if (!has_own_data_same_obj(ctx, bcur, st->atom_get_native_node, entry.expected_get_native_node)) {
+          JS_FreeValue(ctx, bcur);
+          return false;
+        }
+        reached_beh = true;
+        JS_FreeValue(ctx, bcur);
+        break;
+      }
+      if (!has_own_prop_none(ctx, bcur, st->atom_owner) ||
+          !has_own_prop_none(ctx, bcur, st->atom_get_native_node)) {
+        JS_FreeValue(ctx, bcur);
+        return false;
+      }
+      JSValue next = JS_GetPrototype(ctx, bcur);
+      JS_FreeValue(ctx, bcur);
+      if (JS_IsException(next)) {
+        clear_pending_js_exception(ctx);
+        return false;
+      }
+      bcur = next;
+    }
+    if (!reached_beh) return false;
+  } else {
+    if (!has_own_prop_none(ctx, this_val, st->atom_owner)) return false;
+  }
+
+  // 4. Verify `this.node`, live non-disposed owner handle, and target Godot receiver method checks
+  ScopedJsPropDesc ndesc(ctx);
+  const int nr = ndesc.query(this_val, st->atom_node);
+  if (nr < 0) {
+    clear_pending_js_exception(ctx);
+    return false;
+  }
+  if (nr > 0 && (ndesc.desc.flags & JS_PROP_GETSET) != 0) return false;
+
+  if (rec.has_bound_owner_js) {
+    if (nr <= 0 || !js_same_obj(ndesc.desc.value, rec.bound_owner_js)) return false;
+    if (JS_IsProxy(rec.bound_owner_js)) return false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (st->typed_bindings_installed) {
+      uint32_t peek_cid = 0;
+      uint64_t peek_handle = 0;
+      if (!godot::quickjs_peek_direct_typed_godot_object(rec.bound_owner_js, peek_cid, peek_handle)) {
+        return false;
+      }
+      uint32_t bound_cid = 0;
+      uint64_t bound_handle = 0;
+      if (!colocated_lookup_bound_node(st, rec.node_handle, bound_cid, bound_handle) ||
+          bound_handle != peek_handle) {
+        return false;
+      }
+    }
+#endif
+    if (!has_no_shadowed_typed_dispatch_props(ctx, st, rec.bound_owner_js, entry.has_prop_get || entry.has_prop_set)) {
+      return false;
+    }
+    for (const auto &gc : entry.godot_method_checks) {
+      if (!check_godot_proto_unmodified(ctx, st, gc) ||
+          !check_godot_receiver_unmodified(ctx, st, rec.bound_owner_js, gc)) {
+        return false;
+      }
+    }
+  } else {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    if (st->typed_bindings_installed &&
+        (!entry.godot_method_checks.empty() || entry.has_behaviour_owner_chain)) {
+      return false;
+    }
+#endif
+    for (const auto &gc : entry.godot_method_checks) {
+      if (!check_godot_proto_unmodified(ctx, st, gc)) return false;
+    }
+  }
+
+  out_inst_id = iid;
+  out_node_handle = rec.node_handle;
+  return true;
+}
+
+static bool extract_js_buffer_view_strict(JSContext *ctx, JSValueConst val, TvBufferView &out_view) {
+  out_view = TvBufferView{};
+  if (!JS_IsObject(val) || JS_IsProxy(val)) return false;
+  size_t byte_offset = 0;
+  size_t byte_length = 0;
+  size_t bpe = 0;
+  JSValue ab = JS_GetTypedArrayBuffer(ctx, val, &byte_offset, &byte_length, &bpe);
+  if (!JS_IsException(ab)) {
+    size_t ab_size = 0;
+    uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, ab);
+    JS_FreeValue(ctx, ab);
+    if (raw != nullptr && byte_offset <= ab_size && byte_length <= ab_size - byte_offset) {
+      out_view.data = raw + byte_offset;
+      out_view.byte_length = static_cast<uint32_t>(byte_length);
+      return true;
+    }
+    return false;
+  }
+  clear_pending_js_exception(ctx);
+  if (JS_IsArrayBuffer(val)) {
+    size_t ab_size = 0;
+    uint8_t *raw = JS_GetArrayBuffer(ctx, &ab_size, val);
+    if (raw != nullptr) {
+      out_view.data = raw;
+      out_view.byte_length = static_cast<uint32_t>(ab_size);
+      return true;
+    }
+  }
+  JSAtom atom_bytes = JS_NewAtom(ctx, "bytes");
+  ScopedJsPropDesc bdesc(ctx);
+  const int br = bdesc.query(val, atom_bytes);
+  JS_FreeAtom(ctx, atom_bytes);
+  if (br > 0 && (bdesc.desc.flags & JS_PROP_GETSET) == 0 && JS_IsObject(bdesc.desc.value) && !JS_IsProxy(bdesc.desc.value)) {
+    return extract_js_buffer_view_strict(ctx, bdesc.desc.value, out_view);
+  }
+  if (br < 0) clear_pending_js_exception(ctx);
+  return false;
+}
+
+static bool extract_own_int32_prop_strict(JSContext *ctx, JSValueConst obj, JSAtom atom, int32_t &out_val) noexcept {
+  out_val = -1;
+  if (!JS_IsObject(obj) || JS_IsProxy(obj) || atom == JS_ATOM_NULL) return false;
+  ScopedJsPropDesc d(ctx);
+  const int r = d.query(obj, atom);
+  if (r <= 0) {
+    if (r < 0) clear_pending_js_exception(ctx);
+    return false;
+  }
+  if ((d.desc.flags & JS_PROP_GETSET) != 0 || !JS_IsNumber(d.desc.value)) return false;
+  return JS_ToInt32(ctx, &out_val, d.desc.value) == 0;
+}
+
+#if !defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+// Zero-side-effect strict object identity & handle resolution for standalone qjs_tvm_guarded_trampoline.
+static bool resolve_guarded_standalone_obj_arg(
+    JSContext *ctx,
+    JSValueConst obj,
+    uint8_t param_mode,
+    int32_t &out_handle) noexcept {
+  out_handle = kInvalidTvmObjHandle;
+  if (g_vm == nullptr || !JS_IsObject(obj) || JS_IsProxy(obj)) return false;
+
+  ScopedJsPropDesc inst_desc(ctx);
+  const int ir = inst_desc.query(obj, g_vm->atom_jb_inst_id);
+  if (ir < 0) {
+    clear_pending_js_exception(ctx);
+    return false;
+  }
+  if (ir > 0) {
+    if ((inst_desc.desc.flags & JS_PROP_GETSET) != 0) return false;
+    int32_t iid = -1;
+    if (!standalone_extract_strict_nonneg_int32(ctx, inst_desc.desc.value, iid)) return false;
+    auto it = g_vm->instances.find(iid);
+    if (it == g_vm->instances.end() || !standalone_js_same_obj(it->second.js_instance, obj)) return false;
+    if (param_mode == kStandaloneParamNodeBit) {
+      return false;
+    }
+    out_handle = iid;
+    return true;
+  }
+
+  if (param_mode == kStandaloneParamScriptBit) {
+    return false;
+  }
+
+  JSValue cur_proto = JS_GetPrototype(ctx, obj);
+  for (int hop = 0; hop < 16 && JS_IsObject(cur_proto); ++hop) {
+    if (JS_IsProxy(cur_proto)) {
+      JS_FreeValue(ctx, cur_proto);
+      return false;
+    }
+    if (!has_own_prop_none(ctx, cur_proto, g_vm->atom_jb_inst_id)) {
+      JS_FreeValue(ctx, cur_proto);
+      return false;
+    }
+    JSValue next = JS_GetPrototype(ctx, cur_proto);
+    JS_FreeValue(ctx, cur_proto);
+    if (JS_IsException(next)) {
+      clear_pending_js_exception(ctx);
+      return false;
+    }
+    cur_proto = next;
+  }
+  if (JS_IsException(cur_proto)) {
+    clear_pending_js_exception(ctx);
+    return false;
+  }
+  JS_FreeValue(ctx, cur_proto);
+
+  ScopedJsPropDesc nh_desc(ctx);
+  const int nr = nh_desc.query(obj, g_vm->atom_node_handle);
+  if (nr <= 0) {
+    if (nr < 0) clear_pending_js_exception(ctx);
+    return false;
+  }
+  if ((nh_desc.desc.flags & JS_PROP_GETSET) != 0) return false;
+  return standalone_extract_strict_int32(ctx, nh_desc.desc.value, out_handle);
+}
+#endif
+
+static JSValue qjs_tvm_guarded_trampoline(
+    JSContext *ctx,
+    JSValueConst this_val,
+    int argc,
+    JSValueConst *argv,
+    int magic,
+    JSValue *func_data) {
+  JSValueConst fallback_fn = func_data[0];
+  auto invoke_fallback = [&]() -> JSValue {
+    JB_P3_DIAG_INC(trampoline_guard_fallbacks);
+    JSValue r = JS_Call(ctx, fallback_fn, this_val, argc, argv);
+    if (JS_IsException(r)) {
+      JB_P3_DIAG_INC(trampoline_qjs_exceptions);
+    }
+    return r;
+  };
+  uint32_t expected_epoch = 0;
+  (void)JS_ToUint32(ctx, &expected_epoch, func_data[1]);
+  if (g_vm == nullptr ||
+      expected_epoch == 0u ||
+      g_vm->reload_epoch != expected_epoch ||
+      magic < 0 ||
+      static_cast<size_t>(magic) >= g_vm->guarded_tvm_entries.size()) {
+    return invoke_fallback();
+  }
+  const GuardedTvmEntry &entry = g_vm->guarded_tvm_entries[static_cast<size_t>(magic)];
+  if (entry.expected_epoch != expected_epoch || entry.func_id >= g_vm->tvm.functions.size()) {
+    return invoke_fallback();
+  }
+  const TvFunction &fn = g_vm->tvm.functions[entry.func_id];
+  if (argc < static_cast<int>(fn.param_count) || fn.param_count > 16u) {
+    return invoke_fallback();
+  }
+
+  // Zero-side-effect precondition checks BEFORE executing instruction 0
+  int32_t verified_inst_id = -1;
+  int32_t verified_node_handle = -1;
+  if (entry.is_class_method) {
+    if (!verify_guarded_class_instance(ctx, g_vm, entry, this_val, verified_inst_id, verified_node_handle)) {
+      return invoke_fallback();
+    }
+  } else {
+    if (!verify_trusted_sdk_call_chain(ctx, g_vm, entry.vec2_check_flags, false, entry.has_prop_get, entry.has_prop_set)) {
+      return invoke_fallback();
+    }
+    for (const auto &gc : entry.godot_method_checks) {
+      if (!check_godot_proto_unmodified(ctx, g_vm, gc)) {
+        return invoke_fallback();
+      }
+    }
+  }
+
+  const uint32_t n = fn.param_count;
+  // Verify statically proven object-array bounds BEFORE packing or executing TVM
+  for (const auto &ab : entry.array_bounds) {
+    if (ab.array_param_idx >= n) return invoke_fallback();
+    JSValueConst arr = argv[ab.array_param_idx];
+    if (!JS_IsObject(arr) || JS_IsProxy(arr) || !JS_IsArray(arr)) return invoke_fallback();
+    int64_t alen = 0;
+    if (JS_GetLength(ctx, arr, &alen) != 0 || alen < static_cast<int64_t>(ab.min_len) || alen > 1048576) {
+      clear_pending_js_exception(ctx);
+      return invoke_fallback();
+    }
+    if (ab.bound_param_idx >= 0) {
+      const uint32_t bpi = static_cast<uint32_t>(ab.bound_param_idx);
+      if (bpi >= n || !JS_IsNumber(argv[bpi])) return invoke_fallback();
+      double bv = 0.0;
+      if (JS_ToFloat64(ctx, &bv, argv[bpi]) != 0 ||
+          !std::isfinite(bv) ||
+          bv < 0.0 ||
+          std::floor(bv) != bv ||
+          bv > static_cast<double>(alen)) {
+        return invoke_fallback();
+      }
+    }
+  }
+
+  double arg_f64[16]{};
+  int32_t arg_i32[16]{};
+  TvBufferView arg_bufs[16]{};
+  std::vector<int32_t> obj_array_scratch[4];
+  uint32_t obj_scratch_used = 0;
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  struct ScopedGuardedTvmTransientPinGuard {
+    DualHotUpdateState *vm = nullptr;
+    JSContext *ctx = nullptr;
+    size_t handle_base = 0;
+    size_t pin_base = 0;
+    bool active = true;
+    ScopedGuardedTvmTransientPinGuard(DualHotUpdateState *v, JSContext *c)
+        : vm(v),
+          ctx(c),
+          handle_base(v->transient_tvm_godot_handles.size()),
+          pin_base(v->transient_tvm_pinned_values.size()) {}
+    void rollback() noexcept {
+      if (!active || vm == nullptr) return;
+      if (ctx != nullptr) {
+        for (size_t idx = vm->transient_tvm_pinned_values.size(); idx > pin_base; --idx) {
+          JS_FreeValue(ctx, vm->transient_tvm_pinned_values[idx - 1u]);
+        }
+      }
+      vm->transient_tvm_pinned_values.resize(pin_base);
+      vm->transient_tvm_godot_handles.resize(handle_base);
+      active = false;
+    }
+    ~ScopedGuardedTvmTransientPinGuard() {
+      rollback();
+    }
+  };
+  ScopedGuardedTvmTransientPinGuard transient_guard(g_vm, ctx);
+  auto fail_to_fallback = [&]() -> JSValue {
+    transient_guard.rollback();
+    return invoke_fallback();
+  };
+#else
+  auto fail_to_fallback = [&]() -> JSValue {
+    return invoke_fallback();
+  };
+#endif
+
+  // Single-pass zero-side-effect argument validation & direct packing
+  for (uint32_t i = 0; i < n; ++i) {
+    const uint8_t pkind = fn.param_kinds[i];
+    if (pkind == TV_PARAM_F64) {
+      if (!JS_IsNumber(argv[i]) || JS_ToFloat64(ctx, &arg_f64[i], argv[i]) != 0) {
+        return fail_to_fallback();
+      }
+    } else if (pkind == TV_PARAM_I32) {
+      if (!JS_IsNumber(argv[i]) || JS_ToInt32(ctx, &arg_i32[i], argv[i]) != 0) {
+        return fail_to_fallback();
+      }
+    } else if (pkind == TV_PARAM_BOOL) {
+      if (!JS_IsBool(argv[i])) return fail_to_fallback();
+      const int bv = JS_ToBool(ctx, argv[i]);
+      if (bv < 0) return fail_to_fallback();
+      arg_i32[i] = bv > 0 ? 1 : 0;
+    } else if (pkind == TV_PARAM_BUF_VIEW) {
+      if (!extract_js_buffer_view_strict(ctx, argv[i], arg_bufs[i])) {
+        return fail_to_fallback();
+      }
+    } else if (pkind == TV_PARAM_OBJ_ID) {
+      if (!JS_IsObject(argv[i]) || JS_IsProxy(argv[i])) {
+        return fail_to_fallback();
+      }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+      if (g_vm->typed_bindings_installed && !entry.godot_method_checks.empty()) {
+        uint32_t cid = 0;
+        uint64_t handle = 0;
+        if (!godot::quickjs_peek_direct_typed_godot_object(argv[i], cid, handle)) {
+          return fail_to_fallback();
+        }
+        for (const auto &gc : entry.godot_method_checks) {
+          if (!check_godot_receiver_unmodified(ctx, g_vm, argv[i], gc)) {
+            return fail_to_fallback();
+          }
+        }
+        const size_t tidx = g_vm->transient_tvm_godot_handles.size();
+        g_vm->transient_tvm_godot_handles.push_back(BoundGodotNodeHandle{handle, cid});
+        g_vm->transient_tvm_pinned_values.push_back(JS_DupValue(ctx, argv[i]));
+        arg_i32[i] = -1 - static_cast<int32_t>(tidx);
+      } else {
+        int32_t iid = -1;
+        if (!extract_own_int32_prop_strict(ctx, argv[i], g_vm->atom_jb_inst_id, iid) ||
+            iid < 0 ||
+            g_vm->instances.find(iid) == g_vm->instances.end()) {
+          return fail_to_fallback();
+        }
+        arg_i32[i] = iid;
+      }
+#else
+      const uint8_t pmode = !entry.godot_method_checks.empty()
+          ? kStandaloneParamNodeBit
+          : standalone_get_tvm_param_mode(g_vm, entry.func_id, i);
+      for (const auto &gc : entry.godot_method_checks) {
+        if (!check_godot_receiver_unmodified(ctx, g_vm, argv[i], gc)) {
+          return fail_to_fallback();
+        }
+      }
+      int32_t h = kInvalidTvmObjHandle;
+      if (!resolve_guarded_standalone_obj_arg(ctx, argv[i], pmode, h)) {
+        return fail_to_fallback();
+      }
+      arg_i32[i] = h;
+#endif
+    } else if (pkind == TV_PARAM_OBJ_ARRAY) {
+      if (!JS_IsObject(argv[i]) || JS_IsProxy(argv[i]) || !JS_IsArray(argv[i]) || obj_scratch_used >= 4u) {
+        return fail_to_fallback();
+      }
+      int64_t alen = 0;
+      if (JS_GetLength(ctx, argv[i], &alen) != 0 || alen < 0 || alen > 1048576) {
+        clear_pending_js_exception(ctx);
+        return fail_to_fallback();
+      }
+      std::vector<int32_t> &slot_vec = obj_array_scratch[obj_scratch_used++];
+      const size_t cap = static_cast<size_t>(alen);
+      slot_vec.resize(cap);
+      for (size_t k = 0; k < cap; ++k) {
+        JSAtom katom = JS_NewAtomUInt32(ctx, static_cast<uint32_t>(k));
+        ScopedJsPropDesc edesc(ctx);
+        const int er = edesc.query(argv[i], katom);
+        JS_FreeAtom(ctx, katom);
+        if (er <= 0 || (edesc.desc.flags & JS_PROP_GETSET) != 0) {
+          if (er < 0) clear_pending_js_exception(ctx);
+          return fail_to_fallback();
+        }
+        JSValueConst elem = edesc.desc.value;
+        if (!JS_IsObject(elem) || JS_IsProxy(elem)) {
+          return fail_to_fallback();
+        }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+        if (g_vm->typed_bindings_installed && !entry.godot_method_checks.empty()) {
+          uint32_t cid = 0;
+          uint64_t handle = 0;
+          if (!godot::quickjs_peek_direct_typed_godot_object(elem, cid, handle)) {
+            return fail_to_fallback();
+          }
+          for (const auto &gc : entry.godot_method_checks) {
+            if (!check_godot_receiver_unmodified(ctx, g_vm, elem, gc)) {
+              return fail_to_fallback();
+            }
+          }
+          const size_t tidx = g_vm->transient_tvm_godot_handles.size();
+          g_vm->transient_tvm_godot_handles.push_back(BoundGodotNodeHandle{handle, cid});
+          g_vm->transient_tvm_pinned_values.push_back(JS_DupValue(ctx, elem));
+          slot_vec[k] = -1 - static_cast<int32_t>(tidx);
+        } else {
+          int32_t iid = -1;
+          if (!extract_own_int32_prop_strict(ctx, elem, g_vm->atom_jb_inst_id, iid) ||
+              iid < 0 ||
+              g_vm->instances.find(iid) == g_vm->instances.end()) {
+            return fail_to_fallback();
+          }
+          slot_vec[k] = iid;
+        }
+#else
+        const uint8_t pmode = !entry.godot_method_checks.empty()
+            ? kStandaloneParamNodeBit
+            : standalone_get_tvm_param_mode(g_vm, entry.func_id, i);
+        for (const auto &gc : entry.godot_method_checks) {
+          if (!check_godot_receiver_unmodified(ctx, g_vm, elem, gc)) {
+            return fail_to_fallback();
+          }
+        }
+        int32_t h = kInvalidTvmObjHandle;
+        if (!resolve_guarded_standalone_obj_arg(ctx, elem, pmode, h)) {
+          return fail_to_fallback();
+        }
+        slot_vec[k] = h;
+#endif
+      }
+      arg_bufs[i].data = slot_vec.empty() ? nullptr : reinterpret_cast<uint8_t *>(slot_vec.data());
+      arg_bufs[i].byte_length = static_cast<uint32_t>(slot_vec.size() * sizeof(int32_t));
+    } else {
+      return fail_to_fallback();
+    }
+  }
+
+  // All guards verified with zero observable side effects -> execute TVM!
+  JB_P3_DIAG_INC(trampoline_calls);
+  JB_P3_DIAG_INC_FUNC(func_trampoline_counts, entry.func_id);
+  JB_P3_DIAG_SCOPE(LAYER_TRAMPOLINE);
+
+  JSValue this_copy = this_val;
+  TvHostBridge bridge;
+  bridge.opaque_ctx = g_vm;
+  bridge.opaque_this = &this_copy;
+  if (entry.is_class_method && verified_inst_id >= 0) {
+    if (static_cast<size_t>(verified_inst_id) < g_vm->fast_obj_fields_ptrs.size()) {
+      bridge.fast_this_fields = g_vm->fast_obj_fields_ptrs[static_cast<size_t>(verified_inst_id)];
+      bridge.fast_this_count = g_vm->fast_obj_counts[static_cast<size_t>(verified_inst_id)];
+    }
+    bridge.self_node_handle = verified_node_handle;
+  }
+  bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
+  bridge.fast_obj_counts_table = g_vm->fast_obj_counts.empty() ? nullptr : g_vm->fast_obj_counts.data();
+  bridge.fast_obj_table_cap = static_cast<uint32_t>(g_vm->fast_obj_fields_ptrs.size());
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
   if (g_vm->bound_godot_node_count > 0) {
     bridge.gd_pos3d_table = nullptr;
@@ -1941,8 +3842,9 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
   attach_generic_godot_tvm_callbacks(bridge);
 
   TvCallResult res;
-  const bool exec_ok = g_vm->tvm.execute(func_id, arg_f64, arg_i32, arg_bufs, n, &bridge, res, 0);
+  const bool exec_ok = g_vm->tvm.execute(entry.func_id, arg_f64, arg_i32, arg_bufs, n, &bridge, res, 0);
   if (!exec_ok) {
+    JB_P3_DIAG_INC(trampoline_traps);
     const std::string tok = format_tvm_trap_token(g_vm->tvm.last_trap);
     g_vm->last_error = tok;
     return JS_ThrowInternalError(ctx, "%s", tok.c_str());
@@ -1956,6 +3858,414 @@ JSValue qjs_tvm_trampoline(JSContext *ctx, JSValueConst this_val, int argc, JSVa
     case TV_RET_KIND_BOOL: return JS_NewBool(ctx, res.i32_val != 0);
     default:               return JS_UNDEFINED;
   }
+}
+
+static bool parse_godot_method_checks_array(
+    JSContext *ctx,
+    DualHotUpdateState *st,
+    JSValueConst specs_arr,
+    std::vector<GuardedGodotMethodCheck> &out_checks,
+    bool &out_has_prop_get,
+    bool &out_has_prop_set) {
+  out_has_prop_get = false;
+  out_has_prop_set = false;
+  if (st == nullptr || JS_IsUndefined(specs_arr) || JS_IsNull(specs_arr)) return true;
+  if (!JS_IsArray(specs_arr) || JS_IsProxy(specs_arr)) return false;
+  int64_t len = 0;
+  if (JS_GetLength(ctx, specs_arr, &len) != 0 || len < 0 || len > 128) {
+    clear_pending_js_exception(ctx);
+    return false;
+  }
+  if (len == 0) return true;
+  if (!st->trusted_sdk.generated_captured) return false;
+
+  for (int64_t i = 0; i < len; ++i) {
+    JSValue item = JS_GetPropertyUint32(ctx, specs_arr, static_cast<uint32_t>(i));
+    if (JS_IsException(item) || !JS_IsArray(item) || JS_IsProxy(item)) {
+      if (JS_IsException(item)) clear_pending_js_exception(ctx);
+      JS_FreeValue(ctx, item);
+      return false;
+    }
+    JSValue cls_val = JS_GetPropertyUint32(ctx, item, 0);
+    JSValue mem_val = JS_GetPropertyUint32(ctx, item, 1);
+    JSValue kind_val = JS_GetPropertyUint32(ctx, item, 2);
+    JS_FreeValue(ctx, item);
+    if (JS_IsException(cls_val) || JS_IsException(mem_val) || JS_IsException(kind_val) ||
+        !JS_IsString(cls_val) || !JS_IsString(mem_val)) {
+      clear_pending_js_exception(ctx);
+      JS_FreeValue(ctx, cls_val);
+      JS_FreeValue(ctx, mem_val);
+      JS_FreeValue(ctx, kind_val);
+      return false;
+    }
+    int32_t kind_flag = 0;
+    if (JS_IsNumber(kind_val)) (void)JS_ToInt32(ctx, &kind_flag, kind_val);
+    JS_FreeValue(ctx, kind_val);
+
+    const char *cls_c = JS_ToCString(ctx, cls_val);
+    const char *mem_c = JS_ToCString(ctx, mem_val);
+    JS_FreeValue(ctx, cls_val);
+    JS_FreeValue(ctx, mem_val);
+    if (cls_c == nullptr || mem_c == nullptr) {
+      if (cls_c != nullptr) JS_FreeCString(ctx, cls_c);
+      if (mem_c != nullptr) JS_FreeCString(ctx, mem_c);
+      return false;
+    }
+    std::string member_str(mem_c);
+    std::string key = std::string(cls_c) + "." + member_str;
+    JS_FreeCString(ctx, cls_c);
+    JS_FreeCString(ctx, mem_c);
+
+    auto mit = st->trusted_sdk.members.find(key);
+    if (mit == st->trusted_sdk.members.end()) {
+      return false;
+    }
+    const TrustedSdkMemberRecord &mrec = mit->second;
+    const bool want_accessor = (kind_flag >= 1);
+    if (mrec.is_accessor != want_accessor) {
+      return false;
+    }
+    if (want_accessor) {
+      if (!JS_IsFunction(ctx, mrec.expected_getter)) return false;
+      if (kind_flag >= 2 && !JS_IsFunction(ctx, mrec.expected_setter)) return false;
+      out_has_prop_get = true;
+      if (kind_flag >= 2) out_has_prop_set = true;
+    } else {
+      if (!JS_IsFunction(ctx, mrec.expected_fn)) return false;
+    }
+
+    GuardedGodotMethodCheck chk;
+    chk.declaring_proto = JS_DupValue(ctx, mrec.declaring_proto);
+    chk.method_atom = JS_DupAtom(ctx, mrec.member_atom);
+    chk.member_name = std::move(member_str);
+    chk.is_accessor = mrec.is_accessor;
+    chk.require_setter = (kind_flag >= 2);
+    chk.expected_fn = JS_DupValue(ctx, mrec.expected_fn);
+    chk.expected_getter = JS_DupValue(ctx, mrec.expected_getter);
+    chk.expected_setter = JS_DupValue(ctx, mrec.expected_setter);
+    out_checks.push_back(std::move(chk));
+  }
+  return true;
+}
+
+static bool parse_array_bounds_array(
+    JSContext *ctx,
+    JSValueConst bounds_arr,
+    uint8_t param_count,
+    std::vector<GuardedObjArrayBoundCheck> &out_bounds) {
+  if (JS_IsUndefined(bounds_arr) || JS_IsNull(bounds_arr)) return true;
+  if (!JS_IsArray(bounds_arr) || JS_IsProxy(bounds_arr)) return false;
+  int64_t len = 0;
+  if (JS_GetLength(ctx, bounds_arr, &len) != 0 || len < 0 || len > 32) {
+    clear_pending_js_exception(ctx);
+    return false;
+  }
+  for (int64_t i = 0; i < len; ++i) {
+    JSValue item = JS_GetPropertyUint32(ctx, bounds_arr, static_cast<uint32_t>(i));
+    if (JS_IsException(item) || !JS_IsArray(item) || JS_IsProxy(item)) {
+      if (JS_IsException(item)) clear_pending_js_exception(ctx);
+      JS_FreeValue(ctx, item);
+      return false;
+    }
+    JSValue v0 = JS_GetPropertyUint32(ctx, item, 0);
+    JSValue v1 = JS_GetPropertyUint32(ctx, item, 1);
+    JSValue v2 = JS_GetPropertyUint32(ctx, item, 2);
+    JS_FreeValue(ctx, item);
+    int32_t aidx = -1, min_len = -1, bpidx = -1;
+    const bool ok = !JS_IsException(v0) && !JS_IsException(v1) && !JS_IsException(v2) &&
+        JS_IsNumber(v0) && JS_IsNumber(v1) && JS_IsNumber(v2) &&
+        JS_ToInt32(ctx, &aidx, v0) == 0 &&
+        JS_ToInt32(ctx, &min_len, v1) == 0 &&
+        JS_ToInt32(ctx, &bpidx, v2) == 0;
+    JS_FreeValue(ctx, v0);
+    JS_FreeValue(ctx, v1);
+    JS_FreeValue(ctx, v2);
+    if (!ok || aidx < 0 || aidx >= static_cast<int32_t>(param_count) ||
+        min_len < 0 || bpidx < -1 || bpidx >= static_cast<int32_t>(param_count)) {
+      clear_pending_js_exception(ctx);
+      return false;
+    }
+    GuardedObjArrayBoundCheck b;
+    b.array_param_idx = static_cast<uint8_t>(aidx);
+    b.min_len = static_cast<uint32_t>(min_len);
+    b.bound_param_idx = static_cast<int8_t>(bpidx);
+    out_bounds.push_back(b);
+  }
+  return true;
+}
+
+static JSValue qjs_tvm_wrap_guarded(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  // Args: (slotId, origFn, godotSpecs, vec2CheckFlags, arrayBounds)
+  if (g_vm == nullptr || argc < 2) return argc >= 2 ? JS_DupValue(ctx, argv[1]) : JS_UNDEFINED;
+  int32_t slot_id = -1;
+  if (JS_ToInt32(ctx, &slot_id, argv[0]) != 0 || slot_id < 0 ||
+      static_cast<size_t>(slot_id) >= g_vm->tvm.functions.size() ||
+      g_vm->tvm.functions[static_cast<size_t>(slot_id)].code.empty() ||
+      !JS_IsFunction(ctx, argv[1])) {
+    return JS_DupValue(ctx, argv[1]);
+  }
+  const TvFunction &tv_fn = g_vm->tvm.functions[static_cast<size_t>(slot_id)];
+  GuardedTvmEntry entry;
+  entry.func_id = static_cast<uint32_t>(slot_id);
+  entry.expected_epoch = g_vm->reload_epoch;
+  entry.is_class_method = false;
+  entry.fallback_fn = JS_DupValue(ctx, argv[1]);
+  if (argc >= 4 && JS_IsNumber(argv[3])) {
+    int32_t vflags = 0;
+    if (JS_ToInt32(ctx, &vflags, argv[3]) == 0 && vflags >= 0) {
+      entry.vec2_check_flags = static_cast<uint8_t>(vflags & 3);
+    }
+  }
+  if (argc >= 3 && !parse_godot_method_checks_array(
+          ctx, g_vm, argv[2], entry.godot_method_checks, entry.has_prop_get, entry.has_prop_set)) {
+    free_guarded_tvm_entry(ctx, entry);
+    return JS_DupValue(ctx, argv[1]);
+  }
+  if (argc >= 5 && !parse_array_bounds_array(ctx, argv[4], tv_fn.param_count, entry.array_bounds)) {
+    free_guarded_tvm_entry(ctx, entry);
+    return JS_DupValue(ctx, argv[1]);
+  }
+  const int guard_id = static_cast<int>(g_vm->guarded_tvm_entries.size());
+  JSValue cdata[2] = { argv[1], JS_NewUint32(ctx, entry.expected_epoch) };
+  JSValue wrapped = JS_NewCFunctionData(
+      ctx,
+      &qjs_tvm_guarded_trampoline,
+      tv_fn.param_count,
+      guard_id,
+      2,
+      cdata);
+  JS_FreeValue(ctx, cdata[1]);
+  if (JS_IsException(wrapped)) {
+    clear_pending_js_exception(ctx);
+    free_guarded_tvm_entry(ctx, entry);
+    return JS_DupValue(ctx, argv[1]);
+  }
+  entry.guarded_fn = JS_DupValue(ctx, wrapped);
+  g_vm->guarded_tvm_func_ids.insert(static_cast<uint32_t>(slot_id));
+  g_vm->guarded_tvm_entries.push_back(std::move(entry));
+  return wrapped;
+}
+
+static JSValue qjs_tvm_bind_guarded(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+  // Args:
+  // 0:slotId, 1:Ctor, 2:methodName, 3:godotSpecs, 4:helperNames, 5:isUpdate, 6:isPhysics,
+  // 7:origCtor, 8:origProto, 9:origMethod, 10:vec2CheckFlags, 11:arrayBounds, 12:origHelpers, 13:usesSelfOwner
+  if (g_vm == nullptr || argc < 10) return JS_FALSE;
+  int32_t slot_id = -1;
+  if (JS_ToInt32(ctx, &slot_id, argv[0]) != 0 || slot_id < 0 ||
+      static_cast<size_t>(slot_id) >= g_vm->tvm.functions.size() ||
+      g_vm->tvm.functions[static_cast<size_t>(slot_id)].code.empty() ||
+      !JS_IsFunction(ctx, argv[1]) ||
+      JS_IsProxy(argv[1]) ||
+      !js_same_obj(argv[1], argv[7]) ||
+      !JS_IsObject(argv[8]) ||
+      JS_IsProxy(argv[8]) ||
+      !JS_IsFunction(ctx, argv[9])) {
+    return JS_FALSE;
+  }
+
+  // Verify Ctor.prototype is still own data property equal to origProto (zero getter invocation)
+  ScopedJsPropDesc proto_desc(ctx);
+  if (proto_desc.query(argv[1], g_vm->atom_prototype) <= 0 ||
+      (proto_desc.desc.flags & JS_PROP_GETSET) != 0 ||
+      !js_same_obj(proto_desc.desc.value, argv[8])) {
+    return JS_FALSE;
+  }
+  JSValueConst proto = argv[8];
+
+  JSAtom method_atom = JS_ValueToAtom(ctx, argv[2]);
+  if (method_atom == JS_ATOM_NULL) {
+    clear_pending_js_exception(ctx);
+    return JS_FALSE;
+  }
+  // Verify live proto[methodName] is STILL own data property equal to origMethod (catches ALL pre-binding mutations!)
+  ScopedJsPropDesc live_desc(ctx);
+  if (live_desc.query(proto, method_atom) <= 0 ||
+      (live_desc.desc.flags & JS_PROP_GETSET) != 0 ||
+      !js_same_obj(live_desc.desc.value, argv[9])) {
+    JS_FreeAtom(ctx, method_atom);
+    return JS_FALSE;
+  }
+
+  const TvFunction &tv_fn = g_vm->tvm.functions[static_cast<size_t>(slot_id)];
+  GuardedTvmEntry entry;
+  entry.func_id = static_cast<uint32_t>(slot_id);
+  entry.expected_epoch = g_vm->reload_epoch;
+  entry.is_class_method = true;
+  entry.is_update = (JS_ToBool(ctx, argv[5]) > 0);
+  entry.is_physics = (JS_ToBool(ctx, argv[6]) > 0);
+  entry.fallback_fn = JS_DupValue(ctx, argv[9]);
+  entry.expected_proto = JS_DupValue(ctx, proto);
+  entry.method_atom = method_atom; // transfers ownership
+  if (argc >= 11 && JS_IsNumber(argv[10])) {
+    int32_t vflags = 0;
+    if (JS_ToInt32(ctx, &vflags, argv[10]) == 0 && vflags >= 0) {
+      entry.vec2_check_flags = static_cast<uint8_t>(vflags & 3);
+    }
+  }
+  const bool uses_self_owner = (argc >= 14) ? (JS_ToBool(ctx, argv[13]) > 0) : false;
+
+  if (!parse_godot_method_checks_array(
+          ctx, g_vm, argv[3], entry.godot_method_checks, entry.has_prop_get, entry.has_prop_set)) {
+    free_guarded_tvm_entry(ctx, entry);
+    return JS_FALSE;
+  }
+  if (argc >= 12 && !parse_array_bounds_array(ctx, argv[11], tv_fn.param_count, entry.array_bounds)) {
+    free_guarded_tvm_entry(ctx, entry);
+    return JS_FALSE;
+  }
+
+  // Verify inheritance from PRISTINE GodotBehaviour.prototype captured at SDK load time
+  // (NEVER trust already-mutated GodotBehaviour.prototype!)
+  const bool require_behaviour_chain = uses_self_owner || !entry.godot_method_checks.empty();
+  if (g_vm->trusted_sdk.behaviour_captured) {
+    JSValue bcur = JS_GetPrototype(ctx, proto);
+    bool reached_beh = false;
+    for (int hop = 0; hop < 16 && JS_IsObject(bcur) && !JS_IsProxy(bcur); ++hop) {
+      if (js_same_obj(bcur, g_vm->trusted_sdk.behaviour_proto)) {
+        entry.behaviour_proto = JS_DupValue(ctx, g_vm->trusted_sdk.behaviour_proto);
+        entry.expected_owner_getter = JS_DupValue(ctx, g_vm->trusted_sdk.expected_owner_getter);
+        entry.expected_get_native_node = JS_DupValue(ctx, g_vm->trusted_sdk.expected_get_native_node);
+        entry.has_behaviour_owner_chain = true;
+        reached_beh = true;
+        break;
+      }
+      JSValue next = JS_GetPrototype(ctx, bcur);
+      JS_FreeValue(ctx, bcur);
+      if (JS_IsException(next)) {
+        clear_pending_js_exception(ctx);
+        bcur = JS_NULL;
+        break;
+      }
+      bcur = next;
+    }
+    JS_FreeValue(ctx, bcur);
+    if (require_behaviour_chain && !reached_beh) {
+      free_guarded_tvm_entry(ctx, entry);
+      return JS_FALSE;
+    }
+  } else if (require_behaviour_chain) {
+    free_guarded_tvm_entry(ctx, entry);
+    return JS_FALSE;
+  }
+
+  // Helper checks (for opt-in guarded same-class helper calls)
+  if (JS_IsArray(argv[4]) && !JS_IsProxy(argv[4])) {
+    int64_t hlen = 0;
+    if (JS_GetLength(ctx, argv[4], &hlen) != 0 || hlen < 0 || hlen > 64) {
+      clear_pending_js_exception(ctx);
+      free_guarded_tvm_entry(ctx, entry);
+      return JS_FALSE;
+    }
+    if (hlen > 0) {
+      if (argc < 13 || !JS_IsArray(argv[12]) || JS_IsProxy(argv[12])) {
+        free_guarded_tvm_entry(ctx, entry);
+        return JS_FALSE;
+      }
+      for (int64_t i = 0; i < hlen; ++i) {
+        JSValue hname = JS_GetPropertyUint32(ctx, argv[4], static_cast<uint32_t>(i));
+        JSValue orig_h = JS_GetPropertyUint32(ctx, argv[12], static_cast<uint32_t>(i));
+        if (JS_IsException(hname) || JS_IsException(orig_h) || !JS_IsFunction(ctx, orig_h)) {
+          clear_pending_js_exception(ctx);
+          JS_FreeValue(ctx, hname);
+          JS_FreeValue(ctx, orig_h);
+          free_guarded_tvm_entry(ctx, entry);
+          return JS_FALSE;
+        }
+        JSAtom hatom = JS_ValueToAtom(ctx, hname);
+        JS_FreeValue(ctx, hname);
+        if (hatom == JS_ATOM_NULL) {
+          clear_pending_js_exception(ctx);
+          JS_FreeValue(ctx, orig_h);
+          free_guarded_tvm_entry(ctx, entry);
+          return JS_FALSE;
+        }
+        ScopedJsPropDesc hdesc(ctx);
+        if (hdesc.query(proto, hatom) <= 0 ||
+            (hdesc.desc.flags & JS_PROP_GETSET) != 0 ||
+            !JS_IsFunction(ctx, hdesc.desc.value)) {
+          JS_FreeAtom(ctx, hatom);
+          JS_FreeValue(ctx, orig_h);
+          free_guarded_tvm_entry(ctx, entry);
+          return JS_FALSE;
+        }
+        bool helper_proven = js_same_obj(hdesc.desc.value, orig_h);
+        if (!helper_proven) {
+          // Pass-0 may have already bound this exact helper method via qjs_tvm_bind_guarded
+          for (const auto &prev : g_vm->guarded_tvm_entries) {
+            if (prev.is_class_method &&
+                prev.expected_epoch == entry.expected_epoch &&
+                prev.method_atom == hatom &&
+                js_same_obj(prev.expected_proto, proto) &&
+                js_same_obj(prev.fallback_fn, orig_h) &&
+                js_same_obj(prev.guarded_fn, hdesc.desc.value)) {
+              helper_proven = true;
+              break;
+            }
+          }
+        }
+        JS_FreeValue(ctx, orig_h);
+        if (!helper_proven) {
+          JS_FreeAtom(ctx, hatom);
+          free_guarded_tvm_entry(ctx, entry);
+          return JS_FALSE;
+        }
+        GuardedHelperCheck hc;
+        hc.helper_atom = hatom;
+        hc.expected_fn = JS_DupValue(ctx, hdesc.desc.value);
+        entry.helper_checks.push_back(std::move(hc));
+      }
+    }
+  }
+
+  const int guard_id = static_cast<int>(g_vm->guarded_tvm_entries.size());
+  JSValue cdata[2] = { entry.fallback_fn, JS_NewUint32(ctx, entry.expected_epoch) };
+  JSValue guarded_fn = JS_NewCFunctionData(
+      ctx,
+      &qjs_tvm_guarded_trampoline,
+      tv_fn.param_count,
+      guard_id,
+      2,
+      cdata);
+  JS_FreeValue(ctx, cdata[1]);
+  if (JS_IsException(guarded_fn)) {
+    clear_pending_js_exception(ctx);
+    free_guarded_tvm_entry(ctx, entry);
+    return JS_FALSE;
+  }
+  entry.guarded_fn = JS_DupValue(ctx, guarded_fn);
+
+  // Install guarded trampoline on Ctor.prototype[methodName]
+  const int set_rc = JS_SetProperty(ctx, proto, entry.method_atom, guarded_fn); // consumes guarded_fn
+  if (set_rc <= 0) {
+    if (set_rc < 0) clear_pending_js_exception(ctx);
+    free_guarded_tvm_entry(ctx, entry);
+    return JS_FALSE;
+  }
+
+  g_vm->guarded_tvm_func_ids.insert(static_cast<uint32_t>(slot_id));
+  void *ctor_ptr = JS_VALUE_GET_PTR(argv[1]);
+  if (entry.is_update) {
+    g_vm->guarded_update_by_ctor_ptr[ctor_ptr] = guard_id;
+    // Informational non-writable metadata only (runtime dispatch NEVER trusts JS tags)
+    if (JS_DefinePropertyValueStr(ctx, argv[1], "__tvmUpdateSlot", JS_NewInt32(ctx, slot_id), JS_PROP_ENUMERABLE) < 0) {
+      clear_pending_js_exception(ctx);
+    }
+    if (JS_DefinePropertyValueStr(ctx, argv[1], "__tvmUpdateGuardId", JS_NewInt32(ctx, guard_id), JS_PROP_ENUMERABLE) < 0) {
+      clear_pending_js_exception(ctx);
+    }
+  }
+  if (entry.is_physics) {
+    g_vm->guarded_physics_by_ctor_ptr[ctor_ptr] = guard_id;
+    if (JS_DefinePropertyValueStr(ctx, argv[1], "__tvmPhysicsSlot", JS_NewInt32(ctx, slot_id), JS_PROP_ENUMERABLE) < 0) {
+      clear_pending_js_exception(ctx);
+    }
+    if (JS_DefinePropertyValueStr(ctx, argv[1], "__tvmPhysicsGuardId", JS_NewInt32(ctx, guard_id), JS_PROP_ENUMERABLE) < 0) {
+      clear_pending_js_exception(ctx);
+    }
+  }
+  g_vm->guarded_tvm_entries.push_back(std::move(entry));
+  return JS_TRUE;
 }
 
 std::string normalize_module_path(const std::string &base_dir, const std::string &spec) {
@@ -2114,6 +4424,20 @@ JSValue load_commonjs_module_from_list(
   JS_FreeValue(ctx, mod.exports_val);
   mod.exports_val = JS_DupValue(ctx, final_exports);
   mod.loaded = true;
+
+  // Capture pristine SDK module exports & prototypes right as each defining SDK module finishes,
+  // BEFORE returning `final_exports` to any user module!
+  if (mod.module_id == "node_modules/godottsx/godot-typed-api.js") {
+    capture_trusted_sdk_typed_api(ctx, g_vm, final_exports);
+  } else if (mod.module_id == "node_modules/godottsx/behaviour-runtime.js") {
+    capture_trusted_sdk_behaviour(ctx, g_vm, final_exports, is_vendor);
+  } else if (mod.module_id == "node_modules/godottsx/generated/godot.typed.generated.js") {
+    capture_trusted_sdk_generated(ctx, g_vm, final_exports, is_vendor);
+  } else if (mod.module_id == "node_modules/godottsx/index.js") {
+    capture_trusted_sdk_index(ctx, g_vm, final_exports, is_vendor);
+  } else if (mod.module_id == "node_modules/godottsx/godot.js") {
+    capture_trusted_sdk_godot_entry(ctx, g_vm, final_exports, is_vendor);
+  }
 
   drain_jobs(ctx);
   return final_exports;
@@ -2703,6 +5027,7 @@ void cleanup_colocated_signal_state(DualHotUpdateState *st) {
 
 void cleanup_vendor_bundle_state(DualHotUpdateState *st) {
   if (st == nullptr) return;
+  free_trusted_sdk_bundle_tier(st, false, true);
   if (st->ctx != nullptr) {
     for (auto &m : st->vendor_modules) {
       JS_FreeValue(st->ctx, m.exports_val);
@@ -2720,9 +5045,12 @@ void cleanup_vm_bundle_state(DualHotUpdateState *st) {
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
   cleanup_colocated_signal_state(st);
 #endif
+  free_guarded_tvm_entries(st);
+  free_trusted_sdk_bundle_tier(st, true, false);
   if (st->ctx != nullptr) {
     for (auto &kv : st->instances) {
       JS_FreeValue(st->ctx, kv.second.js_instance);
+      JS_FreeValue(st->ctx, kv.second.bound_owner_js);
     }
     for (auto &m : st->modules) {
       JS_FreeValue(st->ctx, m.exports_val);
@@ -2742,6 +5070,9 @@ void cleanup_vm_bundle_state(DualHotUpdateState *st) {
   st->module_index_by_id.clear();
   st->tvm_atoms.clear();
   st->tvm.clear();
+#if !defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  st->standalone_tvm_param_modes.clear();
+#endif
   st->entry_module_id.clear();
   st->manifest_json.clear();
   st->script_meta_json.clear();
@@ -2760,9 +5091,14 @@ void install_tvm_global_bindings(DualHotUpdateState *st) {
 
   JSValue global = JS_GetGlobalObject(ctx);
   JSValue fn_table = JS_NewArray(ctx);
+#if !defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  compute_standalone_tvm_param_modes(st);
+  JSValue epoch_val = JS_NewUint32(ctx, st->reload_epoch);
+#endif
   for (size_t i = 0; i < st->tvm.functions.size(); ++i) {
     const TvFunction &fn = st->tvm.functions[i];
     if (fn.code.empty()) continue;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
     JSValue cfn = JS_NewCFunctionMagic(
         ctx,
         &qjs_tvm_trampoline,
@@ -2770,8 +5106,20 @@ void install_tvm_global_bindings(DualHotUpdateState *st) {
         fn.param_count,
         JS_CFUNC_generic_magic,
         static_cast<int>(i));
+#else
+    JSValue cfn = JS_NewCFunctionData(
+        ctx,
+        &qjs_tvm_trampoline_standalone,
+        fn.param_count,
+        static_cast<int>(i),
+        1,
+        &epoch_val);
+#endif
     JS_SetPropertyUint32(ctx, fn_table, static_cast<uint32_t>(i), cfn);
   }
+#if !defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  JS_FreeValue(ctx, epoch_val);
+#endif
   JS_SetPropertyStr(ctx, global, "__jb_tvm_fns", fn_table);
   JS_SetPropertyStr(ctx, global, "__jb_gd_set_pos3d", JS_NewCFunction(ctx, &qjs_gd_set_pos3d, "__jb_gd_set_pos3d", 4));
   JS_SetPropertyStr(ctx, global, "__jb_gd_get_pos3d", JS_NewCFunction(ctx, &qjs_gd_get_pos3d, "__jb_gd_get_pos3d", 3));
@@ -2817,6 +5165,57 @@ int32_t jb_hu_init(uint32_t node_table_capacity) {
     g_vm->ctx = JS_NewContext(g_vm->rt);
     if (g_vm->ctx == nullptr) return -2;
     g_vm->atom_jb_inst_id = JS_NewAtom(g_vm->ctx, "__jbInstId");
+    g_vm->atom_node_handle = JS_NewAtom(g_vm->ctx, "__nodeHandle");
+    g_vm->atom_owner = JS_NewAtom(g_vm->ctx, "owner");
+    g_vm->atom_node = JS_NewAtom(g_vm->ctx, "node");
+    g_vm->atom_get_native_node = JS_NewAtom(g_vm->ctx, "getNativeNode");
+    g_vm->atom_get_direct_native_object = JS_NewAtom(g_vm->ctx, "getDirectNativeObject");
+    g_vm->atom_call_direct_typed_method = JS_NewAtom(g_vm->ctx, "callDirectTypedMethod");
+    g_vm->atom_get_direct_typed_property = JS_NewAtom(g_vm->ctx, "getDirectTypedProperty");
+    g_vm->atom_get_typed_property = JS_NewAtom(g_vm->ctx, "getTypedProperty");
+    g_vm->atom_set_typed_property = JS_NewAtom(g_vm->ctx, "setTypedProperty");
+    g_vm->atom_native_object = JS_NewAtom(g_vm->ctx, "nativeObject");
+    g_vm->atom_call_by_id = JS_NewAtom(g_vm->ctx, "__godottsxCallById");
+    g_vm->atom_get_property = JS_NewAtom(g_vm->ctx, "getProperty");
+    g_vm->atom_set_property = JS_NewAtom(g_vm->ctx, "setProperty");
+    g_vm->atom_prototype = JS_NewAtom(g_vm->ctx, "prototype");
+    g_vm->atom_vector2 = JS_NewAtom(g_vm->ctx, "Vector2");
+    g_vm->atom_x = JS_NewAtom(g_vm->ctx, "x");
+    g_vm->atom_y = JS_NewAtom(g_vm->ctx, "y");
+    g_vm->atom_map = JS_NewAtom(g_vm->ctx, "map");
+    g_vm->atom_process = JS_NewAtom(g_vm->ctx, "_process");
+    g_vm->atom_physics_process = JS_NewAtom(g_vm->ctx, "_physics_process");
+    {
+      JSValue global = JS_GetGlobalObject(g_vm->ctx);
+      JSValue sym_ctor = JS_GetPropertyStr(g_vm->ctx, global, "Symbol");
+      if (JS_IsObject(sym_ctor)) {
+        JSValue sym_hi = JS_GetPropertyStr(g_vm->ctx, sym_ctor, "hasInstance");
+        if (JS_IsSymbol(sym_hi)) {
+          g_vm->atom_has_instance = JS_ValueToAtom(g_vm->ctx, sym_hi);
+        }
+        JS_FreeValue(g_vm->ctx, sym_hi);
+      }
+      JS_FreeValue(g_vm->ctx, sym_ctor);
+      // Install guarded TVM binders once as non-writable, non-configurable globals so user code cannot forge/replace them.
+      if (JS_DefinePropertyValueStr(
+              g_vm->ctx,
+              global,
+              "__jb_tvm_wrap_guarded",
+              JS_NewCFunction(g_vm->ctx, &qjs_tvm_wrap_guarded, "__jb_tvm_wrap_guarded", 5),
+              0) < 0) {
+        clear_pending_js_exception(g_vm->ctx);
+      }
+      if (JS_DefinePropertyValueStr(
+              g_vm->ctx,
+              global,
+              "__jb_tvm_bind_guarded",
+              JS_NewCFunction(g_vm->ctx, &qjs_tvm_bind_guarded, "__jb_tvm_bind_guarded", 14),
+              0) < 0) {
+        clear_pending_js_exception(g_vm->ctx);
+      }
+      JS_FreeValue(g_vm->ctx, global);
+    }
+    capture_js_intrinsics_snapshot(g_vm);
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
     ensure_qjs_godot_obj_class(g_vm);
     ensure_colocated_typed_bindings_installed(g_vm);
@@ -2839,6 +5238,7 @@ void jb_hu_dispose() {
   if (g_vm == nullptr) return;
   cleanup_vm_bundle_state(g_vm);
   cleanup_vendor_bundle_state(g_vm);
+  free_trusted_sdk_context_tier(g_vm);
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
   if (g_vm->ctx != nullptr) {
     for (JSValue &pinned : g_vm->transient_tvm_pinned_values) {
@@ -2862,6 +5262,30 @@ void jb_hu_dispose() {
       JS_FreeAtom(g_vm->ctx, g_vm->atom_jb_inst_id);
       g_vm->atom_jb_inst_id = JS_ATOM_NULL;
     }
+    auto free_atom_slot = [](JSContext *c, JSAtom &a) {
+      if (a != JS_ATOM_NULL) { JS_FreeAtom(c, a); a = JS_ATOM_NULL; }
+    };
+    free_atom_slot(g_vm->ctx, g_vm->atom_node_handle);
+    free_atom_slot(g_vm->ctx, g_vm->atom_owner);
+    free_atom_slot(g_vm->ctx, g_vm->atom_node);
+    free_atom_slot(g_vm->ctx, g_vm->atom_get_native_node);
+    free_atom_slot(g_vm->ctx, g_vm->atom_get_direct_native_object);
+    free_atom_slot(g_vm->ctx, g_vm->atom_call_direct_typed_method);
+    free_atom_slot(g_vm->ctx, g_vm->atom_get_direct_typed_property);
+    free_atom_slot(g_vm->ctx, g_vm->atom_get_typed_property);
+    free_atom_slot(g_vm->ctx, g_vm->atom_set_typed_property);
+    free_atom_slot(g_vm->ctx, g_vm->atom_native_object);
+    free_atom_slot(g_vm->ctx, g_vm->atom_call_by_id);
+    free_atom_slot(g_vm->ctx, g_vm->atom_get_property);
+    free_atom_slot(g_vm->ctx, g_vm->atom_set_property);
+    free_atom_slot(g_vm->ctx, g_vm->atom_prototype);
+    free_atom_slot(g_vm->ctx, g_vm->atom_vector2);
+    free_atom_slot(g_vm->ctx, g_vm->atom_x);
+    free_atom_slot(g_vm->ctx, g_vm->atom_y);
+    free_atom_slot(g_vm->ctx, g_vm->atom_map);
+    free_atom_slot(g_vm->ctx, g_vm->atom_has_instance);
+    free_atom_slot(g_vm->ctx, g_vm->atom_process);
+    free_atom_slot(g_vm->ctx, g_vm->atom_physics_process);
     JS_FreeContext(g_vm->ctx);
     g_vm->ctx = nullptr;
   }
@@ -3154,6 +5578,7 @@ int32_t jb_hu_load_tvm_jse(const uint8_t *jse_bytes, uint32_t jse_len) {
     g_vm->last_error = "E_JSE_TVM_SECTION_MISSING";
     return -10;
   }
+  free_guarded_tvm_entries(g_vm);
   g_vm->tvm = std::move(parsed_tvm);
   install_tvm_global_bindings(g_vm);
   return 0;
@@ -3348,14 +5773,85 @@ static int32_t instantiate_gdclass_internal(
     JS_FreeValue(ctx, parsed);
   }
 
+  // Resolve guarded update/physics entries EXCLUSIVELY from C++-only ctor maps (NEVER trust writable JS tags).
   int32_t fast_upd = -1;
   int32_t fast_phy = -1;
-  JSValue upd_slot = JS_GetPropertyStr(ctx, ctor, "__tvmUpdateSlot");
-  if (JS_IsNumber(upd_slot)) (void)JS_ToInt32(ctx, &fast_upd, upd_slot);
-  JS_FreeValue(ctx, upd_slot);
-  JSValue phy_slot = JS_GetPropertyStr(ctx, ctor, "__tvmPhysicsSlot");
-  if (JS_IsNumber(phy_slot)) (void)JS_ToInt32(ctx, &fast_phy, phy_slot);
-  JS_FreeValue(ctx, phy_slot);
+  int32_t fast_upd_guard = -1;
+  int32_t fast_phy_guard = -1;
+  auto resolve_guarded_ctor_chain = [&](const std::unordered_map<void *, int32_t> &map, JSAtom method_atom) -> int32_t {
+    if (map.empty() || !JS_IsObject(ctor) || JS_IsProxy(ctor)) return -1;
+    JSValue cur = JS_DupValue(ctx, ctor);
+    int32_t found_gid = -1;
+    for (int hop = 0; hop < 16; ++hop) {
+      if (!JS_IsObject(cur) || JS_IsProxy(cur)) break;
+      auto mit = map.find(JS_VALUE_GET_PTR(cur));
+      if (mit != map.end()) {
+        found_gid = mit->second;
+        break;
+      }
+      // If a subclass prototype defines its own `_process` / `_physics_process`, stop walking up!
+      ScopedJsPropDesc pdesc(ctx);
+      if (pdesc.query(cur, g_vm->atom_prototype) > 0 &&
+          (pdesc.desc.flags & JS_PROP_GETSET) == 0 &&
+          JS_IsObject(pdesc.desc.value) &&
+          !JS_IsProxy(pdesc.desc.value)) {
+        if (!has_own_prop_none(ctx, pdesc.desc.value, method_atom)) {
+          break;
+        }
+      }
+      JSValue next = JS_GetPrototype(ctx, cur);
+      JS_FreeValue(ctx, cur);
+      if (JS_IsException(next)) {
+        clear_pending_js_exception(ctx);
+        cur = JS_UNDEFINED;
+        break;
+      }
+      cur = next;
+    }
+    JS_FreeValue(ctx, cur);
+    return found_gid;
+  };
+  auto is_guarded_only_tvm_slot = [&](int32_t slot) -> bool {
+    if (slot < 0 || static_cast<size_t>(slot) >= g_vm->tvm.functions.size()) return true;
+    const uint32_t u = static_cast<uint32_t>(slot);
+    if (g_vm->guarded_tvm_func_ids.find(u) != g_vm->guarded_tvm_func_ids.end()) return true;
+    for (uint64_t inst : g_vm->tvm.functions[u].code) {
+      if (static_cast<uint8_t>(inst & 0xffu) == static_cast<uint8_t>(TV_OP_GD_CALL_1_VEC2_EX)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  fast_upd_guard = resolve_guarded_ctor_chain(g_vm->guarded_update_by_ctor_ptr, g_vm->atom_process);
+  if (fast_upd_guard >= 0 && static_cast<size_t>(fast_upd_guard) < g_vm->guarded_tvm_entries.size()) {
+    fast_upd = static_cast<int32_t>(g_vm->guarded_tvm_entries[static_cast<size_t>(fast_upd_guard)].func_id);
+  } else {
+    fast_upd_guard = -1;
+    JSValue upd_slot = JS_GetPropertyStr(ctx, ctor, "__tvmUpdateSlot");
+    if (JS_IsNumber(upd_slot)) {
+      int32_t cand = -1;
+      if (JS_ToInt32(ctx, &cand, upd_slot) == 0 && !is_guarded_only_tvm_slot(cand)) {
+        fast_upd = cand;
+      }
+    }
+    JS_FreeValue(ctx, upd_slot);
+  }
+
+  fast_phy_guard = resolve_guarded_ctor_chain(g_vm->guarded_physics_by_ctor_ptr, g_vm->atom_physics_process);
+  if (fast_phy_guard >= 0 && static_cast<size_t>(fast_phy_guard) < g_vm->guarded_tvm_entries.size()) {
+    fast_phy = static_cast<int32_t>(g_vm->guarded_tvm_entries[static_cast<size_t>(fast_phy_guard)].func_id);
+  } else {
+    fast_phy_guard = -1;
+    JSValue phy_slot = JS_GetPropertyStr(ctx, ctor, "__tvmPhysicsSlot");
+    if (JS_IsNumber(phy_slot)) {
+      int32_t cand = -1;
+      if (JS_ToInt32(ctx, &cand, phy_slot) == 0 && !is_guarded_only_tvm_slot(cand)) {
+        fast_phy = cand;
+      }
+    }
+    JS_FreeValue(ctx, phy_slot);
+  }
   JS_FreeValue(ctx, ctor);
 
   const int32_t id = g_vm->next_instance_id++;
@@ -3365,8 +5861,12 @@ static int32_t instantiate_gdclass_internal(
   rec.instance_id = id;
   rec.node_handle = node_handle;
   rec.js_instance = inst;
+  rec.has_bound_owner_js = has_owner_args && JS_IsObject(owner_val);
+  rec.bound_owner_js = rec.has_bound_owner_js ? JS_DupValue(ctx, owner_val) : JS_UNDEFINED;
   rec.fast_update_tvm_id = fast_upd;
   rec.fast_physics_tvm_id = fast_phy;
+  rec.fast_update_guard_id = fast_upd_guard;
+  rec.fast_physics_guard_id = fast_phy_guard;
   g_vm->instances[id] = std::move(rec);
 
   // Invoke _ready() if defined
@@ -3397,6 +5897,7 @@ static int32_t instantiate_gdclass_internal(
       (void)JS_ToFloat64(ctx, &dv, cur);
       stored_rec.fast_fields[s] = dv;
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
       auto fast_getter = [](JSContext *gctx, JSValueConst this_val, int magic) -> JSValue {
         if (g_vm == nullptr) return JS_UNDEFINED;
         JSValue id_val = JS_GetPropertyStr(gctx, this_val, "__jbInstId");
@@ -3432,6 +5933,114 @@ static int32_t instantiate_gdclass_internal(
       JSValue setter_fn = JS_NewCFunction2(ctx, st.generic, "set_fast", 1, JS_CFUNC_setter_magic, static_cast<int>(s));
       JS_DeleteProperty(ctx, inst, g_vm->tvm_atoms[s], 0);
       JS_DefinePropertyGetSet(ctx, inst, g_vm->tvm_atoms[s], getter_fn, setter_fn, JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+#else
+      // Privately bind creation-time 32-bit reload_epoch + field slot in CFunctionData so stale
+      // descriptors or Reflect.get/set(oldObj, prop, newObj) cannot access new slots or run valueOf.
+      auto fast_getter = [](JSContext *gctx, JSValueConst this_val, int /*argc*/, JSValueConst * /*argv*/, int magic, JSValue *func_data) -> JSValue {
+        if (g_vm == nullptr || func_data == nullptr) return JS_UNDEFINED;
+        uint32_t expected_epoch = 0u;
+        if (JS_ToUint32(gctx, &expected_epoch, func_data[0]) != 0 ||
+            expected_epoch == 0u ||
+            g_vm->reload_epoch != expected_epoch) {
+          return JS_UNDEFINED;
+        }
+        bool has_tag = false;
+        int32_t iid = -1;
+        int32_t unused_nh = kInvalidTvmObjHandle;
+        if (!resolve_standalone_script_instance(gctx, this_val, has_tag, iid, unused_nh)) {
+          return JS_EXCEPTION;
+        }
+        if (iid < 0 || g_vm == nullptr || g_vm->reload_epoch != expected_epoch) {
+          return JS_UNDEFINED;
+        }
+        auto fit = g_vm->instances.find(iid);
+        if (fit == g_vm->instances.end() ||
+            !standalone_js_same_obj(fit->second.js_instance, this_val) ||
+            magic < 0 ||
+            static_cast<size_t>(magic) >= fit->second.fast_fields.size()) {
+          return JS_UNDEFINED;
+        }
+        return JS_NewFloat64(gctx, fit->second.fast_fields[static_cast<size_t>(magic)]);
+      };
+      auto fast_setter = [](JSContext *sctx, JSValueConst this_val, int argc, JSValueConst *argv, int magic, JSValue *func_data) -> JSValue {
+        if (g_vm == nullptr || func_data == nullptr) return JS_UNDEFINED;
+        uint32_t expected_epoch = 0u;
+        if (JS_ToUint32(sctx, &expected_epoch, func_data[0]) != 0 ||
+            expected_epoch == 0u ||
+            g_vm->reload_epoch != expected_epoch) {
+          return JS_UNDEFINED;
+        }
+        bool has_tag = false;
+        int32_t iid = -1;
+        int32_t unused_nh = kInvalidTvmObjHandle;
+        if (!resolve_standalone_script_instance(sctx, this_val, has_tag, iid, unused_nh)) {
+          return JS_EXCEPTION;
+        }
+        if (iid < 0 || g_vm == nullptr || g_vm->reload_epoch != expected_epoch) {
+          return JS_UNDEFINED;
+        }
+        JSValueConst val = (argc > 0 && argv != nullptr) ? argv[0] : JS_UNDEFINED;
+        double dv2 = 0.0;
+        if (JS_ToFloat64(sctx, &dv2, val) != 0) {
+          return JS_EXCEPTION;
+        }
+        if (g_vm == nullptr || g_vm->reload_epoch != expected_epoch) {
+          return JS_UNDEFINED;
+        }
+        auto fit = g_vm->instances.find(iid);
+        if (fit != g_vm->instances.end() &&
+            standalone_js_same_obj(fit->second.js_instance, this_val) &&
+            magic >= 0 &&
+            static_cast<size_t>(magic) < fit->second.fast_fields.size()) {
+          fit->second.fast_fields[static_cast<size_t>(magic)] = dv2;
+        }
+        return JS_UNDEFINED;
+      };
+
+      if (s <= 0x7fffffffu) {
+        JSValue epoch_val = JS_NewUint32(ctx, g_vm->reload_epoch);
+        if (JS_IsException(epoch_val)) {
+          clear_pending_js_exception(ctx);
+        } else {
+          JSValue getter_fn = JS_NewCFunctionData2(
+              ctx, fast_getter, "get_fast", 0, static_cast<int>(s), 1, &epoch_val);
+          JSValue setter_fn = JS_NewCFunctionData2(
+              ctx, fast_setter, "set_fast", 1, static_cast<int>(s), 1, &epoch_val);
+          JS_FreeValue(ctx, epoch_val);
+          if (JS_IsException(getter_fn) || JS_IsException(setter_fn)) {
+            if (!JS_IsException(getter_fn)) JS_FreeValue(ctx, getter_fn);
+            if (!JS_IsException(setter_fn)) JS_FreeValue(ctx, setter_fn);
+            clear_pending_js_exception(ctx);
+          } else {
+            const int del_rc = JS_DeleteProperty(ctx, inst, g_vm->tvm_atoms[s], 0);
+            if (del_rc < 0) {
+              JS_FreeValue(ctx, getter_fn);
+              JS_FreeValue(ctx, setter_fn);
+              clear_pending_js_exception(ctx);
+            } else {
+              const int def_rc = JS_DefinePropertyGetSet(
+                  ctx,
+                  inst,
+                  g_vm->tvm_atoms[s],
+                  getter_fn,
+                  setter_fn,
+                  JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE);
+              if (def_rc < 0) {
+                clear_pending_js_exception(ctx);
+                JSValue restore_val = JS_NewFloat64(ctx, dv);
+                if (!JS_IsException(restore_val)) {
+                  if (JS_DefinePropertyValue(ctx, inst, g_vm->tvm_atoms[s], restore_val, JS_PROP_C_W_E) < 0) {
+                    clear_pending_js_exception(ctx);
+                  }
+                } else {
+                  clear_pending_js_exception(ctx);
+                }
+              }
+            }
+          }
+        }
+      }
+#endif
     }
     JS_FreeValue(ctx, cur);
   }
@@ -3456,10 +6065,118 @@ int32_t jb_hu_tick_instance_n(int32_t instance_id, double delta, int32_t ticks) 
   if (g_vm == nullptr || g_vm->ctx == nullptr || ticks <= 0) return -1;
   auto it = g_vm->instances.find(instance_id);
   if (it == g_vm->instances.end()) return -2;
+  JB_P3_DIAG_INC(instance_tick_calls);
+  JB_P3_DIAG_ADD(instance_tick_requested_ticks, ticks);
   ActiveInstanceRecord &rec = it->second;
+
+  if (rec.fast_update_guard_id >= 0) {
+    JSContext *ctx = g_vm->ctx;
+    const double af[1] = {delta};
+    const int32_t ai[1] = {static_cast<int32_t>(delta)};
+    TvCallResult res;
+    for (int32_t t = 0; t < ticks; ++t) {
+      // Re-lookup before EVERY tick to handle mid-batch destruction, reload, or mutation cleanly!
+      auto cur_it = g_vm->instances.find(instance_id);
+      if (cur_it == g_vm->instances.end()) return -2;
+      ActiveInstanceRecord &cur_rec = cur_it->second;
+      const int32_t gid = cur_rec.fast_update_guard_id;
+      bool guard_ok = false;
+      int32_t v_iid = -1;
+      int32_t v_nh = -1;
+      uint32_t fid = 0;
+      if (gid >= 0 && static_cast<size_t>(gid) < g_vm->guarded_tvm_entries.size()) {
+        const GuardedTvmEntry &gentry = g_vm->guarded_tvm_entries[static_cast<size_t>(gid)];
+        if (gentry.func_id < g_vm->tvm.functions.size() &&
+            verify_guarded_class_instance(ctx, g_vm, gentry, cur_rec.js_instance, v_iid, v_nh)) {
+          guard_ok = true;
+          fid = gentry.func_id;
+        }
+      }
+      if (guard_ok) {
+        JB_P3_DIAG_SCOPE(LAYER_INSTANCE_TICK_TVM);
+        JB_P3_DIAG_INC(instance_tick_tvm_direct_ticks);
+        JSValue this_copy = cur_rec.js_instance;
+        TvHostBridge bridge;
+        bridge.opaque_ctx = g_vm;
+        bridge.opaque_this = &this_copy;
+        bridge.self_node_handle = v_nh;
+        bridge.fast_this_fields = cur_rec.fast_fields.empty() ? nullptr : cur_rec.fast_fields.data();
+        bridge.fast_this_count = static_cast<uint32_t>(cur_rec.fast_fields.size());
+        bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
+        bridge.fast_obj_counts_table = g_vm->fast_obj_counts.empty() ? nullptr : g_vm->fast_obj_counts.data();
+        bridge.fast_obj_table_cap = static_cast<uint32_t>(g_vm->fast_obj_fields_ptrs.size());
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+        if (g_vm->bound_godot_node_count > 0) {
+          bridge.gd_pos3d_table = nullptr;
+          bridge.gd_pos3d_cap = 0;
+        } else {
+          bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+          bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+        }
+#else
+        bridge.gd_pos3d_table = g_vm->node_pos3d_table.empty() ? nullptr : g_vm->node_pos3d_table.data();
+        bridge.gd_pos3d_cap = static_cast<uint32_t>(g_vm->node_pos3d_table.size() / 3u);
+#endif
+        bridge.get_this_f64 = &host_get_this_f64;
+        bridge.set_this_f64 = &host_set_this_f64;
+        bridge.get_this_i32 = &host_get_this_i32;
+        bridge.set_this_i32 = &host_set_this_i32;
+        bridge.gd_set_pos3d = &host_gd_set_pos3d;
+        bridge.gd_get_pos3d = &host_gd_get_pos3d;
+        bridge.gd_set_rot3d = &host_gd_set_rot3d;
+        bridge.gd_get_rot3d = &host_gd_get_rot3d;
+        bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+        attach_generic_godot_tvm_callbacks(bridge);
+        if (!g_vm->tvm.execute(fid, af, ai, nullptr, 1u, &bridge, res, 0)) {
+          JB_P3_DIAG_INC(instance_tick_traps);
+          g_vm->last_error = format_tvm_trap_token(g_vm->tvm.last_trap);
+          return -3;
+        }
+      } else {
+        // Guard failed BEFORE tick `t` executed: run tick `t` via QuickJS without replaying `0..t-1`.
+        JB_P3_DIAG_SCOPE(LAYER_INSTANCE_TICK_QJS);
+        JB_P3_DIAG_INC(instance_tick_guard_fallbacks);
+        JB_P3_DIAG_INC(instance_tick_qjs_ticks);
+        JSValue inst_copy = JS_DupValue(ctx, cur_rec.js_instance);
+        JSValue upd_fn = JS_GetProperty(ctx, inst_copy, g_vm->atom_process);
+        if (JS_IsException(upd_fn)) {
+          JB_P3_DIAG_INC(instance_tick_qjs_exceptions);
+          JSValue ex = JS_GetException(ctx);
+          const char *emsg = JS_ToCString(ctx, ex);
+          g_vm->last_error = emsg != nullptr ? emsg : "process_getter_exception";
+          if (emsg != nullptr) JS_FreeCString(ctx, emsg);
+          JS_FreeValue(ctx, ex);
+          JS_FreeValue(ctx, inst_copy);
+          return -4;
+        }
+        if (JS_IsFunction(ctx, upd_fn)) {
+          JSValue arg = JS_NewFloat64(ctx, delta);
+          JSValue r = JS_Call(ctx, upd_fn, inst_copy, 1, &arg);
+          JS_FreeValue(ctx, arg);
+          if (JS_IsException(r)) {
+            JB_P3_DIAG_INC(instance_tick_qjs_exceptions);
+            JSValue ex = JS_GetException(ctx);
+            const char *emsg = JS_ToCString(ctx, ex);
+            g_vm->last_error = emsg != nullptr ? emsg : "process_call_exception";
+            if (emsg != nullptr) JS_FreeCString(ctx, emsg);
+            JS_FreeValue(ctx, ex);
+            JS_FreeValue(ctx, upd_fn);
+            JS_FreeValue(ctx, inst_copy);
+            return -4;
+          }
+          JS_FreeValue(ctx, r);
+          if (JS_IsJobPending(g_vm->rt)) drain_jobs(ctx);
+        }
+        JS_FreeValue(ctx, upd_fn);
+        JS_FreeValue(ctx, inst_copy);
+      }
+    }
+    return 0;
+  }
 
   if (rec.fast_update_tvm_id >= 0 &&
       static_cast<size_t>(rec.fast_update_tvm_id) < g_vm->tvm.functions.size()) {
+    JB_P3_DIAG_SCOPE(LAYER_INSTANCE_TICK_TVM);
     JSValue this_copy = rec.js_instance;
     TvHostBridge bridge;
     bridge.opaque_ctx = g_vm;
@@ -3498,7 +6215,9 @@ int32_t jb_hu_tick_instance_n(int32_t instance_id, double delta, int32_t ticks) 
     TvCallResult res;
     const uint32_t fid = static_cast<uint32_t>(rec.fast_update_tvm_id);
     for (int32_t t = 0; t < ticks; ++t) {
+      JB_P3_DIAG_INC(instance_tick_tvm_direct_ticks);
       if (!g_vm->tvm.execute(fid, af, ai, nullptr, 1u, &bridge, res, 0)) {
+        JB_P3_DIAG_INC(instance_tick_traps);
         g_vm->last_error = format_tvm_trap_token(g_vm->tvm.last_trap);
         return -3;
       }
@@ -3506,25 +6225,45 @@ int32_t jb_hu_tick_instance_n(int32_t instance_id, double delta, int32_t ticks) 
     return 0;
   }
 
+  JB_P3_DIAG_SCOPE(LAYER_INSTANCE_TICK_QJS);
   JSContext *ctx = g_vm->ctx;
-  JSValue upd_fn = JS_GetPropertyStr(ctx, rec.js_instance, "_process");
-  if (JS_IsFunction(ctx, upd_fn)) {
-    JSValue arg = JS_NewFloat64(ctx, delta);
-    for (int32_t t = 0; t < ticks; ++t) {
-      JSValue r = JS_Call(ctx, upd_fn, rec.js_instance, 1, &arg);
+  for (int32_t t = 0; t < ticks; ++t) {
+    auto cur_it = g_vm->instances.find(instance_id);
+    if (cur_it == g_vm->instances.end()) return -2;
+    JB_P3_DIAG_INC(instance_tick_qjs_ticks);
+    JSValue inst_copy = JS_DupValue(ctx, cur_it->second.js_instance);
+    JSValue upd_fn = JS_GetProperty(ctx, inst_copy, g_vm->atom_process);
+    if (JS_IsException(upd_fn)) {
+      JB_P3_DIAG_INC(instance_tick_qjs_exceptions);
+      JSValue ex = JS_GetException(ctx);
+      const char *emsg = JS_ToCString(ctx, ex);
+      g_vm->last_error = emsg != nullptr ? emsg : "process_getter_exception";
+      if (emsg != nullptr) JS_FreeCString(ctx, emsg);
+      JS_FreeValue(ctx, ex);
+      JS_FreeValue(ctx, inst_copy);
+      return -4;
+    }
+    if (JS_IsFunction(ctx, upd_fn)) {
+      JSValue arg = JS_NewFloat64(ctx, delta);
+      JSValue r = JS_Call(ctx, upd_fn, inst_copy, 1, &arg);
+      JS_FreeValue(ctx, arg);
       if (JS_IsException(r)) {
+        JB_P3_DIAG_INC(instance_tick_qjs_exceptions);
         JSValue ex = JS_GetException(ctx);
+        const char *emsg = JS_ToCString(ctx, ex);
+        g_vm->last_error = emsg != nullptr ? emsg : "process_call_exception";
+        if (emsg != nullptr) JS_FreeCString(ctx, emsg);
         JS_FreeValue(ctx, ex);
-        JS_FreeValue(ctx, arg);
         JS_FreeValue(ctx, upd_fn);
+        JS_FreeValue(ctx, inst_copy);
         return -4;
       }
       JS_FreeValue(ctx, r);
+      if (JS_IsJobPending(g_vm->rt)) drain_jobs(ctx);
     }
-    JS_FreeValue(ctx, arg);
-    drain_jobs(ctx);
+    JS_FreeValue(ctx, upd_fn);
+    JS_FreeValue(ctx, inst_copy);
   }
-  JS_FreeValue(ctx, upd_fn);
   return 0;
 }
 
@@ -3540,6 +6279,7 @@ const char *jb_hu_call_instance_json(int32_t instance_id, const char *method_nam
   g_vm->last_error.clear();
   auto it = g_vm->instances.find(instance_id);
   if (it == g_vm->instances.end()) return "";
+  JB_P3_DIAG_INC(instance_call_json_calls);
 
   JSContext *ctx = g_vm->ctx;
   JSValue fn = JS_GetPropertyStr(ctx, it->second.js_instance, method_name);
@@ -3617,6 +6357,8 @@ const char *jb_hu_call_module_export_json(const char *module_id, const char *exp
   g_vm->last_error.clear();
   auto it = g_vm->module_index_by_id.find(module_id);
   if (it == g_vm->module_index_by_id.end()) return "";
+  JB_P3_DIAG_INC(module_export_calls);
+  JB_P3_DIAG_SCOPE(LAYER_MODULE_EXPORT);
 
   JSContext *ctx = g_vm->ctx;
   JSValue mod_exp = load_commonjs_module_by_index(ctx, it->second);
@@ -3739,6 +6481,27 @@ uint8_t *jb_qjs_compile_commonjs_bytecode(
 }
 #endif
 
+#if defined(GODOTTSX_P3_DIAG_COUNTERS) && GODOTTSX_P3_DIAG_COUNTERS
+int32_t jb_hu_p3_diag_control(int32_t action) {
+  if (action == 0) {
+    godottsx::p3diag::set_mode(0u);
+  } else if (action == 1) {
+    godottsx::p3diag::set_mode(1u);
+  } else if (action == 2) {
+    godottsx::p3diag::set_mode(2u);
+  } else if (action == 3) {
+    godottsx::p3diag::reset();
+  }
+  return static_cast<int32_t>(godottsx::p3diag::state().mode);
+}
+
+const char *jb_hu_p3_diag_json() {
+  static std::string s_diag_json;
+  s_diag_json = godottsx::p3diag::to_json();
+  return s_diag_json.c_str();
+}
+#endif
+
 } // extern "C"
 
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
@@ -3844,6 +6607,7 @@ bool godottsx_web_colocated_try_dispatch_signal(
     }
 
     if (JS_IsFunction(ctx, direct_cb)) {
+      JB_P3_DIAG_INC(qjs_signal_dispatch);
       GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(g_vm);
       const int argc = arg_count <= 0 ? 0 : (arg_count > 16 ? 16 : static_cast<int>(arg_count));
       JSValue ret = JS_UNDEFINED;
@@ -3967,6 +6731,7 @@ bool godottsx_web_colocated_try_dispatch_signal(
   JSContext *ctx = g_vm->ctx;
   // Dup callback before JS_Call so re-entrant disconnectSignal cannot free it mid-call.
   JSValue fn = JS_DupValue(ctx, g_vm->signal_slots[slot].fn);
+  JB_P3_DIAG_INC(qjs_signal_dispatch);
   const int argc = arg_count <= 0 ? 0 : (arg_count > 16 ? 16 : static_cast<int>(arg_count));
   JSValue js_args[16];
   for (int i = 0; i < argc; ++i) {
@@ -4069,12 +6834,92 @@ bool godottsx_web_colocated_try_direct_tick(
   }
   const int32_t inst_id = it->second;
   if (method_id == 2) {
-    return jb_hu_tick_instance(inst_id, delta) == 0;
+    JB_P3_DIAG_INC(direct_lifecycle_ticks);
+    // Return true whenever this colocated instance was dispatched (including JS exception rc==-4
+    // or TVM trap rc==-3) so the host Godot runtime never double-dispatches `_process` on error.
+    const int32_t rc = jb_hu_tick_instance(inst_id, delta);
+    return rc != -2;
   }
   if (method_id == 3) {
     auto rec_it = g_vm->instances.find(inst_id);
     if (rec_it == g_vm->instances.end()) return false;
+    JB_P3_DIAG_INC(direct_lifecycle_physics_ticks);
     ActiveInstanceRecord &rec = rec_it->second;
+    if (rec.fast_physics_guard_id >= 0) {
+      JSContext *ctx = g_vm->ctx;
+      const int32_t gid = rec.fast_physics_guard_id;
+      int32_t v_iid = -1;
+      int32_t v_nh = -1;
+      if (gid >= 0 && static_cast<size_t>(gid) < g_vm->guarded_tvm_entries.size()) {
+        const GuardedTvmEntry &gentry = g_vm->guarded_tvm_entries[static_cast<size_t>(gid)];
+        if (gentry.func_id < g_vm->tvm.functions.size() &&
+            verify_guarded_class_instance(ctx, g_vm, gentry, rec.js_instance, v_iid, v_nh)) {
+          JB_P3_DIAG_SCOPE(LAYER_INSTANCE_TICK_TVM);
+          JB_P3_DIAG_INC(instance_tick_tvm_direct_ticks);
+          JSValue this_copy = rec.js_instance;
+          TvHostBridge bridge;
+          bridge.opaque_ctx = g_vm;
+          bridge.opaque_this = &this_copy;
+          bridge.self_node_handle = v_nh;
+          bridge.fast_this_fields = rec.fast_fields.empty() ? nullptr : rec.fast_fields.data();
+          bridge.fast_this_count = static_cast<uint32_t>(rec.fast_fields.size());
+          bridge.fast_obj_fields_table = g_vm->fast_obj_fields_ptrs.empty() ? nullptr : g_vm->fast_obj_fields_ptrs.data();
+          bridge.fast_obj_counts_table = g_vm->fast_obj_counts.empty() ? nullptr : g_vm->fast_obj_counts.data();
+          bridge.fast_obj_table_cap = static_cast<uint32_t>(g_vm->fast_obj_fields_ptrs.size());
+          bridge.gd_pos3d_table = nullptr;
+          bridge.gd_pos3d_cap = 0;
+          bridge.get_this_f64 = &host_get_this_f64;
+          bridge.set_this_f64 = &host_set_this_f64;
+          bridge.get_this_i32 = &host_get_this_i32;
+          bridge.set_this_i32 = &host_set_this_i32;
+          bridge.gd_set_pos3d = &host_gd_set_pos3d;
+          bridge.gd_get_pos3d = &host_gd_get_pos3d;
+          bridge.gd_set_rot3d = &host_gd_set_rot3d;
+          bridge.gd_get_rot3d = &host_gd_get_rot3d;
+          bridge.gd_call_void_f64 = &host_gd_call_void_f64;
+          attach_generic_godot_tvm_callbacks(bridge);
+          const double af[1] = {delta};
+          const int32_t ai[1] = {static_cast<int32_t>(delta)};
+          TvCallResult res;
+          if (!g_vm->tvm.execute(gentry.func_id, af, ai, nullptr, 1u, &bridge, res, 0)) {
+            JB_P3_DIAG_INC(instance_tick_traps);
+            g_vm->last_error = format_tvm_trap_token(g_vm->tvm.last_trap);
+          }
+          return true;
+        }
+      }
+      JB_P3_DIAG_SCOPE(LAYER_INSTANCE_TICK_QJS);
+      JB_P3_DIAG_INC(instance_tick_guard_fallbacks);
+      JB_P3_DIAG_INC(instance_tick_qjs_ticks);
+      JSValue inst_copy = JS_DupValue(ctx, rec.js_instance);
+      JSValue fn = JS_GetProperty(ctx, inst_copy, g_vm->atom_physics_process);
+      if (!JS_IsException(fn) && JS_IsFunction(ctx, fn)) {
+        JSValue arg = JS_NewFloat64(ctx, delta);
+        JSValue r = JS_Call(ctx, fn, inst_copy, 1, &arg);
+        JS_FreeValue(ctx, arg);
+        if (JS_IsException(r)) {
+          JB_P3_DIAG_INC(instance_tick_qjs_exceptions);
+          JSValue ex = JS_GetException(ctx);
+          const char *emsg = JS_ToCString(ctx, ex);
+          g_vm->last_error = emsg != nullptr ? emsg : "physics_process_call_exception";
+          if (emsg != nullptr) JS_FreeCString(ctx, emsg);
+          JS_FreeValue(ctx, ex);
+        } else {
+          JS_FreeValue(ctx, r);
+        }
+        if (JS_IsJobPending(g_vm->rt)) drain_jobs(ctx);
+      } else if (JS_IsException(fn)) {
+        JB_P3_DIAG_INC(instance_tick_qjs_exceptions);
+        JSValue ex = JS_GetException(ctx);
+        const char *emsg = JS_ToCString(ctx, ex);
+        g_vm->last_error = emsg != nullptr ? emsg : "physics_process_getter_exception";
+        if (emsg != nullptr) JS_FreeCString(ctx, emsg);
+        JS_FreeValue(ctx, ex);
+      }
+      JS_FreeValue(ctx, fn);
+      JS_FreeValue(ctx, inst_copy);
+      return true;
+    }
     if (rec.fast_physics_tvm_id >= 0 &&
         static_cast<size_t>(rec.fast_physics_tvm_id) < g_vm->tvm.functions.size()) {
       JSValue this_copy = rec.js_instance;
@@ -4190,6 +7035,7 @@ void godottsx_web_colocated_direct_destroy(const void *instance_ptr) {
     }
     if (g_vm->ctx != nullptr) {
       JS_FreeValue(g_vm->ctx, rec_it->second.js_instance);
+      JS_FreeValue(g_vm->ctx, rec_it->second.bound_owner_js);
     }
     g_vm->instances.erase(rec_it);
     if (static_cast<size_t>(inst_id) < g_vm->fast_obj_fields_ptrs.size()) {

@@ -104,6 +104,14 @@ int32_t web_compact_fast_call_1_str(
     uint32_t *out_slow_class_id,
     bool *out_slow_obj_ret_var);
 
+int32_t web_compact_fast_call_1_vec2_void(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    double x,
+    double y);
+
 int32_t web_compact_fast_call_1_vec3(
     GodotTSXTypedBindingRegistry &registry,
     uint32_t class_id,

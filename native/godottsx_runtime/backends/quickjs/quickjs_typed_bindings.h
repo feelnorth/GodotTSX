@@ -111,4 +111,24 @@ QuickJsUnwrapStatus quickjs_pin_typed_godot_object(
     JSValueConst value,
     QuickJsPinnedTypedObject &out_pin);
 
+// Side-effect-free inspection of direct native QuickJsTypedGodotObject instances:
+// never invokes JS getters or Proxy traps, and verifies the underlying Godot Object* is still live.
+bool quickjs_peek_direct_typed_godot_object(
+    JSValueConst value,
+    uint32_t &out_class_id,
+    uint64_t &out_handle);
+
+// Side-effect-free verification that a live prototype property accessor matches either the
+// pristine generated SDK accessor or the exact trusted A2 C fast accessor installed over it
+// (also verifying the saved A2 fallback still equals the pristine SDK accessor).
+bool quickjs_is_trusted_fast_prop_accessor(
+    JSContext *ctx,
+    JSValueConst declaring_proto,
+    const char *prop_name,
+    JSValueConst live_getter,
+    JSValueConst live_setter,
+    JSValueConst expected_orig_getter,
+    JSValueConst expected_orig_setter,
+    bool require_setter);
+
 } // namespace godot

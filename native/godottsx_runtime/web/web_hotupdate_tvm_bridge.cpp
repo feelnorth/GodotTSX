@@ -8,6 +8,7 @@
 #include "../core/godottsx_typed_value_codec.h"
 
 #include "../../godottsx_hotupdate_vm/ts_register_vm.h"
+#include "../../godottsx_hotupdate_vm/p3_diag_counters.h"
 #if !defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
 #include "../../godottsx_hotupdate_vm/ts_register_vm.cpp"
 #endif
@@ -441,6 +442,16 @@ bool cb_gd_generic_call_1_num(void *opaque_ctx, int32_t h, uint32_t cid, uint32_
   return true;
 }
 
+bool cb_gd_generic_call_1_vec2(void *opaque_ctx, int32_t h, uint32_t cid, uint32_t mid, double x, double y) {
+  auto *rt = static_cast<CoLinearTvmRuntime *>(opaque_ctx);
+  if (rt == nullptr) return false;
+  godot::GodotTSXTypedBindingRegistry *reg = nullptr;
+  uint32_t target_cid = 0;
+  uint64_t gh = 0;
+  if (!resolve_generic_target(*rt, h, cid, reg, target_cid, gh)) return false;
+  return godot::web_compact_fast_call_1_vec2_void(*reg, target_cid, mid, gh, x, y) == godot::JSB_TYPED_ABI_OK;
+}
+
 bool cb_gd_generic_call_1_vec3(void *opaque_ctx, int32_t h, uint32_t cid, uint32_t mid, double x, double y, double z) {
   auto *rt = static_cast<CoLinearTvmRuntime *>(opaque_ctx);
   if (rt == nullptr) return false;
@@ -506,6 +517,7 @@ void setup_bridge(CoLinearTvmRuntime &rt, int32_t self_inst_id, TvHostBridge &br
   bridge.gd_generic_call_0 = &cb_gd_generic_call_0;
   bridge.gd_generic_call_1_num = &cb_gd_generic_call_1_num;
   bridge.gd_generic_call_1_vec3 = &cb_gd_generic_call_1_vec3;
+  bridge.gd_generic_call_1_vec2 = &cb_gd_generic_call_1_vec2;
   bridge.gd_generic_call_1_obj = &cb_gd_generic_call_1_obj;
 }
 
@@ -570,6 +582,8 @@ double godottsx_hotupdate_tvm_call_f64(
     double a3,
     uint32_t argc) {
   CoLinearTvmRuntime &rt = co_tvm();
+  JB_P3_DIAG_INC(colinear_tvm_call_f64);
+  JB_P3_DIAG_SCOPE(LAYER_COLINEAR_TVM);
   const double af[4] = {a0, a1, a2, a3};
   const int32_t ai[4] = {
       static_cast<int32_t>(a0),
@@ -596,6 +610,8 @@ int32_t godottsx_hotupdate_tvm_call_buf(
     double f_arg1,
     double *out_f64) {
   CoLinearTvmRuntime &rt = co_tvm();
+  JB_P3_DIAG_INC(colinear_tvm_call_buf);
+  JB_P3_DIAG_SCOPE(LAYER_COLINEAR_TVM);
   if (buf_ptr == nullptr && buf_byte_len > 0u) return -1;
   TvBufferView bufs[4]{};
   bufs[0] = {buf_ptr, buf_byte_len};
@@ -619,6 +635,8 @@ int32_t godottsx_hotupdate_tvm_tick_batch(
     uint32_t func_id,
     double delta) {
   CoLinearTvmRuntime &rt = co_tvm();
+  JB_P3_DIAG_INC(colinear_tvm_tick_batch);
+  JB_P3_DIAG_SCOPE(LAYER_COLINEAR_TVM);
   if (inst_ids_ptr == nullptr && count > 0u) return -1;
   TvHostBridge bridge;
   setup_bridge(rt, -1, bridge);

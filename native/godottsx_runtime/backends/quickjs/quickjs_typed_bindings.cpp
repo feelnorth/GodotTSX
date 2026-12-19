@@ -8,11 +8,16 @@
 #include "../../generated/godot_typed_bindings.h"
 #include "../../generated/godot_typed_binding_ids.h"
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+#include "../../../godottsx_hotupdate_vm/p3_diag_counters.h"
 #include "../../generated/godot_ptrcall_bindings.h"
 #include "../../web/godottsx_typed_abi_v2.h"
 #include "../../web/web_compact_bindings.h"
 #ifndef GODOTTSX_COLOCATED_QJS_FAST_PATH
 #define GODOTTSX_COLOCATED_QJS_FAST_PATH 1
+#endif
+#else
+#ifndef JB_P3_DIAG_INC
+#define JB_P3_DIAG_INC(field) ((void)0)
 #endif
 #endif
 
@@ -4063,6 +4068,7 @@ JSValue quickjs_typed_construct_godot_object(
 }
 
 JSValue quickjs_construct_typed_godot_object(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  JB_P3_DIAG_INC(qjs_typed_construct);
   QuickJsTypedGodotObjectOpaque *namespace_opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
   if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
@@ -5182,6 +5188,7 @@ JSValue quickjs_typed_property_get(JSContext *ctx, JSValueConst this_value, int 
 JSValue quickjs_typed_property_set(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv);
 
 JSValue quickjs_fast_prop_get_magic(JSContext *ctx, JSValueConst this_val, int magic) {
+  JB_P3_DIAG_INC(qjs_fast_prop_get);
   if (magic < 0 || magic >= kQuickJsFastPropSlotCount) {
     return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Invalid fast property slot.");
   }
@@ -5240,6 +5247,7 @@ JSValue quickjs_fast_prop_get_magic(JSContext *ctx, JSValueConst this_val, int m
 }
 
 JSValue quickjs_fast_prop_set_magic(JSContext *ctx, JSValueConst this_val, JSValueConst val, int magic) {
+  JB_P3_DIAG_INC(qjs_fast_prop_set);
   if (magic < 0 || magic >= kQuickJsFastPropSlotCount) {
     return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Invalid fast property slot.");
   }
@@ -5369,6 +5377,7 @@ JSValue quickjs_fast_prop_set_magic(JSContext *ctx, JSValueConst this_val, JSVal
 }
 
 JSValue quickjs_fast_emit_signal(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+  JB_P3_DIAG_INC(qjs_fast_emit_signal);
   QuickJsTypedGodotObjectOpaque *opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_val, g_quickjs_typed_godot_object_class_id));
   QuickJsPinnedTypedObject recv_pin;
@@ -5480,6 +5489,7 @@ JSValue quickjs_fast_emit_signal(JSContext *ctx, JSValueConst this_val, int argc
   // the exact original SDK path with zero double-evaluation.
   QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
   if (cache != nullptr && JS_IsFunction(ctx, cache->fallback_emit_signal_fn)) {
+    JB_P3_DIAG_INC(qjs_fast_emit_signal_fallback);
     return JS_Call(ctx, cache->fallback_emit_signal_fn, target_this, argc, argv);
   }
   if (argc < 0) {
@@ -5684,6 +5694,7 @@ JSValue quickjs_install_direct_class_prototypes(
 #endif
 
 JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  JB_P3_DIAG_INC(qjs_typed_method_call);
   QuickJsTypedGodotObjectOpaque *opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
   if (opaque == nullptr || opaque->registry == nullptr) {
@@ -5881,6 +5892,7 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
 }
 
 JSValue quickjs_typed_property_get(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  JB_P3_DIAG_INC(qjs_typed_prop_get);
   QuickJsTypedGodotObjectOpaque *opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
   if (opaque == nullptr || opaque->registry == nullptr) {
@@ -5944,6 +5956,7 @@ JSValue quickjs_typed_property_get(JSContext *ctx, JSValueConst this_value, int 
 }
 
 JSValue quickjs_typed_property_set(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  JB_P3_DIAG_INC(qjs_typed_prop_set);
   QuickJsTypedGodotObjectOpaque *opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
   if (opaque == nullptr || opaque->registry == nullptr) {
@@ -6957,6 +6970,88 @@ QuickJsUnwrapStatus quickjs_pin_typed_godot_object(
     JS_FreeValue(ctx, inner);
   }
   return QuickJsUnwrapStatus::NOT_TYPED_OBJECT;
+}
+
+bool quickjs_peek_direct_typed_godot_object(
+    JSValueConst value,
+    uint32_t &out_class_id,
+    uint64_t &out_handle) {
+  out_class_id = 0;
+  out_handle = 0;
+  if (!JS_IsObject(value) || JS_IsProxy(value) || g_quickjs_typed_godot_object_class_id == 0) {
+    return false;
+  }
+  QuickJsTypedGodotObjectOpaque *direct =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
+  if (direct == nullptr || direct->object_handle == 0 || direct->registry == nullptr) {
+    return false;
+  }
+  if (direct->registry->resolve_object_ptr(direct->object_handle, direct->class_id) == nullptr) {
+    return false;
+  }
+  out_class_id = direct->class_id;
+  out_handle = direct->object_handle;
+  return true;
+}
+
+bool quickjs_is_trusted_fast_prop_accessor(
+    JSContext *ctx,
+    JSValueConst declaring_proto,
+    const char *prop_name,
+    JSValueConst live_getter,
+    JSValueConst live_setter,
+    JSValueConst expected_orig_getter,
+    JSValueConst expected_orig_setter,
+    bool require_setter) {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
+  if (ctx == nullptr || prop_name == nullptr || !JS_IsObject(declaring_proto)) {
+    return false;
+  }
+  QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
+  if (cache == nullptr || !cache->direct_native_proto_enabled) {
+    return false;
+  }
+  for (int i = 0; i < kQuickJsFastPropSlotCount; ++i) {
+    const QuickJsFastPropSlotSpec &spec = kQuickJsFastPropSlots[i];
+    if (std::strcmp(spec.js_name, prop_name) != 0) {
+      continue;
+    }
+    JSValueConst cached_proto = JS_UNDEFINED;
+    if (spec.class_id >= kQuickJsDirectClassProtoLowBase &&
+        spec.class_id < kQuickJsDirectClassProtoLowBase + kQuickJsDirectClassProtoLowCount) {
+      cached_proto = cache->direct_class_protos_low[spec.class_id - kQuickJsDirectClassProtoLowBase];
+    } else {
+      auto it = cache->direct_class_protos_ext.find(spec.class_id);
+      if (it != cache->direct_class_protos_ext.end()) {
+        cached_proto = it->second;
+      }
+    }
+    if (!JS_IsObject(cached_proto) || !quickjs_is_same_js_object(cached_proto, declaring_proto)) {
+      continue;
+    }
+    const bool get_ok = !JS_IsFunction(ctx, expected_orig_getter) ||
+        quickjs_is_same_js_object(live_getter, expected_orig_getter) ||
+        (quickjs_is_same_js_object(live_getter, cache->installed_fast_prop_getters[i]) &&
+         quickjs_is_same_js_object(cache->fallback_prop_getters[i], expected_orig_getter));
+    const bool set_ok = !require_setter ||
+        (JS_IsFunction(ctx, expected_orig_setter) &&
+         (quickjs_is_same_js_object(live_setter, expected_orig_setter) ||
+          (quickjs_is_same_js_object(live_setter, cache->installed_fast_prop_setters[i]) &&
+           quickjs_is_same_js_object(cache->fallback_prop_setters[i], expected_orig_setter))));
+    return get_ok && set_ok;
+  }
+  return false;
+#else
+  (void)ctx;
+  (void)declaring_proto;
+  (void)prop_name;
+  (void)live_getter;
+  (void)live_setter;
+  (void)expected_orig_getter;
+  (void)expected_orig_setter;
+  (void)require_setter;
+  return false;
+#endif
 }
 
 Dictionary get_quickjs_variant_cell_debug_stats(JSRuntime *runtime) {

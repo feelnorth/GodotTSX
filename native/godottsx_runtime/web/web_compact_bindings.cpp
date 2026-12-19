@@ -2637,6 +2637,40 @@ int32_t web_compact_fast_call_1_str(
       out_slow_variant, out_slow_type_tag, out_slow_class_id, out_slow_obj_ret_var);
 }
 
+int32_t web_compact_fast_call_1_vec2_void(
+    GodotTSXTypedBindingRegistry &registry,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint64_t object_handle,
+    double x,
+    double y) {
+  Object *receiver = nullptr;
+  const WebCompactMethodInfo *method = nullptr;
+  GDExtensionMethodBindPtr mb = nullptr;
+  const int32_t st = resolve_fast_instance_method(
+      registry, class_id, method_id, object_handle, 1, receiver, method, mb);
+  if (st != JSB_TYPED_ABI_OK) return st;
+
+  const bool is_vararg = (method->flags & kWebMethodFlagVararg) != 0;
+  const uint8_t tag0 = method->arg_count >= 1
+      ? kWebCompactArgs[method->args_offset].type_tag
+      : WEB_TYPE_VARIANT;
+  // Validate fixed 1-arg Vector2 -> void contract strictly BEFORE invoking Godot (zero engine calls on mismatch, zero retry).
+  if (is_vararg ||
+      method->arg_count != 1 ||
+      method->required_arg_count != 1 ||
+      tag0 != WEB_TYPE_VECTOR2 ||
+      method->return_type_tag != WEB_TYPE_VOID) {
+    return JSB_TYPED_ABI_TYPE_MISMATCH;
+  }
+
+  const Vector2 v(x, y);
+  const GDExtensionConstTypePtr arg_ptrs[1] = { &v };
+  ::godot::gdextension_interface::object_method_bind_ptrcall(
+      mb, receiver->_owner, arg_ptrs, nullptr);
+  return JSB_TYPED_ABI_OK;
+}
+
 int32_t web_compact_fast_call_1_vec3(
     GodotTSXTypedBindingRegistry &registry,
     uint32_t class_id,

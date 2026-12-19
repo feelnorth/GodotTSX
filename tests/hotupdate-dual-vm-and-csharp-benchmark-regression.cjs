@@ -23,6 +23,7 @@ const { symbolicateHotUpdateCrash } = require("../tools/godottsx-hotupdate/symbo
 const {
   MiniGameDualHotUpdateVm,
   MiniGameCoLinearHotUpdateKernel,
+  createStandaloneWasmImports,
 } = require("../mini-game-host/shared-sdk/hotupdate-wasm-client.js");
 const { runHotUpdateBuild } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 
@@ -116,16 +117,16 @@ function instantiateSideModuleForCoLinearTest(wasmBytes, sharedMemory) {
 // Helper: Compile an honest C++ C#-equivalent Static-Typed MSIL Interpreter to WASM
 // with the exact same `.tools/emsdk` `-O3` compiler for apples-to-apples benchmarking!
 // ============================================================================
-function buildCSharpIlInterpreterReferenceWasm(tmpDir) {
+function buildCSharpIlInterpreterReferenceWasm(tmpDir, hostBridge = {}) {
   const cppCode = `
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 
-// Models a static-typed C# MSIL / Mono-WASM / HybridCLR bytecode interpreter in WASM:
+// In-test synthetic static-typed IL bytecode interpreter model in WASM (not a real external runtime):
 // Every instruction is statically typed (no JSValue tag checks, no GC), executing standard
-// MSIL-granularity opcodes (ldloc, stloc, ldc, add, sub, mul, div, shl, shr, xor, blt, call, pinvoke).
+// stack-IL opcodes (ldloc, stloc, ldc, add, sub, mul, div, shl, shr, xor, blt, call, host pos3d write).
 enum IlOp : uint8_t {
   IL_NOP = 0,
   IL_LDC_I4 = 1,
@@ -169,14 +170,23 @@ struct IlInst {
   int32_t imm32;
 };
 
+extern "C" {
+__attribute__((import_module("env"), import_name("jb_host_gd_set_pos3d")))
+extern void jb_host_gd_set_pos3d(int32_t handle, float x, float y, float z);
+}
+
 static float g_cs_pos_table[16384 * 3];
 
 __attribute__((noinline))
 void cs_pinvoke_marshal_set_pos3d(int32_t gchandle, double x, double y, double z) {
   const uint32_t idx = static_cast<uint32_t>(gchandle) & 16383u;
-  g_cs_pos_table[idx * 3 + 0] = static_cast<float>(x);
-  g_cs_pos_table[idx * 3 + 1] = static_cast<float>(y);
-  g_cs_pos_table[idx * 3 + 2] = static_cast<float>(z);
+  const float fx = static_cast<float>(x);
+  const float fy = static_cast<float>(y);
+  const float fz = static_cast<float>(z);
+  g_cs_pos_table[idx * 3 + 0] = fx;
+  g_cs_pos_table[idx * 3 + 1] = fy;
+  g_cs_pos_table[idx * 3 + 2] = fz;
+  jb_host_gd_set_pos3d(gchandle, fx, fy, fz);
 }
 
 __attribute__((noinline))
@@ -261,6 +271,10 @@ double run_il_method(
 
 extern "C" {
 
+float *cs_get_pos_table() {
+  return g_cs_pos_table;
+}
+
 float *cs_alloc_f32(int32_t n) {
   return static_cast<float *>(std::malloc(size_t(n) * 4u));
 }
@@ -342,11 +356,11 @@ double cs_il_bench_ballistics_hash(int32_t iterations) {
   return acc;
 }
 
-// Workload 3 in C# MSIL Interpreter: MonoBehaviour/Node3D _process(delta) + Engine set_Position P/Invoke
+// Workload 3 in in-test synthetic IL model: _process(delta) + staging write + synchronous host set_pos3d
 double cs_il_bench_entity_ticks(int32_t ticks, double delta) {
   static const double kr8[] = {180.0, 0.5, 9.81};
   static const IlInst prog[] = {
-    // this.x += speed * delta; this.y += 0.5 * delta; this.z -= 9.81 * delta; Node3D.set_Position(handle, x, y, z)
+    // this.x += speed * delta; this.y += 0.5 * delta; this.z -= 9.81 * delta; set_pos3d(handle=3, x, y, z)
     {IL_LDLOC_R8, 2, 0, 0}, {IL_LDC_R8, 0, 0, 0}, {IL_LDLOC_R8, 0, 0, 0}, {IL_MUL_R8, 0, 0, 0}, {IL_ADD_R8, 0, 0, 0}, {IL_STLOC_R8, 2, 0, 0},
     {IL_LDLOC_R8, 3, 0, 0}, {IL_LDC_R8, 0, 0, 1}, {IL_LDLOC_R8, 0, 0, 0}, {IL_MUL_R8, 0, 0, 0}, {IL_ADD_R8, 0, 0, 0}, {IL_STLOC_R8, 3, 0, 0},
     {IL_LDLOC_R8, 4, 0, 0}, {IL_LDC_R8, 0, 0, 2}, {IL_LDLOC_R8, 0, 0, 0}, {IL_MUL_R8, 0, 0, 0}, {IL_SUB_R8, 0, 0, 0}, {IL_STLOC_R8, 4, 0, 0},
@@ -356,7 +370,7 @@ double cs_il_bench_entity_ticks(int32_t ticks, double delta) {
   };
   double fields[3] = {1.0, 2.0, 3.0};
   for (int32_t t = 0; t < ticks; ++t) {
-    (void)run_il_method(prog, int32_t(sizeof(prog)/sizeof(prog[0])), kr8, nullptr, 1, 0, delta, 0.0, fields);
+    (void)run_il_method(prog, int32_t(sizeof(prog)/sizeof(prog[0])), kr8, nullptr, 3, 0, delta, 0.0, fields);
   }
   return fields[0] + fields[1] + fields[2];
 }
@@ -397,7 +411,7 @@ double cs_il_bench_entity_ticks(int32_t ticks, double delta) {
       "-sSTANDALONE_WASM=1",
       "--no-entry",
       "-sALLOW_MEMORY_GROWTH=1",
-      "-sEXPORTED_FUNCTIONS=['_cs_alloc_f32','_cs_il_bench_bullets_2d','_cs_il_bench_ballistics_hash','_cs_il_bench_entity_ticks']",
+      "-sEXPORTED_FUNCTIONS=['_cs_get_pos_table','_cs_alloc_f32','_cs_il_bench_bullets_2d','_cs_il_bench_ballistics_hash','_cs_il_bench_entity_ticks']",
       cppPath,
       "-o",
       wasmPath,
@@ -405,14 +419,19 @@ double cs_il_bench_entity_ticks(int32_t ticks, double delta) {
     { cwd: root, env, encoding: "utf8", windowsHide: true },
   );
   if (buildRes.status !== 0) {
-    throw new Error(`Failed to compile C# IL benchmark WASM: ${buildRes.stderr || buildRes.stdout}`);
+    throw new Error(`Failed to compile synthetic IL reference benchmark WASM: ${buildRes.stderr || buildRes.stdout}`);
   }
 
   let instRef = null;
   const mod = new WebAssembly.Module(fs.readFileSync(wasmPath));
+  const refImports = WebAssembly.Module.imports(mod);
+  assert.ok(
+    refImports.some((imp) => imp.module === "env" && imp.name === "jb_host_gd_set_pos3d" && imp.kind === "function"),
+    "Synthetic IL reference WASM must import env.jb_host_gd_set_pos3d for synchronous write parity",
+  );
   const inst = new WebAssembly.Instance(
     mod,
-    createWasmStandAloneImports(() => (instRef ? instRef.exports.memory : null)),
+    createStandaloneWasmImports(() => (instRef ? instRef.exports.memory : null), hostBridge),
   );
   instRef = inst;
   if (typeof inst.exports._initialize === "function") inst.exports._initialize();
@@ -594,9 +613,36 @@ export class BattleController extends GodotBehaviour {
       );
     }
 
-    // Boot Dual-Tier WASM VM (simulating WeChat/Douyin base package)
+    // Boot Dual-Tier WASM VM (simulating WeChat/Douyin base package) with shared zero-allocation host callback
     const shippingWasmBytes = fs.readFileSync(vmArtifacts.shippingWasmPath);
-    const vm = await MiniGameDualHotUpdateVm.instantiate({ wasmSource: shippingWasmBytes });
+    const shippingModImports = WebAssembly.Module.imports(new WebAssembly.Module(shippingWasmBytes));
+    assert.ok(
+      shippingModImports.some((imp) => imp.module === "env" && imp.name === "jb_host_gd_set_pos3d" && imp.kind === "function"),
+      "Shipping standalone hot-update VM WASM must import env.jb_host_gd_set_pos3d for synchronous write parity",
+    );
+    const workload3LastWrite = new Float32Array(4);
+    let workload3Trace = null;
+    let workload3HostCalls = 0;
+    const workload3HostBridge = {
+      onSetNodePosition3D(handle, x, y, z) {
+        workload3LastWrite[0] = handle;
+        workload3LastWrite[1] = x;
+        workload3LastWrite[2] = y;
+        workload3LastWrite[3] = z;
+        if (workload3Trace !== null) {
+          const base = workload3HostCalls * 4;
+          workload3Trace[base] = handle;
+          workload3Trace[base + 1] = x;
+          workload3Trace[base + 2] = y;
+          workload3Trace[base + 3] = z;
+        }
+        workload3HostCalls += 1;
+      },
+    };
+    const vm = await MiniGameDualHotUpdateVm.instantiate({
+      wasmSource: shippingWasmBytes,
+      hostBridge: workload3HostBridge,
+    });
 
     // Verify wrong key & tampered ciphertext are strictly rejected
     const wrongKey = Buffer.alloc(32, 0xaa);
@@ -698,7 +744,7 @@ export class SeasonBoss extends GodotBehaviour {
     //   2. C# Static-Typed MSIL Interpreter in WASM (same Emscripten -O3 compiler!)
     //   3. GodotTSX Dual-Tier Hot-Update WASM VM (Typed-TS Register + Superinstructions + WASM SIMD)
     // ========================================================================
-    const csWasm = buildCSharpIlInterpreterReferenceWasm(tmpRoot);
+    const csWasm = buildCSharpIlInterpreterReferenceWasm(tmpRoot, workload3HostBridge);
 
     const mgManifestV2 = JSON.parse(
       fs.readFileSync(cliSummaryV2.outputs.minigame.manifestPath, "utf8"),
@@ -754,33 +800,151 @@ export class SeasonBoss extends GodotBehaviour {
     }
     const qjsHashEstimatedMs = (performance.now() - tQjsHash0) * (hashIters / qjsSampleIters);
 
-    // --- Benchmark 3: `@gdclass` Entity `_process(delta)` + Engine `Node3D.set_Position` × 80,000 Ticks ---
-    // Exact 1:1 apples-to-apples: BOTH run 80,000 entity ticks inside WASM with 1 host entry!
+    // --- Benchmark 3: `@gdclass` Entity `_process(delta)` + Synchronous `Node3D.set_Position` × 80,000 Ticks ---
+    // Exact 1:1 equal-work parity against in-test synthetic IL model:
+    //   - Same arithmetic (x+=180*dt, y+=0.5*dt, z-=9.81*dt), same delta=0.016, initial (1,2,3), handle=3, 80,000 ticks
+    //   - Both write float32 staging table AND synchronously invoke env.jb_host_gd_set_pos3d(i32,f32,f32,f32)
+    //     through the exact same createStandaloneWasmImports adapter and zero-allocation host callback
+    //   - Step 1 (non-timed): verify all 80,000 ordered writes (handle + float32 xyz), return codes, and final staging
+    //   - Step 2 (separate warmup): 1 equal-length 80,000-tick warmup per side on independent throwaway state
+    //   - Step 3 (timed): fixed 8 independent alternating pairs (even=ref-first, odd=dualvm-first), full 8-round medians
     const entityTicks = 80000;
-    const benchEntityId = vm.instantiateClass("BattleController", 3, {});
-    csWasm.exports.cs_il_bench_entity_ticks(500, 0.016);
-    vm.exports.jb_hu_tick_instance_n(benchEntityId, 0.016, 500);
+    const entityDelta = 0.016;
+    const entityHandle = 3;
+    const entityRounds = 8;
 
-    const tCsEntity0 = performance.now();
-    const csEntitySink = csWasm.exports.cs_il_bench_entity_ticks(entityTicks, 0.016);
-    const csEntityMs = performance.now() - tCsEntity0;
+    const expectedEntityWrites = new Float32Array(4 * entityTicks);
+    let expX = 1.0;
+    let expY = 2.0;
+    let expZ = 3.0;
+    for (let i = 0; i < entityTicks; i++) {
+      expX += 180.0 * entityDelta;
+      expY += 0.5 * entityDelta;
+      expZ -= 9.81 * entityDelta;
+      const off = i * 4;
+      expectedEntityWrites[off] = entityHandle;
+      expectedEntityWrites[off + 1] = expX;
+      expectedEntityWrites[off + 2] = expY;
+      expectedEntityWrites[off + 3] = expZ;
+    }
+    const expectedEntitySum = expX + expY + expZ;
+    const expectedEntityLast4 = expectedEntityWrites.slice(-4);
+    const expectedEntityLast3 = expectedEntityWrites.slice(-3);
 
-    const tJbEntity0 = performance.now();
-    vm.exports.jb_hu_tick_instance_n(benchEntityId, 0.016, entityTicks);
-    const jbEntityMs = performance.now() - tJbEntity0;
+    const getRefStagingView = () =>
+      new Float32Array(csWasm.exports.memory.buffer, csWasm.exports.cs_get_pos_table(), (entityHandle + 1) * 3);
 
+    const runWorkload3Once = (side, captureTrace) => {
+      const roundEntityId = side === "dualvm" ? vm.instantiateClass("BattleController", entityHandle, {}) : -1;
+      const stagingBefore = side === "ref" ? getRefStagingView() : vm.getNodePosition3DView(entityHandle + 1);
+      stagingBefore[entityHandle * 3 + 0] = 0;
+      stagingBefore[entityHandle * 3 + 1] = 0;
+      stagingBefore[entityHandle * 3 + 2] = 0;
+
+      workload3HostCalls = 0;
+      workload3LastWrite.fill(0);
+      workload3Trace = captureTrace ? new Float32Array(4 * entityTicks) : null;
+
+      const t0 = performance.now();
+      const ret =
+        side === "ref"
+          ? csWasm.exports.cs_il_bench_entity_ticks(entityTicks, entityDelta)
+          : vm.exports.jb_hu_tick_instance_n(roundEntityId, entityDelta, entityTicks);
+      const elapsedMs = performance.now() - t0;
+
+      const trace = workload3Trace;
+      workload3Trace = null;
+
+      if (side === "dualvm") {
+        assert.strictEqual(ret, 0, `Dual-VM jb_hu_tick_instance_n must return 0, got ${ret}`);
+      } else {
+        assert.strictEqual(ret, expectedEntitySum, `Synthetic IL reference sum mismatch: ${ret} vs ${expectedEntitySum}`);
+      }
+      assert.strictEqual(
+        workload3HostCalls,
+        entityTicks,
+        `${side}: expected exactly ${entityTicks} synchronous host writes, got ${workload3HostCalls}`,
+      );
+      assert.deepStrictEqual(
+        workload3LastWrite,
+        expectedEntityLast4,
+        `${side}: final host callback (handle, x, y, z) mismatch`,
+      );
+      const stagingAfter = side === "ref" ? getRefStagingView() : vm.getNodePosition3DView(entityHandle + 1);
+      const finalPos3 = stagingAfter.slice(entityHandle * 3, entityHandle * 3 + 3);
+      assert.deepStrictEqual(
+        finalPos3,
+        expectedEntityLast3,
+        `${side}: final staging table float32 position mismatch`,
+      );
+      if (trace !== null) {
+        assert.deepStrictEqual(
+          trace,
+          expectedEntityWrites,
+          `${side}: per-tick 80,000-write (handle, x, y, z) sequence mismatch`,
+        );
+      }
+      return { elapsedMs, finalPos3 };
+    };
+
+    // Phase 1 (non-timed): exhaustive 80,000-write sequence & final staging verification on both sides
+    const verifyRefW3 = runWorkload3Once("ref", true);
+    const verifyDualW3 = runWorkload3Once("dualvm", true);
+    assert.deepStrictEqual(
+      verifyDualW3.finalPos3,
+      verifyRefW3.finalPos3,
+      "Dual-VM and synthetic IL reference must end with identical float32 staging coordinates",
+    );
+
+    // Phase 2 (separate warmup): equal-length 80,000-tick warmup per side; state is discarded before timed rounds
+    runWorkload3Once("ref", false);
+    runWorkload3Once("dualvm", false);
+
+    // Phase 3 (fixed 8 independent alternating pairs, no retries or cherry-picking)
+    const csEntitySamples = [];
+    const jbEntitySamples = [];
+    for (let round = 0; round < entityRounds; round++) {
+      if (round % 2 === 0) {
+        csEntitySamples.push(runWorkload3Once("ref", false).elapsedMs);
+        jbEntitySamples.push(runWorkload3Once("dualvm", false).elapsedMs);
+      } else {
+        jbEntitySamples.push(runWorkload3Once("dualvm", false).elapsedMs);
+        csEntitySamples.push(runWorkload3Once("ref", false).elapsedMs);
+      }
+    }
+    const medianOf = (arr) => {
+      const sorted = arr.slice().sort((a, b) => a - b);
+      const mid = sorted.length >> 1;
+      return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+    };
+    const csEntityMs = medianOf(csEntitySamples);
+    const jbEntityMs = medianOf(jbEntitySamples);
+    const pairedEntityRatios = csEntitySamples.map((c, i) => +(c / jbEntitySamples[i]).toFixed(4));
+    const pairedEntityRatioMedian = +medianOf(pairedEntityRatios).toFixed(4);
+    const dualVmWinsOf8 = csEntitySamples.filter((c, i) => jbEntitySamples[i] < c).length;
+    const csSorted = csEntitySamples.slice().sort((a, b) => a - b);
+    const jbSorted = jbEntitySamples.slice().sort((a, b) => a - b);
+
+    // Phase 4 (separate slow-path QuickJS estimate on independent instance & handle; informational only, not primary gate)
     const qjsEntitySample = 8000;
+    const qjsBenchEntityId = vm.instantiateClass("BattleController", 4, {});
+    workload3HostCalls = 0;
+    workload3Trace = null;
     const tQjsEntity0 = performance.now();
     for (let t = 0; t < qjsEntitySample; t++) {
-      vm.callInstanceMethod(benchEntityId, "UpdateSlowJsRef", [0.016]);
+      vm.callInstanceMethod(qjsBenchEntityId, "UpdateSlowJsRef", [entityDelta]);
     }
     const qjsEntityEstimatedMs = (performance.now() - tQjsEntity0) * (entityTicks / qjsEntitySample);
+    assert.strictEqual(
+      workload3HostCalls,
+      qjsEntitySample,
+      `QuickJS slow-path estimate expected ${qjsEntitySample} host writes, got ${workload3HostCalls}`,
+    );
 
     assert.ok(
       Math.abs(csHashSink - jbHashSink) / Math.max(1, Math.abs(jbHashSink)) < 1e-9,
-      `C# IL (${csHashSink}) and GodotTSX Dual-VM (${jbHashSink}) must compute identical numerical output!`,
+      `Synthetic IL reference (${csHashSink}) and GodotTSX Dual-VM (${jbHashSink}) must compute identical numerical output!`,
     );
-    void csEntitySink;
 
     const benchReport = {
       vmFootprint: {
@@ -800,28 +964,46 @@ export class SeasonBoss extends GodotBehaviour {
         speedupVsCSharpIl: `${(csHashMs / jbHashMs).toFixed(2)}x`,
       },
       workload3_GdClassEntityUpdateAndSetPos3D_80k: {
+        methodology: "sync-host-write-parity-8x-alternating-median",
+        referenceModelNote: "in-test-synthetic-il-model-not-real-runtime",
+        ticksPerRound: entityTicks,
+        delta: entityDelta,
+        nodeHandle: entityHandle,
+        initialPos: [1, 2, 3],
+        rounds: entityRounds,
+        alternatingOrder: "even=ref-first,odd=dualvm-first",
+        verifiedAll80kWritesBeforeTiming: true,
+        plainQuickJsEstimateOnly: true,
+        plainQuickJsSampleTicks: qjsEntitySample,
         plainQuickJsWasmMs: +qjsEntityEstimatedMs.toFixed(2),
-        csharpIlWasmMs: +csEntityMs.toFixed(2),
-        godottsxDualVmMs: +jbEntityMs.toFixed(2),
+        csharpIlWasmMs: +csEntityMs.toFixed(4),
+        godottsxDualVmMs: +jbEntityMs.toFixed(4),
         speedupVsPlainQuickJs: `${(qjsEntityEstimatedMs / jbEntityMs).toFixed(2)}x`,
-        speedupVsCSharpIl: `${(csEntityMs / jbEntityMs).toFixed(2)}x`,
+        speedupVsCSharpIl: `${(csEntityMs / jbEntityMs).toFixed(4)}x`,
+        refSamplesMs: csEntitySamples.map((v) => +v.toFixed(4)),
+        dualVmSamplesMs: jbEntitySamples.map((v) => +v.toFixed(4)),
+        pairedRatios: pairedEntityRatios,
+        pairedRatioMedian: pairedEntityRatioMedian,
+        refMinMaxMs: [+csSorted[0].toFixed(4), +csSorted[csSorted.length - 1].toFixed(4)],
+        dualVmMinMaxMs: [+jbSorted[0].toFixed(4), +jbSorted[jbSorted.length - 1].toFixed(4)],
+        dualVmWinsOf8,
       },
     };
 
     console.log(JSON.stringify(benchReport, null, 2));
 
-    // Assert our Dual-Tier Hot-Update VM beats BOTH Plain QuickJS AND C# Static-Typed MSIL Interpreter!
+    // Assert our Dual-Tier Hot-Update VM beats BOTH Plain QuickJS AND the in-test synthetic IL reference!
     assert.ok(
       jbBulletsMs < csBulletsMs,
-      `Expected GodotTSX SIMD Dual-VM (${jbBulletsMs.toFixed(2)}ms) to beat C# IL WASM (${csBulletsMs.toFixed(2)}ms) on 2,000 bullets`,
+      `Expected GodotTSX SIMD Dual-VM (${jbBulletsMs.toFixed(2)}ms) to beat synthetic IL WASM (${csBulletsMs.toFixed(2)}ms) on 2,000 bullets`,
     );
     assert.ok(
       jbHashMs < csHashMs,
-      `Expected GodotTSX Superinstruction Dual-VM (${jbHashMs.toFixed(2)}ms) to beat C# IL WASM (${csHashMs.toFixed(2)}ms) on ballistics+hash`,
+      `Expected GodotTSX Superinstruction Dual-VM (${jbHashMs.toFixed(2)}ms) to beat synthetic IL WASM (${csHashMs.toFixed(2)}ms) on ballistics+hash`,
     );
     assert.ok(
       jbEntityMs < csEntityMs,
-      `Expected GodotTSX Dual-VM (${jbEntityMs.toFixed(2)}ms) to beat C# IL WASM (${csEntityMs.toFixed(2)}ms) on @gdclass entity Update+setPos3D`,
+      `Expected GodotTSX Dual-VM 8-round median (${jbEntityMs.toFixed(4)}ms) to beat synthetic IL WASM 8-round median (${csEntityMs.toFixed(4)}ms) on @gdclass entity Update+setPos3D`,
     );
 
     // ========================================================================

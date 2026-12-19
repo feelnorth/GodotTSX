@@ -195,6 +195,7 @@ enum TvOpcode : uint8_t {
   TV_OP_GD_CALL_1_VEC3_EX = 184,  // call_1_vec3(recv=i32[imm&0xff], member_idx=imm>>8, f64[r0], f64[r1], f64[r2])
   TV_OP_GD_CALL_1_OBJ_EX = 185,   // call_1_obj(recv=i32[r0], arg=i32[r1], member_idx=imm)
   TV_OP_GD_SELF_HANDLE = 186,     // i32[r0] = host->self_node_handle
+  TV_OP_GD_CALL_1_VEC2_EX = 187,  // call_1_vec2_void(recv=i32[r0], member_idx=imm, x=f64[r1], y=f64[r2])
 };
 
 enum TvParamKind : uint8_t {
@@ -294,6 +295,7 @@ struct TvHostBridge {
   bool (*gd_generic_call_0)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, double *out_f64, int32_t *out_i32) = nullptr;
   bool (*gd_generic_call_1_num)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, double arg, bool is_bool, bool is_int, double *out_f64, int32_t *out_i32) = nullptr;
   bool (*gd_generic_call_1_vec3)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, double x, double y, double z) = nullptr;
+  bool (*gd_generic_call_1_vec2)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, double x, double y) = nullptr;
   bool (*gd_generic_call_1_obj)(void *ctx, int32_t node_handle, uint32_t class_id, uint32_t method_id, int32_t arg_handle) = nullptr;
 };
 

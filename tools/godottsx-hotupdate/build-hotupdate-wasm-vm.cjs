@@ -196,12 +196,12 @@ function buildHotUpdateWasmArtifacts(options = {}) {
     const shippingBrotliPath = path.join(outDir, "godottsx_hotupdate_vm.wasm.br");
     const compilerWasmPath = path.join(outDir, "qjs_compiler.wasm");
 
-    // 1. Shipping Dual-Tier Minigame Hot-Update VM (-DQJS_DISABLE_PARSER=1: zero parser, zero eval, -O2 QuickJS + -O3 TVM/SIMD)
+    // 1. Shipping Dual-Tier Minigame Hot-Update VM (-DQJS_DISABLE_PARSER=1: zero parser, zero eval, -Oz QuickJS + -O3 TVM/SIMD)
     compileVariant({
       disableParser: true,
       enableCompilerExport: false,
       outWasmPath: shippingWasmPath,
-      optFlag: "-O2",
+      optFlag: "-Oz",
     });
 
     // 2. Build-time CLI Compiler WASM (used in Node.js to precompile JS/npm modules to exact wasm32 QuickJS bytecode)

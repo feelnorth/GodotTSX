@@ -1,7 +1,14 @@
 #include "ts_register_vm.h"
+#include "p3_diag_counters.h"
 
 #include <cmath>
 #include <cstring>
+
+#if defined(GODOTTSX_P3_DIAG_COUNTERS) && GODOTTSX_P3_DIAG_COUNTERS
+namespace godottsx::p3diag {
+P3DiagState g_p3_diag_state{};
+} // namespace godottsx::p3diag
+#endif
 
 namespace godottsx::hotupdate {
 
@@ -224,7 +231,7 @@ bool TvModuleProgram::deserialize(const uint8_t *bytes, size_t len) {
   if (!ru32(magic) || !ru32(version) || !ru32(atom_count)) {
     return false;
   }
-  if (magic != 0x5654424au || version != 1u || atom_count > 65536u) {
+  if (magic != 0x5654424au || (version != 1u && version != 2u) || atom_count > 65536u) {
     return false;
   }
 
@@ -311,8 +318,13 @@ bool TvModuleProgram::deserialize(const uint8_t *bytes, size_t len) {
     }
     fn.code.resize(inst_count);
     for (uint32_t ip = 0; ip < inst_count; ++ip) {
-      fn.code[ip] = read_u64_le(bytes + cur);
+      const uint64_t inst = read_u64_le(bytes + cur);
       cur += 8;
+      if (version == 1u && static_cast<uint8_t>(inst & 0xffu) >= static_cast<uint8_t>(TV_OP_GD_CALL_1_VEC2_EX)) {
+        clear();
+        return false;
+      }
+      fn.code[ip] = inst;
     }
 
     if (fn.func_id < functions.size()) {
@@ -354,6 +366,13 @@ bool TvModuleProgram::execute(
   if (func_id >= functions.size() || depth > 64u) {
     return false;
   }
+  if (depth == 0u) {
+    JB_P3_DIAG_INC(tvm_exec_top_calls);
+  } else {
+    JB_P3_DIAG_INC(tvm_exec_nested_calls);
+  }
+  JB_P3_DIAG_INC_FUNC(func_exec_counts, func_id);
+  JB_P3_DIAG_SCOPE(LAYER_TVM_EXEC);
   const TvFunction &fn = functions[func_id];
   const uint64_t *__restrict code = fn.code.data();
   const uint32_t code_len = static_cast<uint32_t>(fn.code.size());
@@ -1096,9 +1115,12 @@ bool TvModuleProgram::execute(
         if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_get_vec3 == nullptr ||
             !host->gd_generic_prop_get_vec3(
                 host->opaque_ctx, ri32[recv_reg], gdm[midx].class_id, gdm[midx].member_id, xyz)) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_get_vec3);
         rf64[r0] = xyz[0];
         rf64[r1] = xyz[1];
         rf64[r2] = xyz[2];
@@ -1112,9 +1134,12 @@ bool TvModuleProgram::execute(
             !host->gd_generic_prop_set_vec3(
                 host->opaque_ctx, ri32[recv_reg], gdm[midx].class_id, gdm[midx].member_id,
                 rf64[r0], rf64[r1], rf64[r2])) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_set_vec3);
         break;
       }
       case TV_OP_GD_PROP_GET_VEC2: {
@@ -1123,9 +1148,12 @@ bool TvModuleProgram::execute(
         if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_get_vec2 == nullptr ||
             !host->gd_generic_prop_get_vec2(
                 host->opaque_ctx, ri32[r2], gdm[midx].class_id, gdm[midx].member_id, xy)) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_get_vec2);
         rf64[r0] = xy[0];
         rf64[r1] = xy[1];
         break;
@@ -1136,9 +1164,12 @@ bool TvModuleProgram::execute(
             !host->gd_generic_prop_set_vec2(
                 host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id,
                 rf64[r1], rf64[r2])) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_set_vec2);
         break;
       }
       case TV_OP_GD_PROP_GET_F64_EX: {
@@ -1147,9 +1178,12 @@ bool TvModuleProgram::execute(
         if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_get_f64 == nullptr ||
             !host->gd_generic_prop_get_f64(
                 host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id, &v)) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_get_f64);
         rf64[r0] = v;
         break;
       }
@@ -1159,9 +1193,12 @@ bool TvModuleProgram::execute(
             !host->gd_generic_prop_set_f64(
                 host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id,
                 rf64[r1], r2 != 0u)) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_set_f64);
         break;
       }
       case TV_OP_GD_PROP_GET_BOOL: {
@@ -1170,9 +1207,12 @@ bool TvModuleProgram::execute(
         if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_get_bool == nullptr ||
             !host->gd_generic_prop_get_bool(
                 host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id, &bv)) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_get_bool);
         ri32[r0] = bv != 0 ? 1 : 0;
         break;
       }
@@ -1181,9 +1221,12 @@ bool TvModuleProgram::execute(
         if (midx >= gdm_len || host == nullptr || host->gd_generic_prop_set_bool == nullptr ||
             !host->gd_generic_prop_set_bool(
                 host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id, ri32[r1] != 0)) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_set_bool);
         break;
       }
       case TV_OP_GD_PROP_GET_COLOR: {
@@ -1192,9 +1235,12 @@ bool TvModuleProgram::execute(
         if (midx >= gdm_len || r0 > 124u || host == nullptr || host->gd_generic_prop_get_color == nullptr ||
             !host->gd_generic_prop_get_color(
                 host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id, rgba)) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_get_color);
         rf64[r0] = rgba[0];
         rf64[r0 + 1u] = rgba[1];
         rf64[r0 + 2u] = rgba[2];
@@ -1207,9 +1253,12 @@ bool TvModuleProgram::execute(
             !host->gd_generic_prop_set_color(
                 host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id,
                 rf64[r1], rf64[r1 + 1u], rf64[r1 + 2u], rf64[r1 + 3u])) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_prop_set_color);
         break;
       }
       case TV_OP_GD_CALL_0_EX: {
@@ -1219,9 +1268,12 @@ bool TvModuleProgram::execute(
         if (midx >= gdm_len || host == nullptr || host->gd_generic_call_0 == nullptr ||
             !host->gd_generic_call_0(
                 host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id, &out_f, &out_i)) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_call_0);
         if (r2 == 1u) rf64[r0] = out_f;
         else if (r2 == 2u) ri32[r0] = out_i;
         break;
@@ -1241,9 +1293,12 @@ bool TvModuleProgram::execute(
             !host->gd_generic_call_1_num(
                 host->opaque_ctx, ri32[r1], gdm[midx].class_id, gdm[midx].member_id,
                 arg_val, arg_is_bool, arg_is_int, &out_f, &out_i)) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_call_1_num);
         if (ret_to_f64) rf64[r0] = out_f;
         else if (ret_to_i32) ri32[r0] = out_i;
         break;
@@ -1256,9 +1311,12 @@ bool TvModuleProgram::execute(
             !host->gd_generic_call_1_vec3(
                 host->opaque_ctx, ri32[recv_reg], gdm[midx].class_id, gdm[midx].member_id,
                 rf64[r0], rf64[r1], rf64[r2])) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_call_1_vec3);
         break;
       }
       case TV_OP_GD_CALL_1_OBJ_EX: {
@@ -1266,16 +1324,40 @@ bool TvModuleProgram::execute(
         if (midx >= gdm_len || host == nullptr || host->gd_generic_call_1_obj == nullptr ||
             !host->gd_generic_call_1_obj(
                 host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id, ri32[r1])) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap = {true, func_id, pc - 1u, op, midx >= gdm_len ? -101 : -100};
           return false;
         }
+        JB_P3_DIAG_INC(tvm_gd_call_1_obj);
         break;
       }
       case TV_OP_GD_SELF_HANDLE:
         ri32[r0] = host != nullptr ? host->self_node_handle : -1;
         break;
+      case TV_OP_GD_CALL_1_VEC2_EX: {
+        const uint32_t midx = static_cast<uint32_t>(imm);
+        if (r0 >= 128u || r1 >= 128u || r2 >= 128u || midx >= gdm_len) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
+          last_trap = {true, func_id, pc - 1u, op, -101};
+          return false;
+        }
+        if (host == nullptr || host->gd_generic_call_1_vec2 == nullptr ||
+            !host->gd_generic_call_1_vec2(
+                host->opaque_ctx, ri32[r0], gdm[midx].class_id, gdm[midx].member_id,
+                rf64[r1], rf64[r2])) {
+          JB_P3_DIAG_INC(tvm_gd_call_failures);
+          JB_P3_DIAG_INC(tvm_exec_traps);
+          last_trap = {true, func_id, pc - 1u, op, -100};
+          return false;
+        }
+        JB_P3_DIAG_INC(tvm_gd_call_1_vec2);
+        break;
+      }
       case TV_OP_TRAP:
         if (r0 == 0u || ri32[r1] == 0) {
+          JB_P3_DIAG_INC(tvm_exec_traps);
           last_trap.trapped = true;
           last_trap.func_id = func_id;
           last_trap.pc = pc - 1u;
@@ -1309,6 +1391,7 @@ bool TvModuleProgram::execute(
         return true;
 
       default:
+        JB_P3_DIAG_INC(tvm_exec_traps);
         last_trap.trapped = true;
         last_trap.func_id = func_id;
         last_trap.pc = pc - 1u;

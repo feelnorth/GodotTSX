@@ -551,6 +551,128 @@ function encodeDualTierHotUpdateJse({
   return Buffer.concat([header, ciphertext, authTag]);
 }
 
+function injectGuardedTvmBindings(ts, jsText, fileName, bindings) {
+  if (!bindings || (bindings.functions.length === 0 && bindings.classMethods.length === 0)) {
+    return jsText;
+  }
+  const sf = ts.createSourceFile(fileName, jsText, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
+  const insertions = [];
+  const endHooks = [];
+
+  // 1. Insert hoisted free-function original captures right after `"use strict";` (before any require or user code)
+  let prologuePos = 0;
+  if (
+    sf.statements.length > 0 &&
+    ts.isExpressionStatement(sf.statements[0]) &&
+    ts.isStringLiteral(sf.statements[0].expression) &&
+    sf.statements[0].expression.text === "use strict"
+  ) {
+    prologuePos = sf.statements[0].end;
+  }
+
+  const topFuncNames = new Set();
+  const topClassStmtByName = new Map();
+  for (const st of sf.statements) {
+    if (ts.isFunctionDeclaration(st) && st.name) {
+      topFuncNames.add(st.name.text);
+    } else if (ts.isClassDeclaration(st) && st.name) {
+      topClassStmtByName.set(st.name.text, st);
+    } else if (ts.isVariableStatement(st) && st.declarationList.declarations.length === 1) {
+      const d = st.declarationList.declarations[0];
+      if (ts.isIdentifier(d.name) && d.initializer && ts.isClassExpression(d.initializer)) {
+        topClassStmtByName.set(d.name.text, st);
+      }
+    }
+  }
+
+  const prologueDecls = [];
+  for (const fnInfo of bindings.functions) {
+    if (!topFuncNames.has(fnInfo.fnName)) continue;
+    const origVar = `__jb_orig_fn_${fnInfo.slotId}`;
+    const wrapVar = `__jb_w_${fnInfo.slotId}`;
+    prologueDecls.push(`const ${origVar} = ${fnInfo.fnName};`);
+    const expAssign = fnInfo.isExported
+      ? ` if (exports.${fnInfo.fnName} === ${origVar}) exports.${fnInfo.fnName} = ${wrapVar};`
+      : "";
+    endHooks.push(
+      `if (typeof globalThis.__jb_tvm_wrap_guarded === "function" && ${fnInfo.fnName} === ${origVar}) {` +
+        ` const ${wrapVar} = globalThis.__jb_tvm_wrap_guarded(${fnInfo.slotId}, ${origVar}, ${JSON.stringify(fnInfo.specs)}, ${fnInfo.vec2CheckFlags | 0}, ${JSON.stringify(fnInfo.arrayBounds || [])});` +
+        ` if (typeof ${wrapVar} === "function" && ${wrapVar} !== ${origVar}) { ${fnInfo.fnName} = ${wrapVar};${expAssign} }` +
+        ` }`,
+    );
+  }
+  if (prologueDecls.length > 0) {
+    insertions.push({ pos: prologuePos, text: `\n${prologueDecls.join("\n")}\n` });
+  }
+
+  // 2. Group guarded class methods by className, capture original Ctor/prototype/methods immediately after class definition
+  const methodsByClass = new Map();
+  for (const mInfo of bindings.classMethods) {
+    if (!topClassStmtByName.has(mInfo.className)) continue;
+    if (!methodsByClass.has(mInfo.className)) {
+      methodsByClass.set(mInfo.className, []);
+    }
+    methodsByClass.get(mInfo.className).push(mInfo);
+  }
+
+  let clsSeq = 0;
+  for (const [className, mList] of methodsByClass) {
+    const cid = clsSeq++;
+    const clsStmt = topClassStmtByName.get(className);
+    const origCtorVar = `__jb_orig_ctor_${cid}`;
+    const origProtoVar = `__jb_orig_proto_${cid}`;
+    const methodVarByName = new Map();
+    const captureNames = [];
+    for (const mInfo of mList) {
+      if (!methodVarByName.has(mInfo.methodName)) {
+        const mv = `__jb_orig_m_${cid}_${captureNames.length}`;
+        methodVarByName.set(mInfo.methodName, mv);
+        captureNames.push(mInfo.methodName);
+      }
+      for (const hname of mInfo.helperNames || []) {
+        if (!methodVarByName.has(hname)) {
+          const hv = `__jb_orig_m_${cid}_${captureNames.length}`;
+          methodVarByName.set(hname, hv);
+          captureNames.push(hname);
+        }
+      }
+    }
+    const captureParts = [
+      `${origCtorVar} = ${className}`,
+      `${origProtoVar} = ${className}.prototype`,
+      ...captureNames.map((mn) => `${methodVarByName.get(mn)} = ${origProtoVar}[${JSON.stringify(mn)}]`),
+    ];
+    insertions.push({ pos: clsStmt.end, text: `\nconst ${captureParts.join(", ")};\n` });
+
+    for (const mInfo of mList) {
+      const origMethodVar = methodVarByName.get(mInfo.methodName);
+      const origHelperVars = (mInfo.helperNames || []).map((hn) => methodVarByName.get(hn));
+      const exportCheck = mInfo.isExported ? ` && exports.${className} === ${origCtorVar}` : "";
+      endHooks.push(
+        `if (typeof globalThis.__jb_tvm_bind_guarded === "function" && ${className} === ${origCtorVar}${exportCheck}) {` +
+          ` globalThis.__jb_tvm_bind_guarded(` +
+          `${mInfo.slotId}, ${className}, ${JSON.stringify(mInfo.methodName)}, ` +
+          `${JSON.stringify(mInfo.specs)}, ${JSON.stringify(mInfo.helperNames || [])}, ` +
+          `${mInfo.isUpdate ? "true" : "false"}, ${mInfo.isPhysics ? "true" : "false"}, ` +
+          `${origCtorVar}, ${origProtoVar}, ${origMethodVar}, ` +
+          `${mInfo.vec2CheckFlags | 0}, ${JSON.stringify(mInfo.arrayBounds || [])}, ` +
+          `[${origHelperVars.join(", ")}], ${mInfo.usesSelfOwner ? "true" : "false"}` +
+          `); }`,
+      );
+    }
+  }
+
+  insertions.sort((a, b) => b.pos - a.pos);
+  let out = jsText;
+  for (const ins of insertions) {
+    out = out.slice(0, ins.pos) + ins.text + out.slice(ins.pos);
+  }
+  if (endHooks.length > 0) {
+    out += `\n${endHooks.join("\n")}\n`;
+  }
+  return out;
+}
+
 /**
  * Compiles an entire TypeScript game project (+ any imported `npm` modules) into an encrypted,
  * zero-source Dual-Tier `.jse` hot-update bundle for WeChat / Douyin / Web WASM!
@@ -562,6 +684,7 @@ function compileProjectMinigameHotUpdateJse({
   version = "1.0.0",
   enforceFastContract = true,
   splitVendor = true,
+  enableGuardedClassHelperCalls = false,
 }) {
   const ts = require(path.join(repoRoot, "node_modules", "typescript"));
   const tsFiles = scanProjectTsAndJsModules(projectDir);
@@ -570,7 +693,12 @@ function compileProjectMinigameHotUpdateJse({
   }
 
   // 1. Automatically compile hot functions & `@gdclass` methods into Tier-2 Typed-TS SIMD Register Bytecode!
-  const tvmResult = compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract });
+  const tvmResult = compileProjectTypedTsBytecode({
+    repoRoot,
+    tsFiles,
+    enforceFastContract,
+    enableGuardedClassHelperCalls,
+  });
 
   // 2. Transpile real GodotTSX SDK into `node_modules/godottsx/*` (splits into `vendor.jse`)
   //    + transpile user TS modules (with Vector2/Vector3 SROA) + attach automatic Tier-2 trampolines
@@ -615,8 +743,13 @@ function compileProjectMinigameHotUpdateJse({
     }).outputText;
 
     const relJs = fileItem.relPath.replace(/\.ts$/, ".js");
+    const guardedBindings = tvmResult.guardedBindingsByFile ? tvmResult.guardedBindingsByFile.get(relJs) : null;
+    let finalJs = guardedBindings ? injectGuardedTvmBindings(ts, transpiled, relJs, guardedBindings) : transpiled;
     const aug = tvmResult.moduleAugmentations.get(relJs);
-    jsSourcesById.set(relJs, aug ? `${transpiled}\n${aug}\n` : transpiled);
+    if (aug) {
+      finalJs = `${finalJs}\n${aug}\n`;
+    }
+    jsSourcesById.set(relJs, finalJs);
   }
 
   // 3. Bundle imported `npm` ecosystem packages from `node_modules/`

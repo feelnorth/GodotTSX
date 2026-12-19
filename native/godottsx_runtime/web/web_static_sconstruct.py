@@ -54,6 +54,10 @@ coloc_qjs_fast_path_arg = str(
     ARGUMENTS.pop("coloc_qjs_fast_path", os.environ.get("GODOTTSX_COLOCATED_QJS_FAST_PATH", "1"))
 ).strip().lower()
 coloc_qjs_fast_path_val = 1 if coloc_qjs_fast_path_arg in ("1", "yes", "true", "on") else 0
+p3_diag_counters_arg = str(
+    ARGUMENTS.pop("p3_diag_counters", os.environ.get("GODOTTSX_P3_DIAG_COUNTERS", "0"))
+).strip().lower()
+p3_diag_counters_val = 1 if p3_diag_counters_arg in ("1", "yes", "true", "on") else 0
 obj_dir = os.path.join(out_dir, "obj")
 os.makedirs(obj_dir, exist_ok=True)
 
@@ -164,6 +168,7 @@ runtime_env.Append(
         ("GODOTTSX_NATIVE_VARIANT_VALUE_FAST", 0),
         ("GODOTTSX_WEB_DIRECT_LIFECYCLE", 1),
         ("GODOTTSX_COLOCATED_HOTUPDATE_VM", 1),
+        ("GODOTTSX_P3_DIAG_COUNTERS", p3_diag_counters_val),
     ]
 )
 
@@ -723,7 +728,10 @@ tvm_env.AppendUnique(
     ],
     CXXFLAGS=["-fno-rtti"],
 )
-tvm_env.Append(CPPPATH=["../godottsx_hotupdate_vm"])
+tvm_env.Append(
+    CPPPATH=["../godottsx_hotupdate_vm"],
+    CPPDEFINES=[("GODOTTSX_P3_DIAG_COUNTERS", p3_diag_counters_val)],
+)
 tvm_src_abs = os.path.abspath(os.path.join("..", "godottsx_hotupdate_vm", "ts_register_vm.cpp"))
 runtime_objs.extend(
     tvm_env.StaticObject(

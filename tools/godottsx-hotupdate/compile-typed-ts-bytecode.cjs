@@ -281,6 +281,7 @@ const OP = Object.freeze({
   GD_CALL_1_VEC3_EX: 184,
   GD_CALL_1_OBJ_EX: 185,
   GD_SELF_HANDLE: 186,
+  GD_CALL_1_VEC2_EX: 187,
 });
 
 const PARAM_KIND = Object.freeze({
@@ -331,11 +332,12 @@ class FastContractViolationError extends Error {
 }
 
 class Tier2UnsupportedError extends Error {
-  constructor(message, astNode, suggestion = "") {
+  constructor(message, astNode, suggestion = "", emitFallbackDiagnostic = false) {
     super(message);
     this.name = "Tier2UnsupportedError";
     this.astNode = astNode || null;
     this.suggestion = suggestion;
+    this.emitFallbackDiagnostic = Boolean(emitFallbackDiagnostic);
   }
 }
 
@@ -406,23 +408,25 @@ function hasFastDecoratorOrJsDoc(ts, sf, decl) {
   return false;
 }
 
-function evalCompileTimeConstExpr(ts, expr, enumMap, localEnumMembers, constMap) {
+function evalCompileTimeConstExpr(ts, expr, enumMap, localEnumMembers, constMap, isShadowed = null) {
   const e = unwrapParens(ts, expr);
   if (!e) return null;
   if (ts.isNumericLiteral(e)) return Number(e.text);
   if (e.kind === ts.SyntaxKind.TrueKeyword) return 1;
   if (e.kind === ts.SyntaxKind.FalseKeyword) return 0;
   if (ts.isIdentifier(e)) {
+    if (isShadowed && isShadowed(e.text)) return null;
     if (localEnumMembers && localEnumMembers.has(e.text)) return localEnumMembers.get(e.text);
     if (constMap && constMap.has(e.text)) return constMap.get(e.text);
     return null;
   }
   if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression)) {
+    if (isShadowed && isShadowed(e.expression.text)) return null;
     const em = enumMap && enumMap.get(e.expression.text);
     if (em && em.has(e.name.text)) return em.get(e.name.text);
   }
   if (ts.isPrefixUnaryExpression(e)) {
-    const v = evalCompileTimeConstExpr(ts, e.operand, enumMap, localEnumMembers, constMap);
+    const v = evalCompileTimeConstExpr(ts, e.operand, enumMap, localEnumMembers, constMap, isShadowed);
     if (v === null) return null;
     if (e.operator === ts.SyntaxKind.MinusToken) return -v;
     if (e.operator === ts.SyntaxKind.PlusToken) return +v;
@@ -430,8 +434,8 @@ function evalCompileTimeConstExpr(ts, expr, enumMap, localEnumMembers, constMap)
     if (e.operator === ts.SyntaxKind.ExclamationToken) return v ? 0 : 1;
   }
   if (ts.isBinaryExpression(e)) {
-    const l = evalCompileTimeConstExpr(ts, e.left, enumMap, localEnumMembers, constMap);
-    const r = evalCompileTimeConstExpr(ts, e.right, enumMap, localEnumMembers, constMap);
+    const l = evalCompileTimeConstExpr(ts, e.left, enumMap, localEnumMembers, constMap, isShadowed);
+    const r = evalCompileTimeConstExpr(ts, e.right, enumMap, localEnumMembers, constMap, isShadowed);
     if (l === null || r === null) return null;
     switch (e.operatorToken.kind) {
       case ts.SyntaxKind.PlusToken: return l + r;
@@ -487,17 +491,163 @@ function parseDefineStructLayout(ts, callExpr) {
   };
 }
 
+const CANONICAL_SDK_SPECIFIERS = new Set([
+  "godottsx",
+  "godottsx/godot",
+  "godottsx/index",
+  "godottsx/index.js",
+  "godottsx/godot-typed-api",
+  "godottsx/godot-typed-api.js",
+  "godottsx/behaviour-runtime",
+  "godottsx/behaviour-runtime.js",
+]);
+
+const ALLOWED_TVM_DECORATORS = new Set(["gdclass", "gdtool", "fast", "hotpath"]);
+
+function collectFileSymbolBindings(ts, sf) {
+  const bindings = new Map();
+  if (!sf || !Array.isArray(sf.statements)) return bindings;
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt) && stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier)) {
+      const moduleSpec = stmt.moduleSpecifier.text;
+      const clause = stmt.importClause;
+      if (!clause) continue;
+      if (clause.name) {
+        bindings.set(clause.name.text, { kind: "import_default", moduleSpec });
+      }
+      if (clause.namedBindings) {
+        if (ts.isNamespaceImport(clause.namedBindings)) {
+          bindings.set(clause.namedBindings.name.text, { kind: "import_ns", moduleSpec });
+        } else if (ts.isNamedImports(clause.namedBindings)) {
+          for (const el of clause.namedBindings.elements) {
+            const localName = el.name.text;
+            const importedName = el.propertyName ? el.propertyName.text : localName;
+            bindings.set(localName, { kind: "import_named", moduleSpec, importedName });
+          }
+        }
+      }
+    } else if ((ts.isClassDeclaration(stmt) || ts.isFunctionDeclaration(stmt) || ts.isEnumDeclaration(stmt)) && stmt.name) {
+      bindings.set(stmt.name.text, { kind: "local" });
+    } else if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (ts.isIdentifier(decl.name)) {
+          bindings.set(decl.name.text, { kind: "local" });
+        }
+      }
+    }
+  }
+  return bindings;
+}
+
+function resolveSdkSymbolProvenance(fileBindings, localName, expectedSdkName = localName) {
+  if (!fileBindings || !fileBindings.has(localName)) return "ambient";
+  const b = fileBindings.get(localName);
+  if (b && b.kind === "import_named" && b.importedName === expectedSdkName && CANONICAL_SDK_SPECIFIERS.has(b.moduleSpec)) {
+    return "sdk";
+  }
+  return "invalid";
+}
+
+function getUnsupportedDecoratorName(ts, node) {
+  if (!node) return null;
+  const decorators = ts.canHaveDecorators && ts.canHaveDecorators(node) ? ts.getDecorators(node) : node.decorators;
+  if (!Array.isArray(decorators) || decorators.length === 0) return null;
+  for (const dec of decorators) {
+    const expr = dec.expression;
+    let dname = null;
+    if (ts.isIdentifier(expr)) {
+      dname = expr.text;
+    } else if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression)) {
+      dname = expr.expression.text;
+    }
+    if (!dname || !ALLOWED_TVM_DECORATORS.has(dname)) {
+      return dname || "<decorator>";
+    }
+  }
+  return null;
+}
+
+function nodeMutatesIdentifier(ts, root, identName) {
+  let mutated = false;
+  function lhsMatchesIdent(lhs) {
+    const u = unwrapParens(ts, lhs);
+    if (!u) return false;
+    if (ts.isIdentifier(u)) return u.text === identName;
+    if (ts.isArrayLiteralExpression(u)) {
+      return u.elements.some((el) => lhsMatchesIdent(ts.isSpreadElement(el) ? el.expression : el));
+    }
+    if (ts.isObjectLiteralExpression(u)) {
+      return u.properties.some((prop) => {
+        if (ts.isShorthandPropertyAssignment(prop)) return prop.name.text === identName;
+        if (ts.isPropertyAssignment(prop)) return lhsMatchesIdent(prop.initializer);
+        if (ts.isSpreadAssignment(prop)) return lhsMatchesIdent(prop.expression);
+        return false;
+      });
+    }
+    return false;
+  }
+  function visit(n) {
+    if (!n || mutated) return;
+    if (
+      (ts.isPrefixUnaryExpression(n) || ts.isPostfixUnaryExpression(n)) &&
+      (n.operator === ts.SyntaxKind.PlusPlusToken || n.operator === ts.SyntaxKind.MinusMinusToken)
+    ) {
+      const opTarget = unwrapParens(ts, n.operand);
+      if (opTarget && ts.isIdentifier(opTarget) && opTarget.text === identName) {
+        mutated = true;
+        return;
+      }
+    }
+    if (ts.isBinaryExpression(n)) {
+      const ok = n.operatorToken.kind;
+      if (
+        (ok === ts.SyntaxKind.EqualsToken ||
+          ok === ts.SyntaxKind.PlusEqualsToken ||
+          ok === ts.SyntaxKind.MinusEqualsToken ||
+          ok === ts.SyntaxKind.AsteriskEqualsToken ||
+          ok === ts.SyntaxKind.AsteriskAsteriskEqualsToken ||
+          ok === ts.SyntaxKind.SlashEqualsToken ||
+          ok === ts.SyntaxKind.PercentEqualsToken ||
+          ok === ts.SyntaxKind.BarEqualsToken ||
+          ok === ts.SyntaxKind.AmpersandEqualsToken ||
+          ok === ts.SyntaxKind.CaretEqualsToken ||
+          ok === ts.SyntaxKind.LessThanLessThanEqualsToken ||
+          ok === ts.SyntaxKind.GreaterThanGreaterThanEqualsToken ||
+          ok === ts.SyntaxKind.GreaterThanGreaterThanGreaterThanEqualsToken ||
+          ok === ts.SyntaxKind.AmpersandAmpersandEqualsToken ||
+          ok === ts.SyntaxKind.BarBarEqualsToken ||
+          ok === ts.SyntaxKind.QuestionQuestionEqualsToken) &&
+        lhsMatchesIdent(n.left)
+      ) {
+        mutated = true;
+        return;
+      }
+    }
+    if ((ts.isForInStatement(n) || ts.isForOfStatement(n)) && !ts.isVariableDeclarationList(n.initializer)) {
+      if (lhsMatchesIdent(n.initializer)) {
+        mutated = true;
+        return;
+      }
+    }
+    ts.forEachChild(n, visit);
+  }
+  visit(root);
+  return mutated;
+}
+
 function collectProjectStaticSchema(ts, parsedFiles) {
   const enumMap = new Map(); // EnumName -> Map<MemberName, number>
   const structMap = new Map(); // StructConstName -> { byteStride, alignment, fieldByName }
   const structTypeAliases = new Map(); // TypeAliasName -> structLayout
   const classHierarchy = new Map(); // ClassName -> { className, baseClassName, decl, sf, relPath, methods: Map }
   const fileConstMaps = new Map(); // relPath -> Map<ConstName, number>
+  const fileBindings = new Map(); // relPath -> Map<SymbolName, binding>
 
   // Pass 1: Enums, defineStruct, and class names
   for (const item of parsedFiles) {
     const constMap = new Map();
     fileConstMaps.set(item.relPath, constMap);
+    fileBindings.set(item.relPath, collectFileSymbolBindings(ts, item.origSf || item.sf));
     for (const stmt of item.sf.statements) {
       if (ts.isEnumDeclaration(stmt)) {
         const ename = stmt.name.text;
@@ -593,10 +743,11 @@ function collectProjectStaticSchema(ts, parsedFiles) {
     structTypeAliases,
     classHierarchy,
     fileConstMaps,
+    fileBindings,
   };
 }
 
-function classifyParamTypeNode(ts, sf, param, schema) {
+function classifyParamTypeNode(ts, sf, param, schema, fileBindings = null) {
   const tnode = param.type;
   if (!tnode) return { kind: PARAM_KIND.F64, elemType: null, elemShift: 0 };
   const txt = tnode.getText(sf).trim();
@@ -627,7 +778,10 @@ function classifyParamTypeNode(ts, sf, param, schema) {
     }
     // Real Godot SDK class `node: Node3D`, `item: CanvasItem`, `n2: Node2D`, etc.
     if (schema.godotModel && schema.godotModel.hasGodotClass(txt)) {
-      return { kind: PARAM_KIND.OBJ_ID, godotClassName: txt };
+      if (resolveSdkSymbolProvenance(fileBindings, txt, txt) !== "invalid") {
+        return { kind: PARAM_KIND.OBJ_ID, godotClassName: txt };
+      }
+      return null;
     }
     // Strong-typed object array `enemies: Monster[]` or `nodes: Node3D[]` / `readonly Node3D[]` / `ReadonlyArray<Node3D>`
     const arrMatch =
@@ -637,7 +791,10 @@ function classifyParamTypeNode(ts, sf, param, schema) {
       return { kind: PARAM_KIND.OBJ_ARRAY, elemClassName: arrMatch[1] };
     }
     if (arrMatch && schema.godotModel && schema.godotModel.hasGodotClass(arrMatch[1])) {
-      return { kind: PARAM_KIND.OBJ_ARRAY, godotElemClassName: arrMatch[1] };
+      if (resolveSdkSymbolProvenance(fileBindings, arrMatch[1], arrMatch[1]) !== "invalid") {
+        return { kind: PARAM_KIND.OBJ_ARRAY, godotElemClassName: arrMatch[1] };
+      }
+      return null;
     }
   }
   return null;
@@ -666,7 +823,23 @@ function isStraightLineInlineable(ts, fnOrMethodDecl) {
 }
 
 class FunctionBuilder {
-  constructor(ts, sf, funcId, atomPool, siblingFuncMap, allowThisFields, schema, fileConstMap, currentClassName = null, classMethodSlotMap = null, godotMemberPool = null) {
+  constructor(
+    ts,
+    sf,
+    funcId,
+    atomPool,
+    siblingFuncMap,
+    allowThisFields,
+    schema,
+    fileConstMap,
+    currentClassName = null,
+    classMethodSlotMap = null,
+    godotMemberPool = null,
+    currentMethodName = null,
+    classMethodMetaMap = null,
+    isCompilingHelperOnly = false,
+    fileBindings = null,
+  ) {
     this.ts = ts;
     this.sf = sf;
     this.funcId = funcId;
@@ -678,6 +851,10 @@ class FunctionBuilder {
     this.fileConstMap = fileConstMap;
     this.currentClassName = currentClassName;
     this.classMethodSlotMap = classMethodSlotMap;
+    this.currentMethodName = currentMethodName;
+    this.classMethodMetaMap = classMethodMetaMap;
+    this.isCompilingHelperOnly = isCompilingHelperOnly;
+    this.fileBindings = fileBindings;
 
     this.nextF64 = 0;
     this.nextI32 = 0;
@@ -689,6 +866,13 @@ class FunctionBuilder {
     this.scopes = [new Map()];
     this.promotedThisFields = new Map();
     this.loopStack = [];
+    this.forLoopIndexBounds = new Map();
+    this.objArrayBounds = new Map();
+    this.currentFuncBody = null;
+    this.paramNames = [];
+    this.paramVarRefs = [];
+    this.hasUnprovenObjArrayAccess = false;
+    this.unguardedVec2MixedOps = [];
     this.paramCount = 0;
     this.paramKinds = new Uint8Array(16);
     this.paramRegs = new Uint8Array(16);
@@ -697,10 +881,17 @@ class FunctionBuilder {
     this.currentAstNode = null;
     this.usedSimd = false;
     this.usedSuperinst = false;
+    this.usedGodotMethods = new Map();
+    this.usedGodotProps = new Map();
+    this.usedSameClassHelpers = new Set();
+    this.sawPotentiallyReentrantCall = false;
+    this.usesSelfOwner = false;
+    this.usedSdkVector2 = false;
+    this.usedAmbientVector2 = false;
   }
 
-  fail(message, node, suggestion = "") {
-    throw new Tier2UnsupportedError(message, node || this.currentAstNode, suggestion);
+  fail(message, node, suggestion = "", emitFallbackDiagnostic = false) {
+    throw new Tier2UnsupportedError(message, node || this.currentAstNode, suggestion, emitFallbackDiagnostic);
   }
 
   allocF64() {
@@ -763,6 +954,7 @@ class FunctionBuilder {
       ? cinfo.ownerGodotClassName
       : "Node3D";
     const reg = this.allocI32();
+    this.usesSelfOwner = true;
     this.emit(OP.GD_SELF_HANDLE, reg, 0, 0, 0);
     return { type: "gd_obj", reg, godotClassName: ownerCls };
   }
@@ -774,6 +966,9 @@ class FunctionBuilder {
     if (!prop) {
       this.fail(`Godot 类 "${objVal.godotClassName}" 不存在静态属性 "${propName}"`, astNode);
     }
+    const pkey = `${prop.declaringClassName}.${propName}`;
+    const prevProp = this.usedGodotProps.get(pkey);
+    this.usedGodotProps.set(pkey, [prop.declaringClassName, propName, prevProp ? Math.max(prevProp[2], 1) : 1]);
     const midx = this.internGodotMember(prop.declaringClassId, prop.propertyId);
     if (prop.tag === "vector3") {
       const rx = this.allocF64();
@@ -816,6 +1011,12 @@ class FunctionBuilder {
     if (!prop || !prop.writable) {
       this.fail(`Godot 类 "${objVal.godotClassName}" 不存在可写属性 "${propName}"`, astNode);
     }
+    const pkey = `${prop.declaringClassName}.${propName}`;
+    this.usedGodotProps.set(pkey, [prop.declaringClassName, propName, 2]);
+    this.unguardedVec2MixedOps.push({
+      node: astNode,
+      desc: `Godot 属性写入 "${prop.declaringClassName}.${propName}"`,
+    });
     const midx = this.internGodotMember(prop.declaringClassId, prop.propertyId);
     const ts = this.ts;
     if (prop.tag === "vector3") {
@@ -888,16 +1089,22 @@ class FunctionBuilder {
     const rtag = m.returnTag || "void";
     if (argc === 0) {
       if (rtag === "void") {
+        this.sawPotentiallyReentrantCall = true;
+        this.unguardedVec2MixedOps.push({ node: astNode, desc: `未受保护的 Godot 方法 "${m.declaringClassName}.${methodName}()"` });
         this.emit(OP.GD_CALL_0_EX, 0, objVal.reg, 0, midx);
         return { type: "void", reg: 0 };
       }
       if (rtag === "float") {
         const dst = this.allocF64();
+        this.sawPotentiallyReentrantCall = true;
+        this.unguardedVec2MixedOps.push({ node: astNode, desc: `未受保护的 Godot 方法 "${m.declaringClassName}.${methodName}()"` });
         this.emit(OP.GD_CALL_0_EX, dst, objVal.reg, 1, midx);
         return { type: "f64", reg: dst };
       }
       if (rtag === "int" || rtag === "bool") {
         const dst = this.allocI32();
+        this.sawPotentiallyReentrantCall = true;
+        this.unguardedVec2MixedOps.push({ node: astNode, desc: `未受保护的 Godot 方法 "${m.declaringClassName}.${methodName}()"` });
         this.emit(OP.GD_CALL_0_EX, dst, objVal.reg, 2, midx);
         return { type: rtag === "bool" ? "bool" : "i32", reg: dst };
       }
@@ -931,18 +1138,39 @@ class FunctionBuilder {
         } else if (rtag !== "void") {
           this.fail(`TVM 通用 1 标量参方法暂不支持返回类型 "${rtag}" (${objVal.godotClassName}.${methodName})`, astNode);
         }
+        this.sawPotentiallyReentrantCall = true;
+        this.unguardedVec2MixedOps.push({ node: astNode, desc: `未受保护的 Godot 方法 "${m.declaringClassName}.${methodName}()"` });
         this.emit(OP.GD_CALL_1_F64_EX, dst, objVal.reg, argReg, (midx & 0xffffff) | (flags << 24));
         return { type: retType, reg: dst };
       }
       if (atag === "vector3" && rtag === "void") {
         const v = this.compileExpr(argExprs[0]);
         if (v.type !== "gd_vec3") this.fail(`方法 ${objVal.godotClassName}.${methodName} 需要 Vector3 参数`, astNode);
+        this.sawPotentiallyReentrantCall = true;
+        this.unguardedVec2MixedOps.push({ node: astNode, desc: `未受保护的 Godot 方法 "${m.declaringClassName}.${methodName}()"` });
         this.emit(OP.GD_CALL_1_VEC3_EX, v.rx, v.ry, v.rz, (objVal.reg & 0x7f) | (midx << 8));
+        return { type: "void", reg: 0 };
+      }
+      if (
+        atag === "vector2" &&
+        rtag === "void" &&
+        !m.isStatic &&
+        !m.isVararg &&
+        m.requiredArgumentCount === 1 &&
+        m.fixedArgumentCount === 1
+      ) {
+        const v = this.compileExpr(argExprs[0]);
+        if (v.type !== "gd_vec2") this.fail(`方法 ${objVal.godotClassName}.${methodName} 需要 Vector2 参数`, astNode);
+        this.usedGodotMethods.set(`${m.declaringClassName}.${methodName}`, [m.declaringClassName, methodName]);
+        this.sawPotentiallyReentrantCall = true;
+        this.emit(OP.GD_CALL_1_VEC2_EX, objVal.reg, v.rx, v.ry, midx);
         return { type: "void", reg: 0 };
       }
       if ((atag === "object" || atag.startsWith("class:")) && rtag === "void") {
         const a = this.compileExpr(argExprs[0]);
         if (a.type !== "gd_obj") this.fail(`方法 ${objVal.godotClassName}.${methodName} 需要 Godot 对象参数`, astNode);
+        this.sawPotentiallyReentrantCall = true;
+        this.unguardedVec2MixedOps.push({ node: astNode, desc: `未受保护的 Godot 方法 "${m.declaringClassName}.${methodName}()"` });
         this.emit(OP.GD_CALL_1_OBJ_EX, objVal.reg, a.reg, 0, midx);
         return { type: "void", reg: 0 };
       }
@@ -1106,6 +1334,13 @@ class FunctionBuilder {
       if (info.dirty) {
         this.emit(OP.THIS_SET_F64, info.reg, 0, 0, info.atomSlot);
       }
+    }
+  }
+
+  reloadPromotedThisFields() {
+    for (const [, info] of this.promotedThisFields) {
+      this.emit(OP.THIS_GET_F64, info.reg, 0, 0, info.atomSlot);
+      info.dirty = false;
     }
   }
 
@@ -1297,17 +1532,34 @@ class FunctionBuilder {
       const cname = expr.expression.text;
       const args = expr.arguments || [];
       if (cname === "Vector3" && (args.length === 0 || args.length === 3)) {
+        if (this.lookupVar("Vector3") || resolveSdkSymbolProvenance(this.fileBindings, "Vector3", "Vector3") === "invalid") {
+          this.fail(`Vector3 被本地声明或非 SDK 模块遮蔽，无法静态标量化`, expr);
+        }
+        this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的构造器 "new Vector3()"` });
         const rx = args.length === 3 ? this.asF64(this.compileExpr(args[0])) : this.asF64(this.emitConstNumber(0.0));
         const ry = args.length === 3 ? this.asF64(this.compileExpr(args[1])) : this.asF64(this.emitConstNumber(0.0));
         const rz = args.length === 3 ? this.asF64(this.compileExpr(args[2])) : this.asF64(this.emitConstNumber(0.0));
         return { type: "gd_vec3", rx, ry, rz };
       }
       if (cname === "Vector2" && (args.length === 0 || args.length === 2)) {
+        if (this.lookupVar("Vector2")) {
+          this.fail(`Vector2 被局部变量或参数遮蔽，无法静态标量化`, expr);
+        }
+        const prov = resolveSdkSymbolProvenance(this.fileBindings, "Vector2", "Vector2");
+        if (prov === "invalid") {
+          this.fail(`Vector2 来自本地声明或非 SDK 模块，无法静态标量化`, expr);
+        }
+        if (prov === "sdk") this.usedSdkVector2 = true;
+        else this.usedAmbientVector2 = true;
         const rx = args.length === 2 ? this.asF64(this.compileExpr(args[0])) : this.asF64(this.emitConstNumber(0.0));
         const ry = args.length === 2 ? this.asF64(this.compileExpr(args[1])) : this.asF64(this.emitConstNumber(0.0));
         return { type: "gd_vec2", rx, ry };
       }
       if (cname === "Color" && (args.length === 0 || args.length === 3 || args.length === 4)) {
+        if (this.lookupVar("Color") || resolveSdkSymbolProvenance(this.fileBindings, "Color", "Color") === "invalid") {
+          this.fail(`Color 被本地声明或非 SDK 模块遮蔽，无法静态标量化`, expr);
+        }
+        this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的构造器 "new Color()"` });
         const rr = args.length >= 3 ? this.asF64(this.compileExpr(args[0])) : this.asF64(this.emitConstNumber(0.0));
         const rg = args.length >= 3 ? this.asF64(this.compileExpr(args[1])) : this.asF64(this.emitConstNumber(0.0));
         const rb = args.length >= 3 ? this.asF64(this.compileExpr(args[2])) : this.asF64(this.emitConstNumber(0.0));
@@ -1418,6 +1670,7 @@ class FunctionBuilder {
 
         // Cross-instance strong-typed field read `target.hp` / `e.vx`
         if (baseVar.type === "obj_ref") {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `跨实例 JS 对象字段读取 "${baseName}.${propName}"` });
           const slot = this.internAtom(propName);
           const dst = this.allocF64();
           this.emit(OP.OBJ_GET_F64, dst, baseVar.reg, 0, slot);
@@ -1482,6 +1735,46 @@ class FunctionBuilder {
           return { type: "obj_ref", reg: dst, className: baseVar.elemClassName };
         }
         if (baseVar && baseVar.type === "gd_obj_array") {
+          const arrIdent = expr.expression.text;
+          const isExactUnmodifiedArrayParam =
+            typeof baseVar.paramIdx === "number" &&
+            this.paramVarRefs[baseVar.paramIdx] === baseVar &&
+            !nodeMutatesIdentifier(ts, this.currentFuncBody, arrIdent) &&
+            !nodeMutatesIdentifier(ts, this.currentFuncBody, this.paramNames[baseVar.paramIdx]);
+          if (!isExactUnmodifiedArrayParam) {
+            this.hasUnprovenObjArrayAccess = true;
+          } else {
+            let binfo = this.objArrayBounds.get(baseVar.paramIdx);
+            if (!binfo) {
+              binfo = { minLen: 0, boundParamIdxs: new Set(), hasUnprovenAccess: false };
+              this.objArrayBounds.set(baseVar.paramIdx, binfo);
+            }
+            const idxU = unwrapParens(ts, expr.argumentExpression);
+            const isShadowed = (name) => Boolean(this.lookupVar(name));
+            const constIdx = evalCompileTimeConstExpr(
+              ts,
+              idxU,
+              this.schema ? this.schema.enumMap : null,
+              null,
+              this.fileConstMap,
+              isShadowed,
+            );
+            if (typeof constIdx === "number" && Number.isInteger(constIdx) && constIdx >= 0 && constIdx <= 1024) {
+              if (constIdx + 1 > binfo.minLen) binfo.minLen = constIdx + 1;
+            } else if (ts.isIdentifier(idxU) && this.forLoopIndexBounds.has(idxU.text)) {
+              const lb = this.forLoopIndexBounds.get(idxU.text);
+              const idxVar = this.lookupVar(idxU.text);
+              if (idxVar === lb.varRef && lb.kind === "array_len" && lb.arrayParamIdx === baseVar.paramIdx) {
+                // Proven 0 <= idx < arr.length
+              } else if (idxVar === lb.varRef && lb.kind === "param_bound" && typeof lb.boundParamIdx === "number") {
+                binfo.boundParamIdxs.add(lb.boundParamIdx);
+              } else {
+                binfo.hasUnprovenAccess = true;
+              }
+            } else {
+              binfo.hasUnprovenAccess = true;
+            }
+          }
           const idxR = this.asI32(this.compileExpr(expr.argumentExpression));
           const dst = this.allocI32();
           this.emit(OP.I32_LOAD, dst, baseVar.reg, idxR, 0);
@@ -1730,7 +2023,7 @@ class FunctionBuilder {
         }
       }
 
-      // 3. `this.<helperMethod>(...)` (supports inherited BaseClass -> DerivedClass methods!)
+      // 3. `this.<helperMethod>(...)` (supports straight-line inlining AND guarded same-class TVM helper calls!)
       if (ts.isPropertyAccessExpression(callee) && callee.expression.kind === ts.SyntaxKind.ThisKeyword) {
         const mname = callee.name.text;
         const resolved = this.resolveInheritedMethodDecl(mname);
@@ -1741,8 +2034,79 @@ class FunctionBuilder {
           this.nextF64 < 96 &&
           this.nextI32 < 96
         ) {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的内联辅助方法 "this.${mname}()"` });
           const compiledArgs = expr.arguments.map((a) => this.compileExpr(a));
           return this.inlineStraightLineCall(resolved.decl, compiledArgs);
+        }
+        // Guarded same-class TVM helper call (`OP.CALL_TVM` + pre-exec identity/prototype/epoch guard)
+        if (
+          this.allowThisFields &&
+          this.currentClassName &&
+          this.classMethodMetaMap &&
+          mname !== this.currentMethodName &&
+          !this.isCompilingHelperOnly
+        ) {
+          const helperKey = `${this.currentClassName}.${mname}`;
+          if (this.classMethodMetaMap.has(helperKey)) {
+            if (this.sawPotentiallyReentrantCall) {
+              this.fail(
+                `存在可能重入的引擎调用，无法在指令前证明同类辅助方法 "this.${mname}" 身份`,
+                expr,
+              );
+            }
+            const hmeta = this.classMethodMetaMap.get(helperKey);
+            const argc = expr.arguments.length;
+            if (argc !== hmeta.paramCount || argc > 16) {
+              this.fail(`同类辅助方法 ${helperKey} 参数个数不匹配 (${argc} vs ${hmeta.paramCount})`, expr);
+            }
+            for (let i = 0; i < argc; i++) {
+              const pk = hmeta.paramKinds[i];
+              if (pk !== PARAM_KIND.F64 && pk !== PARAM_KIND.I32 && pk !== PARAM_KIND.BOOL && pk !== PARAM_KIND.OBJ_ID) {
+                this.fail(`同类辅助方法 ${helperKey} 参数 #${i} 类型暂不支持保护调用`, expr);
+              }
+            }
+            const compiledArgs = expr.arguments.map((a) => this.compileExpr(a));
+            this.flushDirtyThisFields();
+            const baseReg = Math.max(this.nextF64, this.nextI32);
+            if (baseReg + argc >= 124) this.fail("调用参数窗口超出寄存器上限", expr);
+            this.nextF64 = baseReg + argc;
+            this.nextI32 = baseReg + argc;
+            for (let i = 0; i < argc; i++) {
+              const pk = hmeta.paramKinds[i];
+              if (pk === PARAM_KIND.I32 || pk === PARAM_KIND.BOOL || pk === PARAM_KIND.OBJ_ID) {
+                const ri = this.asI32(compiledArgs[i]);
+                this.emit(OP.MOV_I32, baseReg + i, ri, 0, 0);
+              } else {
+                const rf = this.asF64(compiledArgs[i]);
+                this.emit(OP.MOV_F64, baseReg + i, rf, 0, 0);
+              }
+            }
+            const isVoidRet = hmeta.returnKind === RET_KIND.VOID;
+            const isIntRet = hmeta.returnKind === RET_KIND.I32 || hmeta.returnKind === RET_KIND.BOOL;
+            const isU32Ret = hmeta.returnKind === RET_KIND.U32;
+            const dst = isVoidRet ? 0 : (isIntRet || isU32Ret ? this.allocI32() : this.allocF64());
+            this.unguardedVec2MixedOps.push({ node: expr, desc: `嵌套同类辅助方法调用 "this.${mname}()"` });
+            this.emit(OP.CALL_TVM, dst, baseReg, argc, hmeta.funcId);
+            this.reloadPromotedThisFields();
+            this.usedSameClassHelpers.add(mname);
+            if (hmeta.usesSelfOwner) this.usesSelfOwner = true;
+            if (hmeta.usedSdkVector2) this.usedSdkVector2 = true;
+            if (hmeta.usedAmbientVector2) this.usedAmbientVector2 = true;
+            if (Array.isArray(hmeta.usedGodotMethods)) {
+              for (const pair of hmeta.usedGodotMethods) {
+                this.usedGodotMethods.set(`${pair[0]}.${pair[1]}`, pair);
+              }
+            }
+            if (Array.isArray(hmeta.usedGodotProps)) {
+              for (const triple of hmeta.usedGodotProps) {
+                const pk = `${triple[0]}.${triple[1]}`;
+                const prev = this.usedGodotProps.get(pk);
+                this.usedGodotProps.set(pk, [triple[0], triple[1], prev ? Math.max(prev[2], triple[2]) : triple[2]]);
+              }
+            }
+            if (isVoidRet) return { type: "void", reg: 0 };
+            return { type: isU32Ret ? "u32" : (isIntRet ? "i32" : "f64"), reg: dst };
+          }
         }
       }
 
@@ -1750,6 +2114,7 @@ class FunctionBuilder {
       if (ts.isIdentifier(callee)) {
         const fnName = callee.text;
         if (fnName === "__jb_gd_set_pos3d" && expr.arguments.length === 4) {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的内建调用 "${fnName}()"` });
           const hR = this.asI32(this.compileExpr(expr.arguments[0]));
           const xR = this.asF64(this.compileExpr(expr.arguments[1]));
           const yR = this.asF64(this.compileExpr(expr.arguments[2]));
@@ -1758,6 +2123,7 @@ class FunctionBuilder {
           return { type: "void", reg: 0 };
         }
         if (fnName === "__jb_gd_set_rot3d" && expr.arguments.length === 4) {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的内建调用 "${fnName}()"` });
           const hR = this.asI32(this.compileExpr(expr.arguments[0]));
           const xR = this.asF64(this.compileExpr(expr.arguments[1]));
           const yR = this.asF64(this.compileExpr(expr.arguments[2]));
@@ -1766,6 +2132,7 @@ class FunctionBuilder {
           return { type: "void", reg: 0 };
         }
         if ((fnName === "__jb_gd_get_pos3d_buf" || fnName === "__jb_gd_get_rot3d_buf") && expr.arguments.length === 3) {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的内建调用 "${fnName}()"` });
           const hR = this.asI32(this.compileExpr(expr.arguments[0]));
           const bufArg = unwrapParens(ts, expr.arguments[1]);
           const bv = ts.isIdentifier(bufArg) ? this.lookupVar(bufArg.text) : null;
@@ -1797,6 +2164,7 @@ class FunctionBuilder {
           return { type: "void", reg: 0 };
         }
         if (fnName === "__jb_gd_ptrcall_void0" && expr.arguments.length === 3) {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的内建调用 "${fnName}()"` });
           const hR = this.asI32(this.compileExpr(expr.arguments[0]));
           const cid = Number(unwrapParens(ts, expr.arguments[1]).text) & 0xffff;
           const mid = Number(unwrapParens(ts, expr.arguments[2]).text) & 0xffff;
@@ -1804,6 +2172,7 @@ class FunctionBuilder {
           return { type: "void", reg: 0 };
         }
         if (fnName === "__jb_gd_ptrcall_f64_1" && expr.arguments.length === 4) {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的内建调用 "${fnName}()"` });
           const hR = this.asI32(this.compileExpr(expr.arguments[0]));
           const cid = Number(unwrapParens(ts, expr.arguments[1]).text) & 0xffff;
           const mid = Number(unwrapParens(ts, expr.arguments[2]).text) & 0xffff;
@@ -1813,6 +2182,7 @@ class FunctionBuilder {
           return { type: "f64", reg: dst };
         }
         if (fnName === "__jb_gd_ptrcall_vec3" && expr.arguments.length === 6) {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的内建调用 "${fnName}()"` });
           const hR = this.asI32(this.compileExpr(expr.arguments[0]));
           const cid = Number(unwrapParens(ts, expr.arguments[1]).text) & 0xffff;
           const mid = Number(unwrapParens(ts, expr.arguments[2]).text) & 0xffff;
@@ -1827,6 +2197,7 @@ class FunctionBuilder {
           return { type: "void", reg: 0 };
         }
         if (fnName === "__jb_gd_prop_set_f64" && expr.arguments.length === 4) {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的内建调用 "${fnName}()"` });
           const hR = this.asI32(this.compileExpr(expr.arguments[0]));
           const cid = Number(unwrapParens(ts, expr.arguments[1]).text) & 0xffff;
           const pid = Number(unwrapParens(ts, expr.arguments[2]).text) & 0xffff;
@@ -1835,6 +2206,7 @@ class FunctionBuilder {
           return { type: "void", reg: 0 };
         }
         if (fnName === "__jb_gd_prop_get_f64" && expr.arguments.length === 3) {
+          this.unguardedVec2MixedOps.push({ node: expr, desc: `未受保护的内建调用 "${fnName}()"` });
           const hR = this.asI32(this.compileExpr(expr.arguments[0]));
           const cid = Number(unwrapParens(ts, expr.arguments[1]).text) & 0xffff;
           const pid = Number(unwrapParens(ts, expr.arguments[2]).text) & 0xffff;
@@ -1848,6 +2220,7 @@ class FunctionBuilder {
           const targetMeta = this.siblingFuncMap.get(fnName);
           const argc = expr.arguments.length;
           if (argc <= 16) {
+            this.unguardedVec2MixedOps.push({ node: expr, desc: `同模块嵌套函数调用 "${fnName}()"` });
             const compiledArgs = expr.arguments.map((a) => this.compileExpr(a));
 
             if (
@@ -2254,6 +2627,7 @@ class FunctionBuilder {
       }
 
       if (baseVar && baseVar.type === "obj_ref") {
+        this.unguardedVec2MixedOps.push({ node: expr, desc: `跨实例 JS 对象字段写入 "${lhs.expression.text}.${propName}"` });
         const slot = this.internAtom(propName);
         const rUn = unwrapParens(ts, expr.right);
         if (
@@ -2552,15 +2926,19 @@ class FunctionBuilder {
 
       this.pushScope();
       let loopIdxVar = null;
+      let loopIdxInitZero = false;
       if (stmt.initializer) {
         if (ts.isVariableDeclarationList(stmt.initializer)) {
           for (const decl of stmt.initializer.declarations) {
             if (!ts.isIdentifier(decl.name) || !decl.initializer) this.fail("不支持复杂的 for 循环初始化表达式", decl);
+            const initU = unwrapParens(ts, decl.initializer);
+            const isZeroLit = ts.isNumericLiteral(initU) && Number(initU.text) === 0;
             const iv = this.compileExpr(decl.initializer);
             if (iv.type === "i32") {
               const r = this.allocI32();
               this.emit(OP.MOV_I32, r, iv.reg, 0, 0);
               loopIdxVar = { type: "i32", reg: r, name: decl.name.text };
+              loopIdxInitZero = isZeroLit;
               this.declareVar(decl.name.text, loopIdxVar);
             } else {
               const r = this.allocF64();
@@ -2599,11 +2977,66 @@ class FunctionBuilder {
         const limitR = this.asI32(limitVal);
         const jSkip = this.emit(OP.BR_I32_GE, loopIdxVar.reg, limitR, 0);
         const bodyStartPc = this.insts.length;
+        let boundKey = null;
+        let prevBound = undefined;
+        if (
+          loopIdxInitZero &&
+          stmt.initializer &&
+          ts.isVariableDeclarationList(stmt.initializer) &&
+          stmt.initializer.declarations.length === 1 &&
+          !nodeMutatesIdentifier(ts, stmt.statement, loopIdxVar.name)
+        ) {
+          const rhsU = unwrapParens(ts, stmt.condition.right);
+          if (ts.isPropertyAccessExpression(rhsU) && ts.isIdentifier(rhsU.expression) && rhsU.name.text === "length") {
+            const arrIdent = rhsU.expression.text;
+            const arrVar = this.lookupVar(arrIdent);
+            if (
+              arrVar &&
+              arrVar.type === "gd_obj_array" &&
+              typeof arrVar.paramIdx === "number" &&
+              this.paramVarRefs[arrVar.paramIdx] === arrVar &&
+              !nodeMutatesIdentifier(ts, this.currentFuncBody, arrIdent) &&
+              !nodeMutatesIdentifier(ts, this.currentFuncBody, this.paramNames[arrVar.paramIdx])
+            ) {
+              boundKey = loopIdxVar.name;
+              prevBound = this.forLoopIndexBounds.get(boundKey);
+              this.forLoopIndexBounds.set(boundKey, {
+                kind: "array_len",
+                arrayParamIdx: arrVar.paramIdx,
+                varRef: loopIdxVar,
+              });
+            }
+          } else if (ts.isIdentifier(rhsU)) {
+            const cntVar = this.lookupVar(rhsU.text);
+            if (
+              cntVar &&
+              typeof cntVar.paramIdx === "number" &&
+              (cntVar.type === "f64" || cntVar.type === "i32" || cntVar.type === "u32") &&
+              this.paramVarRefs[cntVar.paramIdx] === cntVar &&
+              !nodeMutatesIdentifier(ts, this.currentFuncBody, rhsU.text)
+            ) {
+              boundKey = loopIdxVar.name;
+              prevBound = this.forLoopIndexBounds.get(boundKey);
+              this.forLoopIndexBounds.set(boundKey, {
+                kind: "param_bound",
+                boundParamIdx: cntVar.paramIdx,
+                varRef: loopIdxVar,
+              });
+            }
+          }
+        }
         const breaks = [];
         const continues = [];
         this.loopStack.push({ breaks, continues });
-        this.compileStmt(stmt.statement);
-        this.loopStack.pop();
+        try {
+          this.compileStmt(stmt.statement);
+        } finally {
+          this.loopStack.pop();
+          if (boundKey !== null) {
+            if (prevBound === undefined) this.forLoopIndexBounds.delete(boundKey);
+            else this.forLoopIndexBounds.set(boundKey, prevBound);
+          }
+        }
         const contPc = this.insts.length;
         for (const cpc of continues) this.patchImm(cpc, contPc);
         this.emit(OP.FOR_INC_LT_I32, loopIdxVar.reg, limitR, stepImm, bodyStartPc);
@@ -2738,13 +3171,16 @@ class FunctionBuilder {
     }
     this.returnKind = retKind;
 
+    this.currentFuncBody = decl.body;
     this.paramCount = decl.parameters.length;
+    this.paramNames = new Array(this.paramCount);
+    this.paramVarRefs = new Array(this.paramCount);
     for (let i = 0; i < decl.parameters.length; i++) {
       const p = decl.parameters[i];
       if (!this.ts.isIdentifier(p.name)) {
         this.fail("不支持参数解构语法", p);
       }
-      const pk = classifyParamTypeNode(this.ts, this.sf, p, this.schema);
+      const pk = classifyParamTypeNode(this.ts, this.sf, p, this.schema, this.fileBindings);
       if (!pk) {
         this.fail(
           `参数 "${p.getText(this.sf)}" 的类型无法映射至零装箱寄存器/线性内存视图`,
@@ -2753,39 +3189,43 @@ class FunctionBuilder {
         );
       }
       this.paramKinds[i] = pk.kind;
+      this.paramNames[i] = p.name.text;
+      let pVar = null;
       if (pk.kind === PARAM_KIND.F64) {
         const reg = this.allocF64();
         this.paramRegs[i] = reg;
-        this.declareVar(p.name.text, { type: "f64", reg });
+        pVar = { type: "f64", reg, paramIdx: i };
       } else if (pk.kind === PARAM_KIND.I32 || pk.kind === PARAM_KIND.BOOL) {
         const reg = this.allocI32();
         this.paramRegs[i] = reg;
-        this.declareVar(p.name.text, { type: pk.kind === PARAM_KIND.BOOL ? "bool" : "i32", reg });
+        pVar = { type: pk.kind === PARAM_KIND.BOOL ? "bool" : "i32", reg, paramIdx: i };
       } else if (pk.kind === PARAM_KIND.OBJ_ID) {
         const reg = this.allocI32();
         this.paramRegs[i] = reg;
         if (pk.godotClassName) {
-          this.declareVar(p.name.text, { type: "gd_obj", reg, godotClassName: pk.godotClassName });
+          pVar = { type: "gd_obj", reg, godotClassName: pk.godotClassName, paramIdx: i };
         } else {
-          this.declareVar(p.name.text, { type: "obj_ref", reg, className: pk.className });
+          pVar = { type: "obj_ref", reg, className: pk.className, paramIdx: i };
         }
       } else if (pk.kind === PARAM_KIND.OBJ_ARRAY) {
         const reg = this.allocBuf();
         this.paramRegs[i] = reg;
         if (pk.godotElemClassName) {
-          this.declareVar(p.name.text, { type: "gd_obj_array", reg, godotElemClassName: pk.godotElemClassName, elemShift: 2 });
+          pVar = { type: "gd_obj_array", reg, godotElemClassName: pk.godotElemClassName, elemShift: 2, paramIdx: i };
         } else {
-          this.declareVar(p.name.text, { type: "obj_array", reg, elemClassName: pk.elemClassName, elemShift: 2 });
+          pVar = { type: "obj_array", reg, elemClassName: pk.elemClassName, elemShift: 2, paramIdx: i };
         }
       } else if (pk.kind === PARAM_KIND.BUF_VIEW) {
         const reg = this.allocBuf();
         this.paramRegs[i] = reg;
         if (pk.structDef) {
-          this.declareVar(p.name.text, { type: "struct_view", reg, structDef: pk.structDef });
+          pVar = { type: "struct_view", reg, structDef: pk.structDef, paramIdx: i };
         } else {
-          this.declareVar(p.name.text, { type: "buf", reg, elemType: pk.elemType, elemShift: pk.elemShift });
+          pVar = { type: "buf", reg, elemType: pk.elemType, elemShift: pk.elemShift, paramIdx: i };
         }
       }
+      this.paramVarRefs[i] = pVar;
+      this.declareVar(p.name.text, pVar);
     }
 
     const bodyInstsBackup = this.insts;
@@ -2794,6 +3234,42 @@ class FunctionBuilder {
 
     for (const s of decl.body.statements) {
       this.compileStmt(s);
+    }
+    const arrayBounds = [];
+    if (this.usedGodotMethods.size > 0) {
+      if (this.unguardedVec2MixedOps.length > 0) {
+        const firstBad = this.unguardedVec2MixedOps[0];
+        this.fail(
+          `含受保护 Godot Vector2 方法的编译单元混入了未完整保护或可能重入的操作（${firstBad.desc}），拒绝走快路径`,
+          firstBad.node || decl,
+          "请将未受保护的引擎调用、属性写入或嵌套调用拆出该热点函数，或保留在普通 QuickJS 路径执行",
+          true,
+        );
+      }
+      if (this.hasUnprovenObjArrayAccess) {
+        this.fail(
+          `无法在调用前静态证明 Godot 对象数组引用的边界，拒绝走保护快路径`,
+          decl,
+          "请直接对未重新赋值的 Godot 对象数组参数使用字面量/未遮蔽常量下标或标准索引循环",
+          true,
+        );
+      }
+      for (const [paramIdx, binfo] of this.objArrayBounds) {
+        if (binfo.hasUnprovenAccess) {
+          this.fail(
+            `无法在调用前静态证明 Godot 对象数组参数 #${paramIdx} 的索引边界，无法走保护快路径`,
+            decl,
+            "请使用字面量/未遮蔽常量非负下标，或未修改边界参数的标准 `for (let i = 0; i < count; i++)` / `for (let i = 0; i < arr.length; i++)` 遍历",
+            true,
+          );
+        }
+        if (binfo.minLen > 0) {
+          arrayBounds.push([paramIdx, binfo.minLen, -1]);
+        }
+        for (const bpIdx of binfo.boundParamIdxs) {
+          arrayBounds.push([paramIdx, 0, bpIdx]);
+        }
+      }
     }
     this.flushDirtyThisFields();
     this.emit(OP.RET_VOID, 0, 0, 0, 0);
@@ -2909,6 +3385,13 @@ class FunctionBuilder {
       insts: this.insts,
       usedSimd: this.usedSimd,
       usedSuperinst: this.usedSuperinst,
+      usedGodotMethods: Array.from(this.usedGodotMethods.values()),
+      usedGodotProps: Array.from(this.usedGodotProps.values()),
+      usedSameClassHelpers: Array.from(this.usedSameClassHelpers),
+      usesSelfOwner: this.usesSelfOwner,
+      usedSdkVector2: this.usedSdkVector2,
+      usedAmbientVector2: this.usedAmbientVector2,
+      arrayBounds,
       declLoc,
       pcMap,
     };
@@ -2916,10 +3399,21 @@ class FunctionBuilder {
 }
 
 function serializeTvProgram(atomList, compiledFunctions, godotMembers = []) {
+  let programVersion = 1;
+  for (const fn of compiledFunctions) {
+    if (!fn || !Array.isArray(fn.insts)) continue;
+    for (const ins of fn.insts) {
+      if ((ins.op & 0xff) >= OP.GD_CALL_1_VEC2_EX) {
+        programVersion = 2;
+        break;
+      }
+    }
+    if (programVersion > 1) break;
+  }
   const chunks = [];
   const hdr = Buffer.alloc(12);
   hdr.writeUInt32LE(0x5654424a, 0); // "JBTV"
-  hdr.writeUInt32LE(1, 4);
+  hdr.writeUInt32LE(programVersion, 4);
   hdr.writeUInt32LE(atomList.length >>> 0, 8);
   chunks.push(hdr);
 
@@ -2987,7 +3481,12 @@ function serializeTvProgram(atomList, compiledFunctions, godotMembers = []) {
  * into the Tier-2 Typed-TS Register & 128-bit WASM SIMD bytecode section, enforces optional `@fast`
  * zero-cliff contracts, emits hotspot fallback diagnostics, and builds `.jse.sym.json` PC tables.
  */
-function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract = true }) {
+function compileProjectTypedTsBytecode({
+  repoRoot,
+  tsFiles,
+  enforceFastContract = true,
+  enableGuardedClassHelperCalls = false,
+}) {
   const ts = require(path.join(repoRoot, "node_modules", "typescript"));
   const atomPool = { list: [], map: new Map() };
   const godotMemberPool = { list: [], map: new Map() };
@@ -2995,6 +3494,7 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
   const compiledFunctions = [];
   const symbolMapFunctions = [];
   const moduleAugmentations = new Map();
+  const guardedBindingsByFile = new Map();
   const hotspotDiagnostics = {
     acceleratedHotspots: [],
     fallbackWarnings: [],
@@ -3031,16 +3531,33 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
   const schema = collectProjectStaticSchema(ts, parsedFiles);
   schema.godotModel = godotModel;
 
-  // Build map of `@fast` markers from original un-scalarized AST as well so JSDoc/decorators are never lost
+  // Build map of `@fast` markers and unsupported decorators/static blocks from original un-scalarized AST
   const origFastSymbols = new Set();
+  const origUnsupportedClassInfo = new Map(); // `${relPath}#${className}` -> reason
+  const origUnsupportedMethodInfo = new Map(); // `${relPath}#${className}.${methodName}` -> reason
   for (const pf of parsedFiles) {
     for (const st of pf.origSf.statements) {
       if (ts.isFunctionDeclaration(st) && st.name && hasFastDecoratorOrJsDoc(ts, pf.origSf, st)) {
         origFastSymbols.add(`${pf.relPath}#${st.name.text}`);
       } else if (ts.isClassDeclaration(st) && st.name) {
+        const clsBadDec = getUnsupportedDecoratorName(ts, st);
+        if (clsBadDec) {
+          origUnsupportedClassInfo.set(`${pf.relPath}#${st.name.text}`, `类 "${st.name.text}" 使用了不支持的自定义装饰器 "@${clsBadDec}"`);
+        } else if (st.members.some((m) => ts.isClassStaticBlockDeclaration && ts.isClassStaticBlockDeclaration(m))) {
+          origUnsupportedClassInfo.set(`${pf.relPath}#${st.name.text}`, `类 "${st.name.text}" 包含 static 初始化块，无法在声明时证明原型方法未被修改`);
+        }
         for (const m of st.members) {
-          if (ts.isMethodDeclaration(m) && m.name && ts.isIdentifier(m.name) && hasFastDecoratorOrJsDoc(ts, pf.origSf, m)) {
-            origFastSymbols.add(`${pf.relPath}#${st.name.text}.${m.name.text}`);
+          if (ts.isMethodDeclaration(m) && m.name && ts.isIdentifier(m.name)) {
+            if (hasFastDecoratorOrJsDoc(ts, pf.origSf, m)) {
+              origFastSymbols.add(`${pf.relPath}#${st.name.text}.${m.name.text}`);
+            }
+            const mBadDec = getUnsupportedDecoratorName(ts, m);
+            if (mBadDec) {
+              origUnsupportedMethodInfo.set(
+                `${pf.relPath}#${st.name.text}.${m.name.text}`,
+                `方法 "${st.name.text}.${m.name.text}" 使用了不支持的自定义装饰器 "@${mBadDec}"`,
+              );
+            }
           }
         }
       }
@@ -3050,8 +3567,11 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
   for (const pf of parsedFiles) {
     const { relPath, relJs, sf } = pf;
     const fileConstMap = schema.fileConstMaps.get(relPath);
+    const fileBindings = schema.fileBindings.get(relPath);
     const siblingFuncMap = new Map();
     const hooks = [];
+    const guardedFunctions = [];
+    const guardedClassMethods = [];
 
     // 1. Scan top-level functions
     for (const stmt of sf.statements) {
@@ -3064,16 +3584,34 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
           origFastSymbols.has(`${relPath}#${fnName}`) || hasFastDecoratorOrJsDoc(ts, sf, stmt);
         const candidateId = compiledFunctions.length;
         try {
-          const builder = new FunctionBuilder(ts, sf, candidateId, atomPool, siblingFuncMap, false, schema, fileConstMap, null, null, godotMemberPool);
+          const builder = new FunctionBuilder(
+            ts,
+            sf,
+            candidateId,
+            atomPool,
+            siblingFuncMap,
+            false,
+            schema,
+            fileConstMap,
+            null,
+            null,
+            godotMemberPool,
+            null,
+            null,
+            false,
+            fileBindings,
+          );
           const compiled = builder.compileFunctionOrMethod(stmt);
           if (compiled) {
             compiledFunctions.push(compiled);
-            siblingFuncMap.set(fnName, {
-              funcId: candidateId,
-              paramKinds: compiled.paramKinds,
-              returnKind: compiled.returnKind,
-              inlineDecl: isStraightLineInlineable(ts, stmt) ? stmt : null,
-            });
+            if (!(compiled.usedGodotMethods && compiled.usedGodotMethods.length > 0)) {
+              siblingFuncMap.set(fnName, {
+                funcId: candidateId,
+                paramKinds: compiled.paramKinds,
+                returnKind: compiled.returnKind,
+                inlineDecl: isStraightLineInlineable(ts, stmt) ? stmt : null,
+              });
+            }
             stats.compiledFunctionCount += 1;
             const detail = {
               file: relPath,
@@ -3098,42 +3636,107 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
               startColumn: compiled.declLoc.column,
               pcMap: compiled.pcMap,
             });
-            hooks.push(
-              `if (typeof globalThis.__jb_tvm_fns === "object" && globalThis.__jb_tvm_fns[${candidateId}]) { ${fnName} = globalThis.__jb_tvm_fns[${candidateId}];${isExported ? ` exports.${fnName} = ${fnName};` : ""} }`,
-            );
+            if (compiled.usedGodotMethods && compiled.usedGodotMethods.length > 0) {
+              const specs = [
+                ...compiled.usedGodotMethods.map(([cls, meth]) => [cls, meth, 0]),
+                ...(compiled.usedGodotProps || []),
+              ];
+              const vec2CheckFlags = (compiled.usedSdkVector2 ? 1 : 0) | (compiled.usedAmbientVector2 ? 2 : 0);
+              guardedFunctions.push({
+                slotId: candidateId,
+                fnName,
+                isExported,
+                specs,
+                vec2CheckFlags,
+                arrayBounds: compiled.arrayBounds || [],
+              });
+            } else {
+              hooks.push(
+                `if (typeof globalThis.__jb_tvm_fns === "object" && globalThis.__jb_tvm_fns[${candidateId}]) { ${fnName} = globalThis.__jb_tvm_fns[${candidateId}];${isExported ? ` exports.${fnName} = ${fnName};` : ""} }`,
+              );
+            }
           }
         } catch (err) {
+          const loc = getNodeLoc(sf, (err && err.astNode) || stmt);
+          const diag = {
+            file: relPath,
+            symbol: fnName,
+            line: loc.line,
+            column: loc.column,
+            reason: err && err.message ? err.message : String(err),
+            snippet: loc.snippet,
+            suggestion: (err && err.suggestion) || "",
+          };
           if (hasFast && enforceFastContract) {
-            const loc = getNodeLoc(sf, (err && err.astNode) || stmt);
-            throw new FastContractViolationError({
-              file: relPath,
-              symbol: fnName,
-              line: loc.line,
-              column: loc.column,
-              reason: err && err.message ? err.message : String(err),
-              snippet: loc.snippet,
-              suggestion: (err && err.suggestion) || "",
-            });
+            throw new FastContractViolationError(diag);
+          }
+          if (err && err.emitFallbackDiagnostic) {
+            hotspotDiagnostics.fallbackWarnings.push(diag);
           }
         }
       }
     }
 
-    // 2. Scan classes (including multi-level inherited `@gdclass` hierarchies)
+    // 2. Scan classes in 2 passes per class when `enableGuardedClassHelperCalls` is opted in:
+    //    Pass 0: non-lifecycle helper methods (independent of declaration order before/after _process)
+    //    Pass 1: lifecycle hotspots (_process / _physics_process), able to emit guarded OP.CALL_TVM to Pass-0 helpers.
+    //    By default (`enableGuardedClassHelperCalls = false`), same-class helper lowering is disabled
+    //    (plain `_process` stays on QuickJS with diagnostic, explicit `@fast` rejects) while keeping
+    //    guarded P3.1a Godot methods (`usedGodotMethods.length > 0`) enabled.
     const classMethodSlotMap = new Map();
+    const classMethodMetaMap = enableGuardedClassHelperCalls ? new Map() : null;
     for (const stmt of sf.statements) {
       if (ts.isClassDeclaration(stmt) && stmt.name) {
         const className = stmt.name.text;
+        const isClassExported = Boolean(
+          stmt.modifiers && stmt.modifiers.some((m) => m.kind === ts.SyntaxKind.ExportKeyword),
+        );
+        const classUnsupportedReason =
+          origUnsupportedClassInfo.get(`${relPath}#${className}`) ||
+          (() => {
+            const bd = getUnsupportedDecoratorName(ts, stmt);
+            if (bd) return `类 "${className}" 使用了不支持的自定义装饰器 "@${bd}"`;
+            if (stmt.members.some((m) => ts.isClassStaticBlockDeclaration && ts.isClassStaticBlockDeclaration(m))) {
+              return `类 "${className}" 包含 static 初始化块，无法在声明时证明原型方法未被修改`;
+            }
+            return null;
+          })();
+        const helperMembers = [];
+        const lifecycleMembers = [];
         for (const member of stmt.members) {
           if (ts.isMethodDeclaration(member) && member.name && ts.isIdentifier(member.name) && member.body) {
             const methodName = member.name.text;
             if (hooksForClass.start.includes(methodName) || methodName === "constructor") continue;
+            if (HOTSPOT_LIFECYCLE_NAMES.has(methodName)) {
+              lifecycleMembers.push(member);
+            } else {
+              helperMembers.push(member);
+            }
+          }
+        }
+        const passPlan = [
+          { members: helperMembers, isHelperPass: true },
+          { members: lifecycleMembers, isHelperPass: false },
+        ];
+        for (const { members, isHelperPass } of passPlan) {
+          for (const member of members) {
+            const methodName = member.name.text;
             const fullSymbol = `${className}.${methodName}`;
             const hasFast =
               origFastSymbols.has(`${relPath}#${fullSymbol}`) || hasFastDecoratorOrJsDoc(ts, sf, member);
             const isLifecycleHotspot = HOTSPOT_LIFECYCLE_NAMES.has(methodName);
             const candidateId = compiledFunctions.length;
             try {
+              const methodUnsupportedReason =
+                classUnsupportedReason ||
+                origUnsupportedMethodInfo.get(`${relPath}#${fullSymbol}`) ||
+                (() => {
+                  const bd = getUnsupportedDecoratorName(ts, member);
+                  return bd ? `方法 "${fullSymbol}" 使用了不支持的自定义装饰器 "@${bd}"` : null;
+                })();
+              if (methodUnsupportedReason) {
+                throw new Tier2UnsupportedError(methodUnsupportedReason, member, "请移除热点类/方法上的自定义装饰器或 static 块");
+              }
               const builder = new FunctionBuilder(
                 ts,
                 sf,
@@ -3146,11 +3749,29 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
                 className,
                 classMethodSlotMap,
                 godotMemberPool,
+                methodName,
+                classMethodMetaMap,
+                isHelperPass,
+                fileBindings,
               );
               const compiled = builder.compileFunctionOrMethod(member);
               if (compiled) {
                 compiledFunctions.push(compiled);
                 classMethodSlotMap.set(fullSymbol, candidateId);
+                if (enableGuardedClassHelperCalls && isHelperPass) {
+                  classMethodMetaMap.set(fullSymbol, {
+                    funcId: candidateId,
+                    methodName,
+                    paramCount: compiled.paramCount,
+                    paramKinds: compiled.paramKinds,
+                    returnKind: compiled.returnKind,
+                    usedGodotMethods: compiled.usedGodotMethods || [],
+                    usedGodotProps: compiled.usedGodotProps || [],
+                    usesSelfOwner: Boolean(compiled.usesSelfOwner),
+                    usedSdkVector2: Boolean(compiled.usedSdkVector2),
+                    usedAmbientVector2: Boolean(compiled.usedAmbientVector2),
+                  });
+                }
                 stats.compiledClassMethodCount += 1;
                 const detail = {
                   file: relPath,
@@ -3175,17 +3796,44 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
                   startColumn: compiled.declLoc.column,
                   pcMap: compiled.pcMap,
                 });
-                hooks.push(
-                  `if (typeof exports.${className} === "function" && globalThis.__jb_tvm_fns && globalThis.__jb_tvm_fns[${candidateId}]) {`,
-                  `  exports.${className}.prototype.${methodName} = globalThis.__jb_tvm_fns[${candidateId}];`,
-                  ...[["update", "__tvmUpdateSlot"], ["physics_update", "__tvmPhysicsSlot"]]
-                    .filter(([phase]) => hooksForClass[phase].includes(methodName))
-                    .map(([phase, slot]) => {
-                      const [primary] = hooksForClass[phase];
-                      return `  if (exports.${className}.prototype.${primary} === globalThis.__jb_tvm_fns[${candidateId}]) exports.${className}.${slot} = ${candidateId};`;
-                    }),
-                  `}`,
-                );
+                const needGuarded =
+                  (compiled.usedGodotMethods && compiled.usedGodotMethods.length > 0) ||
+                  (compiled.usedSameClassHelpers && compiled.usedSameClassHelpers.length > 0) ||
+                  (enableGuardedClassHelperCalls && isHelperPass);
+                if (needGuarded) {
+                  const isUpdate = hooksForClass.update.includes(methodName);
+                  const isPhysics = hooksForClass.physics_update.includes(methodName);
+                  const specs = [
+                    ...(compiled.usedGodotMethods || []).map(([cls, meth]) => [cls, meth, 0]),
+                    ...(compiled.usedGodotProps || []),
+                  ];
+                  const vec2CheckFlags = (compiled.usedSdkVector2 ? 1 : 0) | (compiled.usedAmbientVector2 ? 2 : 0);
+                  guardedClassMethods.push({
+                    slotId: candidateId,
+                    className,
+                    isExported: isClassExported,
+                    methodName,
+                    specs,
+                    helperNames: compiled.usedSameClassHelpers || [],
+                    isUpdate,
+                    isPhysics,
+                    usesSelfOwner: Boolean(compiled.usesSelfOwner),
+                    vec2CheckFlags,
+                    arrayBounds: compiled.arrayBounds || [],
+                  });
+                } else {
+                  hooks.push(
+                    `if (typeof exports.${className} === "function" && globalThis.__jb_tvm_fns && globalThis.__jb_tvm_fns[${candidateId}]) {`,
+                    `  exports.${className}.prototype.${methodName} = globalThis.__jb_tvm_fns[${candidateId}];`,
+                    ...[["update", "__tvmUpdateSlot"], ["physics_update", "__tvmPhysicsSlot"]]
+                      .filter(([phase]) => hooksForClass[phase].includes(methodName))
+                      .map(([phase, slot]) => {
+                        const [primary] = hooksForClass[phase];
+                        return `  if (exports.${className}.prototype.${primary} === globalThis.__jb_tvm_fns[${candidateId}]) exports.${className}.${slot} = ${candidateId};`;
+                      }),
+                    `}`,
+                  );
+                }
               }
             } catch (err) {
               const loc = getNodeLoc(sf, (err && err.astNode) || member);
@@ -3210,7 +3858,8 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
       }
     }
 
-    // Inherit parent `__tvmUpdateSlot` / `__tvmPhysicsSlot` if subclass did not override `_process` / `_physics_process`!
+    // Inherit parent legacy unguarded `__tvmUpdateSlot` / `__tvmPhysicsSlot` if subclass did not override `_process` / `_physics_process`!
+    // Guarded classes resolve their C++ guard table via prototype-chain walk inside `instantiate_gdclass_internal` (never via writable JS tags).
     for (const stmt of sf.statements) {
       if (ts.isClassDeclaration(stmt) && stmt.name) {
         const className = stmt.name.text;
@@ -3219,11 +3868,15 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
           hooks.push(
             `if (typeof exports.${className} === "function") {`,
             `  const _baseProto = Object.getPrototypeOf(exports.${className});`,
-            ...[["update", "__tvmUpdateSlot"], ["physics_update", "__tvmPhysicsSlot"]].map(([phase, slot]) => {
+            ...[["update", "__tvmUpdateSlot", "__tvmUpdateGuardId"], ["physics_update", "__tvmPhysicsSlot", "__tvmPhysicsGuardId"]].map(([phase, slot, gslot]) => {
               const [primary] = hooksForClass[phase];
-              return `  if (!Object.prototype.hasOwnProperty.call(exports.${className}, "${slot}") && _baseProto && typeof _baseProto.${slot} === "number") {
+              return `  if (!Object.prototype.hasOwnProperty.call(exports.${className}, "${slot}") && _baseProto && typeof _baseProto.${slot} === "number" && typeof _baseProto.${gslot} !== "number") {
     const child = exports.${className}.prototype, parent = _baseProto.prototype;
-    exports.${className}.${slot} = child.${primary} === parent.${primary} ? _baseProto.${slot} : undefined;
+    if (child.${primary} === parent.${primary}) {
+      exports.${className}.${slot} = _baseProto.${slot};
+    } else {
+      exports.${className}.${slot} = undefined;
+    }
   }`;
             }),
             `}`,
@@ -3234,6 +3887,12 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
 
     if (hooks.length > 0) {
       moduleAugmentations.set(relJs, hooks.filter(Boolean).join("\n"));
+    }
+    if (guardedFunctions.length > 0 || guardedClassMethods.length > 0) {
+      guardedBindingsByFile.set(relJs, {
+        functions: guardedFunctions,
+        classMethods: guardedClassMethods,
+      });
     }
   }
 
@@ -3246,6 +3905,7 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
     atomList: atomPool.list,
     godotMembers: godotMemberPool.list,
     moduleAugmentations,
+    guardedBindingsByFile,
     symbolMapFunctions,
     hotspotDiagnostics,
     stats,
