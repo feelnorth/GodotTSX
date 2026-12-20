@@ -17,6 +17,7 @@ extern "C" {
 
 #include <gdextension_interface.h>
 #include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/char_string.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
@@ -635,11 +636,58 @@ struct ColocatedSignalEntry {
   bool active = false;
   uint32_t slot = 0;
   uint64_t target_handle = 0;
+  uint64_t target_obj_id = 0;
   uint32_t target_class_id = 0;
   int32_t arg_count = 0;
+  uint64_t signal_epoch = 0;
   std::string signal_name;
   std::string callback_id;
   JSValue fn = JS_UNDEFINED;
+};
+
+struct ColocatedSdkSignalConnKey {
+  uint64_t target_obj_id = 0;
+  int32_t clamped_arg_count = 0;
+  std::string signal_name;
+
+  bool operator==(const ColocatedSdkSignalConnKey &other) const noexcept {
+    return target_obj_id == other.target_obj_id &&
+        clamped_arg_count == other.clamped_arg_count &&
+        signal_name == other.signal_name;
+  }
+};
+
+struct ColocatedSdkSignalConnKeyHash {
+  size_t operator()(const ColocatedSdkSignalConnKey &k) const noexcept {
+    size_t h = std::hash<uint64_t>{}(k.target_obj_id);
+    h ^= std::hash<int32_t>{}(k.clamped_arg_count) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    h ^= std::hash<std::string>{}(k.signal_name) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    return h;
+  }
+};
+
+struct ColocatedSdkHostSignalEntry {
+  int32_t clamped_arg_count = 0;
+  uint64_t signal_epoch = 0;
+  std::string signal_name;
+  std::string callback_id;
+
+  bool operator==(const ColocatedSdkHostSignalEntry &other) const noexcept {
+    return clamped_arg_count == other.clamped_arg_count &&
+        signal_epoch == other.signal_epoch &&
+        signal_name == other.signal_name &&
+        callback_id == other.callback_id;
+  }
+};
+
+struct ColocatedSdkHostSignalEntryHash {
+  size_t operator()(const ColocatedSdkHostSignalEntry &e) const noexcept {
+    size_t h = std::hash<int32_t>{}(e.clamped_arg_count);
+    h ^= std::hash<uint64_t>{}(e.signal_epoch) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    h ^= std::hash<std::string>{}(e.signal_name) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    h ^= std::hash<std::string>{}(e.callback_id) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    return h;
+  }
 };
 #endif
 
@@ -722,6 +770,14 @@ struct DualHotUpdateState {
   std::vector<ColocatedSignalEntry> signal_slots;
   std::unordered_map<std::string, uint32_t> signal_slot_by_id;
   std::unordered_set<std::string> sdk_signal_callback_ids;
+  std::unordered_map<std::string, std::unordered_set<ColocatedSdkSignalConnKey, ColocatedSdkSignalConnKeyHash>> sdk_signal_conns_by_cb;
+  std::unordered_map<uint64_t, std::unordered_set<std::string>> sdk_signal_cbs_by_obj_id;
+  std::unordered_map<uint64_t, std::unordered_set<ColocatedSdkHostSignalEntry, ColocatedSdkHostSignalEntryHash>> sdk_signal_host_conns_by_obj_id;
+  uint32_t sdk_signal_prune_threshold = 32u;
+  uint32_t sdk_signal_host_prune_threshold = 64u;
+  uint32_t sdk_signal_cleanup_failures = 0u;
+  uint64_t signal_epoch = 0ull;
+  bool last_signal_cleanup_ok = true;
   std::vector<JSValue> sdk_signal_fn_by_num_id;
   std::unordered_map<std::string, JSValue> sdk_signal_fn_by_str_id;
   std::unordered_map<const void *, int32_t> colocated_lifecycle_instances;
@@ -739,6 +795,117 @@ DualHotUpdateState *g_vm = nullptr;
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
 uint32_t g_colocated_signal_handler_count = 0;
 uint32_t g_colocated_lifecycle_count = 0;
+
+// Module-static lightweight residual host cleanup ledger (holds ONLY numeric IDs and UTF-8 strings;
+// zero JSValue, zero JSContext*, zero strong Object* references). Persists across jb_hu_dispose() so
+// any failed host disconnect is never silently dropped on VM destruction and blocks reuse until drained.
+struct ColocatedResidualHostConn {
+  uint32_t runtime_id = 0;
+  uint64_t target_obj_id = 0;
+  int32_t clamped_arg_count = 0;
+  uint64_t signal_epoch = 0;
+  std::string signal_name;
+  std::string callback_id;
+
+  bool operator==(const ColocatedResidualHostConn &other) const noexcept {
+    return runtime_id == other.runtime_id &&
+        target_obj_id == other.target_obj_id &&
+        clamped_arg_count == other.clamped_arg_count &&
+        signal_epoch == other.signal_epoch &&
+        signal_name == other.signal_name &&
+        callback_id == other.callback_id;
+  }
+};
+
+struct ColocatedResidualHostConnHash {
+  size_t operator()(const ColocatedResidualHostConn &e) const noexcept {
+    size_t h = std::hash<uint32_t>{}(e.runtime_id);
+    h ^= std::hash<uint64_t>{}(e.target_obj_id) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    h ^= std::hash<int32_t>{}(e.clamped_arg_count) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    h ^= std::hash<uint64_t>{}(e.signal_epoch) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    h ^= std::hash<std::string>{}(e.signal_name) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    h ^= std::hash<std::string>{}(e.callback_id) + 0x9e3779b9u + (h << 6) + (h >> 2);
+    return h;
+  }
+};
+
+std::unordered_set<ColocatedResidualHostConn, ColocatedResidualHostConnHash> g_colocated_residual_host_conns;
+std::unordered_set<std::string> g_colocated_residual_blocked_cb_ids;
+std::string g_colocated_last_cleanup_error;
+uint32_t g_colocated_cleanup_failure_count = 0u;
+#if defined(GODOTTSX_P3_DIAG_COUNTERS) && GODOTTSX_P3_DIAG_COUNTERS
+bool g_diag_fail_signal_cleanup = false;
+#endif
+
+void rebuild_colocated_residual_blocked_cb_ids() {
+  g_colocated_residual_blocked_cb_ids.clear();
+  for (const ColocatedResidualHostConn &e : g_colocated_residual_host_conns) {
+    if (!e.callback_id.empty()) {
+      g_colocated_residual_blocked_cb_ids.insert(e.callback_id);
+    }
+  }
+}
+
+bool drain_colocated_residual_host_conns(uint32_t fallback_runtime_id) {
+  if (g_colocated_residual_host_conns.empty()) {
+    g_colocated_residual_blocked_cb_ids.clear();
+    g_colocated_last_cleanup_error.clear();
+    return true;
+  }
+  bool all_ok = true;
+  std::unordered_set<ColocatedResidualHostConn, ColocatedResidualHostConnHash> remaining;
+  for (const ColocatedResidualHostConn &entry : g_colocated_residual_host_conns) {
+    if (entry.target_obj_id == 0 || entry.signal_epoch == 0ull) continue;
+    godot::Object *receiver = godot::ObjectDB::get_instance(entry.target_obj_id);
+    if (receiver == nullptr) {
+      // Underlying Godot host object is already destroyed; no live host signal connection remains.
+      continue;
+    }
+    uint32_t rid = entry.runtime_id != 0u ? entry.runtime_id : fallback_runtime_id;
+    if (rid == 0u) {
+      rid = godottsx_typed_abi_runtime_id();
+    }
+    godot::GodotTSXTypedBindingRegistry *reg =
+        rid != 0u ? godot::godottsx_web_typed_abi_resolve_registry(rid) : nullptr;
+    if (reg == nullptr) {
+      all_ok = false;
+      ++g_colocated_cleanup_failure_count;
+      g_colocated_last_cleanup_error = "colocated_signal_cleanup_missing_registry";
+      remaining.insert(entry);
+      continue;
+    }
+#if defined(GODOTTSX_P3_DIAG_COUNTERS) && GODOTTSX_P3_DIAG_COUNTERS
+    if (g_diag_fail_signal_cleanup) {
+      all_ok = false;
+      ++g_colocated_cleanup_failure_count;
+      g_colocated_last_cleanup_error =
+          "colocated_signal_cleanup_disconnect_failed:" + entry.signal_name + ":" + entry.callback_id;
+      remaining.insert(entry);
+      continue;
+    }
+#endif
+    godot::ScopedColocatedTypedSignalCallableScope callable_scope(entry.signal_epoch);
+    const godot::StringName sig_sn(
+        godot::String::utf8(entry.signal_name.c_str(), static_cast<int64_t>(entry.signal_name.size())));
+    const godot::String cb_gd =
+        godot::String::utf8(entry.callback_id.c_str(), static_cast<int64_t>(entry.callback_id.size()));
+    const godot::GodotTSXTypedCallResult d_res = reg->method_plan_handle_store().disconnect_signal(
+        receiver, sig_sn, cb_gd, static_cast<int64_t>(entry.clamped_arg_count));
+    if (d_res.error != godot::GodotTSXTypedError::OK) {
+      all_ok = false;
+      ++g_colocated_cleanup_failure_count;
+      g_colocated_last_cleanup_error =
+          "colocated_signal_cleanup_disconnect_failed:" + entry.signal_name + ":" + entry.callback_id;
+      remaining.insert(entry);
+    }
+  }
+  g_colocated_residual_host_conns.swap(remaining);
+  rebuild_colocated_residual_blocked_cb_ids();
+  if (g_colocated_residual_host_conns.empty()) {
+    g_colocated_last_cleanup_error.clear();
+  }
+  return all_ok && g_colocated_residual_host_conns.empty();
+}
 #endif
 
 void drain_jobs(JSContext *ctx) {
@@ -843,6 +1010,10 @@ void remove_cached_sdk_signal_fn(DualHotUpdateState *st, const char *callback_id
         JS_FreeValue(st->ctx, st->sdk_signal_fn_by_num_id[num_id]);
       }
       st->sdk_signal_fn_by_num_id[num_id] = JS_UNDEFINED;
+      while (!st->sdk_signal_fn_by_num_id.empty() &&
+             JS_IsUndefined(st->sdk_signal_fn_by_num_id.back())) {
+        st->sdk_signal_fn_by_num_id.pop_back();
+      }
     }
     return;
   }
@@ -857,21 +1028,27 @@ void remove_cached_sdk_signal_fn(DualHotUpdateState *st, const char *callback_id
 
 void refresh_colocated_sdk_js_helpers(DualHotUpdateState *st);
 
-void cache_sdk_signal_fn_if_available(DualHotUpdateState *st, const char *callback_id, size_t len) {
-  if (st == nullptr || st->ctx == nullptr || callback_id == nullptr || len == 0) return;
+bool cache_sdk_signal_fn_if_available(
+    DualHotUpdateState *st,
+    const char *callback_id,
+    size_t len,
+    bool *out_helper_available = nullptr) {
+  if (out_helper_available != nullptr) *out_helper_available = false;
+  if (st == nullptr || st->ctx == nullptr || callback_id == nullptr || len == 0) return false;
   refresh_colocated_sdk_js_helpers(st);
-  if (!JS_IsFunction(st->ctx, st->fn_get_sdk_signal_cb)) return;
+  if (!JS_IsFunction(st->ctx, st->fn_get_sdk_signal_cb)) return false;
+  if (out_helper_available != nullptr) *out_helper_available = true;
   JSValue id_val = JS_NewStringLen(st->ctx, callback_id, len);
   JSValue fn_val = JS_Call(st->ctx, st->fn_get_sdk_signal_cb, JS_UNDEFINED, 1, &id_val);
   JS_FreeValue(st->ctx, id_val);
   if (JS_IsException(fn_val)) {
     JSValue ex = JS_GetException(st->ctx);
     JS_FreeValue(st->ctx, ex);
-    return;
+    return false;
   }
   if (!JS_IsFunction(st->ctx, fn_val)) {
     JS_FreeValue(st->ctx, fn_val);
-    return;
+    return false;
   }
   uint32_t num_id = 0;
   if (parse_sdk_signal_num_id(callback_id, len, num_id)) {
@@ -880,7 +1057,7 @@ void cache_sdk_signal_fn_if_available(DualHotUpdateState *st, const char *callba
     }
     JS_FreeValue(st->ctx, st->sdk_signal_fn_by_num_id[num_id]);
     st->sdk_signal_fn_by_num_id[num_id] = fn_val;
-    return;
+    return true;
   }
   std::string key(callback_id, len);
   auto it = st->sdk_signal_fn_by_str_id.find(key);
@@ -890,6 +1067,105 @@ void cache_sdk_signal_fn_if_available(DualHotUpdateState *st, const char *callba
   } else {
     st->sdk_signal_fn_by_str_id.emplace(std::move(key), fn_val);
   }
+  return true;
+}
+
+void deactivate_sdk_signal_dispatch_id(DualHotUpdateState *st, const std::string &cb_id) {
+  if (st == nullptr || cb_id.empty()) return;
+  remove_cached_sdk_signal_fn(st, cb_id.c_str(), cb_id.size());
+  auto it = st->sdk_signal_callback_ids.find(cb_id);
+  if (it != st->sdk_signal_callback_ids.end()) {
+    st->sdk_signal_callback_ids.erase(it);
+    if (g_colocated_signal_handler_count > 0) --g_colocated_signal_handler_count;
+  }
+}
+
+void remove_sdk_signal_obj_cb_backref(DualHotUpdateState *st, uint64_t target_obj_id, const std::string &cb_id) {
+  if (st == nullptr || target_obj_id == 0) return;
+  auto oit = st->sdk_signal_cbs_by_obj_id.find(target_obj_id);
+  if (oit == st->sdk_signal_cbs_by_obj_id.end()) return;
+  oit->second.erase(cb_id);
+  if (oit->second.empty()) {
+    st->sdk_signal_cbs_by_obj_id.erase(oit);
+  }
+}
+
+void prune_dead_sdk_signal_conns_until_live(
+    DualHotUpdateState *st,
+    const std::string &cb_id,
+    std::unordered_set<ColocatedSdkSignalConnKey, ColocatedSdkSignalConnKeyHash> &conns) {
+  if (st == nullptr) return;
+  for (auto it = conns.begin(); it != conns.end();) {
+    if (it->target_obj_id == 0 || godot::ObjectDB::get_instance(it->target_obj_id) == nullptr) {
+      const uint64_t dead_obj_id = it->target_obj_id;
+      it = conns.erase(it);
+      remove_sdk_signal_obj_cb_backref(st, dead_obj_id, cb_id);
+      if (dead_obj_id != 0) {
+        st->sdk_signal_host_conns_by_obj_id.erase(dead_obj_id);
+      }
+    } else {
+      break;
+    }
+  }
+}
+
+void remove_colocated_sdk_signal_object(DualHotUpdateState *st, uint64_t target_obj_id) {
+  if (st == nullptr || target_obj_id == 0) return;
+  auto oit = st->sdk_signal_cbs_by_obj_id.find(target_obj_id);
+  if (oit == st->sdk_signal_cbs_by_obj_id.end()) return;
+  std::vector<std::string> affected_cbs(oit->second.begin(), oit->second.end());
+  st->sdk_signal_cbs_by_obj_id.erase(oit);
+  for (const std::string &cb_id : affected_cbs) {
+    auto cit = st->sdk_signal_conns_by_cb.find(cb_id);
+    if (cit == st->sdk_signal_conns_by_cb.end()) continue;
+    auto &conns = cit->second;
+    for (auto kit = conns.begin(); kit != conns.end();) {
+      if (kit->target_obj_id == target_obj_id) {
+        kit = conns.erase(kit);
+      } else {
+        ++kit;
+      }
+    }
+    prune_dead_sdk_signal_conns_until_live(st, cb_id, conns);
+    if (conns.empty()) {
+      st->sdk_signal_conns_by_cb.erase(cit);
+      deactivate_sdk_signal_dispatch_id(st, cb_id);
+    }
+  }
+}
+
+void prune_all_dead_colocated_sdk_signal_objects(DualHotUpdateState *st) {
+  if (st == nullptr) return;
+  if (!st->sdk_signal_cbs_by_obj_id.empty()) {
+    std::vector<uint64_t> dead_ids;
+    for (const auto &kv : st->sdk_signal_cbs_by_obj_id) {
+      if (kv.first == 0 || godot::ObjectDB::get_instance(kv.first) == nullptr) {
+        dead_ids.push_back(kv.first);
+      }
+    }
+    for (uint64_t dead_id : dead_ids) {
+      remove_colocated_sdk_signal_object(st, dead_id);
+      if (dead_id != 0) {
+        st->sdk_signal_host_conns_by_obj_id.erase(dead_id);
+      }
+    }
+    const size_t live_objs = st->sdk_signal_cbs_by_obj_id.size();
+    const size_t next_thresh = live_objs * 2u;
+    st->sdk_signal_prune_threshold = next_thresh > 32u ? static_cast<uint32_t>(next_thresh) : 32u;
+  }
+  if (!st->sdk_signal_host_conns_by_obj_id.empty()) {
+    for (auto it = st->sdk_signal_host_conns_by_obj_id.begin(); it != st->sdk_signal_host_conns_by_obj_id.end();) {
+      if (it->first == 0 || godot::ObjectDB::get_instance(it->first) == nullptr) {
+        it = st->sdk_signal_host_conns_by_obj_id.erase(it);
+      } else {
+        ++it;
+      }
+    }
+    const size_t live_host_objs = st->sdk_signal_host_conns_by_obj_id.size();
+    const size_t next_host_thresh = live_host_objs * 2u;
+    st->sdk_signal_host_prune_threshold =
+        next_host_thresh > 64u ? static_cast<uint32_t>(next_host_thresh) : 64u;
+  }
 }
 
 JSValue qjs_on_sdk_signal_callback_removed(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
@@ -897,27 +1173,95 @@ JSValue qjs_on_sdk_signal_callback_removed(JSContext *ctx, JSValueConst, int arg
   size_t len = 0;
   const char *cstr = JS_ToCStringLen(ctx, &len, argv[0]);
   if (cstr != nullptr) {
-    remove_cached_sdk_signal_fn(g_vm, cstr, len);
+    const std::string cb_id(cstr, len);
     JS_FreeCString(ctx, cstr);
+    // Immediately stop dispatch and release any cached JS closure (zero closure retention).
+    // Keep real host connections in `sdk_signal_host_conns_by_obj_id` so reload/dispose disconnects them.
+    deactivate_sdk_signal_dispatch_id(g_vm, cb_id);
+    auto cit = g_vm->sdk_signal_conns_by_cb.find(cb_id);
+    if (cit != g_vm->sdk_signal_conns_by_cb.end()) {
+      for (const ColocatedSdkSignalConnKey &k : cit->second) {
+        remove_sdk_signal_obj_cb_backref(g_vm, k.target_obj_id, cb_id);
+      }
+      g_vm->sdk_signal_conns_by_cb.erase(cit);
+    }
   }
   return JS_UNDEFINED;
 }
 
-void on_colocated_sdk_signal_hook(const char *callback_id, bool connected) {
-  if (g_vm == nullptr || callback_id == nullptr || callback_id[0] == '\0') return;
+void on_colocated_sdk_object_disposed(uint64_t target_obj_id, bool host_destroyed) {
+  if (g_vm == nullptr || target_obj_id == 0) return;
+  // Disposing a QuickJS wrapper handle never destroys a live Godot Node/Object.
+  // Only tear down dispatch & host cleanup entries when ObjectDB confirms the host object is gone.
+  if (host_destroyed && godot::ObjectDB::get_instance(target_obj_id) == nullptr) {
+    remove_colocated_sdk_signal_object(g_vm, target_obj_id);
+    g_vm->sdk_signal_host_conns_by_obj_id.erase(target_obj_id);
+  }
+}
+
+void on_colocated_sdk_signal_hook(
+    const char *callback_id,
+    uint64_t target_obj_id,
+    const char *signal_name,
+    int32_t clamped_arg_count,
+    bool connected) {
+  if (g_vm == nullptr || g_vm->signal_epoch == 0ull ||
+      callback_id == nullptr || callback_id[0] == '\0' ||
+      target_obj_id == 0 || signal_name == nullptr) {
+    return;
+  }
   const size_t len = std::strlen(callback_id);
-  std::string key(callback_id, len);
+  std::string cb_id(callback_id, len);
+  std::string sig_str(signal_name);
+  ColocatedSdkHostSignalEntry host_entry{clamped_arg_count, g_vm->signal_epoch, sig_str, cb_id};
+  ColocatedSdkSignalConnKey conn_key{target_obj_id, clamped_arg_count, std::move(sig_str)};
   if (connected) {
-    if (g_vm->sdk_signal_callback_ids.insert(std::move(key)).second) {
-      ++g_colocated_signal_handler_count;
+    // Always record the real Godot host connection for generation-boundary cleanup.
+    g_vm->sdk_signal_host_conns_by_obj_id[target_obj_id].insert(std::move(host_entry));
+    // Only mark dispatchable when the callback is registered (do not reactivate unregistered IDs).
+    bool helper_available = false;
+    const bool has_js_fn = cache_sdk_signal_fn_if_available(g_vm, callback_id, len, &helper_available);
+    if (!helper_available || has_js_fn) {
+      auto &conns = g_vm->sdk_signal_conns_by_cb[cb_id];
+      conns.insert(std::move(conn_key));
+      g_vm->sdk_signal_cbs_by_obj_id[target_obj_id].insert(cb_id);
+      if (g_vm->sdk_signal_callback_ids.insert(cb_id).second) {
+        ++g_colocated_signal_handler_count;
+      }
     }
-    cache_sdk_signal_fn_if_available(g_vm, callback_id, len);
+    if (g_vm->sdk_signal_cbs_by_obj_id.size() >= g_vm->sdk_signal_prune_threshold ||
+        g_vm->sdk_signal_host_conns_by_obj_id.size() >= g_vm->sdk_signal_host_prune_threshold) {
+      prune_all_dead_colocated_sdk_signal_objects(g_vm);
+    }
   } else {
-    remove_cached_sdk_signal_fn(g_vm, callback_id, len);
-    auto it = g_vm->sdk_signal_callback_ids.find(key);
-    if (it != g_vm->sdk_signal_callback_ids.end()) {
-      g_vm->sdk_signal_callback_ids.erase(it);
-      if (g_colocated_signal_handler_count > 0) --g_colocated_signal_handler_count;
+    // Confirmed Godot host disconnect removes the real host cleanup record.
+    auto hit = g_vm->sdk_signal_host_conns_by_obj_id.find(target_obj_id);
+    if (hit != g_vm->sdk_signal_host_conns_by_obj_id.end()) {
+      hit->second.erase(host_entry);
+      if (hit->second.empty()) {
+        g_vm->sdk_signal_host_conns_by_obj_id.erase(hit);
+      }
+    }
+    auto cit = g_vm->sdk_signal_conns_by_cb.find(cb_id);
+    if (cit != g_vm->sdk_signal_conns_by_cb.end()) {
+      auto &conns = cit->second;
+      if (conns.erase(conn_key) > 0) {
+        bool target_still_present = false;
+        for (const auto &rem : conns) {
+          if (rem.target_obj_id == target_obj_id) {
+            target_still_present = true;
+            break;
+          }
+        }
+        if (!target_still_present) {
+          remove_sdk_signal_obj_cb_backref(g_vm, target_obj_id, cb_id);
+        }
+      }
+      prune_dead_sdk_signal_conns_until_live(g_vm, cb_id, conns);
+      if (conns.empty()) {
+        g_vm->sdk_signal_conns_by_cb.erase(cit);
+        deactivate_sdk_signal_dispatch_id(g_vm, cb_id);
+      }
     }
   }
 }
@@ -931,6 +1275,7 @@ void ensure_colocated_typed_bindings_installed(DualHotUpdateState *st) {
   if (st->typed_bindings_installed && st->typed_bindings_registry == reg) return;
   godot::register_typed_godot_bindings(st->ctx, reg);
   godot::set_quickjs_colocated_signal_hook(&on_colocated_sdk_signal_hook);
+  godot::set_quickjs_colocated_object_disposed_hook(&on_colocated_sdk_object_disposed);
   JSValue global = JS_GetGlobalObject(st->ctx);
   JS_SetPropertyStr(
       st->ctx,
@@ -961,7 +1306,7 @@ void free_colocated_sdk_js_helpers(DualHotUpdateState *st) {
     JS_FreeValue(st->ctx, fn);
     fn = JS_UNDEFINED;
   }
-  st->sdk_signal_fn_by_num_id.clear();
+  std::vector<JSValue>().swap(st->sdk_signal_fn_by_num_id);
   for (auto &kv : st->sdk_signal_fn_by_str_id) {
     JS_FreeValue(st->ctx, kv.second);
   }
@@ -5108,10 +5453,14 @@ JSValue colocated_connect_signal_impl(
   }
 
   std::string cb_id = "__qjs_sig_" + std::to_string(slot);
+  const uint64_t receiver_obj_id = static_cast<uint64_t>(receiver->get_instance_id());
   const godot::StringName sig_sn(godot::String::utf8(sig_str.c_str(), static_cast<int64_t>(sig_str.size())));
   const godot::String cb_gd = godot::String::utf8(cb_id.c_str(), static_cast<int64_t>(cb_id.size()));
-  const godot::GodotTSXTypedCallResult cr =
-      reg->method_plan_handle_store().connect_signal(receiver, sig_sn, cb_gd, sig_argc);
+  godot::GodotTSXTypedCallResult cr;
+  {
+    godot::ScopedColocatedTypedSignalCallableScope callable_scope;
+    cr = reg->method_plan_handle_store().connect_signal(receiver, sig_sn, cb_gd, sig_argc);
+  }
   if (cr.error != godot::GodotTSXTypedError::OK) {
     return JS_ThrowInternalError(ctx, "Godot connect_signal failed");
   }
@@ -5120,8 +5469,10 @@ JSValue colocated_connect_signal_impl(
   entry.active = true;
   entry.slot = slot;
   entry.target_handle = handle;
+  entry.target_obj_id = receiver_obj_id;
   entry.target_class_id = cid;
   entry.arg_count = sig_argc;
+  entry.signal_epoch = g_vm->signal_epoch;
   entry.signal_name = std::move(sig_str);
   entry.callback_id = cb_id;
   entry.fn = JS_DupValue(ctx, fn_val);
@@ -5140,7 +5491,11 @@ void colocated_disconnect_signal_by_id(DualHotUpdateState *st, const std::string
     ColocatedSignalEntry &entry = st->signal_slots[slot];
     if (godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st)) {
       godot::Object *receiver = reg->resolve_object_ptr(entry.target_handle, entry.target_class_id);
-      if (receiver != nullptr) {
+      if (receiver == nullptr && entry.target_obj_id != 0) {
+        receiver = godot::ObjectDB::get_instance(entry.target_obj_id);
+      }
+      if (receiver != nullptr && entry.signal_epoch != 0ull) {
+        godot::ScopedColocatedTypedSignalCallableScope callable_scope(entry.signal_epoch);
         const godot::StringName sig_sn(
             godot::String::utf8(entry.signal_name.c_str(), static_cast<int64_t>(entry.signal_name.size())));
         const godot::String cb_gd =
@@ -5154,6 +5509,8 @@ void colocated_disconnect_signal_by_id(DualHotUpdateState *st, const std::string
     entry.fn = JS_UNDEFINED;
     entry.active = false;
     entry.target_handle = 0;
+    entry.target_obj_id = 0;
+    entry.signal_epoch = 0;
     entry.signal_name.clear();
     entry.callback_id.clear();
     if (g_colocated_signal_handler_count > 0) --g_colocated_signal_handler_count;
@@ -5321,27 +5678,79 @@ void ensure_qjs_godot_obj_class(DualHotUpdateState *st) {
 
 void cleanup_colocated_signal_state(DualHotUpdateState *st) {
   if (st == nullptr) return;
+  const uint32_t runtime_id = st->godot_runtime_id != 0u ? st->godot_runtime_id : godottsx_typed_abi_runtime_id();
+  if (runtime_id != 0u && st->godot_runtime_id == 0u) {
+    st->godot_runtime_id = runtime_id;
+  }
   for (size_t i = 1; i < st->signal_slots.size(); ++i) {
     ColocatedSignalEntry &entry = st->signal_slots[i];
     if (!entry.active) continue;
-    if (godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st)) {
-      godot::Object *receiver = reg->resolve_object_ptr(entry.target_handle, entry.target_class_id);
-      if (receiver != nullptr) {
-        const godot::StringName sig_sn(
-            godot::String::utf8(entry.signal_name.c_str(), static_cast<int64_t>(entry.signal_name.size())));
-        const godot::String cb_gd =
-            godot::String::utf8(entry.callback_id.c_str(), static_cast<int64_t>(entry.callback_id.size()));
-        (void)reg->method_plan_handle_store().disconnect_signal(receiver, sig_sn, cb_gd, entry.arg_count);
+    uint64_t obj_id = entry.target_obj_id;
+    if (obj_id == 0) {
+      if (godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(st)) {
+        godot::Object *receiver = reg->resolve_object_ptr(entry.target_handle, entry.target_class_id);
+        if (receiver != nullptr) {
+          obj_id = static_cast<uint64_t>(receiver->get_instance_id());
+        }
       }
+    }
+    if (obj_id != 0 && entry.signal_epoch != 0ull && !entry.signal_name.empty() && !entry.callback_id.empty()) {
+      g_colocated_residual_host_conns.insert(ColocatedResidualHostConn{
+          runtime_id,
+          obj_id,
+          entry.arg_count,
+          entry.signal_epoch,
+          entry.signal_name,
+          entry.callback_id,
+      });
     }
     if (st->ctx != nullptr) {
       JS_FreeValue(st->ctx, entry.fn);
     }
     entry.fn = JS_UNDEFINED;
     entry.active = false;
+    entry.target_obj_id = 0;
+    entry.signal_epoch = 0;
   }
   st->signal_slots.clear();
   st->signal_slot_by_id.clear();
+
+  for (const auto &obj_kv : st->sdk_signal_host_conns_by_obj_id) {
+    const uint64_t target_obj_id = obj_kv.first;
+    if (target_obj_id == 0) continue;
+    for (const ColocatedSdkHostSignalEntry &entry : obj_kv.second) {
+      if (entry.signal_epoch == 0ull) continue;
+      g_colocated_residual_host_conns.insert(ColocatedResidualHostConn{
+          runtime_id,
+          target_obj_id,
+          entry.clamped_arg_count,
+          entry.signal_epoch,
+          entry.signal_name,
+          entry.callback_id,
+      });
+    }
+  }
+  st->sdk_signal_host_conns_by_obj_id.clear();
+
+  // Immediately revoke the outgoing script generation before draining host connections so
+  // external host copies (metadata, relays, deferred queues) become invalid even if cleanup fails.
+  godot::godottsx_colocated_signal_invalidate_epoch();
+  st->signal_epoch = 0ull;
+
+  const bool host_cleanup_ok = drain_colocated_residual_host_conns(runtime_id);
+  for (const ColocatedResidualHostConn &rem : g_colocated_residual_host_conns) {
+    st->sdk_signal_host_conns_by_obj_id[rem.target_obj_id].insert(
+        ColocatedSdkHostSignalEntry{rem.clamped_arg_count, rem.signal_epoch, rem.signal_name, rem.callback_id});
+  }
+  st->sdk_signal_cleanup_failures = g_colocated_cleanup_failure_count;
+  if (!host_cleanup_ok && !g_colocated_last_cleanup_error.empty()) {
+    st->last_error = g_colocated_last_cleanup_error;
+  }
+  st->sdk_signal_host_prune_threshold = 64u;
+  st->last_signal_cleanup_ok = host_cleanup_ok;
+  st->sdk_signal_conns_by_cb.clear();
+  st->sdk_signal_cbs_by_obj_id.clear();
+  st->sdk_signal_prune_threshold = 32u;
   st->sdk_signal_callback_ids.clear();
   g_colocated_signal_handler_count = 0;
   st->colocated_lifecycle_instances.clear();
@@ -5590,6 +5999,19 @@ void install_tvm_global_bindings(DualHotUpdateState *st) {
 extern "C" {
 
 int32_t jb_hu_init(uint32_t node_table_capacity) {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (!g_colocated_residual_host_conns.empty()) {
+    const uint32_t fallback_rid = g_vm != nullptr ? g_vm->godot_runtime_id : 0u;
+    if (!drain_colocated_residual_host_conns(fallback_rid)) {
+      if (g_vm != nullptr) {
+        g_vm->last_error = g_colocated_last_cleanup_error;
+        g_vm->last_signal_cleanup_ok = false;
+        g_vm->sdk_signal_cleanup_failures = g_colocated_cleanup_failure_count;
+      }
+      return -12;
+    }
+  }
+#endif
   if (g_vm == nullptr) {
     g_vm = new DualHotUpdateState();
   }
@@ -5663,13 +6085,32 @@ int32_t jb_hu_init(uint32_t node_table_capacity) {
   if (g_vm->node_pos3d_table.size() < cap * 3u) {
     g_vm->node_pos3d_table.assign(cap * 3u, 0.0f);
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (godot::godottsx_colocated_signal_active_epoch() == 0ull) {
+    g_vm->signal_epoch = godot::godottsx_colocated_signal_begin_epoch();
+  } else if (g_vm->signal_epoch == 0ull) {
+    g_vm->signal_epoch = godot::godottsx_colocated_signal_active_epoch();
+  }
+#endif
   return 0;
 }
 
 void jb_hu_run_gc() {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm != nullptr) {
+    prune_all_dead_colocated_sdk_signal_objects(g_vm);
+  }
+#endif
   if (g_vm != nullptr && g_vm->rt != nullptr) {
     JS_RunGC(g_vm->rt);
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm != nullptr) {
+    if (godot::GodotTSXTypedBindingRegistry *reg = colocated_resolve_registry(g_vm)) {
+      (void)reg->variant_cells().flush_release_queue_at_safepoint();
+    }
+  }
+#endif
 }
 
 void jb_hu_dispose() {
@@ -5688,6 +6129,7 @@ void jb_hu_dispose() {
   g_vm->godot_node_handles.clear();
   g_vm->bound_godot_node_count = 0;
   godot::set_quickjs_colocated_signal_hook(nullptr);
+  godot::set_quickjs_colocated_object_disposed_hook(nullptr);
   if (g_vm->ctx != nullptr) {
     godot::dispose_quickjs_typed_array_intrinsics(g_vm->ctx);
   }
@@ -5734,6 +6176,11 @@ void jb_hu_dispose() {
     JS_FreeRuntime(g_vm->rt);
     g_vm->rt = nullptr;
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (bound_reg != nullptr) {
+    (void)bound_reg->variant_cells().flush_release_queue_at_safepoint();
+  }
+#endif
   secure_zero(g_vm->master_key, sizeof(g_vm->master_key));
   delete g_vm;
   g_vm = nullptr;
@@ -5760,6 +6207,11 @@ int32_t jb_hu_set_master_key(const uint8_t *key32, uint32_t len) {
 }
 
 const char *jb_hu_get_last_error() {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_vm == nullptr && !g_colocated_last_cleanup_error.empty()) {
+    return g_colocated_last_cleanup_error.c_str();
+  }
+#endif
   return g_vm != nullptr ? g_vm->last_error.c_str() : "vm_not_initialized";
 }
 
@@ -5960,6 +6412,15 @@ int32_t jb_hu_load_jse(const uint8_t *jse_bytes, uint32_t jse_len, const char *e
   // Commit atomic swap of hot-update state
   cleanup_vm_bundle_state(g_vm);
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (!g_vm->last_signal_cleanup_ok) {
+    for (auto &m : parsed_mods) {
+      if (!m.bytecode.empty()) {
+        secure_zero(m.bytecode.data(), m.bytecode.size());
+      }
+    }
+    return -12;
+  }
+  g_vm->signal_epoch = godot::godottsx_colocated_signal_begin_epoch();
   ensure_colocated_typed_bindings_installed(g_vm);
 #endif
   g_vm->manifest_json = std::move(manifest_str);
@@ -7152,6 +7613,20 @@ int32_t jb_hu_p3_diag_control(int32_t action) {
     godottsx::p3diag::set_mode(2u);
   } else if (action == 3) {
     godottsx::p3diag::reset();
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  } else if (action == 10) {
+    g_diag_fail_signal_cleanup = true;
+  } else if (action == 11) {
+    g_diag_fail_signal_cleanup = false;
+  } else if (action == 12) {
+    if (g_colocated_residual_host_conns.empty()) {
+      g_colocated_cleanup_failure_count = 0u;
+      g_colocated_last_cleanup_error.clear();
+      if (g_vm != nullptr) {
+        g_vm->sdk_signal_cleanup_failures = 0u;
+      }
+    }
+#endif
   }
   return static_cast<int32_t>(godottsx::p3diag::state().mode);
 }
@@ -7159,6 +7634,62 @@ int32_t jb_hu_p3_diag_control(int32_t action) {
 const char *jb_hu_p3_diag_json() {
   static std::string s_diag_json;
   s_diag_json = godottsx::p3diag::to_json();
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (!s_diag_json.empty() && s_diag_json.back() == '}') {
+    size_t sdk_cb_ids = 0;
+    size_t sdk_tracked_cbs = 0;
+    size_t sdk_tracked_conns = 0;
+    size_t sdk_tracked_objs = 0;
+    size_t sdk_cached_num = 0;
+    size_t sdk_cached_str = 0;
+    size_t sdk_host_conns = 0;
+    size_t sdk_host_objs = 0;
+    size_t sdk_pending_host_cleanup = 0;
+    const size_t sdk_residual_host_conns = g_colocated_residual_host_conns.size();
+    const uint32_t sdk_callable_live = godot::godottsx_colocated_signal_callable_live_count();
+    const uint32_t sdk_cleanup_failures = g_colocated_cleanup_failure_count;
+    if (g_vm != nullptr) {
+      sdk_cb_ids = g_vm->sdk_signal_callback_ids.size();
+      sdk_tracked_cbs = g_vm->sdk_signal_conns_by_cb.size();
+      for (const auto &kv : g_vm->sdk_signal_conns_by_cb) {
+        sdk_tracked_conns += kv.second.size();
+      }
+      sdk_tracked_objs = g_vm->sdk_signal_cbs_by_obj_id.size();
+      for (const JSValue &v : g_vm->sdk_signal_fn_by_num_id) {
+        if (!JS_IsUndefined(v)) ++sdk_cached_num;
+      }
+      sdk_cached_str = g_vm->sdk_signal_fn_by_str_id.size();
+      sdk_host_objs = g_vm->sdk_signal_host_conns_by_obj_id.size();
+      for (const auto &obj_kv : g_vm->sdk_signal_host_conns_by_obj_id) {
+        sdk_host_conns += obj_kv.second.size();
+        for (const ColocatedSdkHostSignalEntry &e : obj_kv.second) {
+          bool active = false;
+          auto cit = g_vm->sdk_signal_conns_by_cb.find(e.callback_id);
+          if (cit != g_vm->sdk_signal_conns_by_cb.end()) {
+            ColocatedSdkSignalConnKey k{obj_kv.first, e.clamped_arg_count, e.signal_name};
+            active = (cit->second.find(k) != cit->second.end());
+          }
+          if (!active) ++sdk_pending_host_cleanup;
+        }
+      }
+    }
+    s_diag_json.pop_back();
+    s_diag_json +=
+        ",\"colocatedSignalHandlerCount\":" + std::to_string(g_colocated_signal_handler_count) +
+        ",\"sdkSignalCallbackIds\":" + std::to_string(sdk_cb_ids) +
+        ",\"sdkSignalTrackedCallbackCount\":" + std::to_string(sdk_tracked_cbs) +
+        ",\"sdkSignalTrackedConnCount\":" + std::to_string(sdk_tracked_conns) +
+        ",\"sdkSignalTrackedObjectCount\":" + std::to_string(sdk_tracked_objs) +
+        ",\"sdkSignalCachedNumFnCount\":" + std::to_string(sdk_cached_num) +
+        ",\"sdkSignalCachedStrFnCount\":" + std::to_string(sdk_cached_str) +
+        ",\"sdkSignalHostConnCount\":" + std::to_string(sdk_host_conns) +
+        ",\"sdkSignalHostObjectCount\":" + std::to_string(sdk_host_objs) +
+        ",\"sdkSignalPendingHostCleanupCount\":" + std::to_string(sdk_pending_host_cleanup) +
+        ",\"sdkSignalResidualHostConnCount\":" + std::to_string(sdk_residual_host_conns) +
+        ",\"sdkSignalCallableLiveCount\":" + std::to_string(sdk_callable_live) +
+        ",\"sdkSignalCleanupFailureCount\":" + std::to_string(sdk_cleanup_failures) + "}";
+  }
+#endif
   return s_diag_json.c_str();
 }
 #endif
@@ -7169,7 +7700,12 @@ const char *jb_hu_p3_diag_json() {
 namespace godot {
 
 bool godottsx_web_colocated_has_signal_handlers() noexcept {
-  return g_colocated_signal_handler_count > 0 && g_vm != nullptr && g_vm->ctx != nullptr;
+  const bool active_vm = g_colocated_signal_handler_count > 0 &&
+      g_vm != nullptr &&
+      g_vm->ctx != nullptr &&
+      g_vm->signal_epoch != 0ull &&
+      g_vm->signal_epoch == godottsx_colocated_signal_active_epoch();
+  return active_vm || !g_colocated_residual_blocked_cb_ids.empty();
 }
 
 static JSValue colocated_variant_to_jsvalue(
@@ -7233,7 +7769,12 @@ bool godottsx_web_colocated_try_dispatch_signal(
     const Variant *const *arg_ptrs,
     int64_t arg_count) {
   (void)signal_name;
-  if (g_colocated_signal_handler_count == 0 || g_vm == nullptr || g_vm->ctx == nullptr) {
+  const bool has_live_vm = (g_colocated_signal_handler_count > 0 &&
+      g_vm != nullptr &&
+      g_vm->ctx != nullptr &&
+      g_vm->signal_epoch != 0ull &&
+      g_vm->signal_epoch == godottsx_colocated_signal_active_epoch());
+  if (!has_live_vm && g_colocated_residual_blocked_cb_ids.empty()) {
     return false;
   }
 
@@ -7245,6 +7786,17 @@ bool godottsx_web_colocated_try_dispatch_signal(
     return false;
   }
   id_buf[id_len] = '\0';
+
+  if (!g_colocated_residual_blocked_cb_ids.empty() &&
+      g_colocated_residual_blocked_cb_ids.find(std::string(id_buf, static_cast<size_t>(id_len))) !=
+          g_colocated_residual_blocked_cb_ids.end()) {
+    // Defense-in-depth: never dispatch a callback ID whose prior-generation host cleanup failed,
+    // even if the old VM was already disposed (g_vm == nullptr).
+    return true;
+  }
+  if (!has_live_vm) {
+    return false;
+  }
 
   if (g_vm->godot_runtime_id == 0 && runtime != nullptr) {
     g_vm->godot_runtime_id = godottsx_web_colocated_get_runtime_id(runtime);

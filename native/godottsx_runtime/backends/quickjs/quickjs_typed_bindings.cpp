@@ -25,6 +25,10 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/core/object.hpp>
+#endif
 #include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/basis.hpp>
@@ -72,6 +76,65 @@ JSClassID g_quickjs_typed_callable_class_id = 0;
 JSClassID g_quickjs_variant_cell_array_class_id = 0;
 JSClassID g_quickjs_variant_cell_dictionary_class_id = 0;
 QuickJsColocatedSignalHook g_quickjs_colocated_signal_hook = nullptr;
+QuickJsColocatedObjectDisposedHook g_quickjs_colocated_object_disposed_hook = nullptr;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+struct ScopedColocatedSignalTransitionCapture {
+  bool active = false;
+  bool valid = false;
+  uint64_t target_obj_id = 0;
+  int32_t clamped_arg_count = 0;
+  std::string signal_name;
+  ColocatedTypedSignalTransitionSink prev_sink = nullptr;
+  void *prev_user_data = nullptr;
+
+  static void on_transition(
+      void *user_data,
+      uint64_t obj_id,
+      const char *sig_name,
+      size_t sig_name_len,
+      int32_t arg_count) {
+    auto *self = static_cast<ScopedColocatedSignalTransitionCapture *>(user_data);
+    if (self == nullptr) return;
+    self->valid = true;
+    self->target_obj_id = obj_id;
+    self->clamped_arg_count = arg_count;
+    if (sig_name != nullptr && sig_name_len > 0) {
+      self->signal_name.assign(sig_name, sig_name_len);
+    } else {
+      self->signal_name.clear();
+    }
+  }
+
+  explicit ScopedColocatedSignalTransitionCapture(bool enable) noexcept : active(enable) {
+    if (active) {
+      godottsx_set_colocated_typed_signal_transition_scope(
+          &ScopedColocatedSignalTransitionCapture::on_transition,
+          this,
+          &prev_sink,
+          &prev_user_data);
+    }
+  }
+
+  ~ScopedColocatedSignalTransitionCapture() {
+    if (active) {
+      godottsx_set_colocated_typed_signal_transition_scope(
+          prev_sink,
+          prev_user_data,
+          nullptr,
+          nullptr);
+    }
+  }
+};
+
+void notify_colocated_target_if_host_destroyed(uint64_t target_obj_id) {
+  if (g_quickjs_colocated_object_disposed_hook == nullptr || target_obj_id == 0) return;
+  // Disposing/releasing a QuickJS wrapper handle never destroys a live Godot Node/Object;
+  // only notify the colocated VM when ObjectDB confirms the underlying host object is actually gone.
+  if (ObjectDB::get_instance(target_obj_id) == nullptr) {
+    g_quickjs_colocated_object_disposed_hook(target_obj_id, true);
+  }
+}
+#endif
 std::array<JSClassID, Variant::VARIANT_MAX> g_quickjs_packed_array_class_ids = {};
 constexpr std::array<Variant::Type, 10> k_quickjs_packed_array_types = {
     Variant::PACKED_BYTE_ARRAY,
@@ -4099,7 +4162,21 @@ JSValue quickjs_free_typed_godot_object(JSContext *ctx, JSValueConst this_value,
   if (JS_ToInt64Ext(ctx, &object_handle, argv[0]) != 0 || object_handle <= 0) {
     return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot free received an invalid object handle.");
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  uint64_t target_obj_id = 0;
+  if (g_quickjs_colocated_object_disposed_hook != nullptr) {
+    Object *target_obj = namespace_opaque->registry->resolve_object_ptr(uint64_t(object_handle), 0);
+    if (target_obj != nullptr) {
+      target_obj_id = static_cast<uint64_t>(target_obj->get_instance_id());
+    }
+  }
+  const bool disposed = namespace_opaque->registry->dispose_object(uint64_t(object_handle));
+  if (disposed) {
+    notify_colocated_target_if_host_destroyed(target_obj_id);
+  }
+#else
   namespace_opaque->registry->dispose_object(uint64_t(object_handle));
+#endif
   return JS_UNDEFINED;
 }
 
@@ -4473,9 +4550,21 @@ void quickjs_typed_godot_object_finalizer(JSRuntime *runtime, JSValueConst value
   QuickJsTypedGodotObjectOpaque *opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
   if (opaque != nullptr && opaque->owns_handle && opaque->registry != nullptr && opaque->object_handle != 0) {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    uint64_t target_obj_id = 0;
+    if (g_quickjs_colocated_object_disposed_hook != nullptr) {
+      Object *target_obj = opaque->registry->resolve_object_ptr(opaque->object_handle, opaque->class_id);
+      if (target_obj != nullptr) {
+        target_obj_id = static_cast<uint64_t>(target_obj->get_instance_id());
+      }
+    }
+#endif
     opaque->registry->release_object(opaque->object_handle);
     opaque->object_handle = 0;
     opaque->owns_handle = false;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+    notify_colocated_target_if_host_destroyed(target_obj_id);
+#endif
   }
   delete opaque;
 }
@@ -6168,6 +6257,9 @@ JSValue quickjs_typed_signal_connect(JSContext *ctx, JSValueConst this_value, in
   }
 
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  ScopedColocatedTypedSignalCallableScope callable_scope;
+  const bool capture_signal = g_quickjs_colocated_signal_hook != nullptr && JS_IsString(argv[1]);
+  ScopedColocatedSignalTransitionCapture transition_capture(capture_signal);
   GodotTSXTypedCallResult result = web_compact_call_signal_connect(
       *opaque->registry,
       opaque->class_id,
@@ -6187,13 +6279,20 @@ JSValue quickjs_typed_signal_connect(JSContext *ctx, JSValueConst this_value, in
     return throw_typed_call_error(ctx, result);
   }
 
-  if (g_quickjs_colocated_signal_hook != nullptr && JS_IsString(argv[1])) {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (capture_signal && transition_capture.valid && transition_capture.target_obj_id != 0) {
     const char *cb_c = JS_ToCString(ctx, argv[1]);
     if (cb_c != nullptr) {
-      g_quickjs_colocated_signal_hook(cb_c, true);
+      g_quickjs_colocated_signal_hook(
+          cb_c,
+          transition_capture.target_obj_id,
+          transition_capture.signal_name.c_str(),
+          transition_capture.clamped_arg_count,
+          true);
       JS_FreeCString(ctx, cb_c);
     }
   }
+#endif
 
   return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
 }
@@ -6226,6 +6325,9 @@ JSValue quickjs_typed_signal_disconnect(JSContext *ctx, JSValueConst this_value,
   }
 
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  ScopedColocatedTypedSignalCallableScope callable_scope;
+  const bool capture_signal = g_quickjs_colocated_signal_hook != nullptr && JS_IsString(argv[1]);
+  ScopedColocatedSignalTransitionCapture transition_capture(capture_signal);
   GodotTSXTypedCallResult result = web_compact_call_signal_disconnect(
       *opaque->registry,
       opaque->class_id,
@@ -6245,13 +6347,20 @@ JSValue quickjs_typed_signal_disconnect(JSContext *ctx, JSValueConst this_value,
     return throw_typed_call_error(ctx, result);
   }
 
-  if (g_quickjs_colocated_signal_hook != nullptr && JS_IsString(argv[1])) {
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (capture_signal && transition_capture.valid && transition_capture.target_obj_id != 0) {
     const char *cb_c = JS_ToCString(ctx, argv[1]);
     if (cb_c != nullptr) {
-      g_quickjs_colocated_signal_hook(cb_c, false);
+      g_quickjs_colocated_signal_hook(
+          cb_c,
+          transition_capture.target_obj_id,
+          transition_capture.signal_name.c_str(),
+          transition_capture.clamped_arg_count,
+          false);
       JS_FreeCString(ctx, cb_c);
     }
   }
+#endif
 
   return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
 }
@@ -6284,6 +6393,7 @@ JSValue quickjs_typed_signal_is_connected(JSContext *ctx, JSValueConst this_valu
   }
 
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  ScopedColocatedTypedSignalCallableScope callable_scope;
   GodotTSXTypedCallResult result = web_compact_call_signal_is_connected(
       *opaque->registry,
       opaque->class_id,
@@ -6326,11 +6436,23 @@ JSValue quickjs_typed_object_free(JSContext *ctx, JSValueConst this_value, int, 
     return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
   }
   const uint64_t handle = opaque->object_handle;
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  uint64_t target_obj_id = 0;
+  if (g_quickjs_colocated_object_disposed_hook != nullptr) {
+    Object *target_obj = opaque->registry->resolve_object_ptr(handle, opaque->class_id);
+    if (target_obj != nullptr) {
+      target_obj_id = static_cast<uint64_t>(target_obj->get_instance_id());
+    }
+  }
+#endif
   opaque->object_handle = 0;
   opaque->owns_handle = false;
   if (!opaque->registry->dispose_object(handle)) {
     return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object has already been disposed.");
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  notify_colocated_target_if_host_destroyed(target_obj_id);
+#endif
   return JS_UNDEFINED;
 }
 
@@ -6885,6 +7007,10 @@ void dispose_quickjs_typed_array_intrinsics(JSContext *ctx) {
 
 void set_quickjs_colocated_signal_hook(QuickJsColocatedSignalHook hook) {
   g_quickjs_colocated_signal_hook = hook;
+}
+
+void set_quickjs_colocated_object_disposed_hook(QuickJsColocatedObjectDisposedHook hook) {
+  g_quickjs_colocated_object_disposed_hook = hook;
 }
 
 JSValue quickjs_make_typed_godot_object_wrapper(

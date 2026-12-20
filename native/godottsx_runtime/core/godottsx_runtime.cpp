@@ -49,6 +49,9 @@
 #include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/callable.hpp>
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+#include <godot_cpp/variant/callable_custom.hpp>
+#endif
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
@@ -99,6 +102,261 @@
 #endif
 
 namespace godot {
+
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+using ColocatedTypedSignalTransitionSink = void (*)(
+    void *user_data,
+    uint64_t target_obj_id,
+    const char *signal_name,
+    size_t signal_name_len,
+    int32_t clamped_arg_count);
+
+namespace {
+ColocatedTypedSignalTransitionSink g_colocated_typed_signal_transition_sink = nullptr;
+void *g_colocated_typed_signal_transition_user_data = nullptr;
+uint32_t g_colocated_typed_signal_callable_scope_depth = 0;
+uint64_t g_colocated_typed_signal_callable_scope_epoch = 0;
+uint64_t g_colocated_signal_active_epoch = 0;
+uint64_t g_colocated_signal_next_epoch = 1;
+uint32_t g_colocated_signal_callable_live_count = 0;
+
+inline uint32_t colocated_signal_hash_mix(uint32_t h, uint32_t k) noexcept {
+  k *= 0xcc9e2d51u;
+  k = (k << 15) | (k >> 17);
+  k *= 0x1b873593u;
+  h ^= k;
+  h = (h << 13) | (h >> 19);
+  h = h * 5u + 0xe6546b64u;
+  return h;
+}
+
+inline uint32_t colocated_signal_hash_fmix32(uint32_t h) noexcept {
+  h ^= h >> 16;
+  h *= 0x85ebca6bu;
+  h ^= h >> 13;
+  h *= 0xc2b2ae35u;
+  h ^= h >> 16;
+  return h;
+}
+
+// Colocated-only CallableCustom providing distinct host-visible callback identity per
+// (runtime_object_id, signal_epoch, clamped_arg_count, signal_name, callback_id). Owned solely by
+// Godot's Object::SignalData connection slot or any host copy and freed via memdelete on release
+// (zero unbounded runtime cache, zero strong VM/JS references, zero impact on non-colocated paths).
+class GodotTSXColocatedTypedSignalCallable final : public CallableCustom {
+  ObjectID runtime_object_id;
+  StringName signal_name;
+  String callback_id;
+  int64_t clamped_arg_count = 0;
+  uint64_t signal_epoch = 0;
+  uint32_t cached_hash = 0;
+
+public:
+  GodotTSXColocatedTypedSignalCallable(
+      GodotTSXRuntime *p_runtime,
+      const StringName &p_signal_name,
+      const String &p_callback_id,
+      int64_t p_clamped_arg_count,
+      uint64_t p_signal_epoch)
+      : runtime_object_id(p_runtime != nullptr ? p_runtime->get_instance_id() : ObjectID()),
+        signal_name(p_signal_name),
+        callback_id(p_callback_id),
+        clamped_arg_count(p_clamped_arg_count),
+        signal_epoch(p_signal_epoch) {
+    const uint64_t oid = static_cast<uint64_t>(runtime_object_id);
+    uint32_t h = 0x7f4a7c15u;
+    h = colocated_signal_hash_mix(h, static_cast<uint32_t>(oid & 0xffffffffull));
+    h = colocated_signal_hash_mix(h, static_cast<uint32_t>(oid >> 32u));
+    h = colocated_signal_hash_mix(h, static_cast<uint32_t>(signal_epoch & 0xffffffffull));
+    h = colocated_signal_hash_mix(h, static_cast<uint32_t>(signal_epoch >> 32u));
+    h = colocated_signal_hash_mix(h, static_cast<uint32_t>(clamped_arg_count));
+    h = colocated_signal_hash_mix(h, static_cast<uint32_t>(String(signal_name).hash()));
+    h = colocated_signal_hash_mix(h, static_cast<uint32_t>(callback_id.hash()));
+    cached_hash = colocated_signal_hash_fmix32(h);
+    ++g_colocated_signal_callable_live_count;
+  }
+
+  ~GodotTSXColocatedTypedSignalCallable() override {
+    if (g_colocated_signal_callable_live_count > 0) {
+      --g_colocated_signal_callable_live_count;
+    }
+  }
+
+  uint32_t hash() const override {
+    return cached_hash;
+  }
+
+  String get_as_text() const override {
+    return String("GodotTSXColocatedSignal(") + String(signal_name) + ", " + callback_id + ", e" +
+        String::num_uint64(signal_epoch) + ")";
+  }
+
+  static bool compare_equal(const CallableCustom *p_a, const CallableCustom *p_b) {
+    const auto *a = static_cast<const GodotTSXColocatedTypedSignalCallable *>(p_a);
+    const auto *b = static_cast<const GodotTSXColocatedTypedSignalCallable *>(p_b);
+    return a->runtime_object_id == b->runtime_object_id &&
+           a->signal_epoch == b->signal_epoch &&
+           a->clamped_arg_count == b->clamped_arg_count &&
+           a->signal_name == b->signal_name &&
+           a->callback_id == b->callback_id;
+  }
+
+  static bool compare_less(const CallableCustom *p_a, const CallableCustom *p_b) {
+    const auto *a = static_cast<const GodotTSXColocatedTypedSignalCallable *>(p_a);
+    const auto *b = static_cast<const GodotTSXColocatedTypedSignalCallable *>(p_b);
+    if (a->runtime_object_id != b->runtime_object_id) {
+      return a->runtime_object_id < b->runtime_object_id;
+    }
+    if (a->signal_epoch != b->signal_epoch) {
+      return a->signal_epoch < b->signal_epoch;
+    }
+    if (a->clamped_arg_count != b->clamped_arg_count) {
+      return a->clamped_arg_count < b->clamped_arg_count;
+    }
+    const String sa(a->signal_name);
+    const String sb(b->signal_name);
+    if (sa != sb) {
+      return sa < sb;
+    }
+    return a->callback_id < b->callback_id;
+  }
+
+  CompareEqualFunc get_compare_equal_func() const override {
+    return &compare_equal;
+  }
+
+  CompareLessFunc get_compare_less_func() const override {
+    return &compare_less;
+  }
+
+  ObjectID get_object() const override {
+    return runtime_object_id;
+  }
+
+  bool is_valid() const override {
+    if (signal_epoch == 0ull || signal_epoch != g_colocated_signal_active_epoch) {
+      return false;
+    }
+    return ObjectDB::get_instance(runtime_object_id) != nullptr;
+  }
+
+  void call(
+      const Variant **p_arguments,
+      int p_argcount,
+      Variant &r_return_value,
+      GDExtensionCallError &r_call_error) const override {
+    r_return_value = Variant();
+    if (signal_epoch == 0ull || signal_epoch != g_colocated_signal_active_epoch) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INSTANCE_IS_NULL;
+      r_call_error.argument = 0;
+      r_call_error.expected = 0;
+      return;
+    }
+    Object *obj = ObjectDB::get_instance(runtime_object_id);
+    GodotTSXRuntime *runtime = Object::cast_to<GodotTSXRuntime>(obj);
+    if (runtime == nullptr) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INSTANCE_IS_NULL;
+      r_call_error.argument = 0;
+      r_call_error.expected = 0;
+      return;
+    }
+    r_call_error.error = GDEXTENSION_CALL_OK;
+    r_call_error.argument = 0;
+    r_call_error.expected = 0;
+    const String sig_str(signal_name);
+    switch (clamped_arg_count) {
+      case 0:
+        runtime->_on_api_signal_0(callback_id, sig_str);
+        return;
+      case 1: {
+        const Variant a0 =
+            (p_argcount >= 1 && p_arguments != nullptr && p_arguments[0] != nullptr) ? *p_arguments[0] : Variant();
+        runtime->_on_api_signal_1(a0, callback_id, sig_str);
+        return;
+      }
+      case 2: {
+        const Variant a0 =
+            (p_argcount >= 1 && p_arguments != nullptr && p_arguments[0] != nullptr) ? *p_arguments[0] : Variant();
+        const Variant a1 =
+            (p_argcount >= 2 && p_arguments != nullptr && p_arguments[1] != nullptr) ? *p_arguments[1] : Variant();
+        runtime->_on_api_signal_2(a0, a1, callback_id, sig_str);
+        return;
+      }
+      case 3: {
+        const Variant a0 =
+            (p_argcount >= 1 && p_arguments != nullptr && p_arguments[0] != nullptr) ? *p_arguments[0] : Variant();
+        const Variant a1 =
+            (p_argcount >= 2 && p_arguments != nullptr && p_arguments[1] != nullptr) ? *p_arguments[1] : Variant();
+        const Variant a2 =
+            (p_argcount >= 3 && p_arguments != nullptr && p_arguments[2] != nullptr) ? *p_arguments[2] : Variant();
+        runtime->_on_api_signal_3(a0, a1, a2, callback_id, sig_str);
+        return;
+      }
+      default: {
+        const Variant a0 =
+            (p_argcount >= 1 && p_arguments != nullptr && p_arguments[0] != nullptr) ? *p_arguments[0] : Variant();
+        const Variant a1 =
+            (p_argcount >= 2 && p_arguments != nullptr && p_arguments[1] != nullptr) ? *p_arguments[1] : Variant();
+        const Variant a2 =
+            (p_argcount >= 3 && p_arguments != nullptr && p_arguments[2] != nullptr) ? *p_arguments[2] : Variant();
+        const Variant a3 =
+            (p_argcount >= 4 && p_arguments != nullptr && p_arguments[3] != nullptr) ? *p_arguments[3] : Variant();
+        runtime->_on_api_signal_4(a0, a1, a2, a3, callback_id, sig_str);
+        return;
+      }
+    }
+  }
+};
+} // namespace
+
+void godottsx_set_colocated_typed_signal_transition_scope(
+    ColocatedTypedSignalTransitionSink sink,
+    void *user_data,
+    ColocatedTypedSignalTransitionSink *out_prev_sink,
+    void **out_prev_user_data) noexcept {
+  if (out_prev_sink != nullptr) *out_prev_sink = g_colocated_typed_signal_transition_sink;
+  if (out_prev_user_data != nullptr) *out_prev_user_data = g_colocated_typed_signal_transition_user_data;
+  g_colocated_typed_signal_transition_sink = sink;
+  g_colocated_typed_signal_transition_user_data = user_data;
+}
+
+uint64_t godottsx_colocated_signal_active_epoch() noexcept {
+  return g_colocated_signal_active_epoch;
+}
+
+uint64_t godottsx_colocated_signal_begin_epoch() noexcept {
+  uint64_t next = g_colocated_signal_next_epoch++;
+  if (next == 0ull) {
+    next = g_colocated_signal_next_epoch++;
+  }
+  g_colocated_signal_active_epoch = next;
+  return next;
+}
+
+void godottsx_colocated_signal_invalidate_epoch() noexcept {
+  g_colocated_signal_active_epoch = 0ull;
+}
+
+uint64_t godottsx_push_colocated_typed_signal_callable_scope(uint64_t epoch_override) noexcept {
+  const uint64_t prev_epoch = g_colocated_typed_signal_callable_scope_epoch;
+  ++g_colocated_typed_signal_callable_scope_depth;
+  g_colocated_typed_signal_callable_scope_epoch =
+      epoch_override != 0ull ? epoch_override : g_colocated_signal_active_epoch;
+  return prev_epoch;
+}
+
+void godottsx_pop_colocated_typed_signal_callable_scope(uint64_t prev_epoch) noexcept {
+  if (g_colocated_typed_signal_callable_scope_depth > 0) {
+    --g_colocated_typed_signal_callable_scope_depth;
+  }
+  g_colocated_typed_signal_callable_scope_epoch =
+      g_colocated_typed_signal_callable_scope_depth > 0 ? prev_epoch : 0ull;
+}
+
+uint32_t godottsx_colocated_signal_callable_live_count() noexcept {
+  return g_colocated_signal_callable_live_count;
+}
+#endif
 
 namespace {
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
@@ -396,6 +654,17 @@ Callable make_typed_signal_callable(
   }
 
   const int64_t arg_count = argument_count >= 0 ? argument_count : get_typed_signal_argument_count(target, signal_name);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_colocated_typed_signal_callable_scope_depth > 0) {
+    const uint64_t epoch = g_colocated_typed_signal_callable_scope_epoch;
+    if (epoch == 0ull) {
+      return Callable();
+    }
+    const int64_t clamped_arg_count = arg_count < 0 ? 0 : (arg_count > 4 ? 4 : arg_count);
+    return Callable(memnew(GodotTSXColocatedTypedSignalCallable(
+        runtime, signal_name, callback_id, clamped_arg_count, epoch)));
+  }
+#endif
   return get_or_create_typed_signal_callable(runtime, signal_name, callback_id, arg_count);
 }
 
@@ -436,6 +705,21 @@ GodotTSXTypedError connect_runtime_typed_signal(
       return GodotTSXTypedError::JSB_METHOD_NOT_BOUND;
     }
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_colocated_typed_signal_transition_sink != nullptr) {
+    const int64_t resolved_arg_count =
+        argument_count >= 0 ? argument_count : get_typed_signal_argument_count(target, signal_name);
+    const int32_t clamped_arg_count =
+        static_cast<int32_t>(resolved_arg_count < 0 ? 0 : (resolved_arg_count > 4 ? 4 : resolved_arg_count));
+    const CharString sig_utf8 = String(signal_name).utf8();
+    g_colocated_typed_signal_transition_sink(
+        g_colocated_typed_signal_transition_user_data,
+        static_cast<uint64_t>(target->get_instance_id()),
+        sig_utf8.get_data() != nullptr ? sig_utf8.get_data() : "",
+        static_cast<size_t>(sig_utf8.length()),
+        clamped_arg_count);
+  }
+#endif
   return GodotTSXTypedError::OK;
 }
 
@@ -481,6 +765,21 @@ GodotTSXTypedError disconnect_runtime_typed_signal(
     out_message = "Object.disconnect did not remove the typed signal connection.";
     return GodotTSXTypedError::JSB_METHOD_NOT_BOUND;
   }
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_colocated_typed_signal_transition_sink != nullptr) {
+    const int64_t resolved_arg_count =
+        argument_count >= 0 ? argument_count : get_typed_signal_argument_count(target, signal_name);
+    const int32_t clamped_arg_count =
+        static_cast<int32_t>(resolved_arg_count < 0 ? 0 : (resolved_arg_count > 4 ? 4 : resolved_arg_count));
+    const CharString sig_utf8 = String(signal_name).utf8();
+    g_colocated_typed_signal_transition_sink(
+        g_colocated_typed_signal_transition_user_data,
+        static_cast<uint64_t>(target->get_instance_id()),
+        sig_utf8.get_data() != nullptr ? sig_utf8.get_data() : "",
+        static_cast<size_t>(sig_utf8.length()),
+        clamped_arg_count);
+  }
+#endif
   return GodotTSXTypedError::OK;
 }
 
@@ -511,6 +810,13 @@ GodotTSXTypedError query_runtime_typed_signal_connected(
     return GodotTSXTypedError::JSB_METHOD_NOT_BOUND;
   }
 
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+  if (g_colocated_typed_signal_callable_scope_depth > 0 &&
+      g_colocated_typed_signal_callable_scope_epoch == 0ull) {
+    out_connected = false;
+    return GodotTSXTypedError::OK;
+  }
+#endif
   const Callable callable = make_typed_signal_callable(
       runtime,
       target,

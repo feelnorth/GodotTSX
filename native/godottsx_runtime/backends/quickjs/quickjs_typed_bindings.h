@@ -17,7 +17,13 @@ struct QuickJsTypedGodotObjectOpaque {
   bool owns_handle = false;
 };
 
-typedef void (*QuickJsColocatedSignalHook)(const char *callback_id, bool connected);
+typedef void (*QuickJsColocatedSignalHook)(
+    const char *callback_id,
+    uint64_t target_obj_id,
+    const char *signal_name,
+    int32_t clamped_arg_count,
+    bool connected);
+typedef void (*QuickJsColocatedObjectDisposedHook)(uint64_t target_obj_id, bool host_destroyed);
 
 void register_typed_godot_bindings(JSContext *ctx, GodotTSXTypedBindingRegistry *registry);
 void dispose_quickjs_typed_godot_bindings(JSRuntime *runtime, GodotTSXTypedBindingRegistry *registry);
@@ -25,6 +31,37 @@ void dispose_quickjs_typed_array_intrinsics(JSContext *ctx);
 Dictionary get_quickjs_variant_cell_debug_stats(JSRuntime *runtime);
 
 void set_quickjs_colocated_signal_hook(QuickJsColocatedSignalHook hook);
+void set_quickjs_colocated_object_disposed_hook(QuickJsColocatedObjectDisposedHook hook);
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM)
+using ColocatedTypedSignalTransitionSink = void (*)(
+    void *user_data,
+    uint64_t target_obj_id,
+    const char *signal_name,
+    size_t signal_name_len,
+    int32_t clamped_arg_count);
+void godottsx_set_colocated_typed_signal_transition_scope(
+    ColocatedTypedSignalTransitionSink sink,
+    void *user_data,
+    ColocatedTypedSignalTransitionSink *out_prev_sink,
+    void **out_prev_user_data) noexcept;
+uint64_t godottsx_colocated_signal_active_epoch() noexcept;
+uint64_t godottsx_colocated_signal_begin_epoch() noexcept;
+void godottsx_colocated_signal_invalidate_epoch() noexcept;
+uint64_t godottsx_push_colocated_typed_signal_callable_scope(uint64_t epoch_override = 0ull) noexcept;
+void godottsx_pop_colocated_typed_signal_callable_scope(uint64_t prev_epoch) noexcept;
+uint32_t godottsx_colocated_signal_callable_live_count() noexcept;
+
+struct ScopedColocatedTypedSignalCallableScope {
+  uint64_t prev_epoch = 0ull;
+  explicit ScopedColocatedTypedSignalCallableScope(uint64_t epoch_override = 0ull) noexcept
+      : prev_epoch(godottsx_push_colocated_typed_signal_callable_scope(epoch_override)) {}
+  ~ScopedColocatedTypedSignalCallableScope() noexcept {
+    godottsx_pop_colocated_typed_signal_callable_scope(prev_epoch);
+  }
+  ScopedColocatedTypedSignalCallableScope(const ScopedColocatedTypedSignalCallableScope &) = delete;
+  ScopedColocatedTypedSignalCallableScope &operator=(const ScopedColocatedTypedSignalCallableScope &) = delete;
+};
+#endif
 JSValue quickjs_make_typed_godot_object_wrapper(
     JSContext *ctx,
     GodotTSXTypedBindingRegistry *registry,
