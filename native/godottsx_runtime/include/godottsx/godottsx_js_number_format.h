@@ -2,6 +2,7 @@
 
 #include <charconv>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
@@ -13,14 +14,32 @@ inline size_t godottsx_format_js_number(double value, char (&out)[64]) noexcept 
     return std::strlen(literal);
   }
   char scientific[64]{};
-  std::to_chars(scientific, scientific + sizeof(scientific) - 1, std::fabs(value), std::chars_format::scientific);
+  const double abs_value = std::fabs(value);
+#if defined(__APPLE__) && ( \
+    (defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && (__IPHONE_OS_VERSION_MIN_REQUIRED < 160300)) || \
+    (defined(__MAC_OS_X_VERSION_MIN_REQUIRED) && (__MAC_OS_X_VERSION_MIN_REQUIRED < 130300)))
+  bool formatted = false;
+  for (int precision = 0; precision <= 16; ++precision) {
+    std::snprintf(scientific, sizeof(scientific), "%.*e", precision, abs_value);
+    if (std::strtod(scientific, nullptr) == abs_value) {
+      formatted = true;
+      break;
+    }
+  }
+  if (!formatted) {
+    std::snprintf(scientific, sizeof(scientific), "%.17e", abs_value);
+  }
+#else
+  std::to_chars(scientific, scientific + sizeof(scientific) - 1, abs_value, std::chars_format::scientific);
+#endif
   const char *exponent_start = std::strchr(scientific, 'e');
   const int exponent = std::atoi(exponent_start + 1);
   char digits[24];
   int count = 0;
   for (const char *p = scientific; p < exponent_start; ++p) {
-    if (*p != '.') digits[count++] = *p;
+    if (*p != '.' && *p != ',') digits[count++] = *p;
   }
+  while (count > 1 && digits[count - 1] == '0') --count;
   char *dst = out;
   if (value < 0.0) *dst++ = '-';
   if (exponent < -6 || exponent >= 21) {
