@@ -6,8 +6,8 @@
 
 ## 常见问题（FAQ）
 
-### Q0：Developer Preview 应该下载哪些文件？
-当预览版可用时，从 GitHub Releases 选择同一个明确标为 **v0.2.0 Developer Preview** 的版本条目并记录其实际标签（`$releaseTag`），按需下载 `godottsx-addon.zip`、`godottsx-toolchain.tar.gz`、`godottsx-runtime-windows-x86_64.tar.gz`、`godottsx-runtime-web-wasm.tar.gz` 和 `SHA256SUMS.txt` 到独立下载目录。本预览的 `godottsx-runtime-all-platforms.tar.gz` 只合并 Windows 与 Web，不能当作所有平台运行库。不要使用 `latest`，也不要混用不同版本的文件。
+### Q0：正式版（如 `v0.1.0`）应该下载哪些文件？
+从 GitHub Releases 选择同一正式发行条目并记录其发布标签（`$releaseTag`，例如 `v0.1.0`），按需下载 `godottsx-addon.zip`、`godottsx-toolchain.tar.gz`、所需平台运行时归档（如 `godottsx-runtime-windows-x86_64.tar.gz`、`godottsx-runtime-web-wasm.tar.gz` 或 `godottsx-runtime-all-platforms.tar.gz`）以及 `SHA256SUMS.txt` 到独立下载目录。切勿混用不同版本的文件。
 
 ### Q0.1：独立工具链和源码仓库的 CLI 入口有什么区别？
 独立工程在项目根目录使用 `node .\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs`。源码仓库路线需将**整段 `node $cli` 命令前缀**替换为 `npm run godottsx --`（不要只替换 `$cli`，否则会生成无效的 `node npm ...` 命令）。独立工具链的 Windows 导出默认交付签名混淆 V8 字节码，不支持 `--gdclass-aot`、`--trim-bindings` 或显式 `.aot.ts`；这些能力需要完整源码仓库、原生链接输入和对应宿主工具。
@@ -17,7 +17,7 @@
 
 ```powershell
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "<tag>"
+$releaseTag = "v0.1.0"
 Set-Location -LiteralPath $project
 $cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
 

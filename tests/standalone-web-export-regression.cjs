@@ -51,7 +51,7 @@ function parseArgs(argv) {
     requireGodot: false,
     skipGodot: false,
     reportJson: "",
-    version: "v0.2.0-rc.standalone-web-export",
+    version: "v0.1.0-rc.standalone-web-export",
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];

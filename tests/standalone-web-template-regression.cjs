@@ -52,7 +52,7 @@ function parseArgs(argv) {
     sidePath: "",
     godotBin: "",
     requireGodot: false,
-    version: "v0.2.0-rc.web",
+    version: "v0.1.0-rc.web",
     reportJson: "",
     skipGodot: false,
   };

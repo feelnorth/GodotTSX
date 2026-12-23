@@ -30,11 +30,11 @@
 
 框架围绕独立游戏与中大型商业项目研发闭环设计，兼具 **TypeScript 的开发迭代效率**（全量 `.d.ts` 智能补全、VS Code `F5` 断点调试、模块级保状态热重载 HMR、第三方 `npm` 生态）与 **原生级运行性能**（静态类型 `ptrcall` / V8 Fast API 直通、局部向量逃逸标量化、`defineStruct` 连续内存视图、`ts2cpp` / `TS2CPP v2` 原生机器码静态编译、零拷贝多核并发），并内置无源码字节码加密、C++ 绑定按需裁剪、独立多平台构建发布中心与双槽防回滚热更新管线。
 
-## v0.2.0 Developer Preview
+## v0.1.0 正式版
 
-当预览版在 [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 可用时，请选择明确标为 **v0.2.0 Developer Preview** 的同一个版本条目并记录其发布标签。把轻量插件 `godottsx-addon.zip`、独立工具链 `godottsx-toolchain.tar.gz`、所需运行时归档（Windows 及按需 Web）和 `SHA256SUMS.txt` 下载到独立的下载目录，在解压与复制前先按 `SHA256SUMS.txt` 校验所选归档，不要使用 `latest`，也不要混用不同版本的资产。
+从 [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择对应正式发行条目（例如 `v0.1.0`），按需将轻量插件 `godottsx-addon.zip`、独立工具链 `godottsx-toolchain.tar.gz`、所需平台运行时归档（Windows、macOS、Linux、Android、Web 或全平台合并包 `godottsx-runtime-all-platforms.tar.gz`）和 `SHA256SUMS.txt` 下载到独立的下载目录，在解压与复制前先按 `SHA256SUMS.txt` 校验所选归档，切勿混用不同版本的资产。
 
-本轮预览包在官方 Godot 4.6.2 Windows x86_64 环境实测了 V8 compact 与 speed 两档、Windows 独立导出与 PCK 补丁、Web 静态单 WASM 与 H5、微信和抖音项目生成。`godottsx-runtime-all-platforms.tar.gz` 在本预览中只合并 Windows 与 Web。Android、macOS、Linux、iOS、HarmonyOS、真实小游戏开发工具或真机、在线更新和远端 CI 不属于本轮交付验收。需要 C++20 AOT、绑定裁剪或其他原生平台时，请使用完整源码仓库和对应宿主工具。
+本地离线实机验收已在官方 Godot 4.6.2 Windows x86_64 环境下验证 V8 compact 与 speed 两档、Windows 独立导出与 PCK 补丁、Web 静态单 WASM 与 H5、微信和抖音项目生成。需要 C++20 AOT、绑定裁剪或自定义原生编译时，请使用完整源码仓库和对应宿主工具。
 
 在独立工程根目录中，CLI 入口是 `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs`。源码仓库可将整段 `node $cli` 命令前缀替换为 `npm run godottsx --`。完整双语安装、导出和排错步骤见 [`doc/README.md`](./doc/README.md) 与 [`doc/en/README.md`](./doc/en/README.md)。
 
@@ -62,9 +62,9 @@
 ### 1. 一键接入 Godot 项目
 
 #### 方式 A：Godot 编辑器内一键安装向导（推荐，类 HybridCLR 体验，免 clone 仓库）
-1. 从同一个明确的 Developer Preview 版本条目把 `godottsx-addon.zip`（离线安装时同时下载 `godottsx-toolchain.tar.gz`、所需运行时归档和 `SHA256SUMS.txt`）下载到独立下载目录，校验 `SHA256SUMS.txt` 后，将 `addons/` 解压到任意 Godot 4.6.2+ 项目根目录；
+1. 从同一个正式发行条目（例如 `v0.1.0`）把 `godottsx-addon.zip`（离线安装时同时下载 `godottsx-toolchain.tar.gz`、所需运行时归档和 `SHA256SUMS.txt`）下载到独立下载目录，校验 `SHA256SUMS.txt` 后，将 `addons/` 解压到任意 Godot 4.6.2+ 项目根目录；
 2. 打开 Godot **项目设置 -> 插件** 启用 **GodotTSX Studio**，编辑器会自动弹出 **`GodotTSX 一键安装与环境向导 (Installer)`**（随时也可通过 **项目 -> 工具 -> GodotTSX: 一键安装与环境向导 (Installer)...** 打开）；
-3. **点击安装前**，先把向导中的“发行版本标签”从默认的 `latest` 改为所选预览版本的实际标签（离线环境需先按 [01. 安装与项目初始化](./doc/zhcn/01_install.md) 准备好 `%USERPROFILE%\.godottsx\cache\<releaseTag>\` 缓存与已解压或已缓存的 `godottsx-toolchain.tar.gz`）；
+3. 确认向导中的“发行版本标签”（如 `v0.1.0`，或保持 `latest` 获取最新正式版；离线环境需先按 [01. 安装与项目初始化](./doc/zhcn/01_install.md) 准备好 `%USERPROFILE%\.godottsx\cache\<releaseTag>\` 缓存与已解压或已缓存的 `godottsx-toolchain.tar.gz`）；
 4. 点 **「一键安装所选平台并初始化项目」** 安装运行库、`.d.ts` / `tsconfig.json` / `.vscode/launch.json` 与可选示例脚本，再点 **「重启编辑器激活插件」** 即可开写。Web / 小游戏等导出运行库可按需安装。
 
 #### 方式 B：命令行一键初始化
@@ -72,7 +72,7 @@
 
 ```powershell
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "<tag>" # 替换为所选 v0.2.0 Developer Preview 发行条目的实际标签
+$releaseTag = "v0.1.0" # 替换为目标 GodotTSX 发行标签
 Set-Location -LiteralPath $project
 $cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
 

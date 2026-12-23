@@ -641,7 +641,7 @@ function syncBinariesAndEditor(projectDir, bindingProfile, options = {}) {
       sdkBaseVersion = extractSemVerCore(rootVer);
       sdkVersionSource = "source-root-package-json";
     } else {
-      const fallbackBase = readPluginCfgBaseVersion(projectDir) || "0.2.0";
+      const fallbackBase = readPluginCfgBaseVersion(projectDir) || "0.1.0";
       const safeRev = sanitizePrereleaseIdent(gitRev);
       sdkBaseVersion = fallbackBase;
       sdkVersion =
@@ -662,7 +662,7 @@ function syncBinariesAndEditor(projectDir, bindingProfile, options = {}) {
       sdkVersionSource = "toolchain-manifest-version";
     } else {
       // 面对 latest 等通道标识或无 baseVersion 的旧清单，回退为可追溯的合法 SemVer（绝不用通道名、缓存键或裸提交号作 npm 版本）
-      const fallbackBase = parsedBaseVer || pluginBaseVer || "0.2.0";
+      const fallbackBase = parsedBaseVer || pluginBaseVer || "0.1.0";
       sdkBaseVersion = fallbackBase;
       const safeRev = sanitizePrereleaseIdent(gitRev);
       const genericRevs = new Set(["", "release", "standalone", "local", "latest"]);

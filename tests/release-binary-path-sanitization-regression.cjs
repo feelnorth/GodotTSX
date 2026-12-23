@@ -341,10 +341,10 @@ function testReleaseDirIntegration(tmpRoot) {
   };
 
   const addonBuf = buildZipBuffer([
-    { name: "addons/godottsx_editor/plugin.cfg", data: Buffer.from('[plugin]\nversion="0.2.0"\n', "utf8") },
+    { name: "addons/godottsx_editor/plugin.cfg", data: Buffer.from('[plugin]\nversion="0.1.0"\n', "utf8") },
   ]);
   const legacyToolchainMap = {
-    "libs/godottsx/prebuilt/toolchain-manifest.json": JSON.stringify({ schema: "godottsx-standalone-toolchain-v1", version: "v0.2.0-rc.2" }),
+    "libs/godottsx/prebuilt/toolchain-manifest.json": JSON.stringify({ schema: "godottsx-standalone-toolchain-v1", version: "v0.1.0" }),
   };
 
   // 正控 1：完整 5 归档（含 Windows 四变体单包 + Web 单包 + 精确并集 all-platforms）

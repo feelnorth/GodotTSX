@@ -2,15 +2,15 @@
 
 **English** | [简体中文](../zhcn/08_build_and_hotupdate.md)
 
-This guide covers the **GodotTSX Build & Export Center** and `godottsx-cli` routes for desktop, mobile, Web, and mini-game artifacts. The capability matrix still includes Windows, Android, iOS/macOS, HarmonyOS NEXT, overseas H5, and domestic mini-games, but the **v0.2.0 Developer Preview standalone release only assembles Windows x86_64 V8 and static single-WASM Web**. This round exercised both Windows compact/speed profiles with stock Godot 4.6.2, Web H5, and WeChat/Douyin project generation. Other platforms require the full source repository and their host tools. The filename `godottsx-runtime-all-platforms.tar.gz` does not mean every platform has been delivered.
+This guide covers the **GodotTSX Build & Export Center** and `godottsx-cli` routes for desktop, mobile, Web, and mini-game artifacts, distinguishing between the standalone toolchain route and the full source-repository route (as of `v0.1.0`).
 
-## 0. Developer Preview delivery boundary
+## 0. Standalone toolchain vs. source-repository delivery boundary
 
 - Standalone Windows export requires the official Godot 4.6.2 editor, the official Windows x86_64 release export template, and a valid Main Scene (`run/main_scene`). By default it produces `MyGame.exe`, `MyGame.pck`, and `gd_native_core.dll` (add `--write-report` to also emit `distribution.json`). Compact and speed must use their own same-build, provenance-recorded four-variant runtime set.
 - The standalone toolchain delivers signed, obfuscated V8 bytecode and does not include a local C++20 relink. `--gdclass-aot`, `--trim-bindings`, explicit `*.aot.ts`, and custom native bindings belong to the full source-repository route.
 - A Windows patch (`hotupdate-build --target windows`) produces only `patch.windows.pck` and `hotupdate.windows.manifest.json` (no `.sym.json`), and the shipped EXE does not auto-download or auto-load a patch PCK on startup. Verification copies the v1 folder, keeps the v1 EXE and DLL untouched, replaces only `<AppName>.pck` with `patch.windows.pck`, and restarts. This is separate from the mini-game hot-update route (`vendor.jse` / `logic.jse` / `hotupdate.minigame.manifest.json` plus an isolated `.sym.json`).
 - Web installs the custom static template and managed `"Web"` preset via `install-runtime --platforms web --version $releaseTag`, explicitly creates `build\web`, waits for Godot `--import --quit`, exports `build/web/index.js`, `index.wasm`, and `index.pck` via the `"Web"` preset, and then runs `export-web-h5` (with optional ZIP at `<out>\dist\godottsx-web-h5-<channel>.zip`) and `export-minigame` (`--platform wechat` / `--platform douyin`). A stock Godot Web template alone is not enough for this integration.
-- This round did not accept real WeChat or Douyin DevTools, physical devices, remote CDNs, online updates, Android/macOS/Linux/iOS/HarmonyOS hosts, or remote CI.
+- Local offline acceptance exercised Windows x86_64 V8 (compact/speed) and Web/H5/WeChat/Douyin project generation; validate real WeChat/Douyin DevTools, physical devices, and remote CDNs on their respective hosts before shipping.
 
 ---
 

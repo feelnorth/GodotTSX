@@ -6,8 +6,8 @@
 
 ## Frequently Asked Questions (FAQ)
 
-### Q0: Which files should I download for the Developer Preview?
-When the preview release is available on GitHub Releases, choose the single entry explicitly marked **v0.2.0 Developer Preview** and note its actual release tag (`$releaseTag`). Download the assets you need from that same entry into a separate download folder: `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, `godottsx-runtime-windows-x86_64.tar.gz`, `godottsx-runtime-web-wasm.tar.gz`, and `SHA256SUMS.txt`. In this preview, `godottsx-runtime-all-platforms.tar.gz` combines Windows and Web only; it is not an all-platform runtime. Avoid `latest` and never mix files from different entries.
+### Q0: Which files should I download for a release (e.g. `v0.1.0`)?
+Choose one release entry on GitHub Releases and note its release tag (`$releaseTag`, for example `v0.1.0`). Download the assets you need from that same entry into a separate download folder: `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the platform runtime archive(s) you need (such as `godottsx-runtime-windows-x86_64.tar.gz`, `godottsx-runtime-web-wasm.tar.gz`, or `godottsx-runtime-all-platforms.tar.gz`), and `SHA256SUMS.txt`. Never mix files across different releases.
 
 ### Q0.1: How is the standalone CLI different from the source-repository CLI?
 In a standalone project, run `node .\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs` from the project root. In a source checkout, **replace the entire `node $cli` prefix** with `npm run godottsx --` (do not replace only `$cli`, which would produce an invalid `node npm ...` command). The standalone Windows exporter delivers signed, obfuscated V8 bytecode and does not support `--gdclass-aot`, `--trim-bindings`, or explicit `.aot.ts` modules; those features require the full source repository, native link inputs, and their host tools.
@@ -17,7 +17,7 @@ For a new or first-time setup, follow [Installation & Project Initialization](./
 
 ```powershell
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "<tag>"
+$releaseTag = "v0.1.0"
 Set-Location -LiteralPath $project
 $cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
 

@@ -1048,11 +1048,24 @@ function main() {
     assert.ok(p === "compact" || p === "speed", `Unsupported --profile=${p}`);
   }
 
-  const androidSdk = resolveAndroidSdkRoot();
-  const adbPath = path.join(androidSdk, "platform-tools", "adb.exe");
-  const javaHome = resolveJavaHome();
-  const godotBin = resolveStandardGodot();
-  const keystore = resolveDebugKeystore();
+  let androidSdk;
+  let adbPath;
+  let javaHome;
+  let godotBin;
+  let keystore;
+  try {
+    androidSdk = resolveAndroidSdkRoot();
+    adbPath = path.join(androidSdk, "platform-tools", process.platform === "win32" ? "adb.exe" : "adb");
+    javaHome = resolveJavaHome();
+    godotBin = resolveStandardGodot();
+    keystore = resolveDebugKeystore();
+  } catch (err) {
+    if (ifOnline) {
+      console.log(`android_emulator_load_gate:skipped (${err && err.message ? err.message : String(err)})`);
+      return;
+    }
+    throw err;
+  }
 
   const emulator = ensureEmulatorConnected(adbPath, { allowOffline: ifOnline });
   if (!emulator) {

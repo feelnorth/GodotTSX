@@ -45,7 +45,7 @@ function parseArgs(argv) {
   const options = {
     archiveDir: "",
     runtimeMirrorDir: "",
-    version: "v0.2.0-dev.r2b2.windows",
+    version: "v0.1.0-dev.r2b2.windows",
     godotBin: "",
     templateExe: "",
     requireGodot: false,

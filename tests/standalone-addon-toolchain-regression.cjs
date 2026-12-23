@@ -44,7 +44,7 @@ function parseArgs(argv) {
   const options = {
     archiveDir: "",
     runtimeMirrorDir: "",
-    version: "v0.2.0-rc.standalone",
+    version: "v0.1.0-rc.standalone",
     reportJson: "",
     windowsTemplate: "",
     skipGodot: false,
@@ -635,17 +635,17 @@ function runGodotHeadlessStandaloneCheck(godotBin, projectDir, expectedCliPath, 
 const SEMVER_STRICT_RE =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
-function deriveExpectedStandaloneSdkVersion(toolchainManifest, addonPluginBaseVersion = "0.2.0") {
+function deriveExpectedStandaloneSdkVersion(toolchainManifest, addonPluginBaseVersion = "0.1.0") {
   const rawVer = String((toolchainManifest && toolchainManifest.version) || "").trim();
   const stripped = rawVer.replace(/^[vV]/, "");
   if (SEMVER_STRICT_RE.test(stripped)) {
     return stripped;
   }
-  const baseRaw = String((toolchainManifest && toolchainManifest.baseVersion) || addonPluginBaseVersion || "0.2.0")
+  const baseRaw = String((toolchainManifest && toolchainManifest.baseVersion) || addonPluginBaseVersion || "0.1.0")
     .trim()
     .replace(/^[vV]/, "");
   const baseMatch = baseRaw.match(/^((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))/);
-  const baseCore = baseMatch ? baseMatch[1] : "0.2.0";
+  const baseCore = baseMatch ? baseMatch[1] : "0.1.0";
   const rawRev = String(
     (toolchainManifest && toolchainManifest.gitRev) ||
       (toolchainManifest && toolchainManifest.gitCommit ? String(toolchainManifest.gitCommit).slice(0, 8) : ""),
@@ -981,7 +981,7 @@ async function main() {
     }
     const pluginCfgText = fs.readFileSync(path.join(blankProj, "addons", "godottsx_editor", "plugin.cfg"), "utf8");
     const pluginCfgBaseMatch = pluginCfgText.match(/^\s*version\s*=\s*"([^"]+)"/m);
-    const pluginCfgBaseVersion = pluginCfgBaseMatch ? pluginCfgBaseMatch[1].trim() : "0.2.0";
+    const pluginCfgBaseVersion = pluginCfgBaseMatch ? pluginCfgBaseMatch[1].trim() : "0.1.0";
     const expectedSdkVersion = deriveExpectedStandaloneSdkVersion(toolchainManifest, pluginCfgBaseVersion);
     report.releaseVersionPairing = {
       paired: true,

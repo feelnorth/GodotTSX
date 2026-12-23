@@ -2,24 +2,27 @@
 
 **English** | [简体中文](../zhcn/01_install.md)
 
-This guide integrates GodotTSX Developer Preview v0.2.0 into a new or existing Godot 4.6 project. It keeps both the standalone offline route and the full source-repository route.
+This guide integrates GodotTSX `v0.1.0` into a new or existing Godot 4.6 project. It keeps both the standalone offline/online route and the full source-repository route.
 
 ---
 
 ## 0. Choose assets from one release entry
 
-When the preview release is available on [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases), choose the specific entry explicitly marked **v0.2.0 Developer Preview** and note its actual release tag (shown below as `$releaseTag`; do not assume a fixed tag is already live). During the preview, avoid `latest` and never mix files from different entries. Place the downloaded archives and `SHA256SUMS.txt` in a separate download folder (`$downloadDir`), not inside the Godot project root.
+Choose your target release entry on [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) (for example `v0.1.0`, shown below as `$releaseTag`) and never mix files across different entries. Place the downloaded archives and `SHA256SUMS.txt` in a separate download folder (`$downloadDir`), not inside the Godot project root.
 
 | Asset | Purpose |
 | --- | --- |
 | `godottsx-addon.zip` | Lightweight Godot editor addon with the Installer and Studio dock. |
 | `godottsx-toolchain.tar.gz` | Standalone CLI, SDK, declarations, Web/mini-game tools, and templates. |
 | `godottsx-runtime-windows-x86_64.tar.gz` | Windows x86_64 V8 runtime with compact, speed, and matching shipping variants. |
+| `godottsx-runtime-macos-universal.tar.gz` | macOS Universal (arm64 + x86_64) JavaScriptCore runtime. |
+| `godottsx-runtime-linux-x86_64.tar.gz` | Linux x86_64 QuickJS-ng runtime. |
+| `godottsx-runtime-android.tar.gz` | Android arm64 / x86_64 V8 runtime (compact and speed). |
 | `godottsx-runtime-web-wasm.tar.gz` | Static single-WASM Web runtime and Web template. |
-| `godottsx-runtime-all-platforms.tar.gz` | The preview's Windows + Web combined archive. Its filename does not mean every platform is delivered. |
+| `godottsx-runtime-all-platforms.tar.gz` | Combined archive containing all runtime platforms built for that release. |
 | `SHA256SUMS.txt` | SHA-256 checksums for the archives above. |
 
-This preview was exercised on Windows x86_64 with the stock Godot 4.6.2 editor and both V8 compact and speed profiles. Static single-WASM Web, H5, WeChat, and Douyin project generation were checked offline. Android, macOS, Linux, iOS, HarmonyOS, real mini-game DevTools and devices, online updates, and remote CI are outside this preview's acceptance scope.
+Local offline verification exercised stock Godot 4.6.2 on Windows x86_64 with both V8 compact and speed profiles, plus static single-WASM Web, H5, WeChat, and Douyin project generation. Validate real mini-game DevTools and target devices with your platform tools before store submission.
 
 ---
 
@@ -50,9 +53,9 @@ The PowerShell examples below keep the **download directory (`$downloadDir`)** s
 Before extracting or copying any file, verify every selected archive against the matching `SHA256SUMS.txt`. The script aborts immediately if `SHA256SUMS.txt` is missing, an archive file is missing, an archive has no checksum entry, or a SHA-256 digest does not match:
 
 ```powershell
-$downloadDir = "D:\Downloads\godottsx-preview"
+$downloadDir = "D:\Downloads\godottsx-release"
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "<tag>" # Replace with the exact tag of the chosen v0.2.0 Developer Preview release entry (not latest)
+$releaseTag = "v0.1.0" # Replace with your target GodotTSX release tag
 
 $sumsPath = Join-Path $downloadDir "SHA256SUMS.txt"
 if (-not (Test-Path -LiteralPath $sumsPath)) { throw "Missing SHA256SUMS.txt: $sumsPath" }
@@ -125,7 +128,7 @@ With network access, pass `--version $releaseTag` so the CLI downloads and verif
 1. After verifying `SHA256SUMS.txt`, extract `addons/` from `godottsx-addon.zip` into the project root.
 2. For an offline install, put the selected runtime archives and `SHA256SUMS.txt` in `%USERPROFILE%\.godottsx\cache\$releaseTag\`. Put `godottsx-toolchain.tar.gz` in the same cache or extract it into the project root beforehand.
 3. Open Godot 4.6.2, go to **Project -> Project Settings -> Plugins**, and enable **GodotTSX Studio** to open the **GodotTSX Installer** wizard.
-4. **Before clicking Install**, replace the wizard's default `latest` tag in the release tag field with your chosen `$releaseTag`, and pick `compact` or `speed`.
+4. Confirm the release tag field (e.g. `$releaseTag` / `v0.1.0`, or keep `latest` online for the newest formal release), and pick `compact` or `speed`.
 5. Click **「一键安装所选平台并初始化项目」**. Online installs download and cache that tag's runtime; offline installs reuse the cache and toolchain prepared above.
 6. Click **「重启编辑器激活插件」**.
 
@@ -136,7 +139,7 @@ Installing the addon and activating the runtime are separate steps: the addon su
 Use the full repository only when you need native source changes, repository tests, C++20 AOT / binding trimming, or builds for other platforms:
 
 ```powershell
-$releaseTag = "<tag>" # Replace with the chosen preview release tag
+$releaseTag = "v0.1.0" # Replace with your target release tag
 git clone https://github.com/feelnorth/GodotTSX.git
 Set-Location .\GodotTSX
 npm install
@@ -200,7 +203,7 @@ Do not use Section 2.1's `--with-starter` on an existing project, and do not ext
 ```powershell
 # Reuses $downloadDir, $project, $sumsPath, $selectedArchives, and $releaseTag verified in Section 2.0
 $bindingProfile = "compact"     # Keep the project's original profile: compact or speed
-$platforms = "windows,web"      # Windows host preview: switch all used platforms ('windows' or 'windows,web')
+$platforms = "windows,web"      # Windows host example: switch all used platforms ('windows' or 'windows,web')
 
 if (-not (Test-Path -LiteralPath (Join-Path $project "project.godot"))) {
   throw "Not a Godot project root (missing project.godot): $project"

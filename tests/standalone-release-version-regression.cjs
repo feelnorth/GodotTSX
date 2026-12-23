@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 "use strict";
 
-// 独立发行版本与配对回归（RELEASE-R2C1-VERSIONS/R1）：
-// 1) 验证根 package.json、package-lock.json（顶层与根包记录）及 plugin.cfg 基础版本统一为 0.2.0；
-// 2) 验证打包版本优先级（显式 --version > GODOTTSX_RELEASE_TAG > 根包默认 v0.2.0）与插件/工具链清单同次配对；
+// 独立发行版本与配对回归：
+// 1) 验证根 package.json、package-lock.json（顶层与根包记录）及 plugin.cfg 基础版本统一为 0.1.0；
+// 2) 验证打包版本优先级（显式 --version > GODOTTSX_RELEASE_TAG > 根包默认 v0.1.0）与插件/工具链清单同次配对；
 // 3) 验证独立模式与源码模式（含无 .git 源码副本）生成 libs/godottsx/package.json 的合法 SemVer 规则：
-//    v0.2.0 / 0.2.0-beta.2 / v0.2.0-dev.r2c.versions / latest 通道 / 无 baseVersion 旧清单（含前导零短哈希与无 gitRev）；
+//    v0.1.0 / 0.1.0-beta.2 / v0.1.0-dev.r2c.versions / latest 通道 / 无 baseVersion 旧清单（含前导零短哈希与无 gitRev）；
 // 4) 验证真实归档版本/仓库错配（含可选历史错配目录只读检验）被上层回归准确拒绝并说明矛盾；
 // 5) 验证真实配对归档在 compact 与 speed 双档初装、重复同步与 bundle 后，保持用户根 package.json 与自定义脚本完整，
 //    且下载缓存键 --version 与发行标签不同时不影响生成 SDK 的真实发行版本。
@@ -225,11 +225,11 @@ function main() {
     );
     const pluginVer = (pluginCfg.match(/^\s*version\s*=\s*"([^"]+)"/m) || [])[1] || "";
     const baseVersion = readRootProductBaseVersion();
-    assert.equal(baseVersion, "0.2.0");
-    assert.equal(rootPkg.version, "0.2.0");
-    assert.equal(rootLock.version, "0.2.0");
-    assert.equal(rootLock.packages[""].version, "0.2.0");
-    assert.equal(pluginVer, "0.2.0");
+    assert.equal(baseVersion, "0.1.0");
+    assert.equal(rootPkg.version, "0.1.0");
+    assert.equal(rootLock.version, "0.1.0");
+    assert.equal(rootLock.packages[""].version, "0.1.0");
+    assert.equal(pluginVer, "0.1.0");
     report.rootSources = {
       packageJson: rootPkg.version,
       packageLockTop: rootLock.version,
@@ -237,42 +237,42 @@ function main() {
       pluginCfg: pluginVer,
     };
 
-    // 2) 打包版本优先级：无参数默认 v0.2.0 < GODOTTSX_RELEASE_TAG < 显式 --version
+    // 2) 打包版本优先级：无参数默认 v0.1.0 < GODOTTSX_RELEASE_TAG < 显式 --version
     const defaultPackDir = path.join(tmpRoot, "pack_default");
     const defaultPack = runPackSubprocess(defaultPackDir, [], baseEnv);
     const defaultAddonMan = readAddonInstallerManifest(defaultPack.addonZipPath);
-    assert.equal(defaultPack.version, "v0.2.0");
-    assert.equal(defaultAddonMan.version, "v0.2.0");
-    assert.equal(defaultAddonMan.baseVersion, "0.2.0");
-    assert.equal(defaultPack.toolchainManifest.version, "v0.2.0");
-    assert.equal(defaultPack.toolchainManifest.baseVersion, "0.2.0");
+    assert.equal(defaultPack.version, "v0.1.0");
+    assert.equal(defaultAddonMan.version, "v0.1.0");
+    assert.equal(defaultAddonMan.baseVersion, "0.1.0");
+    assert.equal(defaultPack.toolchainManifest.version, "v0.1.0");
+    assert.equal(defaultPack.toolchainManifest.baseVersion, "0.1.0");
     assert.equal(defaultAddonMan.repo, defaultPack.toolchainManifest.repo);
 
     const envPackDir = path.join(tmpRoot, "pack_env_tag");
     const envPack = runPackSubprocess(envPackDir, [], {
       ...baseEnv,
-      GODOTTSX_RELEASE_TAG: "v0.2.0-env.preview",
+      GODOTTSX_RELEASE_TAG: "v0.1.0-env.preview",
     });
     const envAddonMan = readAddonInstallerManifest(envPack.addonZipPath);
-    assert.equal(envPack.version, "v0.2.0-env.preview");
-    assert.equal(envAddonMan.version, "v0.2.0-env.preview");
-    assert.equal(envAddonMan.baseVersion, "0.2.0");
-    assert.equal(envPack.toolchainManifest.version, "v0.2.0-env.preview");
-    assert.equal(envPack.toolchainManifest.baseVersion, "0.2.0");
+    assert.equal(envPack.version, "v0.1.0-env.preview");
+    assert.equal(envAddonMan.version, "v0.1.0-env.preview");
+    assert.equal(envAddonMan.baseVersion, "0.1.0");
+    assert.equal(envPack.toolchainManifest.version, "v0.1.0-env.preview");
+    assert.equal(envPack.toolchainManifest.baseVersion, "0.1.0");
 
     const cliOverrideDir = path.join(tmpRoot, "pack_cli_override");
     const cliOverridePack = runPackSubprocess(
       cliOverrideDir,
-      ["--version", "v0.2.0-cli.override", "--repo", "example/GodotTSX"],
+      ["--version", "v0.1.0-cli.override", "--repo", "example/GodotTSX"],
       {
         ...baseEnv,
-        GODOTTSX_RELEASE_TAG: "v0.2.0-env.preview",
+        GODOTTSX_RELEASE_TAG: "v0.1.0-env.preview",
       },
     );
     const cliOverrideAddonMan = readAddonInstallerManifest(cliOverridePack.addonZipPath);
-    assert.equal(cliOverridePack.version, "v0.2.0-cli.override");
-    assert.equal(cliOverrideAddonMan.version, "v0.2.0-cli.override");
-    assert.equal(cliOverridePack.toolchainManifest.version, "v0.2.0-cli.override");
+    assert.equal(cliOverridePack.version, "v0.1.0-cli.override");
+    assert.equal(cliOverrideAddonMan.version, "v0.1.0-cli.override");
+    assert.equal(cliOverridePack.toolchainManifest.version, "v0.1.0-cli.override");
     assert.equal(cliOverrideAddonMan.repo, "example/GodotTSX");
     assert.equal(cliOverridePack.toolchainManifest.repo, "example/GodotTSX");
 
@@ -285,46 +285,46 @@ function main() {
 
     // 3) 独立脱仓模式生成 SDK 版本矩阵（常规标签、无 v 标签、预发布标签、latest 通道、无 baseVersion 旧清单、前导零哈希、无 gitRev）
     const basePackDir = path.join(tmpRoot, "pack_matrix_base");
-    const basePack = packageGodotAddon(["--out", basePackDir, "--version", "v0.2.0"]);
+    const basePack = packageGodotAddon(["--out", basePackDir, "--version", "v0.1.0"]);
     const matrixCases = [
       {
-        name: "releaseTagV020",
+        name: "releaseTagV010",
         mutateManifest(m) {
-          m.version = "v0.2.0";
-          m.baseVersion = "0.2.0";
+          m.version = "v0.1.0";
+          m.baseVersion = "0.1.0";
           m.gitRev = "4d9c763f";
         },
-        expectedVersion: "0.2.0",
+        expectedVersion: "0.1.0",
         expectedSource: "toolchain-manifest-version",
       },
       {
         name: "unprefixedPrerelease",
         mutateManifest(m) {
-          m.version = "0.2.0-beta.2";
-          m.baseVersion = "0.2.0";
+          m.version = "0.1.0-beta.2";
+          m.baseVersion = "0.1.0";
           m.gitRev = "4d9c763f";
         },
-        expectedVersion: "0.2.0-beta.2",
+        expectedVersion: "0.1.0-beta.2",
         expectedSource: "toolchain-manifest-version",
       },
       {
         name: "prefixedDevPreview",
         mutateManifest(m) {
-          m.version = "v0.2.0-dev.r2c.versions";
-          m.baseVersion = "0.2.0";
+          m.version = "v0.1.0-dev.r2c.versions";
+          m.baseVersion = "0.1.0";
           m.gitRev = "4d9c763f";
         },
-        expectedVersion: "0.2.0-dev.r2c.versions",
+        expectedVersion: "0.1.0-dev.r2c.versions",
         expectedSource: "toolchain-manifest-version",
       },
       {
         name: "latestChannelWithBaseVersion",
         mutateManifest(m) {
           m.version = "latest";
-          m.baseVersion = "0.2.0";
+          m.baseVersion = "0.1.0";
           m.gitRev = "4d9c763f";
         },
-        expectedVersion: "0.2.0-standalone.4d9c763f",
+        expectedVersion: "0.1.0-standalone.4d9c763f",
         expectedSource: "toolchain-manifest-baseVersion-fallback",
       },
       {
@@ -334,7 +334,7 @@ function main() {
           delete m.baseVersion;
           m.gitRev = "4d9c763f";
         },
-        expectedVersion: "0.2.0-standalone.4d9c763f",
+        expectedVersion: "0.1.0-standalone.4d9c763f",
         expectedSource: "addon-plugin-cfg-fallback",
       },
       {
@@ -344,7 +344,7 @@ function main() {
           delete m.baseVersion;
           m.gitRev = "0123456";
         },
-        expectedVersion: "0.2.0-standalone.g0123456",
+        expectedVersion: "0.1.0-standalone.g0123456",
         expectedSource: "addon-plugin-cfg-fallback",
       },
       {
@@ -355,7 +355,7 @@ function main() {
           delete m.gitRev;
           delete m.gitCommit;
         },
-        expectedVersion: "0.2.0-standalone",
+        expectedVersion: "0.1.0-standalone",
         expectedSource: "addon-plugin-cfg-fallback",
       },
     ];
@@ -437,14 +437,14 @@ function main() {
     const noGitProjA = path.join(tmpRoot, "no_git_proj_plain");
     createBlankProject(noGitProjA, "NoGitPlain");
     runNoGitSync(noGitProjA, "compact", baseEnv);
-    const sdkNoGitPlain = assertSdkPackageValid(noGitProjA, "0.2.0", "source");
+    const sdkNoGitPlain = assertSdkPackageValid(noGitProjA, "0.1.0", "source");
     assert.equal(sdkNoGitPlain.godottsx.gitRev, "local");
 
     const noGitProjB = path.join(tmpRoot, "no_git_proj_env_commit");
     createBlankProject(noGitProjB, "NoGitEnvCommit");
     const envCommit = "4d9c763f685145d44aaab72632e2a33dcd97ab0e";
     runNoGitSync(noGitProjB, "speed", { ...baseEnv, GODOTTSX_SOURCE_COMMIT: envCommit });
-    const sdkNoGitEnv = assertSdkPackageValid(noGitProjB, "0.2.0", "source");
+    const sdkNoGitEnv = assertSdkPackageValid(noGitProjB, "0.1.0", "source");
     assert.equal(sdkNoGitEnv.godottsx.gitRev, "4d9c763f");
     assert.equal(sdkNoGitEnv.godottsx.gitCommit, envCommit);
     report.sourceModeNoGit = {
@@ -470,7 +470,7 @@ function main() {
     assert.notEqual(misVerRes.status, 0, "版本错配归档必须被上层回归拒绝");
     assert.match(
       `${misVerRes.stdout}\n${misVerRes.stderr}`,
-      /版本不配对.*v0\.2\.0-env\.preview.*v0\.2\.0/,
+      /版本不配对.*v0\.1\.0-env\.preview.*v0\.1\.0/,
       `版本错配报错未明确指出两份矛盾版本：${misVerRes.stderr}`,
     );
 
@@ -479,7 +479,7 @@ function main() {
     const repoBPackDir = path.join(tmpRoot, "pack_repo_b");
     const repoBPack = runPackSubprocess(
       repoBPackDir,
-      ["--version", "v0.2.0-cli.override", "--repo", "other-org/GodotTSX"],
+      ["--version", "v0.1.0-cli.override", "--repo", "other-org/GodotTSX"],
       baseEnv,
     );
     fs.copyFileSync(cliOverridePack.addonZipPath, path.join(mismatchRepoDir, "godottsx-addon.zip"));

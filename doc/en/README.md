@@ -6,11 +6,11 @@
 
 Back to Repository Home: [`README.md`](../../README.md)
 
-## v0.2.0 Developer Preview
+## v0.1.0 Release
 
-When the preview release is available on [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases), choose the single entry explicitly marked **v0.2.0 Developer Preview**, download `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the runtime archives you need (Windows and optionally Web), and `SHA256SUMS.txt` into a separate download folder, and verify `SHA256SUMS.txt` before extracting or copying. Avoid `latest` and never mix files across versions. This preview used stock Godot 4.6.2 on Windows x86_64 to exercise V8 compact/speed, Windows export and PCK patching, and to check static single-WASM Web, H5, WeChat, and Douyin project generation offline. In this preview, `godottsx-runtime-all-platforms.tar.gz` combines Windows and Web only.
+Download matching assets from one [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) entry (for example `v0.1.0`): `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the platform runtime archives you need (Windows, macOS, Linux, Android, Web, or `godottsx-runtime-all-platforms.tar.gz`), and `SHA256SUMS.txt` into a separate download folder, and verify `SHA256SUMS.txt` before extracting or copying. Never mix files across versions.
 
-Android, macOS, Linux, iOS, HarmonyOS, real mini-game DevTools or devices, online updates, and remote CI are outside this acceptance round. From a standalone project root, run `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs` (in a source checkout, replace the entire `node $cli` prefix with `npm run godottsx --`). Use the full source repository for C++20 AOT, binding trimming, or other native-platform builds. Start with [01. Installation & Project Initialization](./01_install.md) for the complete setup and delivery path.
+From a standalone project root, run `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs` (in a source checkout, replace the entire `node $cli` prefix with `npm run godottsx --`). Use the full source repository for C++20 AOT, binding trimming, or custom native builds. Start with [01. Installation & Project Initialization](./01_install.md) for the complete setup and delivery path.
 
 ---
 

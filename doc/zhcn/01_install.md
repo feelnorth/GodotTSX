@@ -2,24 +2,27 @@
 
 [English](../en/01_install.md) | **简体中文**
 
-本文介绍如何把 GodotTSX Developer Preview v0.2.0 接入全新的或已有的 Godot 4.6 项目。预览包的独立离线安装路线与源码仓库路线都保留。
+本文介绍如何把 GodotTSX `v0.1.0` 接入全新的或已有的 Godot 4.6 项目。独立离线/在线安装路线与完整源码仓库路线均保留。
 
 ---
 
 ## 0. 先选择同一版本的发行资产
 
-当预览版在 [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 可用时，请选择明确标为 **v0.2.0 Developer Preview** 的具体版本条目，并记录该条目的实际发布标签（下文示例统一用 `$releaseTag` 变量表示，不假定固定标签已上线）。预览期间不要使用 `latest`，也不要混合不同条目的文件。将下载的归档与 `SHA256SUMS.txt` 统一放到一个独立的下载目录（例如 `$downloadDir`），不要直接堆在 Godot 项目目录内。
+从 [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择目标发行条目（例如 `v0.1.0`，下文示例统一用 `$releaseTag` 变量表示），切勿混合不同条目的文件。将下载的归档与 `SHA256SUMS.txt` 统一放到一个独立的下载目录（例如 `$downloadDir`），不要直接堆在 Godot 项目目录内。
 
 | 资产 | 用途 |
 | --- | --- |
 | `godottsx-addon.zip` | 轻量 Godot 编辑器插件，包含 Installer 与 Studio 面板。 |
 | `godottsx-toolchain.tar.gz` | 独立 CLI、SDK、声明文件、Web/小游戏工具和模板。 |
 | `godottsx-runtime-windows-x86_64.tar.gz` | Windows x86_64 V8 运行库，含 compact、speed 及对应 shipping 变体。 |
+| `godottsx-runtime-macos-universal.tar.gz` | macOS Universal (arm64 + x86_64) JavaScriptCore 运行库。 |
+| `godottsx-runtime-linux-x86_64.tar.gz` | Linux x86_64 QuickJS-ng 运行库。 |
+| `godottsx-runtime-android.tar.gz` | Android arm64 / x86_64 V8 运行库（compact 与 speed）。 |
 | `godottsx-runtime-web-wasm.tar.gz` | Web 静态单 WASM 运行库与 Web 模板。 |
-| `godottsx-runtime-all-platforms.tar.gz` | 本预览包的 Windows + Web 合并包，文件名不代表所有平台都已交付。 |
+| `godottsx-runtime-all-platforms.tar.gz` | 合并本次发布包含的全部平台运行库。 |
 | `SHA256SUMS.txt` | 对上述归档做 SHA-256 校验。 |
 
-本次预览包在 Windows x86_64 上使用官方 Godot 4.6.2 标准版实测了 V8 compact 与 speed 两档，在 Web 静态单 WASM、H5、微信和抖音项目生成上做了离线验证。Android、macOS、Linux、iOS、HarmonyOS、真实小游戏开发工具与真机、在线更新和远端 CI 不属于本轮预览验收范围。
+本地离线实机验收在 Windows x86_64 上使用官方 Godot 4.6.2 标准版实测了 V8 compact 与 speed 两档，在 Web 静态单 WASM、H5、微信和抖音项目生成上做了离线验证。真实小游戏开发工具与真机环境请结合目标平台工具复测。
 
 ---
 
@@ -50,9 +53,9 @@ node tools/windows-v8-public-gdextension/official-godot-receipts.cjs
 在解压或复制任何文件之前，先用同版本的 `SHA256SUMS.txt` 校验本次选中的归档。若缺少校验清单、缺少归档文件、清单缺少条目或 SHA-256 不一致，脚本会立即中止：
 
 ```powershell
-$downloadDir = "D:\Downloads\godottsx-preview"
+$downloadDir = "D:\Downloads\godottsx-release"
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "<tag>" # 替换为所选 v0.2.0 Developer Preview 发行条目的实际标签（不要填 latest）
+$releaseTag = "v0.1.0" # 替换为所选 GodotTSX 发行条目的实际标签
 
 $sumsPath = Join-Path $downloadDir "SHA256SUMS.txt"
 if (-not (Test-Path -LiteralPath $sumsPath)) { throw "Missing SHA256SUMS.txt: $sumsPath" }
@@ -125,7 +128,7 @@ node $cli doctor --project "$project" --profile compact --version $releaseTag
 1. 校验 `SHA256SUMS.txt` 后，把 `godottsx-addon.zip` 中的 `addons/` 解压到项目根目录。
 2. 离线使用向导时，把选用的运行时归档和 `SHA256SUMS.txt` 放进 `%USERPROFILE%\.godottsx\cache\$releaseTag\`。将 `godottsx-toolchain.tar.gz` 也放入该缓存，或提前解压到项目根目录。
 3. 打开 Godot 4.6.2，进入 **项目 -> 项目设置 -> 插件**，启用 **GodotTSX Studio**，弹出 **GodotTSX Installer** 向导。
-4. **点击安装前**，先将向导中的 **发行版本标签** 从默认的 `latest` 改为实际选用的 `$releaseTag`，并按需选择 `compact` 或 `speed` 档位。
+4. 确认向导中的 **发行版本标签**（如 `$releaseTag` / `v0.1.0`，或在线使用默认的 `latest` 获取最新正式版），并按需选择 `compact` 或 `speed` 档位。
 5. 点击 **「一键安装所选平台并初始化项目」**。在线环境会下载并缓存该标签对应的运行库，离线环境会直接复用上一步准备好的缓存与工具链。
 6. 点击 **「重启编辑器激活插件」**。
 
@@ -136,7 +139,7 @@ node $cli doctor --project "$project" --profile compact --version $releaseTag
 需要修改原生代码、运行仓库测试、启用 C++20 AOT / 绑定裁剪或构建其他平台时，才使用完整源码仓库：
 
 ```powershell
-$releaseTag = "<tag>" # 替换为实际选用的预览发行标签
+$releaseTag = "v0.1.0" # 替换为目标发行标签
 git clone https://github.com/feelnorth/GodotTSX.git
 Set-Location .\GodotTSX
 npm install
@@ -200,7 +203,7 @@ if ($packageName) { npm install -- $packageName }
 ```powershell
 # 沿用第 2.0 节已校验的 $downloadDir、$project、$sumsPath、$selectedArchives 与 $releaseTag
 $bindingProfile = "compact"     # 按工程原档位填写 compact 或 speed
-$platforms = "windows,web"      # 本预览宿主为 Windows，按工程已用全部平台填 windows 或 windows,web
+$platforms = "windows,web"      # Windows 宿主示例：按工程已用平台填 windows 或 windows,web
 
 if (-not (Test-Path -LiteralPath (Join-Path $project "project.godot"))) {
   throw "Not a Godot project root (missing project.godot): $project"

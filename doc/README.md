@@ -6,11 +6,11 @@
 
 返回仓库主页：[`README.zh-CN.md`](../README.zh-CN.md)（[English Home](../README.md)）
 
-## v0.2.0 Developer Preview
+## v0.1.0 正式版
 
-当预览版在 [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 可用时，请选择明确标为 **v0.2.0 Developer Preview** 的同一个版本条目，将 `godottsx-addon.zip`、`godottsx-toolchain.tar.gz`、所需运行时归档（Windows 及按需 Web）和 `SHA256SUMS.txt` 下载到独立目录，并在解压与复制前先校验 `SHA256SUMS.txt`。不要使用 `latest`，也不要混用不同版本的文件。本轮预览使用官方 Godot 4.6.2 在 Windows x86_64 上实测 V8 compact/speed、Windows 导出与 PCK 补丁，并离线核对 Web 静态单 WASM、H5、微信和抖音项目生成。`godottsx-runtime-all-platforms.tar.gz` 在本预览中只合并 Windows 与 Web。
+从 [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择同一发行条目（例如 `v0.1.0`），将 `godottsx-addon.zip`、`godottsx-toolchain.tar.gz`、所需运行时归档（Windows、macOS、Linux、Android、Web 或合并包 `godottsx-runtime-all-platforms.tar.gz`）和 `SHA256SUMS.txt` 下载到独立目录，并在解压与复制前先校验 `SHA256SUMS.txt`，切勿混用不同版本的文件。
 
-Android、macOS、Linux、iOS、HarmonyOS、真实小游戏开发工具或真机、在线更新和远端 CI 不在本轮验收范围。独立工程在项目根执行 `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs`（源码仓库可将整段 `node $cli` 前缀替换为 `npm run godottsx --`）。需要 C++20 AOT、绑定裁剪或其他原生平台时请改用完整源码仓库。完整安装和交付步骤从 [01. 安装与项目初始化](./zhcn/01_install.md) 开始。
+独立工程在项目根执行 `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs`（源码仓库可将整段 `node $cli` 前缀替换为 `npm run godottsx --`）。需要 C++20 AOT、绑定裁剪或自定义原生编译时请改用完整源码仓库。完整安装和交付步骤从 [01. 安装与项目初始化](./zhcn/01_install.md) 开始。
 
 ---
 

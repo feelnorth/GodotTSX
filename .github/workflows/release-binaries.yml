@@ -157,8 +157,10 @@ jobs:
 
       - name: Build Android arm64 & x86_64 V8 compact and speed libraries
         run: |
-          npm run build:native-runtime-android-release-v8
-          npm run build:native-runtime-android-release-v8-speed
+          node tools/native-runtime-build-toolchain/build-android-v8.cjs --arch=arm64 --binding-profile=compact
+          node tools/native-runtime-build-toolchain/build-android-v8.cjs --arch=x86_64 --binding-profile=compact
+          node tools/native-runtime-build-toolchain/build-android-v8.cjs --arch=arm64 --binding-profile=speed
+          node tools/native-runtime-build-toolchain/build-android-v8.cjs --arch=x86_64 --binding-profile=speed
 
       - name: Package Android runtime tarball
         run: |
@@ -262,6 +264,9 @@ jobs:
           git -C .tools/godot-cpp checkout "${{ env.GODOT_CPP_SHA }}"
           npm run apply:godot-cpp-patches
 
+      - name: Generate native C++ typed bindings
+        run: npm run generate:godot-typed-bindings:windows
+
       - name: Build macOS Universal (arm64 + x86_64) JavaScriptCore runtime
         run: node tools/native-runtime-build-toolchain/build-macos-jsc.cjs --arch=universal --jobs=4
 
@@ -314,6 +319,9 @@ jobs:
           git -C .tools/godot-cpp checkout "${{ env.GODOT_CPP_SHA }}"
           npm run apply:godot-cpp-patches
 
+      - name: Generate native C++ typed bindings
+        run: npm run generate:godot-typed-bindings:windows
+
       - name: Build Linux x86_64 desktop runtime
         run: node tools/native-runtime-build-toolchain/build-linux-desktop.cjs --arch=x86_64 --jobs=4
 
@@ -358,6 +366,9 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Build TypeScript declarations for standalone toolchain
+        run: npm run build
+
       - name: Download all platform tarballs
         uses: actions/download-artifact@v4
         with:
@@ -398,10 +409,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
         run: |
+          PRERELEASE_ARGS=""
+          if [[ "$TAG_NAME" == *-* ]]; then
+            PRERELEASE_ARGS="--prerelease"
+          fi
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" release-files/* --clobber
           else
             gh release create "$TAG_NAME" release-files/* \
               --title "GodotTSX $TAG_NAME" \
+              $PRERELEASE_ARGS \
               --generate-notes
           fi

@@ -63,7 +63,7 @@ function parseArgs(argv) {
     runtimeMirrorDir: "",
     legacyReleaseDir: "",
     reportJson: "",
-    version: "v0.2.0-dev.r2a.hotupdate",
+    version: "v0.1.0-dev.r2a.hotupdate",
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];

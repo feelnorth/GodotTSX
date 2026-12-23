@@ -2,15 +2,15 @@
 
 [English](../en/08_build_and_hotupdate.md) | **简体中文**
 
-本文介绍如何通过 **GodotTSX 构建与全平台发布中心** 或 `godottsx-cli` 命令行导出桌面、移动、Web 与小游戏产物。能力矩阵仍覆盖 Windows、Android、iOS/macOS、HarmonyOS NEXT、海外 H5 和国内小游戏，但 **v0.2.0 Developer Preview 的独立发行包只组装了 Windows x86_64 V8 与 Web 静态单 WASM**。本轮使用官方 Godot 4.6.2 实测了 Windows compact/speed 两档、Web H5、微信和抖音项目生成。其他平台的构建需要完整源码与相应宿主工具，不能由 `godottsx-runtime-all-platforms.tar.gz` 这个文件名推断为已交付。
+本文介绍如何通过 **GodotTSX 构建与全平台发布中心** 或 `godottsx-cli` 命令行导出桌面、移动、Web 与小游戏产物。以下说明同步区分独立工具链交付能力与完整源码仓库路线（`v0.1.0` 起生效）。
 
-## 0. Developer Preview 的交付边界
+## 0. 独立工具链与源码仓库的交付边界
 
 - Windows 独立导出需要官方 Godot 4.6.2 编辑器、官方 Windows x86_64 导出模板和有效主场景（`run/main_scene`），默认输出 `MyGame.exe`、`MyGame.pck` 和 `gd_native_core.dll`（加 `--write-report` 时额外输出 `distribution.json`）。compact 与 speed 必须使用各自同批、带来源记录的四变体运行库。
 - 独立工具链默认交付签名混淆 V8 字节码，不包含本机 C++20 重链。`--gdclass-aot`、`--trim-bindings`、显式 `*.aot.ts` 与自定义原生绑定属于完整源码仓库路线。
 - Windows 补丁（`hotupdate-build --target windows`）只生成 `patch.windows.pck` 与 `hotupdate.windows.manifest.json`，不生成 `.sym.json`，导出的 EXE 也不会在启动时自动下载或加载补丁 PCK。验证时在首版目录的**副本**中保留原 EXE 与 DLL，仅按原 PCK 文件名（例如 `MyGame.pck`）替换为 `patch.windows.pck` 后重启。它与小游戏热更新（`vendor.jse` / `logic.jse` / `hotupdate.minigame.manifest.json` + 隔离的 `.sym.json`）是两条独立路径。
 - Web 先用 `install-runtime --platforms web --version $releaseTag` 安装定制静态模板并准备受管 `"Web"` 预设，再显式创建 `build\web` 目录、等待 Godot `--import --quit` 完成导入并用 `"Web"` 预设导出 `build/web/index.js`、`index.wasm` 和 `index.pck`，最后运行 `export-web-h5`（`--zip` 位于 `<out>\dist\godottsx-web-h5-<channel>.zip`）和 `export-minigame`（`--platform wechat` / `--platform douyin`）。标准 Godot Web 模板本身不足以完成本页面的静态集成。
-- 本轮没有验收真实微信或抖音开发者工具、真机、远端 CDN、在线更新、Android/macOS/Linux/iOS/HarmonyOS 宿主或远端 CI。
+- 本地离线验收覆盖 Windows x86_64 V8（compact/speed）与 Web/H5/微信/抖音项目生成；真实微信或抖音开发者工具、真机及线上 CDN 请结合对应平台宿主实测。
 
 ---
 

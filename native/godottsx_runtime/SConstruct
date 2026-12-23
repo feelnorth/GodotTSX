@@ -71,6 +71,8 @@ GODOTTSX_ONLY_SCONS_ARGUMENTS = (
     "v8_defines",
     "direct_engine_calls",
     "value_fast",
+    "cxxflags",
+    "cflags",
 )
 
 
@@ -422,6 +424,10 @@ if str(platform_name) == "web":
             "-Wl,--export=godottsx_typed_container_batch_write",
         ]
     )
+
+if str(platform_name) in ("linux", "macos", "ios"):
+    replace_flags(env, "CXXFLAGS", ["-std=gnu++17", "-std=c++17"], ["-std=c++20"])
+    env.AppendUnique(CFLAGS=["-std=c11"])
 
 if platform_name == "windows":
     env.Append(CFLAGS=["/std:c11"])

@@ -30,11 +30,11 @@
 
 Designed for both indie teams and large-scale commercial productions, GodotTSX combines **TypeScript developer velocity** (full `.d.ts` IntelliSense across 1,000+ Godot classes, VS Code `F5` source-map breakpoints, stateful module-level Hot Module Replacement, and standard `npm` ecosystem compatibility) with **native-tier runtime performance** (typed `ptrcall` & V8 Fast API dispatch, compile-time local vector escape scalarization, zero-GC `defineStruct` contiguous memory cursors, `ts2cpp` / `TS2CPP v2` C++20 machine-code AOT compilation, and zero-copy multi-core concurrency), backed by source-free AEAD bytecode encryption, C++ binding tree-shaking, a commercial Master-Detail Build & Export Center, and dual-slot crash-rollback hot updates.
 
-## v0.2.0 Developer Preview
+## v0.1.0 Release
 
-When the preview release is available on [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases), choose the single entry explicitly marked **v0.2.0 Developer Preview** and note its release tag. Download `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the runtime archive(s) you need (Windows and optionally Web), and `SHA256SUMS.txt` from that same entry into a separate download folder, verify the selected archives against `SHA256SUMS.txt` before extracting or copying, avoid `latest`, and never mix assets from different releases.
+Download matching assets from [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) (for example `v0.1.0`): `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the platform runtime archive(s) you need (Windows, macOS, Linux, Android, Web, or `godottsx-runtime-all-platforms.tar.gz`), and `SHA256SUMS.txt`. Place them in a separate download folder, verify the selected archives against `SHA256SUMS.txt` before extracting or copying, and never mix assets across different releases.
 
-This preview was exercised with stock Godot 4.6.2 on Windows x86_64 for both V8 compact and speed profiles, standalone Windows export and PCK patching, static single-WASM Web/H5, and WeChat/Douyin project generation. In this preview, `godottsx-runtime-all-platforms.tar.gz` combines Windows and Web only. Android, macOS, Linux, iOS, HarmonyOS, real mini-game DevTools or devices, online updates, and remote CI are outside this delivery acceptance. C++20 AOT, binding trimming, and other native-platform builds require the full source repository and their host tools.
+Local offline verification exercised stock Godot 4.6.2 on Windows x86_64 for both V8 compact and speed profiles, standalone Windows export and PCK patching, static single-WASM Web/H5, and WeChat/Douyin project generation. C++20 AOT, binding trimming, and custom native builds require the full source repository and their host tools.
 
 From the standalone project root, the CLI entry is `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs`. A source checkout can replace the entire `node $cli` prefix with `npm run godottsx --`. See the full bilingual installation, export, and troubleshooting guides in [`doc/README.md`](./doc/README.md) and [`doc/en/README.md`](./doc/en/README.md).
 
@@ -62,9 +62,9 @@ From the standalone project root, the CLI entry is `node ./libs/godottsx/tools/g
 ### 1. Initialize a Godot Project
 
 #### Option A: In-Editor 1-Click Installer (Recommended — HybridCLR-style, No Repo Clone Needed)
-1. Download `godottsx-addon.zip` (plus `godottsx-toolchain.tar.gz`, the runtime archive(s) you need, and `SHA256SUMS.txt` when installing offline) from one explicit Developer Preview release entry into a separate download folder, verify the selected archives against `SHA256SUMS.txt`, and extract `addons/` into your Godot 4.6.2+ project root.
+1. Download `godottsx-addon.zip` (plus `godottsx-toolchain.tar.gz`, the runtime archive(s) you need, and `SHA256SUMS.txt` when installing offline) from one release entry (e.g. `v0.1.0`) into a separate download folder, verify the selected archives against `SHA256SUMS.txt`, and extract `addons/` into your Godot 4.6.2+ project root.
 2. Enable **GodotTSX Studio** under **Project -> Project Settings -> Plugins** — the **GodotTSX Installer** wizard opens automatically (also accessible via **Project -> Tools -> GodotTSX: 一键安装与环境向导 (Installer)...**).
-3. **Before clicking Install**, change the wizard's release tag field from its default `latest` to the exact preview release tag you selected (and for offline setup, prepare `%USERPROFILE%\.godottsx\cache\<releaseTag>\` plus the extracted or cached `godottsx-toolchain.tar.gz` — see [01. Installation](./doc/en/01_install.md)).
+3. Select the target release tag (e.g. `v0.1.0`, or keep `latest` for the newest formal release; for offline setup, prepare `%USERPROFILE%\.godottsx\cache\<releaseTag>\` plus the extracted or cached `godottsx-toolchain.tar.gz` — see [01. Installation](./doc/en/01_install.md)).
 4. Click **「一键安装所选平台并初始化项目」** to install the runtime, `.d.ts` declarations, `tsconfig.json`, `.vscode/launch.json`, and optional starter script, then click **「重启编辑器激活插件」**. Export modules (`Web / Mini-Game`, etc.) can be installed on demand.
 
 #### Option B: CLI One-Command Setup
@@ -72,7 +72,7 @@ Follow [01. Installation & Project Initialization](./doc/en/01_install.md) to ve
 
 ```powershell
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "<tag>" # Replace with the exact tag of the chosen v0.2.0 Developer Preview release entry
+$releaseTag = "v0.1.0" # Replace with your target GodotTSX release tag
 Set-Location -LiteralPath $project
 $cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
 
