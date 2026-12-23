@@ -506,7 +506,12 @@ function androidV8RuntimeArtifactDefinition(root, options = {}) {
 
 function androidV8RuntimeBuildInputPaths(
   root,
-  { arch = "arm64", target = "template_release", includeGodotCppArchive = true } = {},
+  {
+    arch = "arm64",
+    target = "template_release",
+    includeGodotCppArchive = true,
+    includeGodotCppGenerated = true,
+  } = {},
 ) {
   const repoRoot = path.resolve(root || path.join(__dirname, "..", ".."));
   const v8Root = path.join(repoRoot, ".third_party_cache", "puerts-backend-v8", "v8_13.6.233.17");
@@ -529,7 +534,7 @@ function androidV8RuntimeBuildInputPaths(
     path.join(repoRoot, "tools", "godot-typed-fast-path"),
     path.join(repoRoot, "tools", "v8-kernel-bootstrap"),
     path.join(godotCppRoot, "include"),
-    path.join(godotCppRoot, "gen", "include"),
+    ...(includeGodotCppGenerated ? [path.join(godotCppRoot, "gen", "include")] : []),
     path.join(godotCppRoot, "gdextension", "extension_api.json"),
     path.join(v8Root, "Inc"),
     path.join(v8Root, "Lib", "Android", androidAbi, "libwee8.a"),
@@ -545,7 +550,14 @@ function nativeRuntimeArtifactProvenancePath(artifactPath) {
   return `${path.resolve(artifactPath)}.provenance.json`;
 }
 
-function windowsV8RuntimeBuildInputPaths(root, { target = "template_release" } = {}) {
+function windowsV8RuntimeBuildInputPaths(
+  root,
+  {
+    target = "template_release",
+    includeGodotCppArchive = true,
+    includeGodotCppGenerated = true,
+  } = {},
+) {
   const repoRoot = path.resolve(root || path.join(__dirname, "..", ".."));
   const v8Root = path.join(repoRoot, ".third_party_cache", "puerts-backend-v8", "v8_13.6.233.17");
   const godotCppRoot = path.join(repoRoot, ".tools", "godot-cpp");
@@ -563,9 +575,11 @@ function windowsV8RuntimeBuildInputPaths(root, { target = "template_release" } =
     path.join(repoRoot, "tools", "godot-typed-fast-path"),
     path.join(repoRoot, "tools", "v8-kernel-bootstrap"),
     path.join(godotCppRoot, "include"),
-    path.join(godotCppRoot, "gen", "include"),
+    ...(includeGodotCppGenerated ? [path.join(godotCppRoot, "gen", "include")] : []),
     path.join(godotCppRoot, "gdextension", "extension_api.json"),
-    path.join(godotCppRoot, "bin", `libgodot-cpp.windows.${target}.x86_64.lib`),
+    ...(includeGodotCppArchive
+      ? [path.join(godotCppRoot, "bin", `libgodot-cpp.windows.${target}.x86_64.lib`)]
+      : []),
     path.join(v8Root, "Inc"),
     path.join(v8Root, "Lib", "Win64", "wee8.lib"),
   ];

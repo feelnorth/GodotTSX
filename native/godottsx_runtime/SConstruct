@@ -118,7 +118,11 @@ binding_profile = validate_binding_profile(
 if requested_platform == "web" and "threads" not in ARGUMENTS:
     ARGUMENTS["threads"] = "no"
 godottsx_scons_arguments = filter_godot_cpp_scons_arguments()
-godot_cpp_env = Environment(tools=["default"], PLATFORM="")
+godot_cpp_env = (
+    Environment(tools=["default"])
+    if requested_platform in ("macos", "ios") and sys.platform == "darwin"
+    else Environment(tools=["default"], PLATFORM="")
+)
 
 
 def find_msvc_use_script():
@@ -399,6 +403,7 @@ def replace_flags(env, key, old_flags, new_flags):
 
 
 if str(platform_name) == "web":
+    env["SHLIBPREFIX"] = ""
     replace_flags(env, "CXXFLAGS", ["-std=gnu++17", "-std=c++17"], ["-std=c++20"])
     for flag_key in ("CCFLAGS", "LINKFLAGS"):
         replace_flags(env, flag_key, ["-sSIDE_MODULE=1"], ["-sSIDE_MODULE=2"])
@@ -427,7 +432,10 @@ if str(platform_name) == "web":
 
 if str(platform_name) in ("linux", "macos", "ios"):
     replace_flags(env, "CXXFLAGS", ["-std=gnu++17", "-std=c++17"], ["-std=c++20"])
-    env.AppendUnique(CFLAGS=["-std=c11"])
+    env.AppendUnique(CFLAGS=["-std=gnu11"])
+    if str(platform_name) == "linux":
+        env.AppendUnique(CPPDEFINES=["_GNU_SOURCE"])
+        env.AppendUnique(LIBS=["m", "pthread", "dl"])
 
 if platform_name == "windows":
     env.Append(CFLAGS=["/std:c11"])
@@ -595,7 +603,11 @@ if str(platform_name) == "ios":
         source=shared_objects,
     )
 elif str(platform_name) == "macos":
-    env.Append(FRAMEWORKS=["JavaScriptCore"])
+    env["SHLIBSUFFIX"] = ".dylib"
+    if env.get("_FRAMEWORKS"):
+        env.AppendUnique(FRAMEWORKS=["JavaScriptCore"])
+    else:
+        env.AppendUnique(LINKFLAGS=["-framework", "JavaScriptCore"])
     library = env.SharedLibrary(
         target=runtime_output_path(platform_name, arch_name, target_name, runtime_variant, env),
         source=shared_objects,

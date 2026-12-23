@@ -82,7 +82,7 @@ function buildLinuxPlan(root, options) {
         `arch=${options.arch}`,
         `target=${target}`,
         "cxxflags=-std=c++20",
-        "cflags=-std=c11",
+        "cflags=-std=gnu11",
       ],
     },
   };

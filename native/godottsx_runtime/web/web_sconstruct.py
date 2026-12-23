@@ -119,6 +119,7 @@ configure_web_source_path_prefix_map(godot_cpp_env, repo_root_dir, godot_cpp_dir
 Export(env=godot_cpp_env)
 base_env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
 env = base_env.Clone()
+env["SHLIBPREFIX"] = ""
 
 web_response_link_sources = []
 if os.name == "nt":

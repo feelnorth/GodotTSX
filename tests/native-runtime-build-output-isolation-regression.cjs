@@ -265,8 +265,8 @@ assert.doesNotMatch(sconstruct, /godot-cpp[\\/]scons[\\/]objects/, "godot-cpp's 
 assert.match(windowsV8BuildSource, /createWindowsV8BuildDescriptor/u);
 assert.match(
   windowsV8BuildSource,
-  /const buildInputPaths = windowsV8RuntimeBuildInputPaths[\s\S]*createBuildInputSnapshot\(root, buildInputPaths\);[\s\S]*childProcess\.spawnSync/u,
-  "Windows V8 构建必须在启动 SCons 前校验完整 provenance 输入闭包。",
+  /const preBuildInputPaths = windowsV8RuntimeBuildInputPaths[\s\S]*createBuildInputSnapshot\(root, preBuildInputPaths\);[\s\S]*childProcess\.spawnSync[\s\S]*const buildInputPaths = windowsV8RuntimeBuildInputPaths\(root, \{ target \}\);[\s\S]*writeNativeRuntimeArtifactProvenance/u,
+  "Windows V8 构建必须在启动 SCons 前校验静态构建输入，并在构建完成后记录完整 provenance 输入闭包。",
 );
 assert.match(nativeRuntimeArtifactFreshnessSource, /runtimeVariant: "v8"/u);
 assert.match(nativeRuntimeArtifactFreshnessSource, /lifetimeBackend: "public-gdextension-v1"/u);

@@ -8,6 +8,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const {
+  androidV8RuntimeBuildInputPaths,
   assertNativeRuntimeArtifactFresh,
   collectNativeRuntimeSourceFiles,
   collectNativeRuntimeSourceFilesForBuild,
@@ -108,6 +109,51 @@ assert.equal(
   windowsV8BuildInputs.some(relativePath => relativePath.startsWith(".generated/")),
   false,
   "clean checkout provenance 不得依赖被忽略的 .generated 派生中间产物。",
+);
+assert.ok(
+  windowsV8BuildInputs.includes(".tools/godot-cpp/gen/include"),
+  "Windows V8 完整 provenance 必须包含 .tools/godot-cpp/gen/include。",
+);
+assert.ok(
+  windowsV8BuildInputs.includes(".tools/godot-cpp/bin/libgodot-cpp.windows.template_release.x86_64.lib"),
+  "Windows V8 完整 provenance 必须包含 libgodot-cpp 静态库。",
+);
+
+const windowsV8PreBuildInputs = windowsV8RuntimeBuildInputPaths(root, {
+  includeGodotCppArchive: false,
+  includeGodotCppGenerated: false,
+}).map(filePath => path.relative(root, filePath).replace(/\\/g, "/"));
+assert.equal(
+  windowsV8PreBuildInputs.includes(".tools/godot-cpp/gen/include"),
+  false,
+  "clean checkout Windows V8 pre-build 快照不得要求尚未生成的 .tools/godot-cpp/gen/include。",
+);
+assert.equal(
+  windowsV8PreBuildInputs.some(relativePath => relativePath.startsWith(".tools/godot-cpp/bin/")),
+  false,
+  "clean checkout Windows V8 pre-build 快照不得要求尚未编译的 libgodot-cpp 静态库。",
+);
+
+const androidV8FullInputs = androidV8RuntimeBuildInputPaths(root, { arch: "arm64" })
+  .map(filePath => path.relative(root, filePath).replace(/\\/g, "/"));
+assert.ok(
+  androidV8FullInputs.includes(".tools/godot-cpp/gen/include"),
+  "Android V8 完整 provenance 必须包含 .tools/godot-cpp/gen/include。",
+);
+const androidV8PreBuildInputs = androidV8RuntimeBuildInputPaths(root, {
+  arch: "arm64",
+  includeGodotCppArchive: false,
+  includeGodotCppGenerated: false,
+}).map(filePath => path.relative(root, filePath).replace(/\\/g, "/"));
+assert.equal(
+  androidV8PreBuildInputs.includes(".tools/godot-cpp/gen/include"),
+  false,
+  "clean checkout Android V8 pre-build 快照不得要求尚未生成的 .tools/godot-cpp/gen/include。",
+);
+assert.equal(
+  androidV8PreBuildInputs.some(relativePath => relativePath.startsWith(".tools/godot-cpp/bin/")),
+  false,
+  "clean checkout Android V8 pre-build 快照不得要求尚未编译的 libgodot-cpp 静态库。",
 );
 
 const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-native-freshness-"));

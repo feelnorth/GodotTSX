@@ -68,6 +68,8 @@ jobs:
         env:
           GODOTTSX_WINDOWS_V8_BUILD_JOBS: "4"
         run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           node tools/native-runtime-build-toolchain/build-windows-v8.cjs --jobs=4
           node tools/native-runtime-build-toolchain/build-windows-v8.cjs --binding-profile=speed --jobs=4
           node tools/native-runtime-build-toolchain/build-windows-v8.cjs --shipping --jobs=4

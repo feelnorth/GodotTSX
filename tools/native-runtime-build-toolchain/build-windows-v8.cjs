@@ -77,8 +77,12 @@ const { artifactPath, artifactLabel, build } = windowsV8RuntimeArtifactDefinitio
   directEngineCalls,
   valueFast,
 });
-const buildInputPaths = windowsV8RuntimeBuildInputPaths(root, { target });
-createBuildInputSnapshot(root, buildInputPaths);
+const preBuildInputPaths = windowsV8RuntimeBuildInputPaths(root, {
+  target,
+  includeGodotCppArchive: false,
+  includeGodotCppGenerated: false,
+});
+createBuildInputSnapshot(root, preBuildInputPaths);
 const sconsArguments = [
   "-m",
   "SCons",
@@ -112,6 +116,7 @@ if (!fs.existsSync(artifactPath)) {
   throw new Error(`Windows V8 native runtime artifact missing after build: ${artifactPath}`);
 }
 
+const buildInputPaths = windowsV8RuntimeBuildInputPaths(root, { target });
 const written = writeNativeRuntimeArtifactProvenance({
   root,
   artifactPath,

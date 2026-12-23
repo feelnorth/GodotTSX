@@ -89,6 +89,7 @@ const preBuildInputs = androidV8RuntimeBuildInputPaths(root, {
   arch,
   target,
   includeGodotCppArchive: false,
+  includeGodotCppGenerated: false,
 });
 createBuildInputSnapshot(root, preBuildInputs);
 if (fs.existsSync(artifactPath)) {

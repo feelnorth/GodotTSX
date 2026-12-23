@@ -124,6 +124,9 @@ function buildMacOsRuntime(argv = process.argv.slice(2), root = DEFAULT_ROOT) {
   try {
     const sliceOutputs = [];
     for (const step of plan.sconsCommands) {
+      if (fs.existsSync(plan.outputPath)) {
+        fs.unlinkSync(plan.outputPath);
+      }
       runCommandOrThrow(step.command, step.args, root);
       if (!fs.existsSync(plan.outputPath)) {
         throw new Error(`SCons 构建完成但未产出 macOS 动态库：${plan.outputPath}`);

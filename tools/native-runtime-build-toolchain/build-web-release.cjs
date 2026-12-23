@@ -207,6 +207,7 @@ function runWindowsBuild({ root, runtimeDir, webSconstructRelativePath, python, 
   ], {
     cwd: root,
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
     windowsHide: true,
     env: { ...buildEnv, EMSDK_QUIET: "1" },
   });
@@ -245,6 +246,7 @@ function runPosixBuild({ root, runtimeDir, webSconstructRelativePath, python, em
   return childProcess.spawnSync("bash", ["-lc", command], {
     cwd: root,
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, EMSDK_QUIET: "1" },
   });
 }
