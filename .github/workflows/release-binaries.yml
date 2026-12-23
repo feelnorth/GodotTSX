@@ -237,7 +237,7 @@ jobs:
           path: godottsx-runtime-web-wasm.tar.gz
 
   build-macos-jsc:
-    name: macOS Universal JavaScriptCore (.dylib)
+    name: macOS Universal (.dylib) & iOS (.xcframework)
     runs-on: macos-latest
     steps:
       - name: Checkout GodotTSX
@@ -290,6 +290,36 @@ jobs:
         with:
           name: godottsx-runtime-macos-universal
           path: godottsx-runtime-macos-universal.tar.gz
+
+      - name: Build iOS (device arm64 + simulator universal) JavaScriptCore xcframeworks
+        run: node tools/native-runtime-build-toolchain/build-ios-jsc.cjs --jobs=4
+
+      - name: Package iOS runtime tarball
+        run: |
+          stage="release-stage-ios"
+          rel_src="godot-js-bridge-demo/addons/godottsx_runtime/bin/ios/release"
+          rel_dst="$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/ios/release"
+          dbg_dst="$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/ios/debug"
+          mkdir -p "$rel_dst" "$dbg_dst"
+          cp -R "$rel_src/libgodottsx_runtime.ios.template_release.xcframework" \
+                "$rel_dst/libgodottsx_runtime.ios.template_release.xcframework"
+          cp -R "$rel_src/libgodot-cpp.ios.template_release.xcframework" \
+                "$rel_dst/libgodot-cpp.ios.template_release.xcframework"
+          cp "$rel_src/libgodottsx_runtime.ios.template_release.xcframework.provenance.json" \
+             "$rel_dst/libgodottsx_runtime.ios.template_release.xcframework.provenance.json"
+          cp -R "$rel_src/libgodottsx_runtime.ios.template_release.xcframework" \
+                "$dbg_dst/libgodottsx_runtime.ios.template_debug.xcframework"
+          cp -R "$rel_src/libgodot-cpp.ios.template_release.xcframework" \
+                "$dbg_dst/libgodot-cpp.ios.template_debug.xcframework"
+          cp "$rel_src/libgodottsx_runtime.ios.template_release.xcframework.provenance.json" \
+             "$dbg_dst/libgodottsx_runtime.ios.template_debug.xcframework.provenance.json"
+          tar -czf godottsx-runtime-ios.tar.gz -C "$stage" .
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godottsx-runtime-ios
+          path: godottsx-runtime-ios.tar.gz
 
   build-linux-x86_64:
     name: Linux x86_64 Desktop (.so)

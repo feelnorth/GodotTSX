@@ -135,9 +135,13 @@ function acquireCheckoutLock(checkoutPath) {
   };
 }
 
+function resolveCanonicalTmpDir() {
+  return fs.realpathSync.native(path.resolve(os.tmpdir()));
+}
+
 function removeTemporaryCheckout(temporaryRoot) {
   const resolvedRoot = path.resolve(temporaryRoot);
-  const temporaryBase = path.resolve(os.tmpdir());
+  const temporaryBase = resolveCanonicalTmpDir();
   const relative = path.relative(temporaryBase, resolvedRoot);
   if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
     throw new Error(
@@ -158,7 +162,7 @@ function createFrozenInputSnapshot(lockPath) {
   const originalLock = readAndValidateLock(absoluteLockPath, lockBytes);
   const capturedPatches = readAndVerifyPatchFiles(originalLock);
   const snapshotRoot = fs.mkdtempSync(
-    path.join(os.tmpdir(), "godottsx-godot-cpp-input-snapshot-"),
+    path.join(resolveCanonicalTmpDir(), "godottsx-godot-cpp-input-snapshot-"),
   );
   const snapshotLockPath = path.join(snapshotRoot, "inputs", path.basename(absoluteLockPath));
   try {
@@ -213,7 +217,9 @@ function assertOriginalInputsUnchanged(snapshot, phase) {
 }
 
 function rehearsePatchChain(checkoutPath, lockPath, lock, lineEndingConfig) {
-  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-godot-cpp-preflight-"));
+  const temporaryRoot = fs.mkdtempSync(
+    path.join(resolveCanonicalTmpDir(), "godottsx-godot-cpp-preflight-"),
+  );
   const temporaryCheckout = path.join(temporaryRoot, "checkout");
   try {
     runGitCommand(

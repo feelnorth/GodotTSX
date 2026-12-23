@@ -18,6 +18,7 @@
 | `godottsx-runtime-macos-universal.tar.gz` | macOS Universal (arm64 + x86_64) JavaScriptCore 运行库。 |
 | `godottsx-runtime-linux-x86_64.tar.gz` | Linux x86_64 QuickJS-ng 运行库。 |
 | `godottsx-runtime-android.tar.gz` | Android arm64 / x86_64 V8 运行库（compact 与 speed）。 |
+| `godottsx-runtime-ios.tar.gz` | iOS 真机 arm64 + 模拟器通用 JavaScriptCore `.xcframework` 运行库。 |
 | `godottsx-runtime-web-wasm.tar.gz` | Web 静态单 WASM 运行库与 Web 模板。 |
 | `godottsx-runtime-all-platforms.tar.gz` | 合并本次发布包含的全部平台运行库。 |
 | `SHA256SUMS.txt` | 对上述归档做 SHA-256 校验。 |

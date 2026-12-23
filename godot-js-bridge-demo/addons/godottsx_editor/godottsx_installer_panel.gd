@@ -23,6 +23,13 @@ const PLATFORM_MODULE_SPECS := [
 		"desc": "导出 Android APK 时按需安装"
 	},
 	{
+		"id": "ios",
+		"label": "iOS 移动端 (Device ARM64 + Simulator XCFramework)",
+		"sentinel": "res://addons/godottsx_runtime/bin/ios/release/libgodottsx_runtime.ios.template_release.xcframework/Info.plist",
+		"archive": "godottsx-runtime-ios.tar.gz",
+		"desc": "导出 iOS Xcode 工程时按需安装（系统内置 JSC）"
+	},
+	{
 		"id": "web",
 		"label": "WebGL2 H5 与国内 13 大小游戏 (Wasm)",
 		"sentinel": "res://addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm",
@@ -147,6 +154,13 @@ static func get_platform_required_res_paths(platform_id: String) -> Array:
 			]
 		"android":
 			return ["res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so"]
+		"ios":
+			return [
+				"res://addons/godottsx_runtime/bin/ios/release/libgodottsx_runtime.ios.template_release.xcframework/Info.plist",
+				"res://addons/godottsx_runtime/bin/ios/release/libgodot-cpp.ios.template_release.xcframework/Info.plist",
+				"res://addons/godottsx_runtime/bin/ios/debug/libgodottsx_runtime.ios.template_debug.xcframework/Info.plist",
+				"res://addons/godottsx_runtime/bin/ios/debug/libgodot-cpp.ios.template_debug.xcframework/Info.plist"
+			]
 		"web":
 			return ["res://addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm"]
 	return []
@@ -1152,6 +1166,14 @@ func _stage_has_platform_payload(stage_dir: String, rt_src: String, platform_id:
 				if _abs_file_non_empty(rt_src.path_join("bin/android/release/arm64/libgodottsx_runtime.so")):
 					return true
 			return false
+		"ios":
+			return (
+				not rt_src.is_empty()
+				and _abs_file_non_empty(rt_src.path_join("bin/ios/release/libgodottsx_runtime.ios.template_release.xcframework/Info.plist"))
+				and _abs_file_non_empty(rt_src.path_join("bin/ios/release/libgodot-cpp.ios.template_release.xcframework/Info.plist"))
+				and _abs_file_non_empty(rt_src.path_join("bin/ios/debug/libgodottsx_runtime.ios.template_debug.xcframework/Info.plist"))
+				and _abs_file_non_empty(rt_src.path_join("bin/ios/debug/libgodot-cpp.ios.template_debug.xcframework/Info.plist"))
+			)
 		"web":
 			return not rt_src.is_empty() and _abs_file_non_empty(rt_src.path_join("bin/web/release/godottsx_runtime.wasm"))
 	return false

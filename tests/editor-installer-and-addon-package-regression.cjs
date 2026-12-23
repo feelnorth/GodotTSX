@@ -287,7 +287,7 @@ async function main() {
       assert.equal(smoke.twoStepConfirmOnly, true, "重启提示必须为 2 步纯确认框（无取消按钮）");
       assert.deepEqual(smoke.defaultSelected, [detectHostDesktopPlatform(process.platform)], "默认必须仅必选当前系统桌面平台");
       assert.equal(smoke.defaultMissingCount, 0, "当前系统已安装且未勾选其他平台时，缺失已选项应为 0（主按钮置灰为已安装）");
-      assert.equal(smoke.allSelectedCount, 5, "点击全选后应选中全部 5 个平台");
+      assert.equal(smoke.allSelectedCount, 6, "点击全选后应选中全部 6 个平台（含 iOS）");
       assert.ok(smoke.allMissingCount >= 1, "全选后包含未安装平台时主按钮应重新激活");
       assert.equal(smoke.macosMissingVisible, true, "未安装的 macOS 平台应显示按需下载横幅");
       assert.equal(smoke.winBannerHidden, true, "已安装的 Windows 平台应自动隐藏按需下载横幅");

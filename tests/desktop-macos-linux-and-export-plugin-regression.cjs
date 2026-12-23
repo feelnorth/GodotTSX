@@ -10,6 +10,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const { buildMacOsRuntime } = require("../tools/native-runtime-build-toolchain/build-macos-jsc.cjs");
+const { buildIosRuntime } = require("../tools/native-runtime-build-toolchain/build-ios-jsc.cjs");
 const { buildLinuxRuntime } = require("../tools/native-runtime-build-toolchain/build-linux-desktop.cjs");
 const {
   ALL_DOWNLOADABLE_PLATFORMS,
@@ -46,11 +47,30 @@ async function main() {
   assert.match(linuxRes.plan.outputPath.replace(/\\/g, "/"), /bin\/linux\/release\/libgodottsx_runtime\.so$/);
   assert.ok(linuxRes.plan.sconsCommands === undefined && linuxRes.plan.sconsCommand.args.includes("platform=linux"));
 
-  // 2. 验证下载器支持全部 5 平台与按宿主 OS 自动默认值
-  assert.deepEqual(ALL_DOWNLOADABLE_PLATFORMS, ["windows", "macos", "linux", "android", "web"]);
+  const iosRes = buildIosRuntime(["--jobs=4", "--dry-run"], root);
+  assert.equal(iosRes.ok, true);
+  assert.equal(iosRes.plan.backend, "javascriptcore");
+  assert.equal(iosRes.plan.includeSimulator, true);
+  assert.deepEqual(
+    iosRes.plan.slices.map((s) => s.id),
+    ["device-arm64", "simulator-arm64", "simulator-x86_64"],
+  );
+  assert.match(
+    iosRes.plan.runtimeXcframeworkPath.replace(/\\/g, "/"),
+    /bin\/ios\/release\/libgodottsx_runtime\.ios\.template_release\.xcframework$/,
+  );
+  assert.match(
+    iosRes.plan.godotCppXcframeworkPath.replace(/\\/g, "/"),
+    /bin\/ios\/release\/libgodot-cpp\.ios\.template_release\.xcframework$/,
+  );
+
+  // 2. 验证下载器支持全部 6 平台与按宿主 OS 自动默认值
+  assert.deepEqual(ALL_DOWNLOADABLE_PLATFORMS, ["windows", "macos", "linux", "android", "ios", "web"]);
   assert.equal(PLATFORM_ARCHIVES.macos, "godottsx-runtime-macos-universal.tar.gz");
+  assert.equal(PLATFORM_ARCHIVES.ios, "godottsx-runtime-ios.tar.gz");
   assert.equal(PLATFORM_ARCHIVES.linux, "godottsx-runtime-linux-x86_64.tar.gz");
   assert.match(PLATFORM_SENTINEL_FILES.macos, /libgodottsx_runtime\.dylib$/);
+  assert.match(PLATFORM_SENTINEL_FILES.ios, /libgodottsx_runtime\.ios\.template_release\.xcframework\/Info\.plist$/);
   assert.match(PLATFORM_SENTINEL_FILES.linux, /libgodottsx_runtime\.so$/);
   assert.equal(detectHostDesktopPlatform("darwin"), "macos");
   assert.equal(detectHostDesktopPlatform("linux"), "linux");
@@ -60,9 +80,10 @@ async function main() {
   assert.deepEqual(parseDownloaderArgs([], "win32").platforms, ["windows", "android", "web"]);
   assert.deepEqual(parseDownloaderArgs(["--platforms=all"], "win32").platforms, ALL_DOWNLOADABLE_PLATFORMS);
 
-  // 3. 验证 GitHub Actions 云端发布流水线已纳入 macos-latest 与 linux x86_64
+  // 3. 验证 GitHub Actions 云端发布流水线已纳入 macos-latest（含 iOS xcframework）与 linux x86_64
   const wfText = fs.readFileSync(path.join(root, ".github/workflows/release-binaries.yml"), "utf8");
   assert.match(wfText, /build-macos-jsc:[\s\S]*runs-on:\s*macos-latest/);
+  assert.match(wfText, /build-ios-jsc\.cjs[\s\S]*godottsx-runtime-ios\.tar\.gz/);
   assert.match(wfText, /build-linux-x86_64:[\s\S]*runs-on:\s*ubuntu-latest/);
   assert.match(wfText, /needs:[\s\S]*build-macos-jsc[\s\S]*build-linux-x86_64/);
 
@@ -146,6 +167,11 @@ async function main() {
           '\tvar f_lin := PackedStringArray(["linuxbsd"])',
           '\tassert(bool(s.call("should_skip_export_file", "res://addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so", f_lin, false)) == false)',
           '\tassert(bool(s.call("should_skip_export_file", "res://addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib", f_lin, false)) == true)',
+          // iOS 正式导出：保留 ios/release/*.xcframework，剔除 ios/debug 与其他平台二进制
+          '\tvar f_ios := PackedStringArray(["ios"])',
+          '\tassert(bool(s.call("should_skip_export_file", "res://addons/godottsx_runtime/bin/ios/release/libgodottsx_runtime.ios.template_release.xcframework/Info.plist", f_ios, false)) == false)',
+          '\tassert(bool(s.call("should_skip_export_file", "res://addons/godottsx_runtime/bin/ios/debug/libgodottsx_runtime.ios.template_debug.xcframework/Info.plist", f_ios, false)) == true)',
+          '\tassert(bool(s.call("should_skip_export_file", "res://addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib", f_ios, false)) == true)',
           '\tprint("EXPORT_PLUGIN_UNIVERSAL_OK")',
           "\tquit(0)",
           "",

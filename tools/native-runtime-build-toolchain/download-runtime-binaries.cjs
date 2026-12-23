@@ -28,17 +28,19 @@ const PLATFORM_ARCHIVES = {
   macos: "godottsx-runtime-macos-universal.tar.gz",
   linux: "godottsx-runtime-linux-x86_64.tar.gz",
   android: "godottsx-runtime-android.tar.gz",
+  ios: "godottsx-runtime-ios.tar.gz",
   web: "godottsx-runtime-web-wasm.tar.gz",
   all: "godottsx-runtime-all-platforms.tar.gz",
 };
 
-const ALL_DOWNLOADABLE_PLATFORMS = ["windows", "macos", "linux", "android", "web"];
+const ALL_DOWNLOADABLE_PLATFORMS = ["windows", "macos", "linux", "android", "ios", "web"];
 
 const PLATFORM_SENTINEL_FILES = {
   windows: "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll",
   macos: "godot-js-bridge-demo/addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib",
   linux: "godot-js-bridge-demo/addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so",
   android: "godot-js-bridge-demo/addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so",
+  ios: "godot-js-bridge-demo/addons/godottsx_runtime/bin/ios/release/libgodottsx_runtime.ios.template_release.xcframework/Info.plist",
   web: "godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm",
 };
 
@@ -47,6 +49,7 @@ const PROJECT_PLATFORM_SENTINEL_FILES = {
   macos: "addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib",
   linux: "addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so",
   android: "addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so",
+  ios: "addons/godottsx_runtime/bin/ios/release/libgodottsx_runtime.ios.template_release.xcframework/Info.plist",
   web: "addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm",
 };
 
@@ -65,6 +68,12 @@ const PROJECT_PLATFORM_REQUIRED_FILES = {
   ],
   android: [
     "addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so",
+  ],
+  ios: [
+    "addons/godottsx_runtime/bin/ios/release/libgodottsx_runtime.ios.template_release.xcframework/Info.plist",
+    "addons/godottsx_runtime/bin/ios/release/libgodot-cpp.ios.template_release.xcframework/Info.plist",
+    "addons/godottsx_runtime/bin/ios/debug/libgodottsx_runtime.ios.template_debug.xcframework/Info.plist",
+    "addons/godottsx_runtime/bin/ios/debug/libgodot-cpp.ios.template_debug.xcframework/Info.plist",
   ],
   web: [
     "addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm",
@@ -148,7 +157,7 @@ function parseArgs(argv, hostPlatform = process.platform) {
   options.platforms = Array.from(new Set(options.platforms));
   for (const p of options.platforms) {
     if (!PLATFORM_ARCHIVES[p] || p === "all") {
-      throw new Error(`不支持的平台标识：${p}（可选：host, windows, macos, linux, android, web, all）`);
+      throw new Error(`不支持的平台标识：${p}（可选：host, windows, macos, linux, android, ios, web, all）`);
     }
   }
   return options;
@@ -160,7 +169,7 @@ function printUsage() {
     "",
     "选项:",
     "  --version=<tag|latest>                       指定 GitHub Release 版本标签（默认 latest）",
-    "  --platforms=host|windows,macos,linux,android,web|all  指定需拉取的平台（默认当前桌面系统 + android + web）",
+    "  --platforms=host|windows,macos,linux,android,ios,web|all  指定需拉取的平台（默认当前桌面系统 + android + web）",
     "  --base-url=<url>                             自定义镜像根地址（也可通过环境变量 GODOTTSX_BINARY_MIRROR_URL 指定）",
     "  --repo=<owner/repo>                          GitHub 仓库（默认 feelnorth/GodotTSX）",
     "  --target-dir=<dir>                           解压目标目录（默认框架仓库根目录，也可直接指向用户 Godot 项目目录）",
@@ -944,6 +953,32 @@ function validateStagedArchivePayload(stageDir, archivePath, platform, bindingPr
     if (!(relFile && isNonEmptyFile(relFile)) && !(dbgFile && isNonEmptyFile(dbgFile))) {
       throw new Error(
         `归档 ${archiveName} 与请求平台 ${platform} 不符：本次解包内容中未找到有效的 ${platform} 运行时二进制（已拒绝写入项目）。`,
+      );
+    }
+    return { rtStageRoot, hasStageSpeedWin: false, hasStageCompactWin: false };
+  }
+
+  if (platform === "ios") {
+    const relRtPlist = rtStageRoot
+      ? path.join(rtStageRoot, "bin", "ios", "release", "libgodottsx_runtime.ios.template_release.xcframework", "Info.plist")
+      : "";
+    const relCppPlist = rtStageRoot
+      ? path.join(rtStageRoot, "bin", "ios", "release", "libgodot-cpp.ios.template_release.xcframework", "Info.plist")
+      : "";
+    const dbgRtPlist = rtStageRoot
+      ? path.join(rtStageRoot, "bin", "ios", "debug", "libgodottsx_runtime.ios.template_debug.xcframework", "Info.plist")
+      : "";
+    const dbgCppPlist = rtStageRoot
+      ? path.join(rtStageRoot, "bin", "ios", "debug", "libgodot-cpp.ios.template_debug.xcframework", "Info.plist")
+      : "";
+    if (
+      !(relRtPlist && isNonEmptyFile(relRtPlist)) ||
+      !(relCppPlist && isNonEmptyFile(relCppPlist)) ||
+      !(dbgRtPlist && isNonEmptyFile(dbgRtPlist)) ||
+      !(dbgCppPlist && isNonEmptyFile(dbgCppPlist))
+    ) {
+      throw new Error(
+        `归档 ${archiveName} 与请求平台 ios 不符：本次解包内容中缺少完整的 ios release/debug xcframework 运行时（已拒绝写入项目）。`,
       );
     }
     return { rtStageRoot, hasStageSpeedWin: false, hasStageCompactWin: false };

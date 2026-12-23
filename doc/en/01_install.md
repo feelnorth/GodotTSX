@@ -18,6 +18,7 @@ Choose your target release entry on [GodotTSX GitHub Releases](https://github.co
 | `godottsx-runtime-macos-universal.tar.gz` | macOS Universal (arm64 + x86_64) JavaScriptCore runtime. |
 | `godottsx-runtime-linux-x86_64.tar.gz` | Linux x86_64 QuickJS-ng runtime. |
 | `godottsx-runtime-android.tar.gz` | Android arm64 / x86_64 V8 runtime (compact and speed). |
+| `godottsx-runtime-ios.tar.gz` | iOS device arm64 + simulator universal JavaScriptCore `.xcframework` runtime. |
 | `godottsx-runtime-web-wasm.tar.gz` | Static single-WASM Web runtime and Web template. |
 | `godottsx-runtime-all-platforms.tar.gz` | Combined archive containing all runtime platforms built for that release. |
 | `SHA256SUMS.txt` | SHA-256 checksums for the archives above. |

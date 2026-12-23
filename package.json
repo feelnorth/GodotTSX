@@ -22,6 +22,7 @@
     "build:native-runtime-android-release-v8-speed": "node tools/native-runtime-build-toolchain/build-android-v8.cjs --arch=arm64 --binding-profile=speed && node tools/native-runtime-build-toolchain/build-android-v8.cjs --arch=x86_64 --binding-profile=speed && node tests/run-android-v8-emulator-validation.cjs --if-online --profile=speed",
     "build:native-runtime-linux-release": "node tools/native-runtime-build-toolchain/build-linux-desktop.cjs --arch=x86_64",
     "build:native-runtime-macos-release": "node tools/native-runtime-build-toolchain/build-macos-jsc.cjs --arch=universal",
+    "build:native-runtime-ios-release": "node tools/native-runtime-build-toolchain/build-ios-jsc.cjs",
     "build:native-runtime-web-release": "node tools/native-runtime-build-toolchain/build-web-release.cjs",
     "build:web-minigame-static-template": "node tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs --mode=static",
     "build:native-runtime-windows-release-v8": "node tools/native-runtime-build-toolchain/build-windows-v8.cjs",

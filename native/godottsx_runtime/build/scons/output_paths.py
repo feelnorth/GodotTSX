@@ -352,7 +352,7 @@ def runtime_output_path(
     if str(platform_name) == "android":
         return os.path.join("..", "..", "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "android", config_dir, str(arch_name), "libgodottsx_runtime")
     if str(platform_name) == "ios":
-        ios_simulator = str(env.get("ios_simulator", "no")) == "yes"
+        ios_simulator = str(env.get("ios_simulator", "no")).strip().lower() in ("yes", "true", "1")
         ios_suffix = ".simulator" if ios_simulator else ""
         return os.path.join("..", "..", "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "ios", config_dir, "libgodottsx_runtime.ios." + str(target_name) + ios_suffix)
     if str(platform_name) == "macos":

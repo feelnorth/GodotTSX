@@ -1118,7 +1118,7 @@ function ensureStarterHelloScript(projectDir) {
 }
 
 function collectProjectDoctorReport(projectDir, flags = {}) {
-  const { ALL_DOWNLOADABLE_PLATFORMS } = getDownloadRuntimeBinariesMod();
+  const { ALL_DOWNLOADABLE_PLATFORMS, PLATFORM_ARCHIVES } = getDownloadRuntimeBinariesMod();
   const hostPlatform = detectHostDesktopPlatform(process.platform);
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   const version = String(flags.version || process.env.GODOTTSX_RELEASE_TAG || "latest").trim() || "latest";
@@ -1128,8 +1128,8 @@ function collectProjectDoctorReport(projectDir, flags = {}) {
   const repoRuntimes = sourceRepoMode ? checkProjectPlatformBinaries(repoRoot, ALL_DOWNLOADABLE_PLATFORMS) : {};
   for (const p of ALL_DOWNLOADABLE_PLATFORMS) {
     installedRuntimes[p].availableInLocalRepo = Boolean(sourceRepoMode && repoRuntimes[p] && repoRuntimes[p].installed);
-    installedRuntimes[p].cachedArchiveExists = fs.existsSync(
-      path.join(cacheDir, `godottsx-runtime-${p === "windows" ? "windows-x86_64" : p === "macos" ? "macos-universal" : p === "linux" ? "linux-x86_64" : p === "web" ? "web-wasm" : "android"}.tar.gz`),
+    installedRuntimes[p].cachedArchiveExists = Boolean(
+      PLATFORM_ARCHIVES[p] && fs.existsSync(path.join(cacheDir, PLATFORM_ARCHIVES[p])),
     );
   }
   const sdkRuntimeComplete =

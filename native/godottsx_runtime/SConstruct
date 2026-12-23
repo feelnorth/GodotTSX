@@ -28,8 +28,9 @@ from verify_godot_cpp_checkout import verify_godot_cpp_checkout
 
 
 def configure_android_archive_response_file(env, platform_name):
-    if str(platform_name) != "android":
+    if str(platform_name) not in ("android", "linux"):
         return
+    env["MAXLINELENGTH"] = 32768
     env["ARCOM_POSIX"] = env["ARCOM"].replace("$TARGET", "$TARGET.posix").replace("$SOURCES", "$SOURCES.posix")
     env["ARCOM"] = "${TEMPFILE(ARCOM_POSIX)}"
 
