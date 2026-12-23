@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const I18n := preload("res://addons/godottsx_editor/godottsx_i18n.gd")
+
 
 var _status_label: Label
 var _plugins_output: TextEdit
@@ -29,24 +31,24 @@ func set_editor_runtime_getter(cb: Callable) -> void:
 
 func _build_ui() -> void:
 	_status_label = Label.new()
-	_status_label.text = "GodotTSX @tool 隔离运行时与 TS EditorPlugin 状态"
+	_status_label.text = I18n.t("GodotTSX @tool 隔离运行时与 TS EditorPlugin 状态", "GodotTSX @tool Isolated Runtime & TS EditorPlugin Status")
 	add_child(_status_label)
 
-	var btn_row := HBoxContainer.new()
+	var btn_row := HFlowContainer.new()
 	add_child(btn_row)
 
 	var refresh_btn := Button.new()
-	refresh_btn.text = "刷新编辑期 @tool / 插件状态"
+	refresh_btn.text = I18n.t("刷新编辑期 @tool / 插件状态", "Refresh @tool / Plugin Status")
 	refresh_btn.pressed.connect(_on_refresh_pressed)
 	btn_row.add_child(refresh_btn)
 
 	var upgrade_compact_btn := Button.new()
-	upgrade_compact_btn.text = "一键升级项目 SDK 与跨端二进制 (compact)"
+	upgrade_compact_btn.text = I18n.t("一键升级项目 SDK 与跨端二进制 (compact)", "Upgrade SDK & Runtimes (compact)")
 	upgrade_compact_btn.pressed.connect(func(): _run_upgrade("compact"))
 	btn_row.add_child(upgrade_compact_btn)
 
 	var upgrade_speed_btn := Button.new()
-	upgrade_speed_btn.text = "升级并切换至 speed 档案"
+	upgrade_speed_btn.text = I18n.t("升级并切换至 speed 档案", "Upgrade & Switch to speed")
 	upgrade_speed_btn.pressed.connect(func(): _run_upgrade("speed"))
 	btn_row.add_child(upgrade_speed_btn)
 

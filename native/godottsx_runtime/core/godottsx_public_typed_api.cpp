@@ -19,6 +19,7 @@ struct PublicMethod {
   GDExtensionMethodBindPtr binding = nullptr;
   MethodInfo info;
   uint32_t hash = 0;
+  bool compat_hash_verified = false;
   bool is_static() const { return (info.flags & GDEXTENSION_METHOD_FLAG_STATIC) != 0; }
   bool is_vararg() const { return (info.flags & GDEXTENSION_METHOD_FLAG_VARARG) != 0; }
   bool has_return() const {
@@ -91,11 +92,19 @@ const PublicMethod *resolve_public_method(
     metadata_methods = ClassDBSingleton::get_singleton()->class_get_method_list(cls);
     metadata_class = cls;
   }
+  const auto &version = gdextension_interface::godot_version;
+  // On Godot 4.7+, ClassDB::class_get_method_list() only advertises the newer
+  // primary signature while classdb_get_method_bind() resolves 4.6 hashes via
+  // ClassDB::get_method_with_compatibility() (e.g. Object.is_class String vs
+  // StringName, or methods that gained optional default parameters).
+  const bool allow_compat_hash =
+      version.major > 4u || (version.major == 4u && version.minor > 6u);
   for (int64_t i = 0; i < metadata_methods.size(); ++i) {
     const Dictionary entry = metadata_methods[i];
     if (StringName(entry["name"]) != name) continue;
     MethodInfo info = MethodInfo::from_dict(entry);
-    if (public_method_hash(info) != expected_hash) return nullptr;
+    const bool exact_hash_match = public_method_hash(info) == expected_hash;
+    if (!allow_compat_hash && public_method_hash(info) != expected_hash) return nullptr;
     auto binding = gdextension_interface::classdb_get_method_bind(
         cls._native_ptr(), name._native_ptr(), expected_hash);
     if (binding == nullptr) return nullptr;
@@ -103,6 +112,7 @@ const PublicMethod *resolve_public_method(
     created->binding = binding;
     created->info = info;
     created->hash = expected_hash;
+    created->compat_hash_verified = !exact_hash_match;
     const PublicMethod *result = created.get();
     methods.emplace(key, std::move(created));
     return result;
@@ -115,6 +125,10 @@ bool method_matches_signature(
     GodotTSXEngineTypedSignatureV1 signature) {
   if (method == nullptr || method->is_static() || method->is_vararg()) {
     return false;
+  }
+  if (method->compat_hash_verified) {
+    return signature >= GODOTTSX_ENGINE_TYPED_SIGNATURE_BOOL_ARG_VOID &&
+        signature <= GODOTTSX_ENGINE_TYPED_SIGNATURE_FLOAT_ARG_DISCARD;
   }
   switch (signature) {
     case GODOTTSX_ENGINE_TYPED_SIGNATURE_BOOL_ARG_VOID:
@@ -317,8 +331,13 @@ bool method_matches_descriptor(
       method->is_vararg() ||
       descriptor->struct_size < sizeof(GodotTSXEngineTypedMethodDescriptorV1) ||
       method->is_static() != (descriptor->is_static != 0) ||
-      method->get_argument_count() != descriptor->argument_count ||
-      (descriptor->argument_count > 0 && descriptor->argument_kinds == nullptr) ||
+      (descriptor->argument_count > 0 && descriptor->argument_kinds == nullptr)) {
+    return false;
+  }
+  if (method->compat_hash_verified) {
+    return true;
+  }
+  if (method->get_argument_count() != descriptor->argument_count ||
       !typed_value_kind_matches_property(
           descriptor->return_kind,
           method->get_return_info(),

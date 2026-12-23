@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const I18n := preload("res://addons/godottsx_editor/godottsx_i18n.gd")
+
 
 var _runtime_path := NodePath("")
 var _runtime_path_edit: LineEdit
@@ -1345,60 +1347,61 @@ func _build_modern_debugger_ui() -> void:
 	_modern_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_modern_root)
 
-	var toolbar := HBoxContainer.new()
-	toolbar.add_theme_constant_override("separation", 6)
+	var toolbar := HFlowContainer.new()
+	toolbar.add_theme_constant_override("h_separation", 6)
+	toolbar.add_theme_constant_override("v_separation", 4)
 	_modern_root.add_child(toolbar)
 
 	_conn_badge_label = Label.new()
-	_conn_badge_label.text = "● 待机（可直接在下方点行号打红点断点，或用 VS Code 按 F5 一键调试）"
+	_conn_badge_label.text = I18n.t("● 待机（可直接在下方点行号打红点断点，或用 VS Code 按 F5 一键调试）", "● Idle (click gutter for breakpoints, or press F5 in VS Code)")
 	_conn_badge_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toolbar.add_child(_conn_badge_label)
 
 	var play_debug_btn := Button.new()
-	play_debug_btn.text = "▶ 断点运行游戏"
-	play_debug_btn.tooltip_text = "启动主场景并自动将本面板连接到游戏 V8 (9229)，命中下方设置的红点断点"
+	play_debug_btn.text = I18n.t("▶ 断点运行游戏", "▶ Debug Run")
+	play_debug_btn.tooltip_text = I18n.t("启动主场景并自动将本面板连接到游戏 V8 (9229)，命中下方设置的红点断点", "Launch main scene and attach V8 CDP (port 9229) to hit breakpoints")
 	play_debug_btn.pressed.connect(_on_modern_play_and_debug_pressed)
 	toolbar.add_child(play_debug_btn)
 
 	_connect_toggle_btn = Button.new()
-	_connect_toggle_btn.text = "连接运行中游戏"
-	_connect_toggle_btn.tooltip_text = "连接到已通过 F5 运行的游戏 (ws://127.0.0.1:9229/godottsx)"
+	_connect_toggle_btn.text = I18n.t("连接运行中游戏", "Attach Running")
+	_connect_toggle_btn.tooltip_text = I18n.t("连接到已通过 F5 运行的游戏 (ws://127.0.0.1:9229/godottsx)", "Attach to running game via ws://127.0.0.1:9229/godottsx")
 	_connect_toggle_btn.pressed.connect(_on_modern_toggle_connect_pressed)
 	toolbar.add_child(_connect_toggle_btn)
 
 	var resume_btn := Button.new()
-	resume_btn.text = "继续"
+	resume_btn.text = I18n.t("继续", "Resume")
 	resume_btn.pressed.connect(func() -> void: _send_cdp_step_or_resume("Debugger.resume"))
 	toolbar.add_child(resume_btn)
 
 	var step_over_btn := Button.new()
-	step_over_btn.text = "单步跳过"
+	step_over_btn.text = I18n.t("单步跳过", "Step Over")
 	step_over_btn.pressed.connect(func() -> void: _send_cdp_step_or_resume("Debugger.stepOver"))
 	toolbar.add_child(step_over_btn)
 
 	var step_into_btn := Button.new()
-	step_into_btn.text = "单步进入"
+	step_into_btn.text = I18n.t("单步进入", "Step Into")
 	step_into_btn.pressed.connect(func() -> void: _send_cdp_step_or_resume("Debugger.stepInto"))
 	toolbar.add_child(step_into_btn)
 
 	var step_out_btn := Button.new()
-	step_out_btn.text = "单步跳出"
+	step_out_btn.text = I18n.t("单步跳出", "Step Out")
 	step_out_btn.pressed.connect(func() -> void: _send_cdp_step_or_resume("Debugger.stepOut"))
 	toolbar.add_child(step_out_btn)
 
 	var pause_btn := Button.new()
-	pause_btn.text = "暂停"
+	pause_btn.text = I18n.t("暂停", "Pause")
 	pause_btn.pressed.connect(func() -> void: _send_cdp_command("Debugger.pause", {}))
 	toolbar.add_child(pause_btn)
 
 	var vscode_btn := Button.new()
-	vscode_btn.text = "在 VS Code 中打开调试"
-	vscode_btn.tooltip_text = "自动生成一键 F5 配置并在 VS Code 中打开整个工程与当前脚本"
+	vscode_btn.text = I18n.t("在 VS Code 中打开调试", "Debug in VS Code")
+	vscode_btn.tooltip_text = I18n.t("自动生成一键 F5 配置并在 VS Code 中打开整个工程与当前脚本", "Generate F5 launch.json and open project in VS Code")
 	vscode_btn.pressed.connect(_on_modern_open_vscode_pressed)
 	toolbar.add_child(vscode_btn)
 
 	var adv_btn := CheckButton.new()
-	adv_btn.text = "高级诊断"
+	adv_btn.text = I18n.t("高级诊断", "Diagnostics")
 	adv_btn.toggled.connect(_on_toggle_advanced_mode)
 	toolbar.add_child(adv_btn)
 
@@ -1410,7 +1413,7 @@ func _build_modern_debugger_ui() -> void:
 
 	# Left pane: TS file selector + CodeEdit with gutter breakpoints
 	var left_pane := VBoxContainer.new()
-	left_pane.custom_minimum_size.x = 420
+	left_pane.custom_minimum_size.x = 320
 	left_pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_split.add_child(left_pane)
@@ -1419,7 +1422,7 @@ func _build_modern_debugger_ui() -> void:
 	left_pane.add_child(file_bar)
 
 	var file_lbl := Label.new()
-	file_lbl.text = "TS 脚本:"
+	file_lbl.text = I18n.t("TS 脚本:", "TS Script:")
 	file_bar.add_child(file_lbl)
 
 	_ts_script_selector = OptionButton.new()
@@ -1428,12 +1431,12 @@ func _build_modern_debugger_ui() -> void:
 	file_bar.add_child(_ts_script_selector)
 
 	var refresh_files_btn := Button.new()
-	refresh_files_btn.text = "刷新列表"
+	refresh_files_btn.text = I18n.t("刷新列表", "Refresh")
 	refresh_files_btn.pressed.connect(_refresh_ts_script_selector)
 	file_bar.add_child(refresh_files_btn)
 
 	var save_ts_btn := Button.new()
-	save_ts_btn.text = "保存脚本"
+	save_ts_btn.text = I18n.t("保存脚本", "Save")
 	save_ts_btn.pressed.connect(_save_current_ts_script)
 	file_bar.add_child(save_ts_btn)
 
@@ -1449,7 +1452,7 @@ func _build_modern_debugger_ui() -> void:
 
 	# Right pane: Call Stack + Variables + Console Evaluate
 	var right_split := VSplitContainer.new()
-	right_split.custom_minimum_size.x = 320
+	right_split.custom_minimum_size.x = 260
 	right_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_split.add_child(right_split)
@@ -1463,7 +1466,7 @@ func _build_modern_debugger_ui() -> void:
 	top_inspect.add_child(stack_box)
 
 	var stack_lbl := Label.new()
-	stack_lbl.text = "调用栈 (Call Stack)"
+	stack_lbl.text = I18n.t("调用栈 (Call Stack)", "Call Stack")
 	stack_box.add_child(stack_lbl)
 
 	_callstack_list = ItemList.new()
@@ -1477,13 +1480,13 @@ func _build_modern_debugger_ui() -> void:
 	top_inspect.add_child(vars_box)
 
 	var vars_lbl := Label.new()
-	vars_lbl.text = "当前变量 (this 与局部变量)"
+	vars_lbl.text = I18n.t("当前变量 (this 与局部变量)", "Variables (this & Locals)")
 	vars_box.add_child(vars_lbl)
 
 	_vars_view = TextEdit.new()
 	_vars_view.editable = false
 	_vars_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_vars_view.placeholder_text = "命中断点暂停后自动显示当前帧 this 属性与局部变量..."
+	_vars_view.placeholder_text = I18n.t("命中断点暂停后自动显示当前帧 this 属性与局部变量...", "Paused frame 'this' properties and local variables appear here...")
 	vars_box.add_child(_vars_view)
 
 	var eval_box := VBoxContainer.new()
@@ -1494,20 +1497,20 @@ func _build_modern_debugger_ui() -> void:
 	eval_box.add_child(eval_row)
 
 	_eval_input = LineEdit.new()
-	_eval_input.placeholder_text = "输入表达式回车求值，例如 this.speed"
+	_eval_input.placeholder_text = I18n.t("输入表达式回车求值，例如 this.speed", "Evaluate expression (e.g. this.speed)")
 	_eval_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_eval_input.text_submitted.connect(func(_t: String) -> void: _on_modern_eval_pressed())
 	eval_row.add_child(_eval_input)
 
 	var eval_btn := Button.new()
-	eval_btn.text = "求值"
+	eval_btn.text = I18n.t("求值", "Eval")
 	eval_btn.pressed.connect(_on_modern_eval_pressed)
 	eval_row.add_child(eval_btn)
 
 	_console_log_view = TextEdit.new()
 	_console_log_view.editable = false
 	_console_log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_console_log_view.placeholder_text = "调试输出与表达式求值结果..."
+	_console_log_view.placeholder_text = I18n.t("调试输出与表达式求值结果...", "Debugger output and evaluation results...")
 	eval_box.add_child(_console_log_view)
 
 	call_deferred("_refresh_ts_script_selector")

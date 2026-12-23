@@ -1,6 +1,6 @@
 {
   "name": "godottsx",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Godot Windows V8 high-performance TypeScript runtime and generated API bindings.",

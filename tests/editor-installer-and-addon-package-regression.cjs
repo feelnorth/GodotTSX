@@ -132,7 +132,7 @@ async function main() {
   try {
     // 1. 验证 godottsx-addon.zip 与 godottsx-toolchain.tar.gz 打包及纯净度（含无参默认版本从根 package.json 推导）
     const rootPkgVersion = String(JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8")).version || "").trim();
-    assert.equal(rootPkgVersion, "0.1.0", "根 package.json 产品基础版本应为 0.1.0");
+    assert.equal(rootPkgVersion, "0.1.1", "根 package.json 产品基础版本应为 0.1.1");
     const defaultDistDir = path.join(tmpRoot, "addon-dist-default");
     const prevEnvTag = process.env.GODOTTSX_RELEASE_TAG;
     delete process.env.GODOTTSX_RELEASE_TAG;
@@ -143,7 +143,7 @@ async function main() {
       if (prevEnvTag !== undefined) process.env.GODOTTSX_RELEASE_TAG = prevEnvTag;
     }
     assert.equal(defaultPkgReport.ok, true);
-    assert.equal(defaultPkgReport.version, `v${rootPkgVersion}`, "无 --version 与环境变量时默认版本应由根 package.json 推导为 v0.1.0");
+    assert.equal(defaultPkgReport.version, `v${rootPkgVersion}`, "无 --version 与环境变量时默认版本应由根 package.json 推导为 v0.1.1");
     assert.equal(defaultPkgReport.baseVersion, rootPkgVersion);
     assert.equal(defaultPkgReport.toolchainManifest.version, `v${rootPkgVersion}`);
     assert.equal(defaultPkgReport.toolchainManifest.baseVersion, rootPkgVersion);
@@ -157,8 +157,11 @@ async function main() {
     assert.equal(pkgReport.toolchainManifest.baseVersion, rootPkgVersion);
     assert.ok(fs.existsSync(pkgReport.addonZipPath), "godottsx-addon.zip 必须生成");
     assert.ok(pkgReport.addonBytes > 5000 && pkgReport.addonBytes < 512 * 1024, `addon zip 必须轻量（当前 ${pkgReport.addonBytes} 字节）`);
+    assert.ok(fs.existsSync(pkgReport.assetLibZipPath), "godottsx-assetlib.zip（Godot AssetLib 外壳包装版）必须生成");
+    assert.equal(pkgReport.assetLibRootDir, "godottsx-v0.1.0-test/");
     assert.ok(pkgReport.entries.includes("addons/godottsx_editor/plugin.cfg"));
     assert.ok(pkgReport.entries.includes("addons/godottsx_editor/plugin.gd"));
+    assert.ok(pkgReport.entries.includes("addons/godottsx_editor/godottsx_i18n.gd"));
     assert.ok(pkgReport.entries.includes("addons/godottsx_editor/godottsx_installer_panel.gd"));
     assert.ok(pkgReport.entries.includes("addons/godottsx_editor/installer_manifest.json"));
     assert.ok(pkgReport.entries.includes("addons/godottsx_editor/templates/godottsx_runtime.gdextension.template"));
@@ -211,7 +214,7 @@ async function main() {
     assert.ok(fs.existsSync(path.join(blankProj, ".vscode/launch.json")));
     const generatedSdkPkg = JSON.parse(fs.readFileSync(path.join(blankProj, "libs/godottsx/package.json"), "utf8"));
     assert.equal(generatedSdkPkg.name, "godottsx");
-    assert.equal(generatedSdkPkg.version, rootPkgVersion, "源码模式生成的 libs/godottsx/package.json 版本必须匹配根产品版本 0.1.0");
+    assert.equal(generatedSdkPkg.version, rootPkgVersion, "源码模式生成的 libs/godottsx/package.json 版本必须匹配根产品版本 0.1.1");
     assert.equal(generatedSdkPkg.main, "./sdk/godottsx/index.js");
     assert.equal(generatedSdkPkg.types, "./types/index.d.ts");
 

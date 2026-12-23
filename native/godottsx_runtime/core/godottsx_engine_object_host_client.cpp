@@ -70,10 +70,20 @@ LoadedEngineObjectHost load_engine_object_host() {
       std::strcmp(
           host->build_fingerprint,
           GODOTTSX_ENGINE_OBJECT_HOST_BUILD_FINGERPRINT) != 0 ||
+#if GODOTTSX_PUBLIC_GDEXTENSION
+      // Public GDExtension builds rely solely on Godot's forward-compatible
+      // public C ABI (4.6+), so newer 4.x minor releases (4.7, 4.8, ...) are
+      // valid hosts for a 4.6-targeted runtime binary.
+      host->godot_version_major !=
+          GODOTTSX_ENGINE_OBJECT_HOST_GODOT_MAJOR ||
+      host->godot_version_minor <
+          GODOTTSX_ENGINE_OBJECT_HOST_GODOT_MINOR ||
+#else
       host->godot_version_major !=
           GODOTTSX_ENGINE_OBJECT_HOST_GODOT_MAJOR ||
       host->godot_version_minor !=
           GODOTTSX_ENGINE_OBJECT_HOST_GODOT_MINOR ||
+#endif
       host->open_session == nullptr || host->begin_close == nullptr ||
       host->finish_close == nullptr || host->resolve_class == nullptr ||
       host->construct == nullptr || host->abort_constructed == nullptr ||

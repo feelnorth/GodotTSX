@@ -2,17 +2,18 @@
 
 [English](../en/01_install.md) | **简体中文**
 
-本文介绍如何把 GodotTSX `v0.1.0` 接入全新的或已有的 Godot 4.6 项目。独立离线/在线安装路线与完整源码仓库路线均保留。
+本文介绍如何把 GodotTSX `v0.1.1` 接入全新的或已有的 Godot 4.6–4.8 项目。独立离线/在线安装路线与完整源码仓库路线均保留。
 
 ---
 
 ## 0. 先选择同一版本的发行资产
 
-从 [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择目标发行条目（例如 `v0.1.0`，下文示例统一用 `$releaseTag` 变量表示），切勿混合不同条目的文件。将下载的归档与 `SHA256SUMS.txt` 统一放到一个独立的下载目录（例如 `$downloadDir`），不要直接堆在 Godot 项目目录内。
+从 [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择目标发行条目（例如 `v0.1.1`，下文示例统一用 `$releaseTag` 变量表示），切勿混合不同条目的文件。将下载的归档与 `SHA256SUMS.txt` 统一放到一个独立的下载目录（例如 `$downloadDir`），不要直接堆在 Godot 项目目录内。
 
 | 资产 | 用途 |
 | --- | --- |
-| `godottsx-addon.zip` | 轻量 Godot 编辑器插件，包含 Installer 与 Studio 面板。 |
+| `godottsx-addon.zip` | 轻量 Godot 编辑器插件，包含中英双语自适应 Installer 与 Studio 面板（根路径直接为 `addons/godottsx_editor/`，适合手动解压到项目根）。 |
+| `godottsx-assetlib.zip` | 同款编辑器插件的 Godot Asset Library 专用包（外层带单级 `godottsx-<version>/` 目录，适配编辑器默认的“忽略资产根目录”安装行为）。 |
 | `godottsx-toolchain.tar.gz` | 独立 CLI、SDK、声明文件、Web/小游戏工具和模板。 |
 | `godottsx-runtime-windows-x86_64.tar.gz` | Windows x86_64 V8 运行库，含 compact、speed 及对应 shipping 变体。 |
 | `godottsx-runtime-macos-universal.tar.gz` | macOS Universal (arm64 + x86_64) JavaScriptCore 运行库。 |
@@ -23,7 +24,7 @@
 | `godottsx-runtime-all-platforms.tar.gz` | 合并本次发布包含的全部平台运行库。 |
 | `SHA256SUMS.txt` | 对上述归档做 SHA-256 校验。 |
 
-本地离线实机验收在 Windows x86_64 上使用官方 Godot 4.6.2 标准版实测了 V8 compact 与 speed 两档，在 Web 静态单 WASM、H5、微信和抖音项目生成上做了离线验证。真实小游戏开发工具与真机环境请结合目标平台工具复测。
+本地离线实机验收在 Windows x86_64 上使用官方原版 Godot **4.6.2 / 4.7.2 / 4.8** 实测了原生 GDExtension V8 运行库、双语编辑器面板与完整 3D 示例闭环，并在 4.6.2 上实测了 V8 compact 与 speed 两档以及 Web 静态单 WASM（对应 Godot 4.6.2）、H5、微信和抖音项目生成。真实小游戏开发工具与真机环境请结合目标平台工具复测。
 
 ---
 
@@ -31,7 +32,8 @@
 
 普通项目接入需要：
 
-- **Godot Engine**：官方标准版 **Godot 4.6.2** 或更高版本，不需要 `.NET` 版，也不需要自行编译编辑器。
+- **Godot Engine**：官方标准版 **Godot 4.6.2 – 4.8**（原生 GDExtension 已实机验证 4.6.2 / 4.7.2 / 4.8；Web/小游戏静态单 WASM 模板对应 4.6.2），不需要 `.NET` 版，也不需要自行编译编辑器。
+- **编辑器界面语言**：**GodotTSX Studio** 会自动跟随 Godot 编辑器语言切换 **中文 / English**（中文环境显示简体中文，非中文环境默认显示英文），也可在项目设置 `godottsx/editor/language` 中显式设置为 `"auto"`、`"zh"` 或 `"en"`。
 - **Node.js**：`v20.0.0` 或更高版本，用于运行独立 CLI 和 TypeScript 工具链。
 - **代码编辑器**：推荐 Visual Studio Code。
 
@@ -56,7 +58,7 @@ node tools/windows-v8-public-gdextension/official-godot-receipts.cjs
 ```powershell
 $downloadDir = "D:\Downloads\godottsx-release"
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "v0.1.0" # 替换为所选 GodotTSX 发行条目的实际标签
+$releaseTag = "v0.1.1" # 替换为所选 GodotTSX 发行条目的实际标签
 
 $sumsPath = Join-Path $downloadDir "SHA256SUMS.txt"
 if (-not (Test-Path -LiteralPath $sumsPath)) { throw "Missing SHA256SUMS.txt: $sumsPath" }

@@ -2,6 +2,7 @@
 extends EditorPlugin
 
 
+const I18n := preload("res://addons/godottsx_editor/godottsx_i18n.gd")
 const ScriptsPanel := preload("res://addons/godottsx_editor/godottsx_scripts_panel.gd")
 const DebuggerPanel := preload("res://addons/godottsx_editor/godottsx_debugger_panel.gd")
 const TrimExportPanel := preload("res://addons/godottsx_editor/godottsx_trim_export_panel.gd")
@@ -24,6 +25,7 @@ var _ts_file_mtimes: Dictionary = {}
 var _bg_watch_accum := 0.0
 var _async_cli_next_id := 0
 var _async_cli_callbacks: Dictionary = {}
+var _registered_tool_menu_items: Array[String] = []
 
 
 func _enter_tree() -> void:
@@ -37,13 +39,13 @@ func _enter_tree() -> void:
 	_scripts_panel.call("set_cli_runner", Callable(self, "_run_godottsx_cli"))
 	_scripts_panel.call("set_async_cli_runner", Callable(self, "run_godottsx_cli_async"))
 	_studio_tabs.add_child(_scripts_panel)
-	_studio_tabs.set_tab_title(0, "TS 构建与监听")
+	_studio_tabs.set_tab_title(0, I18n.t("TS 构建与监听", "TS Build & Watch"))
 
 	_panel = DebuggerPanel.new()
 	_panel.name = "DebuggerPanel"
 	_panel.call("set_editor_plugin", self)
 	_studio_tabs.add_child(_panel)
-	_studio_tabs.set_tab_title(1, "源码与 CDP 调试")
+	_studio_tabs.set_tab_title(1, I18n.t("源码与 CDP 调试", "Source & CDP Debugger"))
 
 	_trim_panel = TrimExportPanel.new()
 	_trim_panel.name = "TrimExportPanel"
@@ -53,7 +55,7 @@ func _enter_tree() -> void:
 	if _trim_panel.has_method("set_installer_callback"):
 		_trim_panel.call("set_installer_callback", Callable(self, "open_installer_window"))
 	_studio_tabs.add_child(_trim_panel)
-	_studio_tabs.set_tab_title(2, "构建与全平台发布")
+	_studio_tabs.set_tab_title(2, I18n.t("构建与全平台发布", "Build & Export"))
 
 	_tools_panel = ToolsPanel.new()
 	_tools_panel.name = "ToolsPluginPanel"
@@ -61,7 +63,7 @@ func _enter_tree() -> void:
 	_tools_panel.call("set_async_cli_runner", Callable(self, "run_godottsx_cli_async"))
 	_tools_panel.call("set_editor_runtime_getter", Callable(self, "ensure_editor_tool_runtime"))
 	_studio_tabs.add_child(_tools_panel)
-	_studio_tabs.set_tab_title(3, "@tool 与插件")
+	_studio_tabs.set_tab_title(3, I18n.t("@tool 与插件", "@tool & Plugins"))
 
 	add_control_to_bottom_panel(_studio_tabs, "GodotTSX Studio")
 
@@ -90,14 +92,21 @@ func _enter_tree() -> void:
 		ensure_vscode_launch_json()
 		ensure_editor_tool_runtime()
 		_ts_file_mtimes = _scan_ts_mtimes()
-		add_tool_menu_item("GodotTSX: 一键安装与环境向导 (Installer)...", Callable(self, "_menu_open_installer_window"))
-		add_tool_menu_item("GodotTSX: 打开构建与全平台发布中心...", Callable(self, "_menu_open_export_center_window"))
-		add_tool_menu_item("GodotTSX: 打开 TS 构建与调试面板", Callable(self, "_menu_open_scripts_tab"))
-		add_tool_menu_item("GodotTSX: 后台重编 TS Bundle", Callable(self, "_menu_rebuild_bundle"))
-		add_tool_menu_item("GodotTSX: 生成 VS Code 调试配置 (9229)", Callable(self, "_menu_write_vscode_launch"))
-		add_tool_menu_item("GodotTSX: 运行引擎裁剪体检", Callable(self, "_menu_run_trim_scan"))
-		add_tool_menu_item("GodotTSX: 一键导出国内 13 大小游戏与快游戏", Callable(self, "_menu_export_all_minigames"))
-		add_tool_menu_item("GodotTSX: 一键生成 HarmonyOS NEXT 鸿蒙原生工程", Callable(self, "_menu_prepare_ohos"))
+		var menu_specs := [
+			[I18n.t("GodotTSX: 一键安装与环境向导 (Installer)...", "GodotTSX: One-Click Installer & Setup Wizard..."), Callable(self, "_menu_open_installer_window")],
+			[I18n.t("GodotTSX: 打开构建与全平台发布中心...", "GodotTSX: Open Build & Multi-Platform Export Center..."), Callable(self, "_menu_open_export_center_window")],
+			[I18n.t("GodotTSX: 打开 TS 构建与调试面板", "GodotTSX: Open TS Build & Debugger Panel"), Callable(self, "_menu_open_scripts_tab")],
+			[I18n.t("GodotTSX: 后台重编 TS Bundle", "GodotTSX: Rebuild TS Bundle in Background"), Callable(self, "_menu_rebuild_bundle")],
+			[I18n.t("GodotTSX: 生成 VS Code 调试配置 (9229)", "GodotTSX: Generate VS Code Debug Config (9229)"), Callable(self, "_menu_write_vscode_launch")],
+			[I18n.t("GodotTSX: 运行引擎裁剪体检", "GodotTSX: Run Engine Trim Compatibility Scan"), Callable(self, "_menu_run_trim_scan")],
+			[I18n.t("GodotTSX: 一键导出国内 13 大小游戏与快游戏", "GodotTSX: Export All 13 Mini-Game & Quick-Game Targets"), Callable(self, "_menu_export_all_minigames")],
+			[I18n.t("GodotTSX: 一键生成 HarmonyOS NEXT 鸿蒙原生工程", "GodotTSX: Prepare HarmonyOS NEXT Project"), Callable(self, "_menu_prepare_ohos")]
+		]
+		_registered_tool_menu_items.clear()
+		for spec in menu_specs:
+			var label := String(spec[0])
+			add_tool_menu_item(label, spec[1])
+			_registered_tool_menu_items.append(label)
 		var ei := get_editor_interface()
 		if ei != null and ei.get_resource_filesystem() != null:
 			var fs_sig := ei.get_resource_filesystem().filesystem_changed
@@ -113,14 +122,9 @@ func _exit_tree() -> void:
 				_export_plugin.call("restore_release_dll_if_needed")
 			remove_export_plugin(_export_plugin)
 			_export_plugin = null
-		remove_tool_menu_item("GodotTSX: 一键安装与环境向导 (Installer)...")
-		remove_tool_menu_item("GodotTSX: 打开构建与全平台发布中心...")
-		remove_tool_menu_item("GodotTSX: 打开 TS 构建与调试面板")
-		remove_tool_menu_item("GodotTSX: 后台重编 TS Bundle")
-		remove_tool_menu_item("GodotTSX: 生成 VS Code 调试配置 (9229)")
-		remove_tool_menu_item("GodotTSX: 运行引擎裁剪体检")
-		remove_tool_menu_item("GodotTSX: 一键导出国内 13 大小游戏与快游戏")
-		remove_tool_menu_item("GodotTSX: 一键生成 HarmonyOS NEXT 鸿蒙原生工程")
+		for label in _registered_tool_menu_items:
+			remove_tool_menu_item(label)
+		_registered_tool_menu_items.clear()
 		var ei := get_editor_interface()
 		if ei != null and ei.get_resource_filesystem() != null:
 			var fs_sig := ei.get_resource_filesystem().filesystem_changed

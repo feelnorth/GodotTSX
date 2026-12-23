@@ -244,10 +244,10 @@ function collectEditorAddonEntries(version, repo, baseVersion = readRootProductB
     `此轻量编辑器插件属于 GodotTSX \`${version}\` 发行条目的一部分，请勿混用不同版本的资产。`,
     "",
     "## First steps / 快速开始",
-    "1. Download `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the runtime archive(s) you need (e.g., `godottsx-runtime-windows-x86_64.tar.gz`, `godottsx-runtime-macos-universal.tar.gz`, `godottsx-runtime-linux-x86_64.tar.gz`, `godottsx-runtime-android.tar.gz`, `godottsx-runtime-web-wasm.tar.gz`, or `godottsx-runtime-all-platforms.tar.gz`), and `SHA256SUMS.txt` from the same release entry, and verify the selected archives against `SHA256SUMS.txt` before extracting or copying.",
+    "1. Download `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the runtime archive(s) you need (e.g., `godottsx-runtime-windows-x86_64.tar.gz`, `godottsx-runtime-macos-universal.tar.gz`, `godottsx-runtime-linux-x86_64.tar.gz`, `godottsx-runtime-android.tar.gz`, `godottsx-runtime-ios.tar.gz`, `godottsx-runtime-web-wasm.tar.gz`, or `godottsx-runtime-all-platforms.tar.gz`), and `SHA256SUMS.txt` from the same release entry, and verify the selected archives against `SHA256SUMS.txt` before extracting or copying.",
     "   从同一个发行条目下载插件、独立工具链、所需运行时归档和 `SHA256SUMS.txt`，在解压和复制前先按 `SHA256SUMS.txt` 校验所选归档。",
-    "2. Extract `addons/` into a Godot 4.6.2+ project root (keep existing scenes, scripts, and config).",
-    "   将 `addons/` 解压到 Godot 4.6.2+ 项目根目录（保留项目原有场景、脚本和配置）。",
+    "2. Extract `addons/` into a Godot 4.6+ (4.6 / 4.7 / 4.8) project root (keep existing scenes, scripts, and config). For Godot Asset Library installation, use `godottsx-assetlib.zip` which wraps `addons/` in a single root folder for Godot's default 'Ignore asset root' behavior.",
+    "   将 `addons/` 解压到 Godot 4.6+（4.6 / 4.7 / 4.8）项目根目录（保留项目原有场景、脚本和配置）。若通过 Godot 官方插件商店安装，请使用自带顶层外壳目录的 `godottsx-assetlib.zip`。",
     "3. Open **Project -> Project Settings -> Plugins** and enable **GodotTSX Studio**.",
     "   打开 **项目 -> 项目设置 -> 插件**，启用 **GodotTSX Studio**。",
     `4. In **GodotTSX Installer**, select release tag \`${version}\` (or \`latest\` for the newest formal release), choose \`compact\` or \`speed\`, and click **「一键安装所选平台并初始化项目」**.`,
@@ -716,6 +716,20 @@ function packageGodotAddon(rawArgv = process.argv.slice(2)) {
   fs.writeFileSync(addonZipPath, zipBuf);
   const addonSha256 = crypto.createHash("sha256").update(zipBuf).digest("hex");
 
+  // Also emit a Godot Asset Library archive wrapped in a single top-level root
+  // folder (`godottsx-<version>/addons/godottsx_editor/...`) so Godot's default
+  // `Ignore asset root` installer option strips only the wrapper folder and
+  // lands the plugin cleanly at `res://addons/godottsx_editor/`.
+  const safeRootName = `godottsx-${String(options.version || "addon").replace(/[^A-Za-z0-9._-]+/g, "-")}`;
+  const assetLibEntries = entries.map((entry) => ({
+    name: `${safeRootName}/${entry.name}`,
+    data: entry.data,
+  }));
+  const assetLibZipBuf = buildZipBuffer(assetLibEntries);
+  const assetLibZipPath = path.join(options.outDir, "godottsx-assetlib.zip");
+  fs.writeFileSync(assetLibZipPath, assetLibZipBuf);
+  const assetLibSha256 = crypto.createHash("sha256").update(assetLibZipBuf).digest("hex");
+
   let toolchainTarPath = "";
   let toolchainBytes = 0;
   let toolchainSha256 = "";
@@ -739,6 +753,10 @@ function packageGodotAddon(rawArgv = process.argv.slice(2)) {
     addonZipPath,
     addonBytes: zipBuf.length,
     addonSha256,
+    assetLibZipPath,
+    assetLibBytes: assetLibZipBuf.length,
+    assetLibSha256,
+    assetLibRootDir: `${safeRootName}/`,
     entryCount: entries.length,
     entries: entries.map((e) => e.name),
     toolchainTarPath,

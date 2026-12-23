@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const I18n := preload("res://addons/godottsx_editor/godottsx_i18n.gd")
+
 
 const EXPORT_PROFILES_SCHEMA := "godottsx-export-profiles-v1"
 
@@ -460,7 +462,7 @@ static func create_standalone_export_window(
 ) -> Window:
 	var win := Window.new()
 	win.name = "GodotTSXBuildExportCenterWindow"
-	win.title = "GodotTSX 构建与全平台发布中心 (Build & Export Profiles)"
+	win.title = I18n.t("GodotTSX 构建与全平台发布中心 (Build & Export Profiles)", "GodotTSX Build & Multi-Platform Export Center")
 	win.size = Vector2i(1060, 700)
 	win.min_size = Vector2i(760, 480)
 
@@ -668,8 +670,8 @@ func _set_form_row_visible(row: Dictionary, is_vis: bool) -> void:
 
 func _create_profile_dropdown() -> OptionButton:
 	var opt := OptionButton.new()
-	opt.add_item("compact（包体体积优先）", 0)
-	opt.add_item("speed（高频吞吐优先）", 1)
+	opt.add_item(I18n.t("compact（包体体积优先）", "compact (Smaller binary size)"), 0)
+	opt.add_item(I18n.t("speed（高频吞吐优先）", "speed (Maximum runtime throughput)"), 1)
 	opt.item_selected.connect(_on_any_profile_option_selected)
 	return opt
 
@@ -714,13 +716,13 @@ func _build_left_navigation_sidebar(parent: Control) -> void:
 	sidebar_card.add_child(side_vbox)
 
 	var nav_title := Label.new()
-	nav_title.text = "发布目标平台 (Build Profiles)"
+	nav_title.text = I18n.t("发布目标平台 (Build Profiles)", "Build Profiles / Targets")
 	nav_title.add_theme_font_size_override("font_size", 12)
 	nav_title.modulate = Color(0.75, 0.80, 0.88)
 	side_vbox.add_child(nav_title)
 
 	_target_filter_edit = LineEdit.new()
-	_target_filter_edit.placeholder_text = "搜索平台 (如 qq / rpk / 鸿蒙)..."
+	_target_filter_edit.placeholder_text = I18n.t("搜索平台 (如 qq / rpk / 鸿蒙)...", "Filter targets (e.g. windows / ios / web)...")
 	_target_filter_edit.clear_button_enabled = true
 	_target_filter_edit.text_changed.connect(_on_target_filter_changed)
 	side_vbox.add_child(_target_filter_edit)
@@ -778,27 +780,27 @@ func _build_right_workspace(parent: Control) -> void:
 	header_row.add_child(header_btns)
 
 	_audit_pkg_btn = Button.new()
-	_audit_pkg_btn.text = "包体与贴图体检"
-	_audit_pkg_btn.tooltip_text = "检查 4MB/30MB 包体红线、.pck Top-N 大文件归因及移动端 ETC2/ASTC 贴图防黑块合规性"
+	_audit_pkg_btn.text = I18n.t("包体与贴图体检", "Audit Size & Textures")
+	_audit_pkg_btn.tooltip_text = I18n.t("检查 4MB/30MB 包体红线、.pck Top-N 大文件归因及移动端 ETC2/ASTC 贴图防黑块合规性", "Audit 4MB/30MB package limits, .pck large assets, and ETC2/ASTC mobile texture compliance")
 	_audit_pkg_btn.visible = false
 	_audit_pkg_btn.pressed.connect(_on_audit_minigame_pressed)
 	header_btns.add_child(_audit_pkg_btn)
 
 	_open_devtools_btn = Button.new()
-	_open_devtools_btn.text = "开发者工具预览"
-	_open_devtools_btn.tooltip_text = "自动寻址并拉起当前平台对应的官方开发者工具 / DevEco Studio 打开导出目录"
+	_open_devtools_btn.text = I18n.t("开发者工具预览", "Open DevTools")
+	_open_devtools_btn.tooltip_text = I18n.t("自动寻址并拉起当前平台对应的官方开发者工具 / DevEco Studio 打开导出目录", "Launch platform DevTools / DevEco Studio on the export directory")
 	_open_devtools_btn.visible = false
 	_open_devtools_btn.pressed.connect(_on_open_devtools_pressed)
 	header_btns.add_child(_open_devtools_btn)
 
 	_open_output_dir_btn = Button.new()
-	_open_output_dir_btn.text = "打开目录"
+	_open_output_dir_btn.text = I18n.t("打开目录", "Open Folder")
 	_open_output_dir_btn.pressed.connect(_on_open_output_dir_pressed)
 	header_btns.add_child(_open_output_dir_btn)
 
 	_popout_window_btn = Button.new()
-	_popout_window_btn.text = "↗ 独立大窗"
-	_popout_window_btn.tooltip_text = "在宽敞的独立窗口中打开构建与全平台发布中心"
+	_popout_window_btn.text = I18n.t("↗ 独立大窗", "↗ Pop Out")
+	_popout_window_btn.tooltip_text = I18n.t("在宽敞的独立窗口中打开构建与全平台发布中心", "Open Build & Export Center in a standalone window")
 	_popout_window_btn.visible = false
 	_popout_window_btn.pressed.connect(_on_popout_window_pressed)
 	header_btns.add_child(_popout_window_btn)
@@ -826,12 +828,12 @@ func _build_right_workspace(parent: Control) -> void:
 	mod_row.add_child(_runtime_module_banner_lbl)
 
 	_runtime_module_install_btn = Button.new()
-	_runtime_module_install_btn.text = "一键安装该平台运行库"
+	_runtime_module_install_btn.text = I18n.t("一键安装该平台运行库", "Install Runtime Module")
 	_runtime_module_install_btn.pressed.connect(_on_install_missing_runtime_module_pressed)
 	mod_row.add_child(_runtime_module_install_btn)
 
 	_runtime_module_open_installer_btn = Button.new()
-	_runtime_module_open_installer_btn.text = "打开安装向导"
+	_runtime_module_open_installer_btn.text = I18n.t("打开安装向导", "Open Installer")
 	_runtime_module_open_installer_btn.visible = _installer_callback.is_valid()
 	_runtime_module_open_installer_btn.pressed.connect(_on_open_installer_from_export_pressed)
 	mod_row.add_child(_runtime_module_open_installer_btn)
@@ -899,25 +901,25 @@ func _build_right_workspace(parent: Control) -> void:
 	footer_card.add_child(footer_row)
 
 	_footer_status_label = Label.new()
-	_footer_status_label.text = "就绪"
+	_footer_status_label.text = I18n.t("就绪", "Ready")
 	_footer_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_footer_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_footer_status_label.modulate = Color(0.76, 0.81, 0.88)
 	footer_row.add_child(_footer_status_label)
 
 	_save_profiles_btn = Button.new()
-	_save_profiles_btn.text = "保存配置"
-	_save_profiles_btn.tooltip_text = "将所有平台的导出设置持久化保存至 .godottsx/export-profiles.json"
+	_save_profiles_btn.text = I18n.t("保存配置", "Save Profiles")
+	_save_profiles_btn.tooltip_text = I18n.t("将所有平台的导出设置持久化保存至 .godottsx/export-profiles.json", "Save all target export settings to .godottsx/export-profiles.json")
 	_save_profiles_btn.pressed.connect(_on_save_profiles_pressed)
 	footer_row.add_child(_save_profiles_btn)
 
 	_toggle_log_btn = Button.new()
-	_toggle_log_btn.text = "构建日志 ▴"
+	_toggle_log_btn.text = I18n.t("构建日志 ▴", "Build Log ▴")
 	_toggle_log_btn.pressed.connect(_on_toggle_log_pressed)
 	footer_row.add_child(_toggle_log_btn)
 
 	_clear_log_btn = Button.new()
-	_clear_log_btn.text = "清空"
+	_clear_log_btn.text = I18n.t("清空", "Clear")
 	_clear_log_btn.visible = false
 	_clear_log_btn.pressed.connect(_on_clear_log_pressed)
 	footer_row.add_child(_clear_log_btn)
@@ -954,31 +956,31 @@ func _build_page_windows(stack: Control) -> void:
 	stack.add_child(page)
 	_pages_by_key["windows"] = page
 
-	var sec := _create_section_card(page, "Windows 桌面端构建与代码加固设置")
+	var sec := _create_section_card(page, I18n.t("Windows 桌面端构建与代码加固设置", "Windows Desktop Build & Release Hardening"))
 	var grid := _create_form_grid(sec)
 
 	_win_out_edit = LineEdit.new()
-	_win_out_edit.placeholder_text = "默认 build/windows（留空输出到项目默认目录）"
-	_add_form_row(grid, "输出目录", _win_out_edit)
+	_win_out_edit.placeholder_text = I18n.t("默认 build/windows（留空输出到项目默认目录）", "Default: build/windows")
+	_add_form_row(grid, I18n.t("输出目录", "Output Directory"), _win_out_edit)
 
 	_win_profile_option = _create_profile_dropdown()
-	_add_form_row(grid, "绑定性能档案", _win_profile_option)
+	_add_form_row(grid, I18n.t("绑定性能档案", "Binding Profile"), _win_profile_option)
 
 	_protect_win_check = CheckBox.new()
-	_protect_win_check.text = "启用 V8 无源码字节码 + AEAD 加密加固 (.jse + 密钥烙印 Shipping DLL)"
+	_protect_win_check.text = I18n.t("启用 V8 无源码字节码 + AEAD 加密加固 (.jse + 密钥烙印 Shipping DLL)", "Enable V8 source-free bytecode + AEAD encryption (.jse + Shipping DLL)")
 	_protect_win_check.button_pressed = bool(ProjectSettings.get_setting("godottsx/security/protect_windows_release", true))
 	_protect_win_check.toggled.connect(_on_protect_win_toggled)
-	_add_form_row(grid, "正式包加密保护", _protect_win_check)
+	_add_form_row(grid, I18n.t("正式包加密保护", "Release Protection"), _protect_win_check)
 
 	_win_gdclass_aot_check = CheckBox.new()
-	_win_gdclass_aot_check.text = "启用 TS2CPP v2 强类型脚本转 C++20 机器码 (--gdclass-aot)"
+	_win_gdclass_aot_check.text = I18n.t("启用 TS2CPP v2 强类型脚本转 C++20 机器码 (--gdclass-aot)", "Enable TS2CPP v2 C++20 AOT compilation (--gdclass-aot)")
 	_win_gdclass_aot_check.button_pressed = false
-	_add_form_row(grid, "TS2CPP 机器码化", _win_gdclass_aot_check)
+	_add_form_row(grid, I18n.t("TS2CPP 机器码化", "TS2CPP AOT"), _win_gdclass_aot_check)
 
 	_win_trim_bindings_check = CheckBox.new()
-	_win_trim_bindings_check.text = "物理裁掉项目未引用的 Godot 引擎类绑定 (--trim-bindings)"
+	_win_trim_bindings_check.text = I18n.t("物理裁掉项目未引用的 Godot 引擎类绑定 (--trim-bindings)", "Strip unused Godot C++ class bindings (--trim-bindings)")
 	_win_trim_bindings_check.button_pressed = false
-	_add_form_row(grid, "绑定层物理裁剪", _win_trim_bindings_check)
+	_add_form_row(grid, I18n.t("绑定层物理裁剪", "Trim Bindings"), _win_trim_bindings_check)
 
 
 func _build_page_macos(stack: Control) -> void:
@@ -1484,6 +1486,55 @@ func _build_page_engine_trim(stack: Control) -> void:
 	util_row.add_child(gen_py_btn)
 
 
+const TARGET_GROUP_LABELS_EN := {
+	"桌面与主机端": "Desktop & Console",
+	"原生移动与鸿蒙": "Native Mobile & HarmonyOS",
+	"国内小游戏 (8 平台)": "Mini-Games (8 Platforms)",
+	"硬件快游戏 (.rpk)": "Quick-Games (.rpk)",
+	"海外 WebGL2 / 出海 H5": "WebGL2 / HTML5",
+	"批量与引擎管线": "Batch & Pipeline Tools"
+}
+
+const TARGET_ITEMS_EN := {
+	"windows": {"tree": "Windows Desktop (.exe)", "title": "Windows Desktop Release (.exe)", "cta": "Build Windows Release"},
+	"macos": {"tree": "macOS Universal (.dylib / JSC)", "title": "macOS Universal Desktop (arm64 + x64)", "cta": "Build macOS Release"},
+	"linux": {"tree": "Linux x64 (.so / Steam Deck)", "title": "Linux x86_64 / SteamOS Desktop", "cta": "Build Linux Release"},
+	"android": {"tree": "Android Native (.apk)", "title": "Android Native Hardened (.apk)", "cta": "Build Android APK"},
+	"ios": {"tree": "iOS / macOS (JSC AOT)", "title": "iOS / macOS Static AOT Project", "cta": "Generate iOS AOT Project"},
+	"ohos": {"tree": "HarmonyOS NEXT (.hap)", "title": "HarmonyOS NEXT Native Project", "cta": "Generate HarmonyOS Project"},
+	"wechat": {"tree": "WeChat Mini-Game (wx)", "title": "WeChat Mini-Game Package", "cta": "Export WeChat Mini-Game"},
+	"douyin": {"tree": "Douyin Mini-Game (tt)", "title": "Douyin Mini-Game Package", "cta": "Export Douyin Mini-Game"},
+	"qq": {"tree": "QQ Mini-Game (qq)", "title": "QQ Mini-Game Package", "cta": "Export QQ Mini-Game"},
+	"alipay": {"tree": "Alipay Mini-Game (my)", "title": "Alipay Mini-Game Package", "cta": "Export Alipay Mini-Game"},
+	"taobao": {"tree": "Taobao Mini-Game (my)", "title": "Taobao Mini-Game Package", "cta": "Export Taobao Mini-Game"},
+	"meituan": {"tree": "Meituan Mini-Game (mt)", "title": "Meituan Mini-Game Package", "cta": "Export Meituan Mini-Game"},
+	"bilibili": {"tree": "Bilibili Mini-Game (bl)", "title": "Bilibili Mini-Game Package", "cta": "Export Bilibili Mini-Game"},
+	"kuaishou": {"tree": "Kuaishou Mini-Game (ks)", "title": "Kuaishou Mini-Game Package", "cta": "Export Kuaishou Mini-Game"},
+	"huawei": {"tree": "Huawei Quick-Game (qg)", "title": "Huawei Quick-Game Signed (.rpk)", "cta": "Export Huawei .rpk"},
+	"oppo": {"tree": "OPPO Quick-Game (qg)", "title": "OPPO Quick-Game Signed (.rpk)", "cta": "Export OPPO .rpk"},
+	"vivo": {"tree": "vivo Quick-Game (qg)", "title": "vivo Quick-Game Signed (.rpk)", "cta": "Export vivo .rpk"},
+	"xiaomi": {"tree": "Xiaomi Quick-Game (qg)", "title": "Xiaomi Quick-Game Signed (.rpk)", "cta": "Export Xiaomi .rpk"},
+	"honor": {"tree": "Honor Quick-Game (qg)", "title": "Honor Quick-Game Signed (.rpk)", "cta": "Export Honor .rpk"},
+	"web-h5": {"tree": "WebGL2 HTML5 (Itch/Poki/Discord/TG)", "title": "WebGL2 HTML5 Distribution Package", "cta": "Export WebGL2 HTML5"},
+	"batch-minigames": {"tree": "Batch Mini-Game Matrix", "title": "Batch Export All Mini-Game Targets", "cta": "Batch Build Mini-Games"},
+	"hotupdate": {"tree": "Dual-Core HotUpdate (.jse)", "title": "Cross-Platform Dual-Core HotUpdate (.jse)", "cta": "Build HotUpdate Patch"},
+	"engine-trim": {"tree": "Web Engine Trim", "title": "Web / Mini-Game Engine Module Trimming", "cta": "Save & Generate custom.py"}
+}
+
+
+static func _loc_group_title(zh_title: String) -> String:
+	return I18n.t(zh_title, String(TARGET_GROUP_LABELS_EN.get(zh_title, zh_title)))
+
+
+static func _loc_item_field(spec: Dictionary, field_zh: String, field_en: String) -> String:
+	var tid := String(spec.get("id", ""))
+	var zh_val := String(spec.get(field_zh, tid))
+	if I18n.is_zh():
+		return zh_val
+	var en_map: Dictionary = TARGET_ITEMS_EN.get(tid, {})
+	return String(en_map.get(field_en, zh_val))
+
+
 func _populate_navigation_tree(filter_keyword: String) -> void:
 	if _target_tree == null:
 		return
@@ -1494,7 +1545,8 @@ func _populate_navigation_tree(filter_keyword: String) -> void:
 
 	for group_entry in TARGET_NAVIGATION_GROUPS:
 		var group_dict: Dictionary = group_entry
-		var group_title := String(group_dict.get("group", ""))
+		var group_title_raw := String(group_dict.get("group", ""))
+		var group_title := _loc_group_title(group_title_raw)
 		var raw_items: Array = group_dict.get("items", [])
 		var matched_items: Array = []
 		for raw_item in raw_items:
@@ -1505,8 +1557,10 @@ func _populate_navigation_tree(filter_keyword: String) -> void:
 				var haystack := (
 					String(item.get("id", "")) + " " +
 					String(item.get("tree_label", "")) + " " +
+					_loc_item_field(item, "tree_label", "tree") + " " +
 					String(item.get("title", "")) + " " +
-					group_title
+					_loc_item_field(item, "title", "title") + " " +
+					group_title_raw + " " + group_title
 				).to_lower()
 				if haystack.contains(kw):
 					matched_items.append(item)
@@ -1522,7 +1576,7 @@ func _populate_navigation_tree(filter_keyword: String) -> void:
 			var spec: Dictionary = matched
 			var tid := String(spec["id"])
 			var leaf: TreeItem = _target_tree.create_item(cat_item)
-			leaf.set_text(0, "  " + String(spec["tree_label"]))
+			leaf.set_text(0, "  " + _loc_item_field(spec, "tree_label", "tree"))
 			leaf.set_metadata(0, tid)
 			_tree_items_by_target_id[tid] = leaf
 			if tid == _selected_target_id:
@@ -1702,9 +1756,9 @@ func _apply_target_selection(target_id: String, sync_tree: bool) -> void:
 		page_ctrl.visible = (String(key) == active_page)
 
 	if _header_title_label != null:
-		_header_title_label.text = String(spec.get("title", target_id))
+		_header_title_label.text = _loc_item_field(spec, "title", "title")
 	if _header_meta_label != null:
-		_header_meta_label.text = "%s  |  默认输出: %s" % [
+		_header_meta_label.text = I18n.t("%s  |  默认输出: %s", "%s  |  Output: %s") % [
 			String(spec.get("meta", "")),
 			String(spec.get("default_out", "build"))
 		]
@@ -1736,18 +1790,18 @@ func _apply_target_selection(target_id: String, sync_tree: bool) -> void:
 			_mg_out_edit.placeholder_text = "默认 %s（留空自动按平台规范目录输出）" % String(spec.get("default_out", "build"))
 
 	if _primary_action_btn != null:
-		_primary_action_btn.text = String(spec.get("cta", "立即构建"))
+		_primary_action_btn.text = _loc_item_field(spec, "cta", "cta")
 	if _secondary_action_btn != null:
 		if target_id == "engine-trim":
 			_secondary_action_btn.visible = true
-			_secondary_action_btn.text = "运行静态防裁坏体检"
+			_secondary_action_btn.text = I18n.t("运行静态防裁坏体检", "Run Trim Compatibility Scan")
 		elif is_single_minigame:
 			_secondary_action_btn.visible = true
-			_secondary_action_btn.text = "一键全量导出 13 大平台"
+			_secondary_action_btn.text = I18n.t("一键全量导出 13 大平台", "Export All 13 Mini-Games")
 		else:
 			_secondary_action_btn.visible = false
 	if _footer_status_label != null:
-		_footer_status_label.text = "就绪 · 当前目标：%s" % String(spec.get("tree_label", target_id))
+		_footer_status_label.text = I18n.t("就绪 · 当前目标：%s", "Ready · Target: %s") % _loc_item_field(spec, "tree_label", "tree")
 
 
 func _on_any_profile_option_selected(index: int) -> void:
@@ -2123,9 +2177,12 @@ func refresh_runtime_module_banner() -> void:
 		return
 	_missing_runtime_module_id = String(req.get("id", ""))
 	if _runtime_module_banner_lbl != null:
-		_runtime_module_banner_lbl.text = "当前工程尚未安装 %s 导出运行库模块（按需下载并自动缓存，装完即可导出）。" % String(req.get("label", _missing_runtime_module_id))
+		_runtime_module_banner_lbl.text = I18n.t(
+			"当前工程尚未安装 %s 导出运行库模块（按需下载并自动缓存，装完即可导出）。",
+			"Export runtime module '%s' is not installed in this project yet (downloads on demand and caches locally)."
+		) % String(req.get("label", _missing_runtime_module_id))
 	if _runtime_module_install_btn != null:
-		_runtime_module_install_btn.text = "一键安装 %s 模块" % _missing_runtime_module_id
+		_runtime_module_install_btn.text = I18n.t("一键安装 %s 模块", "Install %s Module") % _missing_runtime_module_id
 		_runtime_module_install_btn.disabled = false
 	_runtime_module_banner.visible = true
 

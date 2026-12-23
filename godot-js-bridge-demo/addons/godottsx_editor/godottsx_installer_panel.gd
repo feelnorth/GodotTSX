@@ -1,6 +1,8 @@
 @tool
 extends VBoxContainer
 
+const I18n := preload("res://addons/godottsx_editor/godottsx_i18n.gd")
+
 
 const DEFAULT_RELEASE_REPO := "feelnorth/GodotTSX"
 const WEB_STATIC_MANAGED_RECORD_REL := ".godottsx/managed-web-template.json"
@@ -11,44 +13,56 @@ const PLATFORM_MODULE_SPECS := [
 	{
 		"id": "windows",
 		"label": "Windows 桌面端 (x64 V8)",
+		"label_en": "Windows Desktop (x64 V8)",
 		"sentinel": "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll",
 		"archive": "godottsx-runtime-windows-x86_64.tar.gz",
-		"desc": "Windows 编辑器运行与 .exe 发布必需"
+		"desc": "Windows 编辑器运行与 .exe 发布必需",
+		"desc_en": "Required for Windows editor runtime and .exe export"
 	},
 	{
 		"id": "android",
 		"label": "Android 移动端 (ARM64 / x64 V8)",
+		"label_en": "Android Mobile (ARM64 / x64 V8)",
 		"sentinel": "res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so",
 		"archive": "godottsx-runtime-android.tar.gz",
-		"desc": "导出 Android APK 时按需安装"
+		"desc": "导出 Android APK 时按需安装",
+		"desc_en": "Install on demand when exporting Android APK / AAB"
 	},
 	{
 		"id": "ios",
 		"label": "iOS 移动端 (Device ARM64 + Simulator XCFramework)",
+		"label_en": "iOS Mobile (Device ARM64 + Simulator XCFramework)",
 		"sentinel": "res://addons/godottsx_runtime/bin/ios/release/libgodottsx_runtime.ios.template_release.xcframework/Info.plist",
 		"archive": "godottsx-runtime-ios.tar.gz",
-		"desc": "导出 iOS Xcode 工程时按需安装（系统内置 JSC）"
+		"desc": "导出 iOS Xcode 工程时按需安装（系统内置 JSC）",
+		"desc_en": "Install on demand when exporting iOS Xcode projects (system JSC)"
 	},
 	{
 		"id": "web",
 		"label": "WebGL2 H5 与国内 13 大小游戏 (Wasm)",
+		"label_en": "WebGL2 HTML5 & Mini-Games (Wasm)",
 		"sentinel": "res://addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm",
 		"archive": "godottsx-runtime-web-wasm.tar.gz",
-		"desc": "导出浏览器 H5、微信/抖音小游戏与快游戏时按需安装"
+		"desc": "导出浏览器 H5、微信/抖音小游戏与快游戏时按需安装",
+		"desc_en": "Install on demand when exporting browser HTML5 or Mini-Games"
 	},
 	{
 		"id": "macos",
 		"label": "macOS 通用桌面端 (Universal JSC)",
+		"label_en": "macOS Universal Desktop (arm64 + x64 JSC)",
 		"sentinel": "res://addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib",
 		"archive": "godottsx-runtime-macos-universal.tar.gz",
-		"desc": "macOS Apple Silicon + Intel 运行与导出"
+		"desc": "macOS Apple Silicon + Intel 运行与导出",
+		"desc_en": "Apple Silicon + Intel macOS runtime and export"
 	},
 	{
 		"id": "linux",
 		"label": "Linux x64 / Steam Deck (QuickJS-ng)",
+		"label_en": "Linux x64 / Steam Deck (QuickJS-ng)",
 		"sentinel": "res://addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so",
 		"archive": "godottsx-runtime-linux-x86_64.tar.gz",
-		"desc": "Linux 桌面与 SteamOS 运行与导出"
+		"desc": "Linux 桌面与 SteamOS 运行与导出",
+		"desc_en": "Linux desktop and SteamOS runtime and export"
 	}
 ]
 
@@ -208,7 +222,7 @@ static func create_standalone_installer_window(
 ) -> Window:
 	var win := Window.new()
 	win.name = "GodotTSXInstallerWindow"
-	win.title = "GodotTSX 一键安装与环境向导 (Installer)"
+	win.title = I18n.t("GodotTSX 一键安装与环境向导 (Installer)", "GodotTSX One-Click Installer & Setup Wizard")
 	win.initial_position = Window.WINDOW_INITIAL_POSITION_CENTER_MAIN_WINDOW_SCREEN
 	win.size = Vector2i(860, 680)
 	win.min_size = Vector2i(740, 560)
@@ -299,13 +313,13 @@ func _style_highlight_button(btn: Button, bg: Color, hover_bg: Color, border: Co
 
 func _build_ui() -> void:
 	var header := Label.new()
-	header.text = "GodotTSX 一键安装与环境向导"
+	header.text = I18n.t("GodotTSX 一键安装与环境向导", "GodotTSX One-Click Installer & Setup Wizard")
 	header.add_theme_font_size_override("font_size", 18)
 	add_child(header)
 
 	_summary_banner = Label.new()
 	_summary_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary_banner.text = "正在检测当前 Godot 工程与运行环境..."
+	_summary_banner.text = I18n.t("正在检测当前 Godot 工程与运行环境...", "Inspecting current Godot project and environment...")
 	add_child(_summary_banner)
 
 	_scroll_container = ScrollContainer.new()
@@ -331,7 +345,7 @@ func _build_ui() -> void:
 	env_panel.add_child(env_box)
 
 	var env_title := Label.new()
-	env_title.text = "一、当前环境体检"
+	env_title.text = I18n.t("一、当前环境体检", "1. Environment Check")
 	env_title.add_theme_font_size_override("font_size", 14)
 	env_title.modulate = Color(0.86, 0.91, 0.98)
 	env_box.add_child(env_title)
@@ -343,21 +357,21 @@ func _build_ui() -> void:
 	env_box.add_child(env_grid)
 
 	var env_rows := [
-		["godot", "Godot 引擎版本"],
-		["node", "Node.js 环境 (>= v20)"],
-		["host_runtime", "当前系统原生运行时"],
-		["gdext_loaded", "GodotTSX 脚本语言激活状态"],
-		["ts_project", "TypeScript 工程配置与 .d.ts"],
-		["cli", "GodotTSX 工具链入口"]
+		["godot", I18n.t("Godot 引擎版本", "Godot Engine")],
+		["node", I18n.t("Node.js 环境 (>= v20)", "Node.js (>= v20)")],
+		["host_runtime", I18n.t("当前系统原生运行时", "Host Native Runtime")],
+		["gdext_loaded", I18n.t("GodotTSX 脚本语言激活状态", "GodotTSX ScriptLanguage")],
+		["ts_project", I18n.t("TypeScript 工程配置与 .d.ts", "TypeScript Config & .d.ts")],
+		["cli", I18n.t("GodotTSX 工具链入口", "GodotTSX Toolchain CLI")]
 	]
 	for row in env_rows:
 		var k_lbl := Label.new()
-		k_lbl.text = "%s：" % String(row[1])
+		k_lbl.text = I18n.t("%s：" % String(row[1]), "%s:" % String(row[1]))
 		k_lbl.custom_minimum_size.x = 210
 		env_grid.add_child(k_lbl)
 
 		var v_lbl := Label.new()
-		v_lbl.text = "检测中..."
+		v_lbl.text = I18n.t("检测中...", "Checking...")
 		v_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		env_grid.add_child(v_lbl)
@@ -372,7 +386,7 @@ func _build_ui() -> void:
 	cfg_panel.add_child(cfg_box)
 
 	var cfg_title := Label.new()
-	cfg_title.text = "二、安装源与工程选项"
+	cfg_title.text = I18n.t("二、安装源与工程选项", "2. Source & Project Options")
 	cfg_title.add_theme_font_size_override("font_size", 14)
 	cfg_title.modulate = Color(0.86, 0.91, 0.98)
 	cfg_box.add_child(cfg_title)
@@ -384,39 +398,39 @@ func _build_ui() -> void:
 	cfg_box.add_child(cfg_grid)
 
 	var profile_lbl := Label.new()
-	profile_lbl.text = "原生绑定档位："
+	profile_lbl.text = I18n.t("原生绑定档位：", "Binding Profile:")
 	profile_lbl.custom_minimum_size.x = 180
 	cfg_grid.add_child(profile_lbl)
 
 	_profile_option = OptionButton.new()
-	_profile_option.add_item("speed（推荐，V8 高性能直通）", 0)
-	_profile_option.add_item("compact（更小体积）", 1)
+	_profile_option.add_item(I18n.t("speed（推荐，V8 高性能直通）", "speed (Recommended, V8 fast-path)"), 0)
+	_profile_option.add_item(I18n.t("compact（更小体积）", "compact (Smaller binary size)"), 1)
 	_profile_option.selected = 0
 	cfg_grid.add_child(_profile_option)
 
 	var source_lbl := Label.new()
-	source_lbl.text = "安装来源："
+	source_lbl.text = I18n.t("安装来源：", "Install Source:")
 	cfg_grid.add_child(source_lbl)
 
 	_source_option = OptionButton.new()
-	_source_option.add_item("自动优先（本机缓存/本地源码仓 → 自定义源 → GitHub Releases）", 0)
+	_source_option.add_item(I18n.t("自动优先（本机缓存/本地源码仓 → 自定义源 → GitHub Releases）", "Auto (Local cache/repo -> Mirror -> GitHub Releases)"), 0)
 	_source_option.add_item("GitHub Releases (github.com/feelnorth/GodotTSX)", 1)
-	_source_option.add_item("自定义镜像 URL 或本地 GodotTSX 源码目录", 2)
+	_source_option.add_item(I18n.t("自定义镜像 URL 或本地 GodotTSX 源码目录", "Custom mirror URL or local GodotTSX checkout"), 2)
 	_source_option.selected = 0
 	cfg_grid.add_child(_source_option)
 
 	var mirror_lbl := Label.new()
-	mirror_lbl.text = "镜像地址 / 本地仓路径："
+	mirror_lbl.text = I18n.t("镜像地址 / 本地仓路径：", "Mirror URL / Local Path:")
 	cfg_grid.add_child(mirror_lbl)
 
 	_mirror_or_repo_input = LineEdit.new()
 	_mirror_or_repo_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_mirror_or_repo_input.placeholder_text = "留空走默认；可填 https://镜像地址 或本机 E:/.../GodotTSX 目录"
+	_mirror_or_repo_input.placeholder_text = I18n.t("留空走默认；可填 https://镜像地址 或本机 E:/.../GodotTSX 目录", "Optional: https://mirror-url or local GodotTSX folder")
 	_mirror_or_repo_input.text = OS.get_environment("GODOTTSX_BINARY_MIRROR_URL").strip_edges()
 	cfg_grid.add_child(_mirror_or_repo_input)
 
 	var ver_lbl := Label.new()
-	ver_lbl.text = "发行版本标签："
+	ver_lbl.text = I18n.t("发行版本标签：", "Release Tag:")
 	cfg_grid.add_child(ver_lbl)
 
 	_version_input = LineEdit.new()
@@ -427,25 +441,28 @@ func _build_ui() -> void:
 	cfg_grid.add_child(_version_input)
 
 	var cache_lbl := Label.new()
-	cache_lbl.text = "本机全局缓存目录："
+	cache_lbl.text = I18n.t("本机全局缓存目录：", "Global Cache Dir:")
 	cfg_grid.add_child(cache_lbl)
 
 	var cache_val := Label.new()
-	cache_val.text = "%s（下载一次，所有新项目自动秒级复用）" % get_user_cache_root()
+	cache_val.text = I18n.t(
+		"%s（下载一次，所有新项目自动秒级复用）" % get_user_cache_root(),
+		"%s (download once, reused across all projects)" % get_user_cache_root()
+	)
 	cache_val.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cfg_grid.add_child(cache_val)
 
-	var check_row := HBoxContainer.new()
-	check_row.add_theme_constant_override("separation", 18)
+	var check_row := HFlowContainer.new()
+	check_row.add_theme_constant_override("h_separation", 18)
 	cfg_box.add_child(check_row)
 
 	_starter_check = CheckBox.new()
-	_starter_check.text = "空白工程自动生成示例脚本 (scripts/HelloGodotTSX.ts)"
+	_starter_check.text = I18n.t("空白工程自动生成示例脚本 (scripts/HelloGodotTSX.ts)", "Generate starter script (scripts/HelloGodotTSX.ts)")
 	_starter_check.button_pressed = true
 	check_row.add_child(_starter_check)
 
 	_auto_prompt_check = CheckBox.new()
-	_auto_prompt_check.text = "项目缺少运行时时自动弹出本向导"
+	_auto_prompt_check.text = I18n.t("项目缺少运行时时自动弹出本向导", "Auto-open wizard when runtime is missing")
 	_auto_prompt_check.button_pressed = bool(ProjectSettings.get_setting("godottsx/installer/auto_prompt_on_missing", true))
 	_auto_prompt_check.toggled.connect(_on_auto_prompt_toggled)
 	check_row.add_child(_auto_prompt_check)
@@ -463,19 +480,19 @@ func _build_ui() -> void:
 	mod_box.add_child(mod_header_row)
 
 	var mod_title := Label.new()
-	mod_title.text = "三、平台运行时模块（当前系统默认必选，其他平台可勾选一起装或稍后按需装）"
+	mod_title.text = I18n.t("三、平台运行时模块（当前系统默认必选，其他平台可勾选一起装或稍后按需装）", "3. Platform Runtime Modules (Host required; others optional on demand)")
 	mod_title.add_theme_font_size_override("font_size", 14)
 	mod_title.modulate = Color(0.86, 0.91, 0.98)
 	mod_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mod_header_row.add_child(mod_title)
 
 	_select_all_modules_btn = Button.new()
-	_select_all_modules_btn.text = "全选全部平台"
+	_select_all_modules_btn.text = I18n.t("全选全部平台", "Select All")
 	_select_all_modules_btn.pressed.connect(_on_select_all_modules_pressed)
 	mod_header_row.add_child(_select_all_modules_btn)
 
 	_select_host_only_btn = Button.new()
-	_select_host_only_btn.text = "仅选当前系统"
+	_select_host_only_btn.text = I18n.t("仅选当前系统", "Host Only")
 	_select_host_only_btn.pressed.connect(_on_select_host_only_pressed)
 	mod_header_row.add_child(_select_host_only_btn)
 
@@ -490,7 +507,10 @@ func _build_ui() -> void:
 		var cb := CheckBox.new()
 		cb.button_pressed = is_host
 		cb.disabled = is_host
-		cb.tooltip_text = "当前电脑系统运行库为编辑器运行必需项" if is_host else "勾选后将随「一键安装所选平台」一并安装，也可留待以后按需安装"
+		cb.tooltip_text = I18n.t(
+			"当前电脑系统运行库为编辑器运行必需项" if is_host else "勾选后将随「一键安装所选平台」一并安装，也可留待以后按需安装",
+			"Host OS runtime is required for the Godot Editor" if is_host else "Check to install together, or install on demand later"
+		)
 		cb.toggled.connect(func(_pressed: bool): _update_primary_action_button())
 		row.add_child(cb)
 		_module_checkboxes[pid] = cb
@@ -499,27 +519,28 @@ func _build_ui() -> void:
 		name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_col)
 
+		var spec_label := I18n.t(String(spec["label"]), String(spec.get("label_en", spec["label"])))
 		var title_lbl := Label.new()
-		title_lbl.text = ("%s  [当前系统 · 必选]" % String(spec["label"])) if is_host else String(spec["label"])
+		title_lbl.text = (I18n.t("%s  [当前系统 · 必选]" % spec_label, "%s  [Host · Required]" % spec_label)) if is_host else spec_label
 		if is_host:
 			title_lbl.modulate = Color(0.55, 0.85, 1.0)
 		name_col.add_child(title_lbl)
 
 		var desc_lbl := Label.new()
-		desc_lbl.text = String(spec["desc"])
+		desc_lbl.text = I18n.t(String(spec["desc"]), String(spec.get("desc_en", spec["desc"])))
 		desc_lbl.modulate = Color(0.75, 0.78, 0.84)
 		name_col.add_child(desc_lbl)
 
 		var status_lbl := Label.new()
 		status_lbl.custom_minimum_size.x = 96
 		status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		status_lbl.text = "检测中..."
+		status_lbl.text = I18n.t("检测中...", "Checking...")
 		row.add_child(status_lbl)
 		_module_status_labels[pid] = status_lbl
 
 		var install_btn := Button.new()
 		install_btn.custom_minimum_size.x = 96
-		install_btn.text = "单独安装"
+		install_btn.text = I18n.t("单独安装", "Install")
 		install_btn.pressed.connect(_on_install_single_module_pressed.bind(pid))
 		row.add_child(install_btn)
 		_module_install_buttons[pid] = install_btn
@@ -530,32 +551,32 @@ func _build_ui() -> void:
 	add_child(action_bar)
 
 	_install_all_btn = Button.new()
-	_install_all_btn.text = "一键安装所选平台并初始化项目"
+	_install_all_btn.text = I18n.t("一键安装所选平台并初始化项目", "Install Selected & Initialize Project")
 	_install_all_btn.custom_minimum_size = Vector2(250, 38)
 	_style_highlight_button(_install_all_btn, Color(0.15, 0.42, 0.85), Color(0.22, 0.50, 0.93), Color(0.32, 0.60, 0.98))
 	_install_all_btn.pressed.connect(_on_one_click_install_pressed)
 	action_bar.add_child(_install_all_btn)
 
 	_restart_editor_btn = Button.new()
-	_restart_editor_btn.text = "重启编辑器激活插件"
+	_restart_editor_btn.text = I18n.t("重启编辑器激活插件", "Restart Editor to Activate")
 	_restart_editor_btn.custom_minimum_size = Vector2(180, 38)
 	_style_highlight_button(_restart_editor_btn, Color(0.13, 0.58, 0.34), Color(0.18, 0.68, 0.41), Color(0.28, 0.78, 0.50))
 	_restart_editor_btn.pressed.connect(_prompt_two_step_restart_confirmation)
 	action_bar.add_child(_restart_editor_btn)
 
 	_recheck_btn = Button.new()
-	_recheck_btn.text = "重新检测"
+	_recheck_btn.text = I18n.t("重新检测", "Recheck")
 	_recheck_btn.pressed.connect(refresh_status)
 	action_bar.add_child(_recheck_btn)
 
 	_open_node_btn = Button.new()
-	_open_node_btn.text = "下载 Node.js"
+	_open_node_btn.text = I18n.t("下载 Node.js", "Download Node.js")
 	_open_node_btn.visible = false
 	_open_node_btn.pressed.connect(func(): OS.shell_open("https://nodejs.org/"))
 	action_bar.add_child(_open_node_btn)
 
 	_open_vscode_btn = Button.new()
-	_open_vscode_btn.text = "在 VS Code 中打开"
+	_open_vscode_btn.text = I18n.t("在 VS Code 中打开", "Open in VS Code")
 	_open_vscode_btn.pressed.connect(_on_open_vscode_pressed)
 	action_bar.add_child(_open_vscode_btn)
 
@@ -569,7 +590,10 @@ func _build_ui() -> void:
 	_log_box = TextEdit.new()
 	_log_box.editable = false
 	_log_box.custom_minimum_size.y = 96
-	_log_box.text = "就绪：点击「一键安装并初始化当前项目」即可自动补齐当前系统原生运行时与 TypeScript 工程配置。"
+	_log_box.text = I18n.t(
+		"就绪：点击「一键安装并初始化当前项目」即可自动补齐当前系统原生运行时与 TypeScript 工程配置。",
+		"Ready: click 'Install Selected & Initialize Project' to download the host native runtime and initialize TypeScript files."
+	)
 	add_child(_log_box)
 
 
@@ -637,16 +661,24 @@ func refresh_status() -> void:
 	var minor := int(ver.get("minor", 0))
 	var patch := int(ver.get("patch", 0))
 	var godot_ok := major > 4 or (major == 4 and minor >= 6)
-	_set_env_label("godot", ("%s Godot %d.%d.%d" % ["[已就绪]" if godot_ok else "[建议升级]", major, minor, patch]), godot_ok)
+	_set_env_label(
+		"godot",
+		"%s Godot %d.%d.%d" % [I18n.t("[已就绪]", "[Ready]") if godot_ok else I18n.t("[建议升级]", "[Upgrade]"), major, minor, patch],
+		godot_ok
+	)
 
 	var node_info := _detect_node_version()
 	var node_ok := bool(node_info.get("ok", false))
 	if node_ok:
-		_set_env_label("node", "[已就绪] Node.js %s" % String(node_info["version"]), true)
+		_set_env_label("node", "%s Node.js %s" % [I18n.t("[已就绪]", "[Ready]"), String(node_info["version"])], true)
 	elif not String(node_info.get("version", "")).is_empty():
-		_set_env_label("node", "[版本过低] 当前 %s（需要 >= v20.0.0）" % String(node_info["version"]), false)
+		_set_env_label(
+			"node",
+			I18n.t("[版本过低] 当前 %s（需要 >= v20.0.0）", "[Too Old] Found %s (requires >= v20.0.0)") % String(node_info["version"]),
+			false
+		)
 	else:
-		_set_env_label("node", "[未安装] 未检测到 node 命令，请安装 Node.js 20+", false)
+		_set_env_label("node", I18n.t("[未安装] 未检测到 node 命令，请安装 Node.js 20+", "[Missing] node not found; please install Node.js 20+"), false)
 	if _open_node_btn != null:
 		_open_node_btn.visible = not node_ok
 
@@ -654,17 +686,17 @@ func refresh_status() -> void:
 	var host_installed := is_host_runtime_installed()
 	_set_env_label(
 		"host_runtime",
-		"[已安装] %s 原生运行时就绪" % host_id if host_installed else "[未安装] 缺少 %s 原生运行时，点击下方一键安装" % host_id,
+		(I18n.t("[已安装] %s 原生运行时就绪", "[Installed] %s native runtime ready") % host_id) if host_installed else (I18n.t("[未安装] 缺少 %s 原生运行时，点击下方一键安装", "[Missing] %s native runtime not installed yet") % host_id),
 		host_installed
 	)
 
 	var gdext_loaded := ClassDB.class_exists("GodotTSXRuntime")
 	if gdext_loaded:
-		_set_env_label("gdext_loaded", "[已激活] GodotTSX 原生脚本语言已加载", true)
+		_set_env_label("gdext_loaded", I18n.t("[已激活] GodotTSX 原生脚本语言已加载", "[Active] GodotTSX native ScriptLanguage loaded"), true)
 	elif host_installed:
-		_set_env_label("gdext_loaded", "[待重启] 二进制已安装，点击「重启编辑器激活插件」生效", false)
+		_set_env_label("gdext_loaded", I18n.t("[待重启] 二进制已安装，点击「重启编辑器激活插件」生效", "[Restart Required] Runtime installed; restart editor to activate"), false)
 	else:
-		_set_env_label("gdext_loaded", "[未激活] 请先一键安装当前系统原生运行时", false)
+		_set_env_label("gdext_loaded", I18n.t("[未激活] 请先一键安装当前系统原生运行时", "[Inactive] Install host native runtime first"), false)
 
 	var has_tsconfig := _res_file_exists_on_disk("res://tsconfig.json")
 	var has_types := _res_file_exists_on_disk("res://libs/godottsx/types/godot.d.ts")
@@ -672,15 +704,15 @@ func refresh_status() -> void:
 	var ts_ready := has_tsconfig and has_types
 	_set_env_label(
 		"ts_project",
-		"[已就绪] tsconfig.json / .d.ts / VS Code 配置齐全" if (ts_ready and has_launch) else ("[已就绪] 类型与配置已就绪" if ts_ready else "[待初始化] 缺少 tsconfig.json 或 libs/godottsx/.d.ts"),
+		I18n.t("[已就绪] tsconfig.json / .d.ts / VS Code 配置齐全", "[Ready] tsconfig.json / .d.ts / VS Code config ready") if (ts_ready and has_launch) else (I18n.t("[已就绪] 类型与配置已就绪", "[Ready] TypeScript types and config ready") if ts_ready else I18n.t("[待初始化] 缺少 tsconfig.json 或 libs/godottsx/.d.ts", "[Not Initialized] Missing tsconfig.json or libs/godottsx/.d.ts")),
 		ts_ready
 	)
 
 	var cli_path := _resolve_cli_path_including_custom_input()
 	if not cli_path.is_empty():
-		_set_env_label("cli", "[已就绪] %s" % cli_path, true)
+		_set_env_label("cli", "%s %s" % [I18n.t("[已就绪]", "[Ready]"), cli_path], true)
 	else:
-		_set_env_label("cli", "[将自动下载] 独立插件模式（一键安装时自动拉取轻量工具链）", false)
+		_set_env_label("cli", I18n.t("[将自动下载] 独立插件模式（一键安装时自动拉取轻量工具链）", "[Auto-Download] Standalone addon mode (downloads toolchain on install)"), false)
 
 	for spec in PLATFORM_MODULE_SPECS:
 		var pid := String(spec["id"])
@@ -689,10 +721,10 @@ func refresh_status() -> void:
 		var btn: Button = _module_install_buttons.get(pid)
 		var cb: CheckBox = _module_checkboxes.get(pid)
 		if lbl != null:
-			lbl.text = "已安装" if installed else "未安装"
+			lbl.text = I18n.t("已安装", "Installed") if installed else I18n.t("未安装", "Not Installed")
 			lbl.modulate = Color(0.45, 0.90, 0.55) if installed else Color(0.88, 0.72, 0.35)
 		if btn != null:
-			btn.text = "重新安装" if installed else "单独安装"
+			btn.text = I18n.t("重新安装", "Reinstall") if installed else I18n.t("单独安装", "Install")
 			btn.disabled = _busy
 		if cb != null:
 			cb.disabled = _busy or (pid == host_id)
@@ -709,13 +741,22 @@ func refresh_status() -> void:
 	_update_primary_action_button()
 
 	if host_installed and ts_ready and gdext_loaded and node_ok:
-		_summary_banner.text = "当前项目已完全就绪：可以直接在左侧文件系统右键「新建脚本 (GodotTSX)」编写 .ts 并按 F5 运行（后台已自动开启保存增量编译）。"
+		_summary_banner.text = I18n.t(
+			"当前项目已完全就绪：可以直接在左侧文件系统右键「新建脚本 (GodotTSX)」编写 .ts 并按 F5 运行（后台已自动开启保存增量编译）。",
+			"Project ready: right-click in FileSystem -> New Script (GodotTSX) to create .ts scripts and press F5 to run (auto incremental build enabled)."
+		)
 		_summary_banner.modulate = Color(0.45, 0.92, 0.55)
 	elif host_installed and ts_ready and not gdext_loaded:
-		_summary_banner.text = "安装已完成！请点击下方「重启编辑器激活插件」，重启后即可在脚本创建和检查器中直接使用 GodotTSX。"
+		_summary_banner.text = I18n.t(
+			"安装已完成！请点击下方「重启编辑器激活插件」，重启后即可在脚本创建和检查器中直接使用 GodotTSX。",
+			"Installation complete! Click 'Restart Editor to Activate' below to enable GodotTSX in the editor."
+		)
 		_summary_banner.modulate = Color(0.95, 0.80, 0.35)
 	else:
-		_summary_banner.text = "检测到当前工程尚未完成 GodotTSX 初始化。点击下方「一键安装并初始化当前项目」，全自动拉取运行库并配置工程。"
+		_summary_banner.text = I18n.t(
+			"检测到当前工程尚未完成 GodotTSX 初始化。点击下方「一键安装并初始化当前项目」，全自动拉取运行库并配置工程。",
+			"GodotTSX is not initialized in this project yet. Click 'Install Selected & Initialize Project' below to set up automatically."
+		)
 		_summary_banner.modulate = Color(0.95, 0.72, 0.35)
 
 	if _status_refresh_callback.is_valid():
@@ -856,13 +897,13 @@ func _update_primary_action_button() -> void:
 	var ts_ready := _res_file_exists_on_disk("res://tsconfig.json") and _res_file_exists_on_disk("res://libs/godottsx/types/godot.d.ts")
 	var missing_selected := get_selected_missing_platform_ids()
 	if not ts_ready:
-		_install_all_btn.text = "一键安装所选平台并初始化项目"
+		_install_all_btn.text = I18n.t("一键安装所选平台并初始化项目", "Install Selected & Initialize Project")
 		_install_all_btn.disabled = _busy
 	elif missing_selected.size() > 0:
-		_install_all_btn.text = "安装新增勾选平台 (%d 项)" % missing_selected.size()
+		_install_all_btn.text = I18n.t("安装新增勾选平台 (%d 项)", "Install Selected Modules (%d)") % missing_selected.size()
 		_install_all_btn.disabled = _busy
 	else:
-		_install_all_btn.text = "所选平台均已安装"
+		_install_all_btn.text = I18n.t("所选平台均已安装", "All Selected Installed")
 		_install_all_btn.disabled = true
 
 
@@ -1591,16 +1632,22 @@ static func get_restart_confirmation_dialog_specs() -> Array:
 	return [
 		{
 			"step": 1,
-			"title": "安装完成 — 需要重启编辑器 (1/2)",
-			"text": "GodotTSX 原生运行时与 TypeScript 工程配置已全部安装完成！\n\n由于 Godot 需要在启动阶段加载新安装的原生运行库，必须重启编辑器才能激活 GodotTSX 脚本语言。",
-			"ok_text": "确认 (1/2)",
+			"title": I18n.t("安装完成 — 需要重启编辑器 (1/2)", "Install Complete — Editor Restart Required (1/2)"),
+			"text": I18n.t(
+				"GodotTSX 原生运行时与 TypeScript 工程配置已全部安装完成！\n\n由于 Godot 需要在启动阶段加载新安装的原生运行库，必须重启编辑器才能激活 GodotTSX 脚本语言。",
+				"GodotTSX native runtime and TypeScript project files have been installed!\n\nBecause Godot loads newly installed GDExtensions on startup, restarting the editor is required to activate GodotTSX."
+			),
+			"ok_text": I18n.t("确认 (1/2)", "Confirm (1/2)"),
 			"has_cancel": false
 		},
 		{
 			"step": 2,
-			"title": "最终确认 — 即将重启编辑器 (2/2)",
-			"text": "点击下方按钮后将立即重启 Godot 编辑器并自动重新打开当前工程。\n\n重启完成后，即可直接在文件系统右键新建 GodotTSX (.ts) 脚本并在检查器中调试运行。",
-			"ok_text": "确认并立即重启编辑器",
+			"title": I18n.t("最终确认 — 即将重启编辑器 (2/2)", "Final Confirmation — Restarting Editor (2/2)"),
+			"text": I18n.t(
+				"点击下方按钮后将立即重启 Godot 编辑器并自动重新打开当前工程。\n\n重启完成后，即可直接在文件系统右键新建 GodotTSX (.ts) 脚本并在检查器中调试运行。",
+				"Clicking below will restart the Godot Editor and reopen this project automatically.\n\nOnce restarted, you can create GodotTSX (.ts) scripts from FileSystem and run or debug immediately."
+			),
+			"ok_text": I18n.t("确认并立即重启编辑器", "Confirm & Restart Editor"),
 			"has_cancel": false
 		}
 	]

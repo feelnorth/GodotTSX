@@ -418,7 +418,7 @@ jobs:
           done
           tar -czf release-files/godottsx-runtime-all-platforms.tar.gz -C merged-stage .
           node tools/package-godot-addon/package-godot-addon.cjs --out release-files --version "${TAG_NAME:-latest}"
-          (cd release-files && sha256sum godottsx-runtime-*.tar.gz godottsx-addon.zip godottsx-toolchain.tar.gz > SHA256SUMS.txt)
+          (cd release-files && sha256sum godottsx-runtime-*.tar.gz godottsx-addon.zip godottsx-assetlib.zip godottsx-toolchain.tar.gz > SHA256SUMS.txt)
           cat release-files/SHA256SUMS.txt
 
       - name: Verify Web runtime archive & merged bundle contract

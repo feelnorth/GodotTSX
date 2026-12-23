@@ -2,17 +2,18 @@
 
 **English** | [简体中文](../zhcn/01_install.md)
 
-This guide integrates GodotTSX `v0.1.0` into a new or existing Godot 4.6 project. It keeps both the standalone offline/online route and the full source-repository route.
+This guide integrates GodotTSX `v0.1.1` into a new or existing Godot 4.6–4.8 project. It keeps both the standalone offline/online route and the full source-repository route.
 
 ---
 
 ## 0. Choose assets from one release entry
 
-Choose your target release entry on [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) (for example `v0.1.0`, shown below as `$releaseTag`) and never mix files across different entries. Place the downloaded archives and `SHA256SUMS.txt` in a separate download folder (`$downloadDir`), not inside the Godot project root.
+Choose your target release entry on [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) (for example `v0.1.1`, shown below as `$releaseTag`) and never mix files across different entries. Place the downloaded archives and `SHA256SUMS.txt` in a separate download folder (`$downloadDir`), not inside the Godot project root.
 
 | Asset | Purpose |
 | --- | --- |
-| `godottsx-addon.zip` | Lightweight Godot editor addon with the Installer and Studio dock. |
+| `godottsx-addon.zip` | Lightweight Godot editor addon with the bilingual EN/ZH Installer and Studio dock (`addons/godottsx_editor/` at archive root for direct extraction). |
+| `godottsx-assetlib.zip` | Same editor addon wrapped in a single top-level directory (`godottsx-<version>/addons/godottsx_editor/`) for Godot Asset Library's default `Ignore asset root` installer. |
 | `godottsx-toolchain.tar.gz` | Standalone CLI, SDK, declarations, Web/mini-game tools, and templates. |
 | `godottsx-runtime-windows-x86_64.tar.gz` | Windows x86_64 V8 runtime with compact, speed, and matching shipping variants. |
 | `godottsx-runtime-macos-universal.tar.gz` | macOS Universal (arm64 + x86_64) JavaScriptCore runtime. |
@@ -23,7 +24,7 @@ Choose your target release entry on [GodotTSX GitHub Releases](https://github.co
 | `godottsx-runtime-all-platforms.tar.gz` | Combined archive containing all runtime platforms built for that release. |
 | `SHA256SUMS.txt` | SHA-256 checksums for the archives above. |
 
-Local offline verification exercised stock Godot 4.6.2 on Windows x86_64 with both V8 compact and speed profiles, plus static single-WASM Web, H5, WeChat, and Douyin project generation. Validate real mini-game DevTools and target devices with your platform tools before store submission.
+Local offline verification exercised stock Godot **4.6.2**, **4.7.2**, and **4.8** on Windows x86_64 (native GDExtension V8 runtime, bilingual editor panels, and 3D sample gameplay) with both V8 compact and speed profiles on 4.6.2, plus static single-WASM Web (targeting Godot 4.6.2), H5, WeChat, and Douyin project generation. Validate real mini-game DevTools and target devices with your platform tools before store submission.
 
 ---
 
@@ -31,7 +32,8 @@ Local offline verification exercised stock Godot 4.6.2 on Windows x86_64 with bo
 
 For a normal project, install:
 
-- **Godot Engine**: Official **Godot 4.6.2** Standard Edition or newer. The `.NET` edition and a custom editor build are not required.
+- **Godot Engine**: Official **Godot 4.6.2 – 4.8** Standard Edition (native GDExtension verified on 4.6.2 / 4.7.2 / 4.8; static Web/Mini-Game single-WASM template targets 4.6.2). The `.NET` edition and a custom editor build are not required.
+- **Editor UI Language**: **GodotTSX Studio** automatically adapts to your Godot Editor locale (**English** by default for non-Chinese locales, **Simplified Chinese** for `zh*` locales). You can explicitly override it via Project Setting `godottsx/editor/language` (`"auto"`, `"en"`, or `"zh"`).
 - **Node.js**: `v20.0.0` or newer for the standalone CLI and TypeScript toolchain.
 - **Code editor**: Visual Studio Code is recommended.
 
@@ -56,7 +58,7 @@ Before extracting or copying any file, verify every selected archive against the
 ```powershell
 $downloadDir = "D:\Downloads\godottsx-release"
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "v0.1.0" # Replace with your target GodotTSX release tag
+$releaseTag = "v0.1.1" # Replace with your target GodotTSX release tag
 
 $sumsPath = Join-Path $downloadDir "SHA256SUMS.txt"
 if (-not (Test-Path -LiteralPath $sumsPath)) { throw "Missing SHA256SUMS.txt: $sumsPath" }

@@ -849,6 +849,7 @@ function verifyReleaseDistributionDir(releaseDir) {
   const windowsArchivePath = path.join(absDir, WINDOWS_RELEASE_ARCHIVE_NAME);
   const allArchivePath = path.join(absDir, "godottsx-runtime-all-platforms.tar.gz");
   const addonZipPath = path.join(absDir, "godottsx-addon.zip");
+  const assetLibZipPath = path.join(absDir, "godottsx-assetlib.zip");
   const toolchainTarPath = path.join(absDir, "godottsx-toolchain.tar.gz");
   const sumsPath = path.join(absDir, "SHA256SUMS.txt");
 
@@ -877,6 +878,26 @@ function verifyReleaseDistributionDir(releaseDir) {
   }
   const addonBinaryPathAudit = verifyZipArchiveBinaryPaths(addonZipPath, { label: "godottsx-addon.zip" });
 
+  const hasAssetLibZip = fs.existsSync(assetLibZipPath);
+  if (hasAssetLibZip) {
+    const assetLibParsed = readZipEntries(assetLibZipPath);
+    const assetLibLeaks = assetLibParsed.names.filter(
+      (name) => /web_nothreads_release|export_templates\/|\.wasm$/i.test(name),
+    );
+    if (assetLibLeaks.length > 0) {
+      throw new Error(`godottsx-assetlib.zip 不得携带重复静态模板或 Web 运行时：${assetLibLeaks.join(", ")}`);
+    }
+    const firstSlashes = new Set(assetLibParsed.names.map((name) => name.split("/")[0]));
+    if (firstSlashes.size !== 1 || firstSlashes.has("addons")) {
+      throw new Error(`godottsx-assetlib.zip 必须以单一外层包装目录包裹 addons/：${Array.from(firstSlashes).join(", ")}`);
+    }
+    const wrapperPrefix = `${Array.from(firstSlashes)[0]}/`;
+    if (!assetLibParsed.names.includes(`${wrapperPrefix}addons/godottsx_editor/plugin.cfg`)) {
+      throw new Error(`godottsx-assetlib.zip 缺少 ${wrapperPrefix}addons/godottsx_editor/plugin.cfg`);
+    }
+    verifyZipArchiveBinaryPaths(assetLibZipPath, { label: "godottsx-assetlib.zip" });
+  }
+
   if (!fs.existsSync(toolchainTarPath)) {
     throw new Error(`发行目录缺少独立工具链包：${toolchainTarPath}`);
   }
@@ -902,6 +923,7 @@ function verifyReleaseDistributionDir(releaseDir) {
     ...(hasWindowsArchive ? [WINDOWS_RELEASE_ARCHIVE_NAME] : []),
     "godottsx-runtime-all-platforms.tar.gz",
     "godottsx-addon.zip",
+    ...(hasAssetLibZip ? ["godottsx-assetlib.zip"] : []),
     "godottsx-toolchain.tar.gz",
   ];
   const verifiedChecksums = {};
