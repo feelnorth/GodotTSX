@@ -8,8 +8,12 @@ const vm = require("node:vm");
 const crypto = require("node:crypto");
 const zlib = require("node:zlib");
 const { execFileSync } = require("node:child_process");
-const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
+const {
+  assertCompiledBundleResourcesComplete,
+  buildMiniGameJsResources,
+} = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 const { installGodotScriptSlotResources } = require("../collect-godot-script-slot-resources/collect-godot-script-slot-resources.cjs");
+const { parseGodotTSXScriptMetadata } = require("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
 const { patchGodotRuntimeJs } = require("../godot-web-minigame-template/godot-web-minigame-template.cjs");
 const {
   createMiniGameRuntimeBackendManifest,
@@ -121,6 +125,7 @@ function main() {
   assertDirectory(sharedSdkDir);
   assertFile(path.join(douyinHostDir, "douyin-godot-adapter.js"));
   assertFile(minigameCompatSource);
+  assertCompiledBundleResourcesComplete(resourceSourceDir, { root });
 
   ensureGodotIgnoresGeneratedBuilds();
   try {
@@ -169,8 +174,10 @@ function main() {
   const godottsxResourceDir = path.join(outputDir, "godottsx_minigame_js_resources");
   const minigameResources = buildMiniGameJsResources({
     root,
+    projectDir: godotProjectRoot,
     sourceDir: resourceSourceDir,
     outputDir: godottsxResourceDir,
+    bindingProfile: process.env.GODOTTSX_BINDING_PROFILE || undefined,
     commercial: true,
     slimMiniGameGeneratedSdk: true,
   });
@@ -179,13 +186,20 @@ function main() {
     allowedClasses: minigameResources.referencedClasses,
     omitManifestJsonJsWrappers: true,
   });
-  const scriptSlotResources = installGodotScriptSlotResources({
+  const rawScriptSlotResources = installGodotScriptSlotResources({
     projectPath: godotProjectRoot,
     outputDir: godottsxResourceDir,
     scenePaths: miniGameProjectConfig.scriptSlotScenes,
     commercial: true,
     commercialRequiredScripts: miniGameProjectConfig.commercialRequiredScripts,
   });
+  const scriptSlotResources = augmentScriptSlotResourcesFromBundleManifest(
+    godotProjectRoot,
+    resourceSourceDir,
+    godottsxResourceDir,
+    rawScriptSlotResources,
+    miniGameProjectConfig.commercialRequiredScripts,
+  );
   const subpackages = [
     { name: "godot", root: "godot/" },
     { name: "godot-pack", root: "godot-pack/" },
@@ -1315,12 +1329,164 @@ function requireManifestAsset(assets, target) {
   return asset;
 }
 
+function augmentScriptSlotResourcesFromBundleManifest(
+  projectRoot,
+  sourceDir,
+  godottsxResourceDir,
+  scriptSlotResources,
+  commercialRequiredScripts,
+) {
+  if (
+    !scriptSlotResources ||
+    !scriptSlotResources.manifest ||
+    (Array.isArray(scriptSlotResources.manifest.scripts) && scriptSlotResources.manifest.scripts.length > 0) ||
+    (Array.isArray(commercialRequiredScripts) && commercialRequiredScripts.length > 0)
+  ) {
+    return scriptSlotResources;
+  }
+  const bundleManifestPath = path.join(sourceDir, "godottsx.bundle.json");
+  if (!fs.existsSync(bundleManifestPath) || !fs.statSync(bundleManifestPath).isFile()) {
+    return scriptSlotResources;
+  }
+  assertCompiledBundleResourcesComplete(sourceDir, { root });
+  let bundleManifest;
+  try {
+    bundleManifest = JSON.parse(fs.readFileSync(bundleManifestPath, "utf8"));
+  } catch {
+    return scriptSlotResources;
+  }
+  if (
+    !bundleManifest ||
+    bundleManifest.businessLogicOwner !== "typescript" ||
+    !Array.isArray(bundleManifest.scripts) ||
+    bundleManifest.scripts.length === 0 ||
+    typeof bundleManifest.entry !== "string" ||
+    !bundleManifest.entry.trim()
+  ) {
+    return scriptSlotResources;
+  }
+  const entryPath = path.resolve(sourceDir, bundleManifest.entry);
+  if (!fs.existsSync(entryPath) || !fs.statSync(entryPath).isFile() || fs.statSync(entryPath).size <= 0) {
+    return scriptSlotResources;
+  }
+
+  const verifiedScripts = [];
+  const verifiedResources = [];
+  const verifiedPackageResources = [];
+  const seenResources = new Set();
+
+  for (const scriptEntry of bundleManifest.scripts) {
+    const resSource = String(scriptEntry && scriptEntry.source || "").trim();
+    if (!resSource.startsWith("res://") || !resSource.endsWith(".ts")) {
+      return scriptSlotResources;
+    }
+    const relFromProject = resSource.slice("res://".length).replace(/\\/g, "/");
+    const absScriptPath = path.resolve(projectRoot, relFromProject);
+    const relCheck = path.relative(projectRoot, absScriptPath);
+    if (relCheck.startsWith("..") || path.isAbsolute(relCheck) || !fs.existsSync(absScriptPath) || !fs.statSync(absScriptPath).isFile()) {
+      return scriptSlotResources;
+    }
+    const metadata = parseGodotTSXScriptMetadata(fs.readFileSync(absScriptPath, "utf8"), { commercial: false });
+    if (!metadata || metadata.owner !== "typescript" || !metadata.className) {
+      return scriptSlotResources;
+    }
+    const bundleRel = path.relative(projectRoot, bundleManifestPath).replace(/\\/g, "/");
+    verifiedScripts.push({
+      resourcePath: resSource,
+      projectRelativePath: relFromProject,
+      className: metadata.className,
+      bundleManifestPath: bundleRel.startsWith("..") ? "" : `res://${bundleRel}`,
+      runtimePath: metadata.runtimePath || "",
+      autoProcess: metadata.autoProcess !== false,
+      businessOwner: "typescript",
+    });
+    if (!seenResources.has(relFromProject)) {
+      seenResources.add(relFromProject);
+      const digest = sha256File(absScriptPath);
+      const size = fs.statSync(absScriptPath).size;
+      const packagePath = `godot-script-slots/${relFromProject}`;
+      verifiedResources.push({ resource: relFromProject, packagePath, sha256: digest, size });
+      verifiedPackageResources.push({
+        resource: relFromProject,
+        packagePath,
+        businessOwner: "typescript",
+        className: metadata.className,
+        sha256: digest,
+        size,
+      });
+    }
+  }
+
+  if (verifiedScripts.length === 0) {
+    return scriptSlotResources;
+  }
+
+  const bundleRel = path.relative(projectRoot, bundleManifestPath).replace(/\\/g, "/");
+  if (!bundleRel.startsWith("..") && !seenResources.has(bundleRel)) {
+    const digest = sha256File(bundleManifestPath);
+    const size = fs.statSync(bundleManifestPath).size;
+    const packagePath = `godot-script-slots/${bundleRel}`;
+    verifiedResources.push({ resource: bundleRel, packagePath, sha256: digest, size });
+    verifiedPackageResources.push({
+      resource: bundleRel,
+      packagePath,
+      businessOwner: "typescript",
+      className: verifiedScripts[0].className,
+      sha256: digest,
+      size,
+    });
+  }
+
+  verifiedScripts.sort((left, right) => left.resourcePath.localeCompare(right.resourcePath));
+  verifiedResources.sort((left, right) => left.resource.localeCompare(right.resource));
+  verifiedPackageResources.sort((left, right) => left.resource.localeCompare(right.resource));
+
+  const updatedManifest = {
+    ...scriptSlotResources.manifest,
+    evidenceSource: "bundle-manifest",
+    scripts: verifiedScripts,
+    resources: verifiedResources,
+    packageResources: verifiedPackageResources,
+  };
+  fs.writeFileSync(
+    path.join(godottsxResourceDir, "godot-script-slots.json"),
+    `${JSON.stringify(updatedManifest, null, 2)}\n`,
+    "utf8",
+  );
+  return {
+    ...scriptSlotResources,
+    resources: verifiedResources,
+    packageResources: verifiedPackageResources,
+    manifest: updatedManifest,
+  };
+}
+
 function resolveCurrentGitCommit() {
   const explicitCommit = String(process.env.GODOTTSX_SOURCE_COMMIT || "").trim();
   if (/^[0-9a-f]{40}$/i.test(explicitCommit)) {
     return explicitCommit.toLowerCase();
   }
-  return execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+  try {
+    const gitHead = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (/^[0-9a-f]{40}$/i.test(gitHead)) {
+      return gitHead.toLowerCase();
+    }
+  } catch {
+    // 独立发行工具链不含 .git 目录时，回退读取打包期固化的 toolchain-manifest.json 源提交指纹。
+  }
+  const toolchainManifestPath = path.join(root, "prebuilt", "toolchain-manifest.json");
+  if (fs.existsSync(toolchainManifestPath)) {
+    const manifest = JSON.parse(fs.readFileSync(toolchainManifestPath, "utf8"));
+    const manifestCommit = String(manifest && manifest.gitCommit || "").trim();
+    if (/^[0-9a-f]{40}$/i.test(manifestCommit)) {
+      return manifestCommit.toLowerCase();
+    }
+  }
+  throw new Error("无法解析 40 位源提交指纹（请配置 GODOTTSX_SOURCE_COMMIT，或在包含 .git 或 prebuilt/toolchain-manifest.json 的工具链中执行）。");
 }
 
 function createAssetManifest(packageFiles) {

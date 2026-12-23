@@ -130,10 +130,31 @@ async function testGlobalCacheAndMirrorDownload(tmpRoot) {
 async function main() {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-installer-test-"));
   try {
-    // 1. 验证 godottsx-addon.zip 与 godottsx-toolchain.tar.gz 打包及纯净度
+    // 1. 验证 godottsx-addon.zip 与 godottsx-toolchain.tar.gz 打包及纯净度（含无参默认版本从根 package.json 推导）
+    const rootPkgVersion = String(JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8")).version || "").trim();
+    assert.equal(rootPkgVersion, "0.2.0", "根 package.json 产品基础版本应为 0.2.0");
+    const defaultDistDir = path.join(tmpRoot, "addon-dist-default");
+    const prevEnvTag = process.env.GODOTTSX_RELEASE_TAG;
+    delete process.env.GODOTTSX_RELEASE_TAG;
+    let defaultPkgReport;
+    try {
+      defaultPkgReport = packageGodotAddon(["--out", defaultDistDir]);
+    } finally {
+      if (prevEnvTag !== undefined) process.env.GODOTTSX_RELEASE_TAG = prevEnvTag;
+    }
+    assert.equal(defaultPkgReport.ok, true);
+    assert.equal(defaultPkgReport.version, `v${rootPkgVersion}`, "无 --version 与环境变量时默认版本应由根 package.json 推导为 v0.2.0");
+    assert.equal(defaultPkgReport.baseVersion, rootPkgVersion);
+    assert.equal(defaultPkgReport.toolchainManifest.version, `v${rootPkgVersion}`);
+    assert.equal(defaultPkgReport.toolchainManifest.baseVersion, rootPkgVersion);
+
     const distDir = path.join(tmpRoot, "addon-dist");
     const pkgReport = packageGodotAddon(["--out", distDir, "--version", "v0.2.0-test"]);
     assert.equal(pkgReport.ok, true);
+    assert.equal(pkgReport.version, "v0.2.0-test");
+    assert.equal(pkgReport.baseVersion, rootPkgVersion);
+    assert.equal(pkgReport.toolchainManifest.version, "v0.2.0-test");
+    assert.equal(pkgReport.toolchainManifest.baseVersion, rootPkgVersion);
     assert.ok(fs.existsSync(pkgReport.addonZipPath), "godottsx-addon.zip 必须生成");
     assert.ok(pkgReport.addonBytes > 5000 && pkgReport.addonBytes < 512 * 1024, `addon zip 必须轻量（当前 ${pkgReport.addonBytes} 字节）`);
     assert.ok(pkgReport.entries.includes("addons/godottsx_editor/plugin.cfg"));
@@ -188,6 +209,11 @@ async function main() {
     assert.ok(fs.existsSync(path.join(blankProj, "tsconfig.json")));
     assert.ok(fs.existsSync(path.join(blankProj, "libs/godottsx/types/godot.d.ts")));
     assert.ok(fs.existsSync(path.join(blankProj, ".vscode/launch.json")));
+    const generatedSdkPkg = JSON.parse(fs.readFileSync(path.join(blankProj, "libs/godottsx/package.json"), "utf8"));
+    assert.equal(generatedSdkPkg.name, "godottsx");
+    assert.equal(generatedSdkPkg.version, rootPkgVersion, "源码模式生成的 libs/godottsx/package.json 版本必须匹配根产品版本 0.2.0");
+    assert.equal(generatedSdkPkg.main, "./sdk/godottsx/index.js");
+    assert.equal(generatedSdkPkg.types, "./types/index.d.ts");
 
     // 确认保留原有第三方插件同时启用了 GodotTSX Studio
     const projectGodotText = fs.readFileSync(path.join(blankProj, "project.godot"), "utf8");
@@ -266,6 +292,21 @@ async function main() {
       assert.equal(smoke.macosMissingVisible, true, "未安装的 macOS 平台应显示按需下载横幅");
       assert.equal(smoke.winBannerHidden, true, "已安装的 Windows 平台应自动隐藏按需下载横幅");
     }
+
+    // 5. 同步执行独立发行包解压回归，确保既有测试入口持续覆盖已打包 CLI（严禁退回仓库源码环境）
+    const standaloneTestPath = path.join(repoRoot, "tests", "standalone-addon-toolchain-regression.cjs");
+    const standaloneRes = childProcess.spawnSync(
+      process.execPath,
+      [standaloneTestPath, "--archive-dir", distDir, "--version", "v0.2.0-test"],
+      // 子套件内含真实 Godot Web 模板（900s）、热更新/TVM 索引与 Windows 运行库校验，父级超时须高于子套件总上限。
+      { cwd: repoRoot, encoding: "utf8", timeout: 2400000, maxBuffer: 32 * 1024 * 1024 },
+    );
+    if (standaloneRes.error) throw standaloneRes.error;
+    assert.equal(
+      standaloneRes.status,
+      0,
+      `独立发行包回归失败 (exit=${standaloneRes.status}):\nSTDOUT:\n${standaloneRes.stdout}\nSTDERR:\n${standaloneRes.stderr}`,
+    );
 
     console.log("Editor Installer & Godot AssetLib addon regression passed.");
   } finally {

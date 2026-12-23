@@ -6,6 +6,48 @@
 
 ## Frequently Asked Questions (FAQ)
 
+### Q0: Which files should I download for the Developer Preview?
+When the preview release is available on GitHub Releases, choose the single entry explicitly marked **v0.2.0 Developer Preview** and note its actual release tag (`$releaseTag`). Download the assets you need from that same entry into a separate download folder: `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, `godottsx-runtime-windows-x86_64.tar.gz`, `godottsx-runtime-web-wasm.tar.gz`, and `SHA256SUMS.txt`. In this preview, `godottsx-runtime-all-platforms.tar.gz` combines Windows and Web only; it is not an all-platform runtime. Avoid `latest` and never mix files from different entries.
+
+### Q0.1: How is the standalone CLI different from the source-repository CLI?
+In a standalone project, run `node .\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs` from the project root. In a source checkout, **replace the entire `node $cli` prefix** with `npm run godottsx --` (do not replace only `$cli`, which would produce an invalid `node npm ...` command). The standalone Windows exporter delivers signed, obfuscated V8 bytecode and does not support `--gdclass-aot`, `--trim-bindings`, or explicit `.aot.ts` modules; those features require the full source repository, native link inputs, and their host tools.
+
+### Q0.2: How does `install-runtime` work offline, and how do I switch versions offline on an existing project?
+For a new or first-time setup, follow [Installation & Project Initialization](./01_install.md) to verify the selected archives against `SHA256SUMS.txt` in your download folder, extract `godottsx-addon.zip` and `godottsx-toolchain.tar.gz` into the project root, and copy the verified `godottsx-runtime-windows-x86_64.tar.gz` (plus `godottsx-runtime-web-wasm.tar.gz` if needed) and `SHA256SUMS.txt` into `%USERPROFILE%\.godottsx\cache\$releaseTag\`. Then run from the project root:
+
+```powershell
+$project = "D:\Projects\Godot TSX Demo"
+$releaseTag = "<tag>"
+Set-Location -LiteralPath $project
+$cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
+
+node $cli install-runtime --project "$project" --platforms host `
+  --profile compact --version $releaseTag --with-starter
+node $cli doctor --project "$project" --profile compact --version $releaseTag
+```
+
+When switching an **existing project** to a newer release offline, keep these CLI rules in mind:
+- **Existing same-profile runtimes are reused by default**: if the requested platform and profile are already installed in the project, `install-runtime` reuses them and returns `binaries.skipped: true`; `--version` only chooses which cache folder or release tag to read and does not overwrite an already-installed same-profile runtime.
+- **Do not use `--force` offline**: `--force` bypasses the local global cache and attempts a network download.
+- **Standalone `upgrade` does not switch runtimes**: in standalone mode, `upgrade` runs lifecycle migrations and refreshes managed configs/declarations, but does not replace already-installed `addons/godottsx_runtime/bin/windows`, `bin/web`, or the managed Web template.
+- **Safe offline upgrade sequence**: close the editor and create a full project backup -> verify the new matching archives per [Section 2.0](./01_install.md#20-verify-selected-archives-before-extracting-or-copying) -> safely move the old `addons/godottsx_editor`, `libs/godottsx`, and the `addons/godottsx_runtime/bin/windows` and/or `bin/web` folders you are switching outside the project into a new backup folder (refusing to overwrite an existing backup so no stale old files mix with the new release) -> extract the new addon and toolchain and populate the new tag cache -> **keep** `export_templates/web_nothreads_release.zip` and `.godottsx/managed-web-template.json` in place for managed ownership verification (never overwriting custom user templates) -> re-run `install-runtime` with the project's actual platforms and original profile (without `--with-starter` or `--force`, confirming `binaries.skipped` is `false`) -> preview with `upgrade --dry-run`, run `upgrade`, then run `doctor`. See [Installation §5](./01_install.md#5-upgrading-an-existing-project) for the full PowerShell procedure.
+
+Note: `doctor` only checks project files, `Node.js >= v20`, runtime binaries, Web template status, and whether an archive exists under the target cache directory (`installedRuntimes.<platform>.cachedArchiveExists`); it does **not** verify that already-installed files match `--version` or came from the same release batch (an already-installed project still reports `ready: true` and `issues: []` even with a non-existent cache tag). If offline installation fails (such as missing cache or leaving the wizard at `latest`), Node.js is missing or `< v20.0.0`, or you need to confirm version/profile alignment, separately verify `SHA256SUMS.txt`, the cache tag folder, `addons/godottsx_editor/installer_manifest.json`, `libs/godottsx/prebuilt/toolchain-manifest.json`, and `node -v`. Never copy only a DLL or rename an archive from another version or profile.
+
+### Q0.3: How do I resolve a same-name custom Web template conflict or `export_presets.cfg` preset conflict?
+- If the project already contains an unmanaged or user-modified `export_templates/web_nothreads_release.zip` with content different from the release static template, `install-runtime --platforms web` refuses to overwrite it and leaves the existing template, runtime payload, and `export_presets.cfg` untouched. Rename your custom template and point `custom_template/release` to it if you want to keep it, or back up and remove the conflicting file before reinstalling.
+- If `export_presets.cfg` already has a non-Web preset named `"Web"` or multiple presets named `"Web"`, the tool leaves `export_presets.cfg` intact and reports the conflict; rename the conflicting preset first.
+- Create `build\web` explicitly before exporting `build\web\index.html`, and verify `run/main_scene` in `project.godot` matches `mainScene` in `godottsx.minigame.json`.
+
+### Q0.4: How do I handle Windows legacy output conflicts, `compact`/`speed` mismatches, or patch verification?
+- If the output folder already contains legacy `godottsx_aot.dll` or `godottsx_runtime.dll`, `export-windows` aborts before commit and preserves the existing folder; export to a clean directory or back up and remove the conflicting files first.
+- Before switching to `--profile speed` (or `--profile compact`), run `install-runtime --platforms host --profile <profile> --version $releaseTag` for that profile.
+- `hotupdate-build --target windows` emits only `patch.windows.pck` and `hotupdate.windows.manifest.json`, and the exported EXE does not auto-load a patch PCK on startup. Keep the v1 EXE and `gd_native_core.dll` unchanged, replace only `<AppName>.pck` with `patch.windows.pck` in a copy of the v1 directory, and relaunch.
+
+### Q0.5: Where does `new-script` write scripts, and when does `--with-starter` generate a starter script?
+- Without `--dir`, `new-script` writes to **`scripts/ts/<ClassName>.ts`**; with `--dir scripts`, it writes to **`scripts/<ClassName>.ts`**.
+- `install-runtime --with-starter` generates `scripts/HelloGodotTSX.ts` only when the project currently has zero `.ts` files; if any `.ts` file already exists, it skips generating it.
+
 ### Q1: Do I need to clone Godot's C++ source code or compile a custom Godot Editor / export template?
 **No.** GodotTSX is built strictly on Godot 4.6's public `GDExtension` ABI. Download the official stock Godot 4.6.2 Standard Editor and export templates from `godotengine.org` and use them directly.
 
@@ -49,28 +91,32 @@ Any pure ECMAScript package (math utilities, state machines, behavior trees, tab
 
 ## CLI Command Reference
 
-Syntax: `npm run godottsx -- <command> [options]` (or `node tools/godottsx-cli/godottsx-cli.cjs <command> [options]`)
+Standalone syntax (from the project root): `node .\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs <command> [options]`
+
+Source-repository syntax (from the repository root, replacing the entire `node $cli` prefix): `npm run godottsx -- <command> [options]`
 
 | Subcommand | Common Flags | Description |
 | :--- | :--- | :--- |
-| **`init`** | `--project <dir>` `[--profile compact\|speed]` | Initialize a Godot project with `addons/`, `libs/godottsx/`, `tsconfig.json`, clean Web export preset, `godottsx.minigame.json`, and `.gitignore` key guards |
-| **`upgrade`** | `--project <dir>` `[--profile compact\|speed]` `[--dry-run]` | Upgrade runtime binaries, Studio Export Center addon, and `.d.ts` types while preserving gameplay scripts |
-| **`new-script`** | `--project <dir> --name <ClassName>` `[--base Node3D]` `[--dir scripts/ts]` | Scaffold a `@gdclass` TypeScript component script |
-| **`bundle`** | `--project <dir>` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | Bundle project TypeScript; combine with `--sourcemap --watch` during development for millisecond incremental builds & HMR |
+| **`init`** | `--project <dir>` `[--profile compact\|speed]` `[--with-starter]` `[--no-enable-plugin]` | Initialize a Godot project with `addons/`, `libs/godottsx/`, `tsconfig.json`, clean Web export preset, `godottsx.minigame.json`, and `.gitignore` key guards |
+| **`upgrade`** | `--project <dir>` `[--profile compact\|speed]` `[--dry-run]` | Preview/run lifecycle migrations and refresh managed project configs & SDK declarations while preserving gameplay scripts (in standalone mode it does not switch already-installed runtimes; follow [01_install.md §5](./01_install.md#5-upgrading-an-existing-project)) |
+| **`new-script`** | `--project <dir> --name <ClassName>` `[--base Node3D]` `[--dir scripts/ts]` | Scaffold a `@gdclass` TypeScript component script (defaults to `scripts/ts`) |
+| **`bundle`** | `--project <dir>` `[--profile compact\|speed]` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | Bundle project TypeScript; combine with `--sourcemap --watch` during development for millisecond incremental builds & HMR |
 | **`codegen`** | `--project <dir>` | Scan project scenes and scripts to refresh strongly-typed project environment declarations |
-| **`export-windows`** | `--project <dir>` `[--out <dir>]` `[--name <Exe>]` `[--gdclass-aot]` `[--trim-bindings]` | Export hardened Windows executable (supports `TS2CPP v2` C++20 machine code, `/ORDER` shuffling, AEAD `.jse`, and C++ binding trimming) |
+| **`install-runtime`** | `--project <dir>` `[--platforms host\|windows,android,web\|all]` `[--profile compact\|speed]` `[--version <tag>]` `[--cache-dir <dir>]` `[--with-starter]` `[--binaries-only]` `[--force]` | Install or reuse a runtime for one explicit release (reuses already-installed same-profile runtimes with `skipped: true`; `--version` selects cache/download tag; offline reads `%USERPROFILE%\.godottsx\cache\<tag>` without `--force`) |
+| **`doctor`** | `--project <dir>` `[--profile compact\|speed]` `[--version <tag>]` `[--cache-dir <dir>]` | Check Node, project files, SDK, runtime binaries, Web template status, and target cache file presence (does not verify release/batch alignment; check manifests and `SHA256SUMS.txt` separately) |
+| **`export-windows`** | `--project <dir>` `[--profile compact\|speed]` `[--godot <exe>]` `[--template <exe>]` `[--out <dir>]` `[--name <Exe>]` `[--write-report]` `[--key <secret>]` | Standalone export of signed, obfuscated V8 bytecode as EXE/PCK/DLL. `--gdclass-aot` and `--trim-bindings` are source-repository features |
 | **`export-macos`** | `--project <dir>` `[--arch universal\|arm64\|x86_64]` `[--out <dir>]` `[--name <App>]` | Stage macOS Universal (`JavaScriptCore.framework` `.dylib`) desktop release |
 | **`export-linux`** | `--project <dir>` `[--arch x86_64\|arm64]` `[--out <dir>]` `[--name <App>]` | Stage Linux x64 / Steam Deck desktop release (`.so`) |
 | **`export-android`** | `--project <dir>` `[--out <apk>]` `[--archs arm64]` `[--gdclass-aot]` `[--trim-bindings]` | Export hardened Android release APK |
 | **`prepare-ios`** | `--project <dir>` `[--out <dir>]` `[--profile compact\|speed]` | Generate iOS / macOS JavaScriptCore `W^X`-compliant static AOT integration bundle |
 | **`prepare-ohos`** | `--project <dir>` `[--bundle-name <id>]` `[--archs arm64-v8a]` `[--out <dir>]` | Generate Huawei HarmonyOS NEXT native project (`0 RUN_DYN_CODE`, `libjsvm.so` jitless + `TS2CPP v2` + Ed25519 `.pak`) |
-| **`export-web-h5`** | `--project <dir>` `[--channel standard\|itch\|poki\|discord\|telegram]` `[--compression br-gz\|gz\|br\|none]` `[--max-dpr 2]` `[--scale-mode responsive\|fit-landscape\|fit-portrait]` `[--zip]` | Package zero-business-coupling Overseas WebGL2 H5 streaming build (Brotli/Gzip decode, strict CSP, mobile touch audio unlock & adaptive DPR) |
-| **`export-minigame`** | `--project <dir> --platform <wechat\|...\|honor\|all>` `[--app-id <id>]` `[--remote-url <url>]` `[--rpk-sign debug\|release]` `[--use-saved-profile]` | Export any or all 13 mini-game and signed `.rpk` quick-game targets |
+| **`export-web-h5`** | `--project <dir>` `[--channel standard\|itch\|poki\|discord\|telegram]` `[--compression br-gz\|gz\|br\|none]` `[--max-dpr 2]` `[--scale-mode responsive\|fit-landscape\|fit-portrait]` `[--orientation auto\|landscape\|portrait]` `[--out <dir>]` `[--zip\|--no-zip]` | Package zero-business-coupling Overseas WebGL2 H5 streaming build (Brotli/Gzip decode, strict CSP, mobile touch audio unlock, adaptive DPR & optional ZIP under `<out>/dist/`) |
+| **`export-minigame`** | `--project <dir> --platform <wechat\|...\|honor\|all>` `[--out <dir>]` `[--orientation landscape\|portrait]` `[--app-id <id>]` `[--remote-url <url>]` `[--rpk-sign debug\|release]` `[--use-saved-profile]` | Export any or all 13 mini-game and signed `.rpk` quick-game targets |
 | **`quickgame-cert`** | `--project <dir>` `[--cn <pkg>]` `[--org <Studio>]` `[--years 25]` `[--overwrite]` | Generate a 25-year RSA-2048 X.509 production signing certificate pair for `.rpk` store submission |
 | **`audit-minigame`** | `--project <dir>` `[--platform wechat]` `[--out <dir>]` `[--fail-on-error]` | Verify 4MB/30MB quotas, unpack `GDPC` `.pck` Top-N assets, and check mobile `ETC2/ASTC` texture compliance |
 | **`open-devtools`** | `--project <dir> --platform <wechat\|...\|ohos>` `[--ide <exe>]` `[--dry-run]` | Locate and launch the official platform DevTools or DevEco Studio on the exported build folder |
-| **`hotupdate-build`** | `--project <dir>` `[--version <ver>]` `[--target minigame\|windows\|all]` | Build dual-core `vendor.jse + logic.jse` encrypted hot-update bundles and isolated offline symbol maps |
-| **`symbolicate`** | `--sym <sym.json>` `--error <trapString>` | Symbolicate production hot-update trap codes back to original `.ts` file paths and line numbers |
+| **`hotupdate-build`** | `--project <dir>` `[--version <ver>]` `[--target minigame\|windows\|all]` `[--profile compact\|speed]` `[--godot <exe>]` `[--template <exe>]` `[--out <dir>]` `[--out-sym <file>]` | Build hot-update outputs: `--target windows` emits `patch.windows.pck` + `hotupdate.windows.manifest.json`; `--target minigame` emits `vendor.jse` / `logic.jse`, `hotupdate.minigame.manifest.json`, and an isolated offline symbol map (`--out-sym`) |
+| **`symbolicate`** | `--sym <sym.json>` `--error <trapString>` | Symbolicate production mini-game hot-update trap codes back to original `.ts` file paths and line numbers |
 | **`trim-native`** | `--project <dir>` `[--platform windows\|android]` `[--arch x86_64\|arm64]` `[--shipping]` | Scan project class closure and build a tree-shaken native runtime library |
 | **`trim-scan`** | `--project <dir>` `[--trim-config <path>]` `[--fail-on-error]` | Statically verify `godottsx.trim.json` against `.tscn`, `.tres`, and `.ts` engine references |
 | **`trim-generate-custom-py`** | `--project <dir>` `[--out custom.py]` | Generate SCons `custom.py` from `godottsx.trim.json` for custom Web Wasm template builds |

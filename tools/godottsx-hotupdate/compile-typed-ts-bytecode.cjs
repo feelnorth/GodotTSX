@@ -1,7 +1,9 @@
 "use strict";
 
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 
 function godotSnakeToJsCamel(value) {
@@ -13,10 +15,30 @@ function godotSnakeToJsCamel(value) {
   return pascalVal.charAt(0).toLowerCase() + pascalVal.slice(1);
 }
 
+function readDeclaredStandaloneTvmModelIndex(rootKey) {
+  const tcManifestPath = path.join(rootKey, "prebuilt", "toolchain-manifest.json");
+  if (!fs.existsSync(tcManifestPath)) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(tcManifestPath, "utf8"));
+  } catch (err) {
+    throw new Error(`无法解析独立工具链清单 toolchain-manifest.json：${err.message}`);
+  }
+  const cats = parsed && parsed.webExportTools && parsed.webExportTools.categories;
+  const entry = cats && cats.standaloneTvmModelIndex;
+  return entry && typeof entry === "object" ? entry : null;
+}
+
 const cachedGodotObjectModels = new Map();
 function loadGodotTypedObjectModel(repoRoot) {
   const rootKey = repoRoot ? path.resolve(repoRoot) : path.resolve(__dirname, "../..");
   if (cachedGodotObjectModels.has(rootKey)) return cachedGodotObjectModels.get(rootKey);
+  const compactIndexPath = path.join(
+    rootKey,
+    "prebuilt",
+    "sdk",
+    "godot-tvm-object-model.index.json.br",
+  );
   const manifestPath = path.join(
     rootKey,
     "mini-game-host",
@@ -24,8 +46,59 @@ function loadGodotTypedObjectModel(repoRoot) {
     "generated",
     "godot-typed-object-model.manifest.json",
   );
+  const declaredIndex = readDeclaredStandaloneTvmModelIndex(rootKey);
   let raw = null;
-  if (fs.existsSync(manifestPath)) {
+  if (declaredIndex || fs.existsSync(compactIndexPath)) {
+    if (!fs.existsSync(compactIndexPath)) {
+      throw new Error(
+        `独立工具链清单已声明 TVM 对象模型索引但文件缺失（禁止静默退回精简 packedArray 清单）：${compactIndexPath}`,
+      );
+    }
+    const rawBrBytes = fs.readFileSync(compactIndexPath);
+    if (declaredIndex) {
+      const expectedSha = typeof declaredIndex.sha256 === "string" ? declaredIndex.sha256.trim().toLowerCase() : "";
+      if (!/^[a-f0-9]{64}$/.test(expectedSha)) {
+        throw new Error(`独立工具链清单声明的 TVM 对象模型索引缺少合法 SHA-256：${compactIndexPath}`);
+      }
+      const actualSha = crypto.createHash("sha256").update(rawBrBytes).digest("hex");
+      if (actualSha !== expectedSha) {
+        throw new Error(
+          `独立 TVM 对象模型索引 SHA-256 与工具链清单不一致（拒绝替换或篡改件）：期望 ${expectedSha}，实际 ${actualSha}`,
+        );
+      }
+    }
+    let decompressed;
+    let parsed;
+    try {
+      decompressed = zlib.brotliDecompressSync(rawBrBytes);
+      if (declaredIndex && typeof declaredIndex.uncompressedSha256 === "string" && /^[a-f0-9]{64}$/i.test(declaredIndex.uncompressedSha256)) {
+        const actualUncompSha = crypto.createHash("sha256").update(decompressed).digest("hex");
+        if (actualUncompSha !== declaredIndex.uncompressedSha256.toLowerCase()) {
+          throw new Error(
+            `解压后 SHA-256 不一致：期望 ${declaredIndex.uncompressedSha256.toLowerCase()}，实际 ${actualUncompSha}`,
+          );
+        }
+      }
+      parsed = JSON.parse(decompressed.toString("utf8"));
+    } catch (err) {
+      throw new Error(`独立 TVM 对象模型索引读取或解压失败（${compactIndexPath}）：${err.message}`);
+    }
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      !parsed.classes ||
+      typeof parsed.classes !== "object" ||
+      Object.keys(parsed.classes).length === 0
+    ) {
+      throw new Error(`独立 TVM 对象模型索引结构无效（classes 缺失或为空）：${compactIndexPath}`);
+    }
+    if (declaredIndex && typeof declaredIndex.classCount === "number" && Object.keys(parsed.classes).length !== declaredIndex.classCount) {
+      throw new Error(
+        `独立 TVM 对象模型索引类数量与清单不符：期望 ${declaredIndex.classCount}，实际 ${Object.keys(parsed.classes).length}`,
+      );
+    }
+    raw = parsed;
+  } else if (fs.existsSync(manifestPath)) {
     raw = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   }
   const classes = (raw && raw.classes) || {};

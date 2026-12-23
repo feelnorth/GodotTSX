@@ -2,7 +2,15 @@
 
 **English** | [简体中文](../zhcn/08_build_and_hotupdate.md)
 
-This guide covers exporting production builds from the **GodotTSX Build & Export Center** or `godottsx-cli` across **Windows, Android, iOS/macOS, Huawei HarmonyOS NEXT**, **Overseas WebGL2 H5 containers (Standard CDN / Itch.io / Poki / Discord / Telegram)**, and **all 13 Mini-Game & Hardware Quick-Game (`.rpk`) platforms**, along with engine module trimming, package quota & mobile texture auditing, and dual-core crash-rollback hot updates.
+This guide covers the **GodotTSX Build & Export Center** and `godottsx-cli` routes for desktop, mobile, Web, and mini-game artifacts. The capability matrix still includes Windows, Android, iOS/macOS, HarmonyOS NEXT, overseas H5, and domestic mini-games, but the **v0.2.0 Developer Preview standalone release only assembles Windows x86_64 V8 and static single-WASM Web**. This round exercised both Windows compact/speed profiles with stock Godot 4.6.2, Web H5, and WeChat/Douyin project generation. Other platforms require the full source repository and their host tools. The filename `godottsx-runtime-all-platforms.tar.gz` does not mean every platform has been delivered.
+
+## 0. Developer Preview delivery boundary
+
+- Standalone Windows export requires the official Godot 4.6.2 editor, the official Windows x86_64 release export template, and a valid Main Scene (`run/main_scene`). By default it produces `MyGame.exe`, `MyGame.pck`, and `gd_native_core.dll` (add `--write-report` to also emit `distribution.json`). Compact and speed must use their own same-build, provenance-recorded four-variant runtime set.
+- The standalone toolchain delivers signed, obfuscated V8 bytecode and does not include a local C++20 relink. `--gdclass-aot`, `--trim-bindings`, explicit `*.aot.ts`, and custom native bindings belong to the full source-repository route.
+- A Windows patch (`hotupdate-build --target windows`) produces only `patch.windows.pck` and `hotupdate.windows.manifest.json` (no `.sym.json`), and the shipped EXE does not auto-download or auto-load a patch PCK on startup. Verification copies the v1 folder, keeps the v1 EXE and DLL untouched, replaces only `<AppName>.pck` with `patch.windows.pck`, and restarts. This is separate from the mini-game hot-update route (`vendor.jse` / `logic.jse` / `hotupdate.minigame.manifest.json` plus an isolated `.sym.json`).
+- Web installs the custom static template and managed `"Web"` preset via `install-runtime --platforms web --version $releaseTag`, explicitly creates `build\web`, waits for Godot `--import --quit`, exports `build/web/index.js`, `index.wasm`, and `index.pck` via the `"Web"` preset, and then runs `export-web-h5` (with optional ZIP at `<out>\dist\godottsx-web-h5-<channel>.zip`) and `export-minigame` (`--platform wechat` / `--platform douyin`). A stock Godot Web template alone is not enough for this integration.
+- This round did not accept real WeChat or Douyin DevTools, physical devices, remote CDNs, online updates, Android/macOS/Linux/iOS/HarmonyOS hosts, or remote CI.
 
 ---
 
@@ -23,6 +31,60 @@ Modeled on commercial game engine workflows (Unity `Build Profiles` / Cocos Crea
 ## 2. Desktop, Mobile Native & HarmonyOS NEXT Exports
 
 ### 2.1 Hardened Windows Desktop Export
+
+#### Standalone preview toolchain (initial Windows export)
+
+Install the matching Windows runtime archive from Chapter 01, verify that official Godot 4.6.2 console and the official Windows x86_64 release export template are installed, and confirm the project has a valid Main Scene from Chapter 02 (such as `res://scenes/main.tscn`). The standalone toolchain uses V8 signed bytecode; do not pass `--gdclass-aot` or `--trim-bindings`:
+
+```powershell
+$project = "D:\Projects\Godot TSX Demo"
+$godot = "D:\Tools\Godot\Godot_v4.6.2-stable_win64_console.exe"
+$winTemplate = Join-Path $env:APPDATA "Godot\export_templates\4.6.2.stable\windows_release_x86_64.exe"
+
+Set-Location -LiteralPath $project
+$cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
+
+node $cli export-windows --project "$project" --profile compact `
+  --godot "$godot" --template "$winTemplate" `
+  --out "build\windows-compact" --name MyGame
+```
+
+For the speed variant, activate the speed runtime first with `node $cli install-runtime --project "$project" --platforms host --profile speed --version $releaseTag`, then switch `--profile compact` to `--profile speed` with a separate output directory (such as `build\windows-speed`). A successful run outputs `MyGame.exe`, `MyGame.pck`, and `gd_native_core.dll` (add `--write-report` if you also want `distribution.json`). If the target directory already contains legacy `godottsx_aot.dll` or `godottsx_runtime.dll`, the CLI rejects the commit before writing and leaves the existing directory intact; choose a fresh directory or back up and remove the conflicting files before retrying.
+
+#### Windows patch build and local copy replacement verification
+
+While keeping the same project release and signing keys (`.godottsx/windows-release.key` or `GODOTTSX_RELEASE_KEY`, and `.godottsx/ed25519-signing.key`), `--profile`, and `--template`, you can build a Windows PCK patch after editing a gameplay script:
+
+1. Modify a gameplay `.ts` script (for example, change `new Vector3(0, 1, 0)` to `new Vector3(0, 2, 0)` and update the greeting inside `scripts/HelloSpinner.ts`);
+2. Run `hotupdate-build --target windows` from the project root (**note**: `--target windows` writes only `patch.windows.pck` and `hotupdate.windows.manifest.json` and does not emit mini-game symbol files, so do **not** pass `--out-sym`):
+
+```powershell
+node $cli hotupdate-build --project "$project" --version 1.1.0 --target windows `
+  --profile compact --godot "$godot" --template "$winTemplate" `
+  --out "build\hotupdate\1.1.0"
+```
+
+3. Copy the v1 release directory to a separate test folder, keep the original `MyGame.exe` and `gd_native_core.dll` byte-identical, **replace only `MyGame.pck` with `patch.windows.pck`**, and relaunch to verify the updated behavior (pass `--headless` for automated runs):
+
+```powershell
+$v1Dir = Join-Path $project "build\windows-compact"
+$patchedDir = Join-Path $project "build\windows-compact-patched"
+if (Test-Path -LiteralPath $patchedDir) { throw "Choose a new test directory: $patchedDir" }
+Copy-Item -LiteralPath $v1Dir -Destination $patchedDir -Recurse -ErrorAction Stop
+Copy-Item -LiteralPath (Join-Path $project "build\hotupdate\1.1.0\patch.windows.pck") `
+  -Destination (Join-Path $patchedDir "MyGame.pck") -Force -ErrorAction Stop
+
+& (Join-Path $patchedDir "MyGame.exe")
+```
+
+- **Windows manifest vs. mini-game offline symbols**:
+  - `--target windows` outputs only `patch.windows.pck` and `hotupdate.windows.manifest.json` (`version`, `target`, `pckUrl`, `pckSha256`, `pckBytes`). The exported `MyGame.exe` does **not** automatically download or load `patch.windows.pck` on startup — replacing `<AppName>.pck` manually (or via an external launcher before starting the EXE) is required.
+  - `--target minigame` (or the mini-game part of `--target all`) is what emits `godottsx.minigame.jse`, `godottsx.vendor.jse`, `godottsx.logic.jse`, `godottsx_hotupdate_vm.wasm.br`, `hotupdate.minigame.manifest.json`, and the isolated offline symbol map (default `.godottsx/symbols/hotupdate-<version>.jse.sym.json`, overridable via `--out-sym` outside `--out`). Never place private keys or offline symbol files inside a delivery directory.
+
+#### Full source-repository route
+
+Use the full source repository with MSVC/SCons, native link inputs, and matching runtime builds when you need C++20 AOT, binding trimming, or explicit `.aot.ts` modules:
+
 ```bash
 npm run godottsx -- export-windows \
   --project E:/my_godot_game \
@@ -135,15 +197,54 @@ npm run godottsx -- trim-generate-custom-py --project E:/my_godot_game --out cus
 
 ## 4. Overseas WebGL2 / HTML5 Streaming Release (`export-web-h5`)
 
+### 4.0 Preview package Web, H5, and WeChat/Douyin route
+
+Verify `godottsx-runtime-web-wasm.tar.gz` and copy it into `%USERPROFILE%\.godottsx\cache\$releaseTag\` as shown in Chapter 01, and ensure the project has a Main Scene (`res://scenes/main.tscn`, matching `mainScene` in `godottsx.minigame.json`). Then run the following steps sequentially from the project root to install the Web static runtime and template, bundle TypeScript, create `build\web`, wait for Godot import, export the installed `"Web"` preset, package H5, and generate standalone WeChat and Douyin mini-game projects:
+
+```powershell
+$project = "D:\Projects\Godot TSX Demo"
+$godot = "D:\Tools\Godot\Godot_v4.6.2-stable_win64_console.exe"
+$releaseTag = "<tag>" # Replace with the same preview release tag used in Chapter 01
+Set-Location -LiteralPath $project
+$cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
+
+# 1. Install the static Web runtime and template from offline cache (writes/upgrades the managed "Web" preset)
+node $cli install-runtime --project "$project" --platforms web --version $releaseTag
+node $cli bundle --project "$project" --sourcemap
+
+# 2. Explicitly create build\web, wait for Godot import to finish, and export via the installed "Web" preset
+New-Item -ItemType Directory -Force -Path (Join-Path $project "build\web") | Out-Null
+& "$godot" --headless --path "$project" --import --quit
+& "$godot" --headless --path "$project" --export-release "Web" (Join-Path $project "build\web\index.html")
+
+# 3. Package the standard H5 folder and single-file ZIP (written under <out>\dist\, i.e. build\web-h5\dist\godottsx-web-h5-standard.zip)
+node $cli export-web-h5 --project "$project" --channel standard `
+  --compression br-gz --scale-mode responsive --max-dpr 2 `
+  --out "build\web-h5" --zip
+
+# 4. Generate standalone WeChat and Douyin mini-game projects from the same build\web export
+node $cli export-minigame --project "$project" --platform wechat --out "build\wechatgame"
+node $cli export-minigame --project "$project" --platform douyin --out "build\douyingame"
+```
+
+- **Expected outputs**:
+  - The static Web template is built with `module_gdscript_enabled=no` and does not include a GDScript loader for `.gd` / `.gdc` scripts; keep scene and gameplay scripts in TypeScript (`.ts`) when exporting for Web, H5, or mini-games to avoid runtime load failures from mixed `.gd` scripts.
+  - Godot's static Web export creates `index.html`, `index.js`, `index.wasm`, and `index.pck` inside `build\web\` (`export-web-h5` and `export-minigame` consume these files; they do not replace Godot's Web export).
+  - `export-web-h5 --out "build\web-h5" --zip` populates `build\web-h5\` (`index.html`, `godottsx-h5-manifest.json`, `_headers`, `vercel.json`, `nginx-brotli.conf`, `godot\index.wasm.br` / `.pck.br`) and writes the uploadable ZIP to **`build\web-h5\dist\godottsx-web-h5-standard.zip`** (`<out>\dist\godottsx-web-h5-<channel>.zip`, not `<project>\dist\`).
+  - `export-minigame --platform wechat` and `--platform douyin` write `game.js`, `game.json`, `project.config.json`, `godottsx.package.json`, `godot\index.wasm.br`, and `godot-pack\index.pck.deflate.bin.txt` into `build\wechatgame\` and `build\douyingame\`. This preview checked offline project generation and package integrity; it does not claim acceptance in real platform DevTools or on physical devices.
+- **Same-name custom template & preset conflicts**:
+  - If the project already contains an unmanaged or user-modified `export_templates/web_nothreads_release.zip` whose content differs from the release static template, `install-runtime --platforms web` refuses to overwrite it and leaves the existing template, runtime payload, and `export_presets.cfg` untouched. Either rename your custom template and update `custom_template/release` to point to it, or back up and remove `export_templates/web_nothreads_release.zip` before reinstalling.
+  - If `export_presets.cfg` already has a non-Web preset named `"Web"` or multiple presets named `"Web"`, the tool preserves `export_presets.cfg` untouched and reports the conflict; rename the conflicting preset before retrying.
+
 Aligned with Cocos Creator 3.8's overseas web publishing workflow while staying **100% pure-framework and zero-business-coupled** (no ad, payment, or login SDK lock-in), `export-web-h5` turns any Godot Web export into a strict-CSP, compressed streaming WebGL2 release for five target containers:
 
-| `--channel` | Target Container | Default Compression & Packaging | Container Features |
+| `--channel` | Target Container | Default Output Dir, Compression & ZIP Path | Container Features |
 | :--- | :--- | :--- | :--- |
-| **`standard`** | Self-hosted CDN / Cloudflare Pages / Vercel / Nginx | `br-gz` (Brotli `.wasm.br`/`.pck.br` + Gzip fallback), folder output | Emits `_headers`, `vercel.json`, `nginx-brotli.conf`, and `manifest.webmanifest` |
-| **`itch`** | Itch.io HTML5 Embed | `gz` + single-file `dist/godottsx-web-h5-itch.zip` | 100% relative `./` paths, zero-config browser `DecompressionStream('gzip')` |
-| **`poki`** | Poki / CrazyGames Portal iframe | `gz` + single-file `dist/godottsx-web-h5-poki.zip` | Arrow/Space iframe scroll-key guard + strict CSP zero-inline shell |
-| **`discord`** | Discord Activities Container | `gz` + single-file `dist/godottsx-web-h5-discord.zip` | Strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, zero inline `<script>`, zero `eval()` / `new Function()`) |
-| **`telegram`** | Telegram Mini Apps WebView | `gz` + single-file `dist/godottsx-web-h5-telegram.zip` | Safe-area inset CSS (`100dvh`) + automatic `Telegram.WebApp.ready()` / `expand()` viewport expansion |
+| **`standard`** | Self-hosted CDN / Cloudflare Pages / Vercel / Nginx | `build/web-h5`, `br-gz` (with `--zip`: `<out>/dist/godottsx-web-h5-standard.zip`) | Emits `_headers`, `vercel.json`, `nginx-brotli.conf`, and `manifest.webmanifest` |
+| **`itch`** | Itch.io HTML5 Embed | `build/web-h5-itch`, `gz` + `<out>/dist/godottsx-web-h5-itch.zip` | 100% relative `./` paths, zero-config browser `DecompressionStream('gzip')` |
+| **`poki`** | Poki / CrazyGames Portal iframe | `build/web-h5-poki`, `gz` + `<out>/dist/godottsx-web-h5-poki.zip` | Arrow/Space iframe scroll-key guard + strict CSP zero-inline shell |
+| **`discord`** | Discord Activities Container | `build/web-h5-discord`, `gz` + `<out>/dist/godottsx-web-h5-discord.zip` | Strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, zero inline `<script>`, zero `eval()` / `new Function()`) |
+| **`telegram`** | Telegram Mini Apps WebView | `build/web-h5-telegram`, `gz` + `<out>/dist/godottsx-web-h5-telegram.zip` | Safe-area inset CSS (`100dvh`) + automatic `Telegram.WebApp.ready()` / `expand()` viewport expansion |
 
 ```bash
 # 1. Self-hosted CDN build with dual Brotli (.wasm.br / .pck.br) + Gzip streaming fallback

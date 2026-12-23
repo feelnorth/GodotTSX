@@ -7431,6 +7431,16 @@ bool try_calibrate_v8_flat_shape_pair(
   }
   using A = v8::internal::Address;
   using I = v8::internal::Internals;
+  // Allocate probe HeapNumber BEFORE capturing any raw V8 heap addresses so a
+  // minor GC cannot relocate obj1/obj2 while raw pointers are live.
+  v8::Local<v8::Number> probe_hnum = v8::Number::New(isolate, 3.125);
+  A canonical_hnum_map = 0;
+  if (!probe_hnum.IsEmpty()) {
+    const A raw_probe = v8::internal::ValueHelper::ValueAsAddress(*probe_hnum);
+    if (I::HasHeapObjectTag(raw_probe) && I::ReadRawField<double>(raw_probe, 8) == 3.125) {
+      canonical_hnum_map = I::ReadRawField<A>(raw_probe, 0);
+    }
+  }
   const A a1 = v8::internal::ValueHelper::ValueAsAddress(*obj1);
   const A a2 = v8::internal::ValueHelper::ValueAsAddress(*obj2);
   if (!I::HasHeapObjectTag(a1) || !I::HasHeapObjectTag(a2)) {
@@ -7443,11 +7453,66 @@ bool try_calibrate_v8_flat_shape_pair(
       prop1 != I::ReadRawField<A>(a2, 8) || elem1 != I::ReadRawField<A>(a2, 16)) {
     return false;
   }
+  // Strictly bound field scanning to the object's actual in-object property bytes
+  // reported by V8's Map header (instance_size_in_words / inobject_properties_start).
+  // Scanning past instance_size_bytes can falsely match adjacent HeapNumber objects
+  // allocated immediately after obj1/obj2 in V8's NewSpace LAB, leading to OOB reads
+  // and page-boundary access violations under GC/heap churn.
+  const uint8_t instance_words = I::ReadRawField<uint8_t>(map1, v8::internal::kApiTaggedSize);
+  const uint8_t inobj_start_words = I::ReadRawField<uint8_t>(map1, v8::internal::kApiTaggedSize + 1);
+  if (instance_words < 4 || instance_words == 255 ||
+      inobj_start_words < 3 || inobj_start_words >= instance_words) {
+    return false;
+  }
+  const int start_off = static_cast<int>(inobj_start_words) * v8::internal::kApiTaggedSize;
+  const int instance_size_bytes = static_cast<int>(instance_words) * v8::internal::kApiTaggedSize;
+  const int max_off = std::min(88, instance_size_bytes - v8::internal::kApiTaggedSize);
+  if (start_off < 24 || max_off < start_off) {
+    return false;
+  }
+  uint8_t tagged_offs[4]{};
+  bool all_tagged = canonical_hnum_map != 0;
+  for (uint8_t c = 0; all_tagged && c < comp_count; ++c) {
+    int found = -1;
+    for (int off = start_off; off <= max_off; off += v8::internal::kApiTaggedSize) {
+      const A f1 = I::ReadRawField<A>(a1, off);
+      const A f2 = I::ReadRawField<A>(a2, off);
+      if (!I::HasHeapObjectTag(f1) || !I::HasHeapObjectTag(f2)) {
+        continue;
+      }
+      if (I::ReadRawField<A>(f1, 0) != canonical_hnum_map ||
+          I::ReadRawField<A>(f2, 0) != canonical_hnum_map) {
+        continue;
+      }
+      if (I::ReadRawField<double>(f1, 8) == v1[c] &&
+          I::ReadRawField<double>(f2, 8) == v2[c]) {
+        if (found >= 0) {
+          found = -2;
+          break;
+        }
+        found = off;
+      }
+    }
+    if (found < start_off) {
+      all_tagged = false;
+      break;
+    }
+    tagged_offs[c] = static_cast<uint8_t>(found);
+  }
+  if (all_tagged) {
+    out_shape.exemplar.Reset(isolate, obj1);
+    out_shape.comp_count = comp_count;
+    out_shape.mode = 2;
+    for (uint8_t c = 0; c < comp_count; ++c) {
+      out_shape.offsets[c] = tagged_offs[c];
+    }
+    return true;
+  }
   uint8_t unboxed_offs[4]{};
   bool all_unboxed = true;
   for (uint8_t c = 0; c < comp_count; ++c) {
     int found = -1;
-    for (int off = 24; off <= 88; off += 8) {
+    for (int off = start_off; off <= max_off; off += v8::internal::kApiTaggedSize) {
       if (I::ReadRawField<double>(a1, off) == v1[c] &&
           I::ReadRawField<double>(a2, off) == v2[c]) {
         if (found >= 0) {
@@ -7457,7 +7522,7 @@ bool try_calibrate_v8_flat_shape_pair(
         found = off;
       }
     }
-    if (found < 24) {
+    if (found < start_off) {
       all_unboxed = false;
       break;
     }
@@ -7469,46 +7534,6 @@ bool try_calibrate_v8_flat_shape_pair(
     out_shape.mode = 1;
     for (uint8_t c = 0; c < comp_count; ++c) {
       out_shape.offsets[c] = unboxed_offs[c];
-    }
-    return true;
-  }
-  uint8_t tagged_offs[4]{};
-  A expected_hnum_map = 0;
-  bool all_tagged = true;
-  for (uint8_t c = 0; c < comp_count; ++c) {
-    int found = -1;
-    for (int off = 24; off <= 88; off += 8) {
-      const A f1 = I::ReadRawField<A>(a1, off);
-      const A f2 = I::ReadRawField<A>(a2, off);
-      if (!I::HasHeapObjectTag(f1) || !I::HasHeapObjectTag(f2)) {
-        continue;
-      }
-      const A hm1 = I::ReadRawField<A>(f1, 0);
-      if (hm1 == 0 || hm1 != I::ReadRawField<A>(f2, 0)) {
-        continue;
-      }
-      if (I::ReadRawField<double>(f1, 8) == v1[c] &&
-          I::ReadRawField<double>(f2, 8) == v2[c]) {
-        if (found >= 0 || (expected_hnum_map != 0 && expected_hnum_map != hm1)) {
-          found = -2;
-          break;
-        }
-        expected_hnum_map = hm1;
-        found = off;
-      }
-    }
-    if (found < 24) {
-      all_tagged = false;
-      break;
-    }
-    tagged_offs[c] = static_cast<uint8_t>(found);
-  }
-  if (all_tagged && expected_hnum_map != 0) {
-    out_shape.exemplar.Reset(isolate, obj1);
-    out_shape.comp_count = comp_count;
-    out_shape.mode = 2;
-    for (uint8_t c = 0; c < comp_count; ++c) {
-      out_shape.offsets[c] = tagged_offs[c];
     }
     return true;
   }

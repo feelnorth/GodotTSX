@@ -57,7 +57,65 @@ runtime_object_root = ARGUMENTS.pop("runtime_object_root", "")
 project_aot_cpp = ARGUMENTS.pop("project_aot_cpp", "")
 output_wasm_path = ARGUMENTS.pop("output_wasm_path", "")
 
+def resolve_canonical_path(path_value):
+    return os.path.realpath(os.path.abspath(path_value))
+
+
+def is_subpath_of(child_path, parent_path):
+    try:
+        return os.path.commonpath([
+            os.path.normcase(child_path),
+            os.path.normcase(parent_path),
+        ]) == os.path.normcase(parent_path)
+    except ValueError:
+        return False
+
+
+def has_user_prefix_map_flags(env):
+    prefixes = ("-ffile-prefix-map=", "-fmacro-prefix-map=", "-fdebug-prefix-map=")
+    for key in ("CCFLAGS", "CXXFLAGS", "CFLAGS"):
+        for item in env.get(key, []):
+            if any(str(item).startswith(prefix) for prefix in prefixes):
+                return True
+    for env_key in ("CFLAGS", "CXXFLAGS", "EMCC_CFLAGS"):
+        raw = str(env.get("ENV", {}).get(env_key, "") or os.environ.get(env_key, ""))
+        if any(prefix in raw for prefix in prefixes):
+            return True
+    return False
+
+
+def configure_web_source_path_prefix_map(env, repo_root, godot_cpp_root, extra_mappings=()):
+    if not extra_mappings and has_user_prefix_map_flags(env):
+        return
+    repo_real = resolve_canonical_path(repo_root)
+    mappings = [(repo_real, ".")]
+    seen_norm = {os.path.normcase(repo_real)}
+    if godot_cpp_root:
+        godot_cpp_real = resolve_canonical_path(godot_cpp_root)
+        if not is_subpath_of(godot_cpp_real, repo_real) and os.path.normcase(godot_cpp_real) not in seen_norm:
+            mappings.append((godot_cpp_real, "godot-cpp"))
+            seen_norm.add(os.path.normcase(godot_cpp_real))
+    for raw_root, virtual_prefix in extra_mappings:
+        if not raw_root:
+            continue
+        root_real = resolve_canonical_path(raw_root)
+        if not is_subpath_of(root_real, repo_real) and os.path.normcase(root_real) not in seen_norm:
+            mappings.append((root_real, virtual_prefix))
+            seen_norm.add(os.path.normcase(root_real))
+
+    prefix_flags = []
+    for src_root, dst_prefix in mappings:
+        posix_root = src_root.replace("\\", "/")
+        prefix_flags.append(f"-ffile-prefix-map={posix_root}={dst_prefix}")
+        if os.name == "nt" and src_root != posix_root:
+            prefix_flags.append(f"-ffile-prefix-map={src_root}={dst_prefix}")
+    if prefix_flags:
+        env.AppendUnique(CCFLAGS=prefix_flags)
+
+
+repo_root_dir = resolve_canonical_path(os.path.join("..", ".."))
 godot_cpp_env = Environment(tools=["default"], PLATFORM="")
+configure_web_source_path_prefix_map(godot_cpp_env, repo_root_dir, godot_cpp_dir)
 Export(env=godot_cpp_env)
 base_env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
 env = base_env.Clone()
@@ -230,6 +288,12 @@ shared_objects.append(
 
 if project_aot_cpp:
     aot_env = env.Clone()
+    configure_web_source_path_prefix_map(
+        aot_env,
+        repo_root_dir,
+        godot_cpp_dir,
+        extra_mappings=((os.path.dirname(os.path.abspath(project_aot_cpp)), "project_aot"),),
+    )
     replace_flags(aot_env, "CXXFLAGS", ["-Oz"], ["-O3", "-msimd128"])
     aot_obj_path = os.path.splitext(os.path.abspath(project_aot_cpp))[0] + (
         aot_env.subst("$SHOBJSUFFIX") or aot_env.subst("$OBJSUFFIX") or ".o"

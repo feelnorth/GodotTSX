@@ -18,7 +18,7 @@
 
 [English](./README.md) | **简体中文**
 
-[完整文档](./doc/README.md) · [快速开始](#-快速开始) · [官方 3D 示例](#-官方跨端-3d-示例squash-the-creeps-3d) · [核心架构](#️-核心架构) · [用法速览](#-核心用法速览) · [最佳实践](#-最佳实践)
+[完整文档](./doc/README.md) · [快速开始](#-快速开始) · [官方 3D 示例](#-官方跨端-3d-示例squash-the-creeps-3d) · [核心架构](#️-核心架构) · [用法速览](#-核心用法速览) · [文档导航](#-文档导航)
 
 </div>
 
@@ -29,6 +29,14 @@
 **GodotTSX** 是一套基于 Godot 官方标准 `GDExtension` 接口构建的高性能 TypeScript / JavaScript 游戏开发解决方案。**无需修改引擎源码、无需重新编译 Godot 编辑器或官方导出模板**，通过一条命令即可作为标准插件接入全新的或现有的 Godot 4.6 项目。
 
 框架围绕独立游戏与中大型商业项目研发闭环设计，兼具 **TypeScript 的开发迭代效率**（全量 `.d.ts` 智能补全、VS Code `F5` 断点调试、模块级保状态热重载 HMR、第三方 `npm` 生态）与 **原生级运行性能**（静态类型 `ptrcall` / V8 Fast API 直通、局部向量逃逸标量化、`defineStruct` 连续内存视图、`ts2cpp` / `TS2CPP v2` 原生机器码静态编译、零拷贝多核并发），并内置无源码字节码加密、C++ 绑定按需裁剪、独立多平台构建发布中心与双槽防回滚热更新管线。
+
+## v0.2.0 Developer Preview
+
+当预览版在 [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 可用时，请选择明确标为 **v0.2.0 Developer Preview** 的同一个版本条目并记录其发布标签。把轻量插件 `godottsx-addon.zip`、独立工具链 `godottsx-toolchain.tar.gz`、所需运行时归档（Windows 及按需 Web）和 `SHA256SUMS.txt` 下载到独立的下载目录，在解压与复制前先按 `SHA256SUMS.txt` 校验所选归档，不要使用 `latest`，也不要混用不同版本的资产。
+
+本轮预览包在官方 Godot 4.6.2 Windows x86_64 环境实测了 V8 compact 与 speed 两档、Windows 独立导出与 PCK 补丁、Web 静态单 WASM 与 H5、微信和抖音项目生成。`godottsx-runtime-all-platforms.tar.gz` 在本预览中只合并 Windows 与 Web。Android、macOS、Linux、iOS、HarmonyOS、真实小游戏开发工具或真机、在线更新和远端 CI 不属于本轮交付验收。需要 C++20 AOT、绑定裁剪或其他原生平台时，请使用完整源码仓库和对应宿主工具。
+
+在独立工程根目录中，CLI 入口是 `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs`。源码仓库可将整段 `node $cli` 命令前缀替换为 `npm run godottsx --`。完整双语安装、导出和排错步骤见 [`doc/README.md`](./doc/README.md) 与 [`doc/en/README.md`](./doc/en/README.md)。
 
 ### 核心特性
 
@@ -54,31 +62,37 @@
 ### 1. 一键接入 Godot 项目
 
 #### 方式 A：Godot 编辑器内一键安装向导（推荐，类 HybridCLR 体验，免 clone 仓库）
-1. 从 GitHub Releases 下载轻量插件包 `godottsx-addon.zip`（约 70 KB，标准 Godot AssetLib 目录结构，也可本地执行 `npm run package:godot-addon` 生成），将 `addons/` 解压放进任意 Godot 4.6.2+ 项目根目录；
+1. 从同一个明确的 Developer Preview 版本条目把 `godottsx-addon.zip`（离线安装时同时下载 `godottsx-toolchain.tar.gz`、所需运行时归档和 `SHA256SUMS.txt`）下载到独立下载目录，校验 `SHA256SUMS.txt` 后，将 `addons/` 解压到任意 Godot 4.6.2+ 项目根目录；
 2. 打开 Godot **项目设置 -> 插件** 启用 **GodotTSX Studio**，编辑器会自动弹出 **`GodotTSX 一键安装与环境向导 (Installer)`**（随时也可通过 **项目 -> 工具 -> GodotTSX: 一键安装与环境向导 (Installer)...** 打开）；
-3. 点 **「一键安装并初始化当前项目」** 自动下载并全局缓存（`~/.godottsx/cache`）当前系统运行库、生成 `.d.ts` / `tsconfig.json` / `.vscode/launch.json` 与示例脚本，再点 **「重启编辑器激活插件」** 即可开写。Android / Web / 小游戏等导出运行库在发布中心按需一键安装。
+3. **点击安装前**，先把向导中的“发行版本标签”从默认的 `latest` 改为所选预览版本的实际标签（离线环境需先按 [01. 安装与项目初始化](./doc/zhcn/01_install.md) 准备好 `%USERPROFILE%\.godottsx\cache\<releaseTag>\` 缓存与已解压或已缓存的 `godottsx-toolchain.tar.gz`）；
+4. 点 **「一键安装所选平台并初始化项目」** 安装运行库、`.d.ts` / `tsconfig.json` / `.vscode/launch.json` 与可选示例脚本，再点 **「重启编辑器激活插件」** 即可开写。Web / 小游戏等导出运行库可按需安装。
 
 #### 方式 B：命令行一键初始化
-在 GodotTSX 仓库根目录下安装依赖并运行 `install-runtime`（自动复用本地/全局缓存运行库、自动在 `project.godot` 启用 `GodotTSX Studio` 插件、生成 `.d.ts`、防虚胖 Web 导出预设、`tsconfig.json` 与 VS Code 调试配置）：
+先按 [01. 安装与项目初始化](./doc/zhcn/01_install.md) 在独立下载目录校验所选归档，把 `godottsx-addon.zip` 与 `godottsx-toolchain.tar.gz` 解压到项目根目录，并将已校验的运行时归档与 `SHA256SUMS.txt` 放入 `%USERPROFILE%\.godottsx\cache\$releaseTag\`，然后在项目根目录运行：
 
-```bash
-npm install
+```powershell
+$project = "D:\Projects\Godot TSX Demo"
+$releaseTag = "<tag>" # 替换为所选 v0.2.0 Developer Preview 发行条目的实际标签
+Set-Location -LiteralPath $project
+$cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
 
-# 将 E:/my_godot_game 替换为你的 Godot 项目根目录
-npm run godottsx -- install-runtime --project E:/my_godot_game --platforms host --with-starter
+# 将 $project 替换为包含 project.godot 的 Godot 项目根目录
+node $cli install-runtime --project "$project" --platforms host --profile compact --version $releaseTag --with-starter
 
 # 可选：随时运行环境体检
-npm run godottsx -- doctor --project E:/my_godot_game
+node $cli doctor --project "$project" --profile compact --version $releaseTag
 ```
 
-> 升级已有项目时，原生库和 SDK 必须使用同一版本。可先运行 `npm run godottsx -- upgrade --project E:/my_godot_game --dry-run` 预览脚本迁移，再去掉 `--dry-run` 执行升级。已发行的包需要用新版本重新打包或重新导出，热更新补丁也需要用新版本重新构建。
+源码仓库路线仍可在仓库根执行 `npm install`，并把整段命令前缀 `node $cli` 替换为 `npm run godottsx --`。不要只复制 DLL 或把 `latest` 与其他版本混用。
+
+> 升级已有项目时，原生库、插件与独立工具链必须成套切换到同一版本。`install-runtime` 对已装同档运行库默认优先复用（`skipped: true`），`--version` 仅用于选择缓存/下载标签，离线环境不要使用 `--force`，独立包下的 `upgrade` 仅做脚本迁移与配置刷新、不会自动切换已安装的运行库。请先关闭编辑器、完整备份工程并按 [01. 安装与项目初始化 §5](./doc/zhcn/01_install.md#5-升级已有项目) 校验新包、移出旧插件/工具链与需切换的 `addons/godottsx_runtime/bin/windows` 及/或 `bin/web`（保留受管 Web 模板与归属记录，不要先误用 2.1 的 `--with-starter`），再重跑 `install-runtime`、`upgrade --dry-run`、`upgrade` 与 `doctor`。已发行的包与热更新补丁需用新版本重新导出/构建。
 
 ### 2. 编写第一个 TypeScript 组件
 
-在 Godot 编辑器文件系统右键 **新建脚本（语言选择 `GodotTSX`）**，或通过命令行生成模板：
+在 Godot 编辑器文件系统右键 **新建脚本（语言选择 `GodotTSX`）**，或通过命令行生成模板（加 `--dir scripts` 可生成到 `scripts/`；不加 `--dir` 时默认生成到 `scripts/ts/`）：
 
-```bash
-npm run godottsx -- new-script --project E:/my_godot_game --name HelloSpinner --base Node3D
+```powershell
+node $cli new-script --project "$project" --name HelloSpinner --base Node3D --dir scripts
 ```
 
 编辑 `scripts/HelloSpinner.ts`：
@@ -89,14 +103,14 @@ import { GodotBehaviour, Node3D, Vector3, gdclass, gdexport } from "godottsx/god
 @gdclass({ name: "HelloSpinner", base: "Node3D" })
 export class HelloSpinner extends GodotBehaviour<Node3D> {
   @gdexport({ type: "float", min: 0, max: 10, step: 0.1 })
-  rotateSpeed = 1.8;
+  rotateSpeed = 1.5;
 
   @gdexport("string")
-  welcomeText = "Hello from GodotTSX TypeScript!";
+  greeting = "Hello from GodotTSX TypeScript!";
 
   _ready(): void {
-    console.log(this.welcomeText);
     this.owner.position = new Vector3(0, 1, 0);
+    console.log(this.greeting);
   }
 
   _process(delta: number): void {
@@ -107,11 +121,11 @@ export class HelloSpinner extends GodotBehaviour<Node3D> {
 
 ### 3. 开启增量监听并挂载运行
 
-```bash
-npm run godottsx -- bundle --project E:/my_godot_game --sourcemap --watch
+```powershell
+node $cli bundle --project "$project" --sourcemap --watch
 ```
 
-打开 Godot 编辑器，将 `res://scripts/HelloSpinner.ts` 拖入任意 `Node3D` / `MeshInstance3D` 的 **Script** 槽位，即可在右侧 **Inspector** 直接拖动 `rotateSpeed` 滑条并按 **`F5`** 运行（或在 VS Code 中按 **`F5`** 启动断点调试）。
+打开 Godot 编辑器，新建 3D 场景（根 `Node3D` 下放置子 `MeshInstance3D` 方块、位于 `(0, 1, 4)` 的静止同级 `Camera3D` 和 `DirectionalLight3D`），将 `res://scripts/HelloSpinner.ts` 仅挂载到子 **`MeshInstance3D`**（不要挂到根 `Node3D`，避免相机跟着方块一起旋转），把场景保存为 `res://scenes/main.tscn` 并设为主场景，在右侧 **Inspector** 调整 `rotateSpeed` 后按 **`F5`** 运行（或在 VS Code 中按 **`F5`** 启动断点调试）。完整步骤见 [02. 快速开始](./doc/zhcn/02_quickstart.md)。
 
 ---
 
@@ -327,7 +341,7 @@ GodotTSX Studio (底部停靠栏 & 独立构建与全平台发布中心大窗)
 | 命令 | 用途说明 |
 | :--- | :--- |
 | `npm run godottsx -- init --project <dir>` | 初始化 Godot 工程，自动部署插件、`.d.ts` 声明、防虚胖 Web 导出预设、`tsconfig.json` 与 VS Code `F5` 调试配置 |
-| `npm run godottsx -- upgrade --project <dir>` | 升级运行时与 SDK 并迁移旧方法，可用 `--dry-run` 预览 |
+| `npm run godottsx -- upgrade --project <dir>` | 预览或执行旧方法迁移并刷新受管配置与 SDK 声明（独立包离线换版需按 [01 §5](./doc/zhcn/01_install.md#5-升级已有项目) 配合重装运行库） |
 | `npm run godottsx -- new-script --project <dir> --name <Cls>` | 快速生成带 `@gdclass` 装饰器的 TypeScript 组件脚本 |
 | `npm run godottsx -- bundle --project <dir> --sourcemap --watch` | 开启毫秒级单文件增量编译与运行期保状态 HMR |
 | `npm run godottsx -- export-windows --project <dir> --gdclass-aot --trim-bindings` | 一键导出加固版 Windows 发行包（含 `TS2CPP v2` 机器码、无源码字节码加密与 C++ 绑定按需裁剪） |

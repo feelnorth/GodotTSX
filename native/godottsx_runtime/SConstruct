@@ -187,8 +187,147 @@ if requested_platform == "windows":
         if not godot_cpp_env.get("MSVS_VERSION"):
             godot_cpp_env["MSVS_VERSION"] = "17.0"
 
+def parse_scons_bool_argument(key, default=False):
+    raw = ARGUMENTS.get(key)
+    if raw is None:
+        return default
+    text = str(raw).strip().lower()
+    if text in ("1", "y", "yes", "t", "true", "on"):
+        return True
+    if text in ("0", "n", "no", "f", "false", "off"):
+        return False
+    return default
+
+
+def resolve_canonical_path(path_value):
+    return os.path.realpath(os.path.abspath(path_value))
+
+
+def is_subpath_of(child_path, parent_path):
+    try:
+        return os.path.commonpath([
+            os.path.normcase(child_path),
+            os.path.normcase(parent_path),
+        ]) == os.path.normcase(parent_path)
+    except ValueError:
+        return False
+
+
+def has_user_prefix_map_flags(env, flag_prefixes):
+    for key in ("CPPFLAGS", "CCFLAGS", "CXXFLAGS", "CFLAGS"):
+        for item in env.get(key, []):
+            text = str(item)
+            if any(text.lower().startswith(prefix) for prefix in flag_prefixes):
+                return True
+    for env_key in ("CL", "_CL_", "CFLAGS", "CXXFLAGS", "CPPFLAGS", "EMCC_CFLAGS"):
+        raw = str(env.get("ENV", {}).get(env_key, "") or os.environ.get(env_key, ""))
+        if any(prefix in raw.lower() for prefix in flag_prefixes):
+            return True
+    return False
+
+
+def is_windows_msvc_cl_toolchain(env):
+    if parse_scons_bool_argument("use_mingw", False):
+        return False
+    if parse_scons_bool_argument("use_llvm", False):
+        return False
+    if not (sys.platform == "win32" or sys.platform == "msys"):
+        return False
+    if ARGUMENTS.get("mingw_prefix") or os.environ.get("MINGW_PREFIX"):
+        return False
+    try:
+        from SCons.Tool import msvc as scons_msvc
+        return bool(scons_msvc.exists(env))
+    except Exception:
+        return False
+
+
+SUPPORTED_PREFIX_MAP_PLATFORMS = ("windows", "web", "linux", "macos", "android", "ios")
+
+
+def configure_source_path_prefix_map(
+    env,
+    platform_name,
+    repo_root,
+    godot_cpp_root,
+    extra_mappings=(),
+    replace_managed_pathmap=False,
+):
+    platform_key = str(platform_name).strip().lower()
+    if platform_key not in SUPPORTED_PREFIX_MAP_PLATFORMS:
+        return
+
+    mappings = []
+    seen_norm = set()
+    repo_roots = []
+
+    def register_mapping(raw_path, virtual_prefix, is_repo_root=False):
+        if not raw_path:
+            return
+        for candidate in (resolve_canonical_path(raw_path), os.path.abspath(raw_path)):
+            trimmed = candidate.rstrip("/\\") or candidate
+            norm = os.path.normcase(trimmed)
+            if not is_repo_root and any(is_subpath_of(trimmed, r) for r in repo_roots):
+                continue
+            if norm in seen_norm:
+                continue
+            seen_norm.add(norm)
+            mappings.append((trimmed, virtual_prefix))
+            if is_repo_root:
+                repo_roots.append(trimmed)
+
+    register_mapping(repo_root, ".", is_repo_root=True)
+    register_mapping(godot_cpp_root, "godot-cpp")
+    for raw_root, virtual_prefix in extra_mappings:
+        register_mapping(raw_root, virtual_prefix)
+
+    if platform_key == "windows" and is_windows_msvc_cl_toolchain(env):
+        # SCons msvc.generate() (invoked inside godot-cpp/tools/windows.py) resets CCFLAGS/CFLAGS/CXXFLAGS,
+        # whereas CPPFLAGS survives msvc.generate() and expands into CCCOM/CXXCOM/SHCCCOM/SHCXXCOM via $_CCCOMCOM.
+        managed_flag = env.get("_GODOTTSX_MANAGED_MSVC_PATHMAP", "")
+        if replace_managed_pathmap and managed_flag:
+            env["CPPFLAGS"] = [flag for flag in list(env.get("CPPFLAGS", [])) if str(flag) != managed_flag]
+        elif has_user_prefix_map_flags(env, ("/pathmap:", "-pathmap:", "/d1trimfile:")):
+            return
+        pathmap_spec = ",".join(f"{src_root}={dst_prefix}" for src_root, dst_prefix in mappings)
+        new_flag = f"/pathmap:{pathmap_spec}"
+        env["_GODOTTSX_MANAGED_MSVC_PATHMAP"] = new_flag
+        env.AppendUnique(CPPFLAGS=[
+            "/experimental:deterministic",
+            new_flag,
+        ])
+        return
+
+    if not replace_managed_pathmap and has_user_prefix_map_flags(
+        env, ("-ffile-prefix-map=", "-fmacro-prefix-map=", "-fdebug-prefix-map=")
+    ):
+        return
+    prefix_flags = []
+    for src_root, dst_prefix in mappings:
+        posix_root = src_root.replace("\\", "/")
+        prefix_flags.append(f"-ffile-prefix-map={posix_root}={dst_prefix}")
+        if os.name == "nt" and src_root != posix_root:
+            prefix_flags.append(f"-ffile-prefix-map={src_root}={dst_prefix}")
+    if prefix_flags:
+        # On Windows clang-cl (use_llvm=yes without use_mingw), msvc.generate() also resets CCFLAGS; CPPFLAGS survives both.
+        target_flag_key = "CPPFLAGS" if platform_key == "windows" else "CCFLAGS"
+        env.AppendUnique(**{target_flag_key: prefix_flags})
+
+
 configure_android_sdk_environment(godot_cpp_env, requested_platform)
 configure_android_archive_response_file(godot_cpp_env, requested_platform)
+repo_root_dir = resolve_canonical_path(os.path.join("..", ".."))
+external_v8_mappings = (
+    (godottsx_scons_arguments.get("v8_backend_root") or os.environ.get("GODOTTSX_V8_BACKEND_ROOT", ""), "v8-backend"),
+    (godottsx_scons_arguments.get("v8_include_dir") or os.environ.get("GODOTTSX_V8_INCLUDE_DIR", ""), "v8-include"),
+)
+configure_source_path_prefix_map(
+    godot_cpp_env,
+    requested_platform,
+    repo_root_dir,
+    godot_cpp_dir,
+    extra_mappings=external_v8_mappings,
+)
 Export(env=godot_cpp_env)
 base_env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
 env = base_env.Clone()
@@ -426,6 +565,14 @@ if project_aot_cpp_arg:
     if not os.path.isfile(aot_cpp_abs):
         raise FileNotFoundError(aot_cpp_abs)
     aot_env = env.Clone()
+    configure_source_path_prefix_map(
+        aot_env,
+        platform_name,
+        repo_root_dir,
+        godot_cpp_dir,
+        extra_mappings=((os.path.dirname(aot_cpp_abs), "project_aot"),),
+        replace_managed_pathmap=True,
+    )
     if str(platform_name) in ("ios", "macos", "android", "linux", "web"):
         aot_env.Append(CXXFLAGS=["-O3"])
     shared_objects.append(

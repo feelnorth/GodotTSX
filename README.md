@@ -30,6 +30,14 @@
 
 Designed for both indie teams and large-scale commercial productions, GodotTSX combines **TypeScript developer velocity** (full `.d.ts` IntelliSense across 1,000+ Godot classes, VS Code `F5` source-map breakpoints, stateful module-level Hot Module Replacement, and standard `npm` ecosystem compatibility) with **native-tier runtime performance** (typed `ptrcall` & V8 Fast API dispatch, compile-time local vector escape scalarization, zero-GC `defineStruct` contiguous memory cursors, `ts2cpp` / `TS2CPP v2` C++20 machine-code AOT compilation, and zero-copy multi-core concurrency), backed by source-free AEAD bytecode encryption, C++ binding tree-shaking, a commercial Master-Detail Build & Export Center, and dual-slot crash-rollback hot updates.
 
+## v0.2.0 Developer Preview
+
+When the preview release is available on [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases), choose the single entry explicitly marked **v0.2.0 Developer Preview** and note its release tag. Download `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the runtime archive(s) you need (Windows and optionally Web), and `SHA256SUMS.txt` from that same entry into a separate download folder, verify the selected archives against `SHA256SUMS.txt` before extracting or copying, avoid `latest`, and never mix assets from different releases.
+
+This preview was exercised with stock Godot 4.6.2 on Windows x86_64 for both V8 compact and speed profiles, standalone Windows export and PCK patching, static single-WASM Web/H5, and WeChat/Douyin project generation. In this preview, `godottsx-runtime-all-platforms.tar.gz` combines Windows and Web only. Android, macOS, Linux, iOS, HarmonyOS, real mini-game DevTools or devices, online updates, and remote CI are outside this delivery acceptance. C++20 AOT, binding trimming, and other native-platform builds require the full source repository and their host tools.
+
+From the standalone project root, the CLI entry is `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs`. A source checkout can replace the entire `node $cli` prefix with `npm run godottsx --`. See the full bilingual installation, export, and troubleshooting guides in [`doc/README.md`](./doc/README.md) and [`doc/en/README.md`](./doc/en/README.md).
+
 ### Key Highlights
 
 - **Zero Engine Modification & Zero Boilerplate** — Runs directly on the official stock Godot 4.6.2 Standard Editor and export templates. `godottsx_runtime` registers the TypeScript script language automatically with no bootstrap singleton nodes or manual Autoloads.
@@ -54,31 +62,37 @@ Designed for both indie teams and large-scale commercial productions, GodotTSX c
 ### 1. Initialize a Godot Project
 
 #### Option A: In-Editor 1-Click Installer (Recommended — HybridCLR-style, No Repo Clone Needed)
-1. Download `godottsx-addon.zip` (~70 KB, pure Godot AssetLib layout) from GitHub Releases (or build locally via `npm run package:godot-addon`) and extract `addons/` into your Godot 4.6.2+ project root.
+1. Download `godottsx-addon.zip` (plus `godottsx-toolchain.tar.gz`, the runtime archive(s) you need, and `SHA256SUMS.txt` when installing offline) from one explicit Developer Preview release entry into a separate download folder, verify the selected archives against `SHA256SUMS.txt`, and extract `addons/` into your Godot 4.6.2+ project root.
 2. Enable **GodotTSX Studio** under **Project -> Project Settings -> Plugins** — the **GodotTSX Installer** wizard opens automatically (also accessible via **Project -> Tools -> GodotTSX: 一键安装与环境向导 (Installer)...**).
-3. Click **「一键安装并初始化当前项目」** to automatically download & globally cache (`~/.godottsx/cache`) the current desktop runtime binary, generate `.d.ts` / `tsconfig.json` / `.vscode/launch.json` / starter script, and then click **「重启编辑器激活插件」**. Export modules (`Android`, `Web / Mini-Game`, `macOS`, `Linux`) install on demand directly inside the Build & Export Center.
+3. **Before clicking Install**, change the wizard's release tag field from its default `latest` to the exact preview release tag you selected (and for offline setup, prepare `%USERPROFILE%\.godottsx\cache\<releaseTag>\` plus the extracted or cached `godottsx-toolchain.tar.gz` — see [01. Installation](./doc/en/01_install.md)).
+4. Click **「一键安装所选平台并初始化项目」** to install the runtime, `.d.ts` declarations, `tsconfig.json`, `.vscode/launch.json`, and optional starter script, then click **「重启编辑器激活插件」**. Export modules (`Web / Mini-Game`, etc.) can be installed on demand.
 
 #### Option B: CLI One-Command Setup
-From the GodotTSX repository root, install dependencies and run `install-runtime` against your Godot project directory (automatically downloads/reuses the cached runtime binary, enables **GodotTSX Studio** in `project.godot`, deploys `.d.ts` declarations, clean Web export exclusions, `tsconfig.json`, and `.vscode/launch.json`):
+Follow [01. Installation & Project Initialization](./doc/en/01_install.md) to verify the selected archives in your download directory, extract `godottsx-addon.zip` and `godottsx-toolchain.tar.gz` into your project root, and copy the verified runtime archive(s) and `SHA256SUMS.txt` into `%USERPROFILE%\.godottsx\cache\$releaseTag\`. Then run from the project root:
 
-```bash
-npm install
+```powershell
+$project = "D:\Projects\Godot TSX Demo"
+$releaseTag = "<tag>" # Replace with the exact tag of the chosen v0.2.0 Developer Preview release entry
+Set-Location -LiteralPath $project
+$cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
 
-# Replace E:/my_godot_game with the path to your Godot project directory
-npm run godottsx -- install-runtime --project E:/my_godot_game --platforms host --with-starter
+# Replace $project with the Godot project directory containing project.godot
+node $cli install-runtime --project "$project" --platforms host --profile compact --version $releaseTag --with-starter
 
 # Optional: run environment health check anytime
-npm run godottsx -- doctor --project E:/my_godot_game
+node $cli doctor --project "$project" --profile compact --version $releaseTag
 ```
 
-> When upgrading an existing project, always keep native binaries and the SDK in sync. Preview hook migrations first via `npm run godottsx -- upgrade --project E:/my_godot_game --dry-run`, then run without `--dry-run`. Re-export shipped packages and rebuild hot-update patches with the upgraded version.
+The source-repository route remains available from the repository root with `npm install` and by replacing the entire `node $cli` prefix with `npm run godottsx --`. Do not copy only a DLL or mix `latest` with another version.
+
+> When upgrading an existing project, switch the addon, standalone toolchain, and native runtimes together to one matching release. `install-runtime` reuses an already-installed same-profile runtime by default (`skipped: true`), `--version` only selects the cache/download tag, do not pass `--force` offline, and standalone `upgrade` only runs script migrations and config refreshes without replacing already-installed runtime binaries. Close the editor, make a full project backup, and follow [01. Installation §5](./doc/en/01_install.md#5-upgrading-an-existing-project) to verify the new archives, move out the old addon/toolchain and target `addons/godottsx_runtime/bin/windows` and/or `bin/web` directories (keeping the managed Web template and its ownership record, and avoiding Section 2.1's `--with-starter`), then re-run `install-runtime`, `upgrade --dry-run`, `upgrade`, and `doctor`. Re-export shipped packages and rebuild hot-update patches with the upgraded version.
 
 ### 2. Create Your First TypeScript Component
 
-Right-click in the Godot FileSystem dock and select **New -> Script (Language: `GodotTSX`)**, or generate one from the CLI:
+Right-click in the Godot FileSystem dock and select **New -> Script (Language: `GodotTSX`)**, or generate one from the CLI (pass `--dir scripts` to place it under `scripts/`; without `--dir`, `new-script` defaults to `scripts/ts/`):
 
-```bash
-npm run godottsx -- new-script --project E:/my_godot_game --name HelloSpinner --base Node3D
+```powershell
+node $cli new-script --project "$project" --name HelloSpinner --base Node3D --dir scripts
 ```
 
 Edit `scripts/HelloSpinner.ts`:
@@ -89,14 +103,14 @@ import { GodotBehaviour, Node3D, Vector3, gdclass, gdexport } from "godottsx/god
 @gdclass({ name: "HelloSpinner", base: "Node3D" })
 export class HelloSpinner extends GodotBehaviour<Node3D> {
   @gdexport({ type: "float", min: 0, max: 10, step: 0.1 })
-  rotateSpeed = 1.8;
+  rotateSpeed = 1.5;
 
   @gdexport("string")
-  welcomeText = "Hello from GodotTSX TypeScript!";
+  greeting = "Hello from GodotTSX TypeScript!";
 
   _ready(): void {
-    console.log(this.welcomeText);
     this.owner.position = new Vector3(0, 1, 0);
+    console.log(this.greeting);
   }
 
   _process(delta: number): void {
@@ -107,11 +121,11 @@ export class HelloSpinner extends GodotBehaviour<Node3D> {
 
 ### 3. Watch, Attach & Run
 
-```bash
-npm run godottsx -- bundle --project E:/my_godot_game --sourcemap --watch
+```powershell
+node $cli bundle --project "$project" --sourcemap --watch
 ```
 
-Open Godot Editor, drag `res://scripts/HelloSpinner.ts` into the **Script** slot of any `Node3D` or `MeshInstance3D`, tweak `rotateSpeed` directly in the **Inspector**, and press **`F5`** in Godot (or press **`F5`** in VS Code to launch with breakpoints attached).
+Open Godot Editor, create a 3D scene (`Node3D` root with a child `MeshInstance3D` cube, a stationary sibling `Camera3D` at `(0, 1, 4)`, and a `DirectionalLight3D`), attach `res://scripts/HelloSpinner.ts` to the child **`MeshInstance3D`** (not the root `Node3D`, so the camera does not spin with the cube), save the scene as `res://scenes/main.tscn` and set it as the Main Scene, tweak `rotateSpeed` in the **Inspector**, and press **`F5`** in Godot (or **`F5`** in VS Code to launch with breakpoints attached). See [02. Quickstart](./doc/en/02_quickstart.md) for the complete walkthrough.
 
 ---
 
@@ -331,7 +345,7 @@ GodotTSX Studio (Editor Bottom Dock & Standalone Build Profiles Window)
 | Command | Description |
 | :--- | :--- |
 | `npm run godottsx -- init --project <dir>` | Initialize a Godot project with runtime addons, `.d.ts` types, clean Web export exclusions, `tsconfig.json`, and VS Code `F5` config |
-| `npm run godottsx -- upgrade --project <dir>` | Upgrade runtime binaries and SDK declarations (supports `--dry-run` migration preview) |
+| `npm run godottsx -- upgrade --project <dir>` | Preview/run lifecycle migrations and refresh managed configs & SDK declarations (for standalone offline runtime switches, follow [01 §5](./doc/en/01_install.md#5-upgrading-an-existing-project)) |
 | `npm run godottsx -- new-script --project <dir> --name <Cls>` | Scaffold a `@gdclass` TypeScript component script |
 | `npm run godottsx -- bundle --project <dir> --sourcemap --watch` | Run millisecond incremental compilation with stateful HMR |
 | `npm run godottsx -- export-windows --project <dir> --gdclass-aot --trim-bindings` | Export hardened Windows release (with `TS2CPP v2` C++20 machine code, AEAD `.jse`, and C++ binding tree-shaking) |

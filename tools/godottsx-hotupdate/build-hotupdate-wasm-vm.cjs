@@ -90,8 +90,25 @@ const SHIPPING_EXPORTS = [
   "_jb_hu_call_module_export_json",
 ];
 
+function buildClangPrefixMapArgs(rootDir) {
+  const absRoot = path.resolve(rootDir);
+  let canonicalRoot = absRoot;
+  try {
+    canonicalRoot = fs.realpathSync.native ? fs.realpathSync.native(absRoot) : fs.realpathSync(absRoot);
+  } catch {
+    canonicalRoot = absRoot;
+  }
+  const posixRoot = canonicalRoot.replace(/\\/g, "/");
+  const args = [`-ffile-prefix-map=${posixRoot}=.`];
+  if (canonicalRoot !== posixRoot) {
+    args.push(`-ffile-prefix-map=${canonicalRoot}=.`);
+  }
+  return args;
+}
+
 function buildHotUpdateWasmArtifacts(options = {}) {
   const root = path.resolve(options.root || defaultRoot);
+  const prefixMapArgs = buildClangPrefixMapArgs(root);
   const outDir = options.outDir
     ? path.resolve(options.outDir)
     : path.join(root, "tools", "godottsx-hotupdate", "bin");
@@ -123,6 +140,7 @@ function buildHotUpdateWasmArtifacts(options = {}) {
             "-fno-exceptions",
             "-Wno-implicit-const-int-float-conversion",
             "-Wno-unused-parameter",
+            ...prefixMapArgs,
             `-I${qjsDir}`,
             ...cDefines,
             "-c",
@@ -148,6 +166,7 @@ function buildHotUpdateWasmArtifacts(options = {}) {
             "-msimd128",
             "-fno-exceptions",
             "-fno-rtti",
+            ...prefixMapArgs,
             `-I${qjsDir}`,
             `-I${vmDir}`,
             ...(disableParser ? ["-DQJS_DISABLE_PARSER=1"] : []),
@@ -261,5 +280,6 @@ if (require.main === module) {
 }
 
 module.exports = {
+  buildClangPrefixMapArgs,
   buildHotUpdateWasmArtifacts,
 };

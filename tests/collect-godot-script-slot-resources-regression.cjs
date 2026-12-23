@@ -184,6 +184,26 @@ try {
   } finally {
     fs.rmSync(staleOutputDir, { recursive: true, force: true });
   }
+
+  const omitCopiesDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-omit-ts-copies-output-"));
+  try {
+    const installed = installGodotScriptSlotResources({
+      projectPath: staleExportCacheProject,
+      outputDir: omitCopiesDir,
+      omitJavaScriptCopies: true,
+    });
+    assert.equal(
+      fs.existsSync(path.join(omitCopiesDir, "godot-script-slots/scripts/ts/ProbeGame.ts")),
+      false,
+      "omitJavaScriptCopies=true must not copy plaintext .ts files into godot-script-slots/",
+    );
+    const omitManifest = JSON.parse(fs.readFileSync(path.join(omitCopiesDir, "godot-script-slots.json"), "utf8"));
+    assert.equal(omitManifest.scripts.length, 1);
+    assert.equal(omitManifest.scripts[0].className, "ProbeGame");
+    assert.equal(installed.manifest.scripts[0].resourcePath, "res://scripts/ts/ProbeGame.ts");
+  } finally {
+    fs.rmSync(omitCopiesDir, { recursive: true, force: true });
+  }
 } finally {
   fs.rmSync(staleExportCacheProject, { recursive: true, force: true });
 }

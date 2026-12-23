@@ -3542,7 +3542,31 @@ function analyzeAndCompileProjectMonolithicAot({
       continue;
     }
     const meta = authoringByPath.get(f.resPath || `res://${normRel}`);
-    if (meta && meta.className) {
+    const absNormForCheck = path.resolve(f.absPath || path.join(projectDir, normRel)).replace(/\\/g, "/");
+    const sfForCheck = program.getSourceFile(absNormForCheck) ||
+      ts.createSourceFile(absNormForCheck, String(f.sourceText || ""), ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+    const hasAstGdClassOrBehaviour = sfForCheck.statements.some((stmt) => {
+      if (!ts.isClassDeclaration(stmt)) return false;
+      const mods = typeof ts.canHaveDecorators === "function" && ts.canHaveDecorators(stmt)
+        ? (ts.getDecorators(stmt) || [])
+        : (stmt.decorators || []);
+      for (const dec of mods) {
+        const expr = dec.expression;
+        const name = ts.isCallExpression(expr)
+          ? (ts.isIdentifier(expr.expression) ? expr.expression.text : "")
+          : (ts.isIdentifier(expr) ? expr.text : "");
+        if (name === "gdclass") return true;
+      }
+      for (const hc of stmt.heritageClauses || []) {
+        if (hc.token !== ts.SyntaxKind.ExtendsKeyword) continue;
+        for (const t of hc.types || []) {
+          if (ts.isIdentifier(t.expression) && t.expression.text === "GodotBehaviour") return true;
+        }
+      }
+      return false;
+    });
+    const isExplicitGdClass = Boolean(meta && meta.className && hasAstGdClassOrBehaviour);
+    if (isExplicitGdClass) {
       if (!isDefaultBundleGdClassMetadata(meta)) {
         skippedExternalScripts.push({ file: normRel, className: meta.className, reason: "external_bundle_manifest" });
         continue;
@@ -3591,7 +3615,25 @@ function analyzeAndCompileProjectMonolithicAot({
   const failedHelperDiagnostics = new Map();
   const taintedRelPaths = new Set();
 
-  const isGdClassCandidate = (f) => Boolean(f.parsedMeta && f.parsedMeta.className && /@gdclass\b/.test(String(f.sourceText || "")));
+  const isGdClassCandidate = (f) => {
+    if (!f.parsedMeta || !f.parsedMeta.className) return false;
+    const absNorm = path.resolve(f.absPath || path.join(projectDir, f.relPath)).replace(/\\/g, "/");
+    const sf = program.getSourceFile(absNorm) ||
+      ts.createSourceFile(absNorm, String(f.sourceText || ""), ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+    return sf.statements.some((stmt) => {
+      if (!ts.isClassDeclaration(stmt)) return false;
+      const mods = typeof ts.canHaveDecorators === "function" && ts.canHaveDecorators(stmt)
+        ? (ts.getDecorators(stmt) || [])
+        : (stmt.decorators || []);
+      return mods.some((dec) => {
+        const expr = dec.expression;
+        const name = ts.isCallExpression(expr)
+          ? (ts.isIdentifier(expr.expression) ? expr.expression.text : "")
+          : (ts.isIdentifier(expr) ? expr.text : "");
+        return name === "gdclass";
+      });
+    });
+  };
   const nonGdCandidates = remainingCandidateFiles.filter((f) => !isGdClassCandidate(f));
   if (disableGdClassAot) {
     for (const f of nonGdCandidates) taintedRelPaths.add(f.relPath);

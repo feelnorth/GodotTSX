@@ -2884,7 +2884,26 @@ function scalarizeTsVectorSource({
       return f.updateBinaryExpression(expr, left, expr.operatorToken, right);
     }
 
+    if (ts.isPropertyAccessExpression(expr)) {
+      const nextRecv = transformExpr(expr.expression, env, nodeEnv, hoisted, canHoist);
+      return f.updatePropertyAccessExpression(expr, nextRecv, expr.name);
+    }
+
     function visitSubNode(node) {
+      if (ts.isShorthandPropertyAssignment(node)) {
+        if (ts.isIdentifier(node.name) && env.has(node.name.text)) {
+          const materialized = transformExpr(node.name, env, nodeEnv, hoisted, canHoist);
+          return f.createPropertyAssignment(f.createIdentifier(node.name.text), materialized);
+        }
+        return node;
+      }
+      if (ts.isPropertyAssignment(node)) {
+        const nextName = ts.isComputedPropertyName(node.name)
+          ? f.updateComputedPropertyName(node.name, transformExpr(node.name.expression, env, nodeEnv, hoisted, canHoist))
+          : node.name;
+        const nextInit = transformExpr(node.initializer, env, nodeEnv, hoisted, canHoist);
+        return f.updatePropertyAssignment(node, nextName, nextInit);
+      }
       if (ts.isExpression(node)) {
         return transformExpr(node, env, nodeEnv, hoisted, canHoist);
       }

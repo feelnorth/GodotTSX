@@ -182,8 +182,8 @@ func ensure_editor_tool_runtime() -> Node:
 	return _editor_runtime
 
 
-func _resolve_cli_script_path() -> String:
-	var project_dir := ProjectSettings.globalize_path("res://")
+static func resolve_cli_script_path() -> String:
+	var project_dir := ProjectSettings.globalize_path("res://").strip_edges().trim_suffix("/").trim_suffix("\\")
 	var hint_path := "res://addons/godottsx_editor/godottsx_cli_hint.json"
 	if FileAccess.file_exists(hint_path):
 		var hf := FileAccess.open(hint_path, FileAccess.READ)
@@ -194,16 +194,20 @@ func _resolve_cli_script_path() -> String:
 				if not hinted.is_empty() and FileAccess.file_exists(hinted):
 					return hinted
 	var candidates := [
+		project_dir.path_join("libs/godottsx/cli/godottsx-cli.cjs"),
+		project_dir.path_join("libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs"),
 		project_dir.path_join("tools/godottsx-cli/godottsx-cli.cjs"),
 		project_dir.get_base_dir().path_join("tools/godottsx-cli/godottsx-cli.cjs"),
-		project_dir.path_join("../tools/godottsx-cli/godottsx-cli.cjs").simplify_path(),
-		project_dir.path_join("libs/godottsx/cli/godottsx-cli.cjs"),
-		project_dir.path_join("libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs")
+		project_dir.path_join("../tools/godottsx-cli/godottsx-cli.cjs").simplify_path()
 	]
 	for cand in candidates:
 		if FileAccess.file_exists(cand):
 			return cand
 	return ""
+
+
+func _resolve_cli_script_path() -> String:
+	return resolve_cli_script_path()
 
 
 func _build_cli_exec_command(args: Array) -> Dictionary:

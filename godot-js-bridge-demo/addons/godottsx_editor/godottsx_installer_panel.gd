@@ -3,6 +3,9 @@ extends VBoxContainer
 
 
 const DEFAULT_RELEASE_REPO := "feelnorth/GodotTSX"
+const WEB_STATIC_MANAGED_RECORD_REL := ".godottsx/managed-web-template.json"
+const WEB_STATIC_MANAGED_RECORD_SCHEMA := "godottsx-managed-web-template-v1"
+const WEB_STATIC_TEMPLATE_REL := "export_templates/web_nothreads_release.zip"
 
 const PLATFORM_MODULE_SPECS := [
 	{
@@ -107,15 +110,64 @@ static func get_host_runtime_sentinel_res_path() -> String:
 	return "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"
 
 
+static func _abs_file_non_empty(abs_path: String) -> bool:
+	if abs_path.is_empty() or not FileAccess.file_exists(abs_path):
+		return false
+	var f := FileAccess.open(abs_path, FileAccess.READ)
+	if f == null:
+		return false
+	var length := f.get_length()
+	f.close()
+	return length > 0
+
+
 static func _res_file_exists_on_disk(res_path: String) -> bool:
 	var abs_path := ProjectSettings.globalize_path(res_path)
-	if not abs_path.is_empty() and FileAccess.file_exists(abs_path):
+	if not abs_path.is_empty() and _abs_file_non_empty(abs_path):
 		return true
-	return FileAccess.file_exists(res_path)
+	return _abs_file_non_empty(res_path)
+
+
+static func get_platform_required_res_paths(platform_id: String) -> Array:
+	match platform_id:
+		"windows":
+			return [
+				"res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll",
+				"res://addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll"
+			]
+		"macos":
+			return [
+				"res://addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib",
+				"res://addons/godottsx_runtime/bin/macos/debug/libgodottsx_runtime.dylib"
+			]
+		"linux":
+			return [
+				"res://addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so",
+				"res://addons/godottsx_runtime/bin/linux/debug/libgodottsx_runtime.so"
+			]
+		"android":
+			return ["res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so"]
+		"web":
+			return ["res://addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm"]
+	return []
+
+
+static func is_platform_runtime_installed(platform_id: String) -> bool:
+	var req_paths := get_platform_required_res_paths(platform_id)
+	if req_paths.is_empty():
+		return false
+	for p in req_paths:
+		if not _res_file_exists_on_disk(String(p)):
+			return false
+	return true
+
+
+static func is_host_runtime_installed() -> bool:
+	return is_platform_runtime_installed(detect_host_platform_id())
 
 
 static func is_project_initialized_for_host() -> bool:
-	var has_runtime := _res_file_exists_on_disk(get_host_runtime_sentinel_res_path())
+	var has_runtime := is_host_runtime_installed()
 	var has_gdext := _res_file_exists_on_disk("res://addons/godottsx_runtime/godottsx_runtime.gdextension")
 	var has_tsconfig := _res_file_exists_on_disk("res://tsconfig.json")
 	var has_types := _res_file_exists_on_disk("res://libs/godottsx/types/godot.d.ts")
@@ -539,7 +591,7 @@ func _resolve_cli_path_including_custom_input() -> String:
 			return cand
 	if _editor_plugin != null and _editor_plugin.has_method("_resolve_cli_script_path"):
 		return String(_editor_plugin.call("_resolve_cli_script_path"))
-	var project_dir := ProjectSettings.globalize_path("res://")
+	var project_dir := ProjectSettings.globalize_path("res://").strip_edges().trim_suffix("/").trim_suffix("\\")
 	var fallbacks := [
 		project_dir.path_join("libs/godottsx/cli/godottsx-cli.cjs"),
 		project_dir.path_join("libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs"),
@@ -555,10 +607,14 @@ func _resolve_cli_path_including_custom_input() -> String:
 func _write_cli_hint_if_needed(cli_path: String) -> void:
 	if cli_path.is_empty() or not FileAccess.file_exists(cli_path):
 		return
+	var project_dir := ProjectSettings.globalize_path("res://").replace("\\", "/").strip_edges().trim_suffix("/")
+	var norm_cli := cli_path.replace("\\", "/")
+	if not project_dir.is_empty() and norm_cli.begins_with(project_dir + "/libs/godottsx/"):
+		return
 	var hint_path := "res://addons/godottsx_editor/godottsx_cli_hint.json"
 	var wf := FileAccess.open(hint_path, FileAccess.WRITE)
 	if wf != null:
-		wf.store_string(JSON.stringify({"cliPath": cli_path.replace("\\", "/")}, "  ") + "\n")
+		wf.store_string(JSON.stringify({"cliPath": norm_cli}, "  ") + "\n")
 
 
 func refresh_status() -> void:
@@ -581,8 +637,7 @@ func refresh_status() -> void:
 		_open_node_btn.visible = not node_ok
 
 	var host_id := detect_host_platform_id()
-	var host_sentinel := get_host_runtime_sentinel_res_path()
-	var host_installed := _res_file_exists_on_disk(host_sentinel)
+	var host_installed := is_host_runtime_installed()
 	_set_env_label(
 		"host_runtime",
 		"[已安装] %s 原生运行时就绪" % host_id if host_installed else "[未安装] 缺少 %s 原生运行时，点击下方一键安装" % host_id,
@@ -615,7 +670,7 @@ func refresh_status() -> void:
 
 	for spec in PLATFORM_MODULE_SPECS:
 		var pid := String(spec["id"])
-		var installed := _res_file_exists_on_disk(String(spec["sentinel"]))
+		var installed := is_platform_runtime_installed(pid)
 		var lbl: Label = _module_status_labels.get(pid)
 		var btn: Button = _module_install_buttons.get(pid)
 		var cb: CheckBox = _module_checkboxes.get(pid)
@@ -775,12 +830,8 @@ func get_selected_platform_ids() -> Array:
 
 func get_selected_missing_platform_ids() -> Array:
 	var missing := []
-	var sentinel_by_id := {}
-	for spec in PLATFORM_MODULE_SPECS:
-		sentinel_by_id[String(spec["id"])] = String(spec["sentinel"])
 	for pid in get_selected_platform_ids():
-		var sentinel := String(sentinel_by_id.get(String(pid), ""))
-		if sentinel.is_empty() or not _res_file_exists_on_disk(sentinel):
+		if not is_platform_runtime_installed(String(pid)):
 			missing.append(String(pid))
 	return missing
 
@@ -860,7 +911,7 @@ func _run_next_cli_install_step() -> void:
 			_progress_bar.visible = true
 			_progress_bar.value = 100.0
 		refresh_status()
-		var needs_restart := _cli_install_any_host_installed and _res_file_exists_on_disk(get_host_runtime_sentinel_res_path()) and not ClassDB.class_exists("GodotTSXRuntime")
+		var needs_restart := _cli_install_any_host_installed and is_host_runtime_installed() and not ClassDB.class_exists("GodotTSXRuntime")
 		if needs_restart and _cli_install_should_prompt_restart:
 			_append_log("所选平台已全部安装完成！即将弹出重启确认框以激活 GodotTSX 脚本语言...")
 			call_deferred("_prompt_two_step_restart_confirmation")
@@ -914,8 +965,13 @@ func _on_cli_install_step_finished(res: Dictionary) -> void:
 		var downloaded: Array = bins.get("downloaded", []) if bins.get("downloaded") is Array else []
 		_append_log("平台 [%s] 安装完成！（本地复用: %s | 缓存命中: %s | 网络下载: %s）" % [pid, str(from_repo), str(from_cache), str(downloaded)])
 		var init_info: Variant = res.get("init", null)
-		if init_info is Dictionary and not String(init_info.get("starterScript", "")).is_empty():
-			_append_log("已生成首个示例脚本：%s" % String(init_info["starterScript"]))
+		var starter_path := ""
+		if init_info is Dictionary:
+			starter_path = String(init_info.get("starterScript", ""))
+		elif res.has("starterScript"):
+			starter_path = String(res.get("starterScript", ""))
+		if not starter_path.is_empty():
+			_append_log("已生成首个示例脚本：%s" % starter_path)
 		# 每装完一个平台立刻刷新界面，该平台状态行实时切为绿色「已安装」！
 		_cli_install_queue_index += 1
 		refresh_status()
@@ -949,7 +1005,11 @@ func _start_standalone_http_install(platform_ids: Array, include_project_init: b
 	var cache_dir := get_user_cache_root().path_join(_selected_version())
 	DirAccess.make_dir_recursive_absolute(cache_dir)
 
-	if include_project_init and _resolve_cli_path_including_custom_input().is_empty():
+	var project_dir := ProjectSettings.globalize_path("res://").strip_edges().trim_suffix("/").trim_suffix("\\")
+	var needs_toolchain := include_project_init or platform_ids.has("web")
+	var missing_cli := _resolve_cli_path_including_custom_input().is_empty()
+	var missing_web_validator := platform_ids.has("web") and _resolve_web_static_validator_path(project_dir).is_empty()
+	if needs_toolchain and (missing_cli or missing_web_validator):
 		_pending_http_queue.append({
 			"kind": "toolchain",
 			"platform": "toolchain",
@@ -1044,11 +1104,266 @@ func _on_http_download_completed(result: int, response_code: int, _headers: Pack
 	_process_next_http_queue_item()
 
 
+func _copy_file_safe(src: String, dst: String) -> bool:
+	if src.replace("\\", "/") == dst.replace("\\", "/"):
+		return true
+	var dst_dir := dst.get_base_dir()
+	if not dst_dir.is_empty():
+		var mk_err := DirAccess.make_dir_recursive_absolute(dst_dir)
+		if mk_err != OK and not DirAccess.dir_exists_absolute(dst_dir):
+			_append_log("创建目录失败（错误码 %d）：%s" % [mk_err, dst_dir])
+			return false
+	var err := DirAccess.copy_absolute(src, dst)
+	if err == OK:
+		return true
+	if OS.get_name() == "Windows" and FileAccess.file_exists(dst):
+		var parked := dst_dir.path_join(".jsb-locked-%d-%s" % [Time.get_ticks_usec(), dst.get_file()])
+		if DirAccess.rename_absolute(dst, parked) == OK:
+			err = DirAccess.copy_absolute(src, dst)
+			if err == OK:
+				return true
+	_append_log("复制文件失败（错误码 %d）：%s -> %s" % [err, src, dst])
+	return false
+
+
+func _stage_has_platform_payload(stage_dir: String, rt_src: String, platform_id: String) -> bool:
+	match platform_id:
+		"windows":
+			var speed_dll := stage_dir.path_join(".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll")
+			if _abs_file_non_empty(speed_dll):
+				return true
+			if not rt_src.is_empty():
+				if _abs_file_non_empty(rt_src.path_join("bin/windows/release-v8/godottsx_runtime.dll")):
+					return true
+				if _abs_file_non_empty(rt_src.path_join("bin/windows/release/godottsx_runtime.dll")):
+					return true
+			return false
+		"macos":
+			return not rt_src.is_empty() and _abs_file_non_empty(rt_src.path_join("bin/macos/release/libgodottsx_runtime.dylib"))
+		"linux":
+			return not rt_src.is_empty() and _abs_file_non_empty(rt_src.path_join("bin/linux/release/libgodottsx_runtime.so"))
+		"android":
+			var speed_so := stage_dir.path_join(".generated-checks/native-runtime-speed/android/release-v8-speed/arm64/libgodottsx_runtime.so")
+			if _abs_file_non_empty(speed_so):
+				return true
+			if not rt_src.is_empty():
+				if _abs_file_non_empty(rt_src.path_join("bin/android/release-v8/arm64/libgodottsx_runtime.so")):
+					return true
+				if _abs_file_non_empty(rt_src.path_join("bin/android/release/arm64/libgodottsx_runtime.so")):
+					return true
+			return false
+		"web":
+			return not rt_src.is_empty() and _abs_file_non_empty(rt_src.path_join("bin/web/release/godottsx_runtime.wasm"))
+	return false
+
+
+func _activate_extracted_platform_profile(project_dir: String, platform_id: String) -> bool:
+	var bin_root := project_dir.path_join("addons/godottsx_runtime/bin")
+	if platform_id == "windows":
+		var win_root := bin_root.path_join("windows")
+		var prof := _selected_profile()
+		var speed_src := win_root.path_join("release-v8-speed/godottsx_runtime.dll")
+		var compact_src := win_root.path_join("release-v8/godottsx_runtime.dll")
+		var rel_src := win_root.path_join("release/godottsx_runtime.dll")
+		var chosen := ""
+		if prof == "speed" and _abs_file_non_empty(speed_src):
+			chosen = speed_src
+		elif prof == "compact" and _abs_file_non_empty(compact_src):
+			chosen = compact_src
+		elif _abs_file_non_empty(rel_src):
+			chosen = rel_src
+		if chosen.is_empty():
+			return false
+		for sub in ["release", "debug"]:
+			var dst := win_root.path_join("%s/godottsx_runtime.dll" % sub)
+			if not _copy_file_safe(chosen, dst):
+				return false
+			if _abs_file_non_empty(chosen + ".provenance.json"):
+				if not _copy_file_safe(chosen + ".provenance.json", dst + ".provenance.json"):
+					return false
+		return is_platform_runtime_installed("windows")
+	if platform_id == "macos" or platform_id == "linux":
+		var lib_name := "libgodottsx_runtime.dylib" if platform_id == "macos" else "libgodottsx_runtime.so"
+		var rel_src := bin_root.path_join("%s/release/%s" % [platform_id, lib_name])
+		var dbg_dst := bin_root.path_join("%s/debug/%s" % [platform_id, lib_name])
+		if _abs_file_non_empty(rel_src) and not _abs_file_non_empty(dbg_dst):
+			if not _copy_file_safe(rel_src, dbg_dst):
+				return false
+			if _abs_file_non_empty(rel_src + ".provenance.json"):
+				if not _copy_file_safe(rel_src + ".provenance.json", dbg_dst + ".provenance.json"):
+					return false
+		return is_platform_runtime_installed(platform_id)
+	return is_platform_runtime_installed(platform_id)
+
+
+func _scan_dir_for_web_static_templates(dir_path: String, out_list: Array, seen: Dictionary) -> void:
+	if not DirAccess.dir_exists_absolute(dir_path):
+		return
+	var d := DirAccess.open(dir_path)
+	if d == null:
+		return
+	d.list_dir_begin()
+	var item := d.get_next()
+	while not item.is_empty():
+		if item != "." and item != "..":
+			var full := dir_path.path_join(item)
+			if d.current_is_dir():
+				_scan_dir_for_web_static_templates(full, out_list, seen)
+			elif item.to_lower() == "web_nothreads_release.zip":
+				var norm := full.replace("\\", "/")
+				if not seen.has(norm):
+					seen[norm] = true
+					out_list.append(full)
+		item = d.get_next()
+	d.list_dir_end()
+
+
+func _find_staged_web_static_templates(stage_dir: String) -> Array:
+	var found: Array = []
+	var seen: Dictionary = {}
+	var direct_candidates := [
+		stage_dir.path_join("godot-js-bridge-demo/export_templates/web_nothreads_release.zip"),
+		stage_dir.path_join("export_templates/web_nothreads_release.zip")
+	]
+	for p in direct_candidates:
+		var path_str := String(p)
+		if FileAccess.file_exists(path_str):
+			var norm := path_str.replace("\\", "/")
+			if not seen.has(norm):
+				seen[norm] = true
+				found.append(path_str)
+	_scan_dir_for_web_static_templates(stage_dir.path_join("godot-js-bridge-demo/export_templates"), found, seen)
+	_scan_dir_for_web_static_templates(stage_dir.path_join("export_templates"), found, seen)
+	return found
+
+
+func _resolve_web_static_validator_path(project_dir: String) -> String:
+	var candidates := [
+		project_dir.path_join("libs/godottsx/tools/godottsx-cli/web-export-preset.cjs")
+	]
+	var cli_path := _resolve_cli_path_including_custom_input()
+	if not cli_path.is_empty():
+		candidates.append(cli_path.get_base_dir().path_join("web-export-preset.cjs"))
+	for cand in candidates:
+		var script_path := String(cand)
+		if _abs_file_non_empty(script_path):
+			return script_path
+	return ""
+
+
+func _validate_staged_web_static_template(zip_path: String, project_dir: String) -> Dictionary:
+	if not _abs_file_non_empty(zip_path):
+		return {"ok": false, "error": "Web 静态导出模板压缩包为空或不存在"}
+
+	# 含静态模板 ZIP 时必须通过唯一规范校验器（web-export-preset.cjs --validate-zip，含 WebAssembly.Module 完整编译校验）
+	var script_path := _resolve_web_static_validator_path(project_dir)
+	if script_path.is_empty():
+		return {
+			"ok": false,
+			"error": "未找到完整的 Web 静态模板校验脚本（libs/godottsx/tools/godottsx-cli/web-export-preset.cjs），无法完成静态模板完整性校验，已拒绝写入项目文件。请先安装、更新或修复 GodotTSX 工具链后重试。"
+		}
+
+	var v_out := []
+	var v_code := OS.execute("node", PackedStringArray([script_path, "--validate-zip", zip_path]), v_out, true)
+	var v_text := "\n".join(v_out).strip_edges()
+	if v_code == -1:
+		return {
+			"ok": false,
+			"error": "无法运行 Node.js 或静态模板校验脚本（web-export-preset.cjs），无法验证 Web 静态导出模板，已拒绝写入项目文件。请确认已安装 Node.js 20+ 并安装、更新或修复 GodotTSX 工具链后重试。"
+		}
+	if v_code != 0:
+		return {
+			"ok": false,
+			"error": v_text if not v_text.is_empty() else "Web 静态模板完整校验失败（web-export-preset.cjs 退出码 %d），已拒绝写入项目文件。请检查归档或更新工具链后重试。" % v_code
+		}
+	var dec := JSON.new()
+	if dec.parse(v_text) != OK or not (dec.data is Dictionary) or not bool(dec.data.get("ok", false)) or not bool(dec.data.get("valid", false)):
+		return {
+			"ok": false,
+			"error": "Web 静态模板校验脚本未返回有效的完整通过结果，已拒绝写入项目文件。请先更新或修复 GodotTSX 工具链后重试。"
+		}
+	return {"ok": true, "error": ""}
+
+
+func _read_managed_web_template_record(project_dir: String) -> Dictionary:
+	var rec_path := project_dir.path_join(WEB_STATIC_MANAGED_RECORD_REL)
+	if not FileAccess.file_exists(rec_path):
+		return {}
+	var rf := FileAccess.open(rec_path, FileAccess.READ)
+	if rf == null:
+		return {}
+	var raw := rf.get_as_text()
+	rf.close()
+	var dec := JSON.new()
+	if dec.parse(raw) != OK or not (dec.data is Dictionary):
+		return {}
+	var d: Dictionary = dec.data
+	if String(d.get("schema", "")) != WEB_STATIC_MANAGED_RECORD_SCHEMA:
+		return {}
+	if String(d.get("relativePath", "")) != WEB_STATIC_TEMPLATE_REL:
+		return {}
+	var sha := String(d.get("sha256", "")).strip_edges().to_lower()
+	if sha.length() != 64:
+		return {}
+	return d
+
+
+func _write_managed_web_template_record(project_dir: String, template_abs_path: String) -> bool:
+	var sha := FileAccess.get_sha256(template_abs_path).strip_edges().to_lower()
+	if sha.length() != 64:
+		return false
+	var rf := FileAccess.open(template_abs_path, FileAccess.READ)
+	if rf == null:
+		return false
+	var byte_len := rf.get_length()
+	rf.close()
+	var rec_path := project_dir.path_join(WEB_STATIC_MANAGED_RECORD_REL)
+	DirAccess.make_dir_recursive_absolute(rec_path.get_base_dir())
+	var wf := FileAccess.open(rec_path, FileAccess.WRITE)
+	if wf == null:
+		return false
+	var payload := {
+		"schema": WEB_STATIC_MANAGED_RECORD_SCHEMA,
+		"relativePath": WEB_STATIC_TEMPLATE_REL,
+		"sha256": sha,
+		"bytes": byte_len,
+		"installedBy": "panel"
+	}
+	wf.store_string(JSON.stringify(payload, "  ") + "\n")
+	wf.close()
+	return true
+
+
+func _check_target_web_template_write_safety(project_dir: String, staged_zip_path: String) -> Dictionary:
+	var dst_path := project_dir.path_join(WEB_STATIC_TEMPLATE_REL)
+	if not FileAccess.file_exists(dst_path):
+		return {"action": "write-new", "conflict": false, "error": ""}
+	var existing_sha := FileAccess.get_sha256(dst_path).strip_edges().to_lower()
+	var staged_sha := FileAccess.get_sha256(staged_zip_path).strip_edges().to_lower()
+	if not existing_sha.is_empty() and existing_sha == staged_sha:
+		return {"action": "reuse-identical", "conflict": false, "error": ""}
+	var rec := _read_managed_web_template_record(project_dir)
+	var rec_sha := String(rec.get("sha256", "")).strip_edges().to_lower()
+	if not rec.is_empty() and not existing_sha.is_empty() and rec_sha == existing_sha:
+		return {"action": "upgrade-managed", "conflict": false, "error": ""}
+	var reason := "项目内 export_templates/web_nothreads_release.zip 已被用户手动修改" if not rec.is_empty() else "项目内已存在非 GodotTSX 受管归属的同名 export_templates/web_nothreads_release.zip"
+	return {
+		"action": "conflict",
+		"conflict": true,
+		"error": "%s（与本次发行模板内容不同），已拒绝写入并原样保留现有模板与运行库。下一步：如需保留自备模板请改放自定义文件名并在 export_presets.cfg 中指定；如需改用官方静态模板，请先备份并移除现有同名文件后重试。" % reason
+	}
+
+
 func _extract_cached_archive(item: Dictionary) -> bool:
 	var project_dir := ProjectSettings.globalize_path("res://").strip_edges().trim_suffix("/").trim_suffix("\\")
-	var cache_path := String(item["cache_path"])
-	var stage_dir := OS.get_user_data_dir().path_join("godottsx_extract_stage_%d" % Time.get_ticks_msec())
-	DirAccess.make_dir_recursive_absolute(stage_dir)
+	var cache_path := String(item.get("cache_path", ""))
+	if not _abs_file_non_empty(cache_path):
+		_append_log("解压失败：归档文件不存在或为空：%s" % cache_path)
+		return false
+	var stage_dir := OS.get_user_data_dir().path_join("godottsx_extract_stage_%d" % Time.get_ticks_usec())
+	if DirAccess.make_dir_recursive_absolute(stage_dir) != OK and not DirAccess.dir_exists_absolute(stage_dir):
+		_append_log("解压失败：无法创建临时解包目录：%s" % stage_dir)
+		return false
 	var out := []
 	var code := OS.execute("tar", PackedStringArray(["-xzf", cache_path, "-C", stage_dir]), out, true)
 	if code != 0:
@@ -1056,24 +1371,73 @@ func _extract_cached_archive(item: Dictionary) -> bool:
 		_remove_dir_recursive(stage_dir)
 		return false
 
-	if String(item["kind"]) == "toolchain":
-		_copy_dir_recursive(stage_dir.path_join("libs/godottsx"), project_dir.path_join("libs/godottsx"))
-		_copy_dir_recursive(stage_dir.path_join("addons/godottsx_runtime"), project_dir.path_join("addons/godottsx_runtime"))
+	var ok := true
+	if String(item.get("kind", "")) == "toolchain":
+		var stage_cli := stage_dir.path_join("libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs")
+		var stage_manifest := stage_dir.path_join("libs/godottsx/prebuilt/toolchain-manifest.json")
+		if not _abs_file_non_empty(stage_cli) or not _abs_file_non_empty(stage_manifest):
+			_append_log("解压失败：工具链归档缺少必需的 CLI 或清单文件。")
+			ok = false
+		else:
+			ok = _copy_dir_recursive(stage_dir.path_join("libs/godottsx"), project_dir.path_join("libs/godottsx"))
+			if ok and not _abs_file_non_empty(project_dir.path_join("libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs")):
+				_append_log("解压失败：工具链 CLI 复制后无效。")
+				ok = false
 	else:
+		var platform_id := String(item.get("platform", "")).strip_edges().to_lower()
 		var demo_rt := stage_dir.path_join("godot-js-bridge-demo/addons/godottsx_runtime")
 		var direct_rt := stage_dir.path_join("addons/godottsx_runtime")
-		if DirAccess.dir_exists_absolute(demo_rt):
-			_copy_dir_recursive(demo_rt, project_dir.path_join("addons/godottsx_runtime"))
-		elif DirAccess.dir_exists_absolute(direct_rt):
-			_copy_dir_recursive(direct_rt, project_dir.path_join("addons/godottsx_runtime"))
-		var demo_tpl := stage_dir.path_join("godot-js-bridge-demo/export_templates")
-		var direct_tpl := stage_dir.path_join("export_templates")
-		if DirAccess.dir_exists_absolute(demo_tpl):
-			_copy_dir_recursive(demo_tpl, project_dir.path_join("export_templates"))
-		elif DirAccess.dir_exists_absolute(direct_tpl):
-			_copy_dir_recursive(direct_tpl, project_dir.path_join("export_templates"))
+		var rt_src := demo_rt if DirAccess.dir_exists_absolute(demo_rt) else (direct_rt if DirAccess.dir_exists_absolute(direct_rt) else "")
+		var staged_web_tpl := ""
+		var web_write_safety: Dictionary = {}
+		if not platform_id.is_empty() and not _stage_has_platform_payload(stage_dir, rt_src, platform_id):
+			_append_log("解压失败：归档 %s 未包含有效的 %s 平台运行时文件。" % [String(item.get("archive", "")), platform_id])
+			ok = false
+		if ok and (platform_id.is_empty() or platform_id == "web"):
+			var staged_candidates := _find_staged_web_static_templates(stage_dir)
+			if staged_candidates.size() > 1:
+				_append_log("解压失败：Web 归档包含多份重复静态导出模板候选（已拒绝写入项目）。")
+				ok = false
+			elif staged_candidates.size() == 1:
+				staged_web_tpl = String(staged_candidates[0])
+				var tpl_check := _validate_staged_web_static_template(staged_web_tpl, project_dir)
+				if not bool(tpl_check.get("ok", false)):
+					_append_log("解压失败：Web 静态导出模板校验未通过（已拒绝写入项目文件）：%s" % String(tpl_check.get("error", "")))
+					ok = false
+				else:
+					web_write_safety = _check_target_web_template_write_safety(project_dir, staged_web_tpl)
+					if bool(web_write_safety.get("conflict", false)):
+						_append_log("安装已拒绝（目标同名模板冲突）：%s" % String(web_write_safety.get("error", "")))
+						ok = false
+		if ok and not rt_src.is_empty():
+			ok = _copy_dir_recursive(rt_src, project_dir.path_join("addons/godottsx_runtime"))
+		if ok:
+			for speed_plat in ["windows", "android"]:
+				var speed_src := stage_dir.path_join(".generated-checks/native-runtime-speed/%s/release-v8-speed" % speed_plat)
+				if DirAccess.dir_exists_absolute(speed_src):
+					if not _copy_dir_recursive(speed_src, project_dir.path_join("addons/godottsx_runtime/bin/%s/release-v8-speed" % speed_plat)):
+						ok = false
+						break
+		if ok and (platform_id.is_empty() or platform_id == "web"):
+			if not staged_web_tpl.is_empty():
+				var dst_web_tpl := project_dir.path_join(WEB_STATIC_TEMPLATE_REL)
+				var write_action := String(web_write_safety.get("action", "write-new"))
+				if write_action == "reuse-identical":
+					_append_log("已确认现有 Web 静态单 Wasm 导出模板与发行版一致，复用未覆写：export_templates/web_nothreads_release.zip")
+				else:
+					# 仅按单文件复制经校验的默认静态模板并登记受管归属，保护项目 export_templates/ 中用户自备模板
+					ok = _copy_file_safe(staged_web_tpl, dst_web_tpl)
+					if ok:
+						_write_managed_web_template_record(project_dir, dst_web_tpl)
+						_append_log("已安装并确认 Web 静态单 Wasm 导出模板：export_templates/web_nothreads_release.zip")
+			elif platform_id == "web":
+				_append_log("当前 Web 归档未包含静态单 Wasm 导出模板，已按旧版侧模块（dlink 兼容模式）安装。")
+		if ok and not platform_id.is_empty():
+			if not _activate_extracted_platform_profile(project_dir, platform_id):
+				_append_log("安装失败：平台 %s 运行时文件缺失或为空。" % platform_id)
+				ok = false
 	_remove_dir_recursive(stage_dir)
-	return true
+	return ok
 
 
 func _remove_dir_recursive(dir_path: String) -> void:
@@ -1096,13 +1460,17 @@ func _remove_dir_recursive(dir_path: String) -> void:
 	DirAccess.remove_absolute(dir_path)
 
 
-func _copy_dir_recursive(src_dir: String, dst_dir: String) -> void:
+func _copy_dir_recursive(src_dir: String, dst_dir: String) -> bool:
 	if not DirAccess.dir_exists_absolute(src_dir):
-		return
-	DirAccess.make_dir_recursive_absolute(dst_dir)
+		return true
+	var mk_err := DirAccess.make_dir_recursive_absolute(dst_dir)
+	if mk_err != OK and not DirAccess.dir_exists_absolute(dst_dir):
+		_append_log("创建目录失败（错误码 %d）：%s" % [mk_err, dst_dir])
+		return false
 	var d := DirAccess.open(src_dir)
 	if d == null:
-		return
+		_append_log("无法打开源目录：%s" % src_dir)
+		return false
 	d.list_dir_begin()
 	var item := d.get_next()
 	while not item.is_empty():
@@ -1110,20 +1478,55 @@ func _copy_dir_recursive(src_dir: String, dst_dir: String) -> void:
 			var src := src_dir.path_join(item)
 			var dst := dst_dir.path_join(item)
 			if d.current_is_dir():
-				_copy_dir_recursive(src, dst)
+				if not _copy_dir_recursive(src, dst):
+					d.list_dir_end()
+					return false
 			else:
-				DirAccess.copy_absolute(src, dst)
+				if not _copy_file_safe(src, dst):
+					d.list_dir_end()
+					return false
 		item = d.get_next()
 	d.list_dir_end()
+	return true
+
+
+func _ensure_extension_registered_in_godot_cache(project_dir: String) -> void:
+	var ext_res := "res://addons/godottsx_runtime/godottsx_runtime.gdextension"
+	var cfg_path := project_dir.path_join(".godot/extension_list.cfg")
+	var existing_lines: Array = []
+	if FileAccess.file_exists(cfg_path):
+		var rf := FileAccess.open(cfg_path, FileAccess.READ)
+		if rf != null:
+			for raw_line in rf.get_as_text().split("\n"):
+				var cleaned := raw_line.strip_edges()
+				if not cleaned.is_empty():
+					existing_lines.append(cleaned)
+			rf.close()
+	if existing_lines.has(ext_res):
+		return
+	existing_lines.append(ext_res)
+	DirAccess.make_dir_recursive_absolute(cfg_path.get_base_dir())
+	var wf := FileAccess.open(cfg_path, FileAccess.WRITE)
+	if wf != null:
+		wf.store_string("\n".join(existing_lines) + "\n")
+		wf.close()
 
 
 func _finish_standalone_http_install() -> void:
 	var project_dir := ProjectSettings.globalize_path("res://").strip_edges().trim_suffix("/").trim_suffix("\\")
+	var host_ready := is_host_runtime_installed()
 	var tpl_gdext := project_dir.path_join("addons/godottsx_editor/templates/godottsx_runtime.gdextension.template")
+	var alt_tpl_gdext := project_dir.path_join("libs/godottsx/templates/godottsx_runtime.gdextension.template")
+	var chosen_tpl := tpl_gdext if _abs_file_non_empty(tpl_gdext) else (alt_tpl_gdext if _abs_file_non_empty(alt_tpl_gdext) else "")
 	var dst_gdext := project_dir.path_join("addons/godottsx_runtime/godottsx_runtime.gdextension")
-	if FileAccess.file_exists(tpl_gdext) and not FileAccess.file_exists(dst_gdext):
-		DirAccess.make_dir_recursive_absolute(dst_gdext.get_base_dir())
-		DirAccess.copy_absolute(tpl_gdext, dst_gdext)
+	# 仅在当前桌面宿主运行库已真实非空到位且项目尚无 .gdextension 时按需激活，不提前激活也不覆盖用户已有扩展
+	if host_ready and not chosen_tpl.is_empty() and not FileAccess.file_exists(dst_gdext):
+		if not _copy_file_safe(chosen_tpl, dst_gdext):
+			_set_busy(false)
+			refresh_status()
+			return
+	if host_ready and _abs_file_non_empty(dst_gdext):
+		_ensure_extension_registered_in_godot_cache(project_dir)
 	if _pending_http_after_install_init:
 		var cli_path := _resolve_cli_path_including_custom_input()
 		if not cli_path.is_empty():
@@ -1134,19 +1537,31 @@ func _finish_standalone_http_install() -> void:
 				"label": "正在完成 TypeScript 工程初始化"
 			}]
 			_cli_install_queue_index = 0
-			_cli_install_any_host_installed = true
+			_cli_install_any_host_installed = host_ready
 			var init_args := ["init", "--from-editor", "--profile", _selected_profile()]
 			if _starter_check != null and _starter_check.button_pressed:
 				init_args.append("--with-starter")
 			if _async_cli_runner_callback.is_valid():
 				_async_cli_runner_callback.call(init_args, Callable(self, "_on_cli_install_step_finished"))
 				return
+			elif _cli_runner_callback.is_valid():
+				var init_res: Dictionary = _cli_runner_callback.call(init_args)
+				_on_cli_install_step_finished(init_res)
+				return
+		else:
+			_set_busy(false)
+			_append_log("初始化失败：未找到已解压的 GodotTSX 工具链入口（libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs）。请检查工具链压缩包是否完整后重试。")
+			refresh_status()
+			return
 	_set_busy(false)
-	_append_log("独立模块安装完成！")
+	if host_ready:
+		_append_log("独立模块安装完成！")
+	else:
+		_append_log("目标模块安装完成（当前系统桌面宿主运行库尚未安装，未激活 .gdextension）。")
 	refresh_status()
-	if _cli_install_should_prompt_restart and _res_file_exists_on_disk(get_host_runtime_sentinel_res_path()) and not ClassDB.class_exists("GodotTSXRuntime"):
+	if _cli_install_should_prompt_restart and host_ready and not ClassDB.class_exists("GodotTSXRuntime"):
 		call_deferred("_prompt_two_step_restart_confirmation")
-	elif ClassDB.class_exists("GodotTSXRuntime") and _editor_plugin != null and _editor_plugin.get_editor_interface() != null:
+	elif host_ready and ClassDB.class_exists("GodotTSXRuntime") and _editor_plugin != null and _editor_plugin.get_editor_interface() != null:
 		_editor_plugin.get_editor_interface().get_resource_filesystem().scan()
 
 

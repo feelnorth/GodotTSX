@@ -8,8 +8,13 @@ const {
   assertNativeRuntimeArtifactFresh,
 } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const {
+  assertWasmColocatedReleaseContract,
   assertWasmTypedAbiExports,
+  readZipEntries,
 } = require("../tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs");
+const {
+  resolveSingleWebExportPreset,
+} = require("../tools/godottsx-cli/web-export-preset.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -57,126 +62,167 @@ function assertInside(child, parent) {
   }
 }
 
-if (!fs.existsSync(path.join(projectPath, "export_presets.cfg"))) {
-  console.error("缺少 godot-js-bridge-demo/export_presets.cfg。");
-  process.exit(1);
+function resolveWebExportPresetFromText(presetsText, presetName = "Web") {
+  return resolveSingleWebExportPreset(presetsText, {
+    presetName,
+    platform: "Web",
+    requireStaticTemplatePath: true,
+  });
 }
 
-if (!fs.existsSync(templatesDir)) {
-  console.error(`缺少 Godot 4.6.2 导出模板：${templatesDir}`);
-  process.exit(1);
+function resolveWebExportPresetFromFile(presetsPath = path.join(projectPath, "export_presets.cfg"), presetName = "Web") {
+  return resolveWebExportPresetFromText(fs.readFileSync(presetsPath, "utf8"), presetName);
 }
 
-const godot = candidates.find(existsOrCommand);
-if (!godot) {
-  console.error("未找到 Godot 可执行文件。请设置 GODOT_BIN，或安装到 D:\\soft\\Godot_v4.6.2。");
-  process.exit(1);
-}
-
-function isStaticSingleWasmExportPreset() {
-  const presetsText = fs.readFileSync(path.join(projectPath, "export_presets.cfg"), "utf8");
-  return /variant\/extensions_support\s*=\s*false/.test(presetsText);
-}
-
-withGodotProjectLock(projectPath, () => {
-  const expectStaticSingleWasm = isStaticSingleWasmExportPreset();
-  if (!expectStaticSingleWasm) {
-    assertNativeRuntimeArtifactFresh({
-      root,
-      artifactPath: sourceWebRuntimePath,
-      artifactLabel: "web-release-wasm",
-      requireProvenance: true,
-    });
+function main() {
+  const presetsPath = path.join(projectPath, "export_presets.cfg");
+  if (!fs.existsSync(presetsPath)) {
+    console.error("缺少 godot-js-bridge-demo/export_presets.cfg。");
+    process.exit(1);
   }
-  assertInside(buildDir, projectPath);
-  ensureGodotIgnoresGeneratedBuilds();
-  assertNoRunningGodotEditor();
-  removeGodotHotReloadCopies();
-  fs.rmSync(buildDir, { recursive: true, force: true });
-  fs.mkdirSync(buildDir, { recursive: true });
 
-  const exportProfile = resolveExportProfile();
-  const originalProjectConfig = fs.readFileSync(projectConfigPath, "utf8");
-  const patchedProjectConfig = patchProjectMainScene(originalProjectConfig, exportProfile.mainScene);
-  let restoredProjectConfig = false;
+  if (!fs.existsSync(templatesDir)) {
+    console.error(`缺少 Godot 4.6.2 导出模板：${templatesDir}`);
+    process.exit(1);
+  }
 
-  try {
-    if (patchedProjectConfig !== originalProjectConfig) {
-      fs.writeFileSync(projectConfigPath, patchedProjectConfig, "utf8");
-    }
+  const godot = candidates.find(existsOrCommand);
+  if (!godot) {
+    console.error("未找到 Godot 可执行文件。请设置 GODOT_BIN，或安装到 D:\\soft\\Godot_v4.6.2。");
+    process.exit(1);
+  }
 
-    const result = spawnSync(godot, ["--headless", "--path", projectPath, "--export-release", "Web", outputPath], {
-      cwd: projectPath,
-      encoding: "utf8",
-      stdio: "pipe",
-    });
-
-    if (result.stdout) {
-      process.stdout.write(result.stdout);
-    }
-    if (result.stderr) {
-      process.stderr.write(result.stderr);
-    }
-    if (result.error) {
-      console.error(result.error.message);
-      process.exitCode = 1;
-      return;
-    }
-    if (result.status !== 0) {
-      process.exitCode = result.status ?? 1;
-      return;
-    }
-    const combinedOutput = result.stdout + result.stderr;
-    if (/Missing \.uid file/.test(combinedOutput)) {
-      throw new Error("Godot Web export emitted missing resource UID warnings.");
-    }
-
-    const requiredFiles = expectStaticSingleWasm
-      ? ["index.html", "index.js", "index.wasm", "index.pck"]
-      : ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck", "godottsx_runtime.wasm"];
-    for (const filename of requiredFiles) {
-      const filePath = path.join(buildDir, filename);
-      if (!fs.existsSync(filePath)) {
-        console.error(`缺少导出文件：${filePath}`);
-        process.exitCode = 1;
-        return;
-      }
-      if (fs.statSync(filePath).size <= 0) {
-        console.error(`导出文件为空：${filePath}`);
-        process.exitCode = 1;
-        return;
-      }
-    }
-
-    if (expectStaticSingleWasm) {
-      for (const forbidden of ["index.side.wasm", "godottsx_runtime.wasm"]) {
-        const forbiddenPath = path.join(buildDir, forbidden);
-        if (fs.existsSync(forbiddenPath)) {
-          throw new Error(`静态单 .wasm 模式不应导出侧模块文件：${forbiddenPath}`);
-        }
-      }
-      assertWasmTypedAbiExports(path.join(buildDir, "index.wasm"));
-    } else {
-      assertArtifactsIdentical({
+  withGodotProjectLock(projectPath, () => {
+    const webPreset = resolveWebExportPresetFromFile(presetsPath, "Web");
+    const expectStaticSingleWasm = webPreset.expectStaticSingleWasm;
+    const customReleaseTemplateRes = expectStaticSingleWasm ? webPreset.customTemplateRelease : "";
+    if (!expectStaticSingleWasm) {
+      assertNativeRuntimeArtifactFresh({
         root,
-        sourcePath: sourceWebRuntimePath,
-        artifactPath: exportedWebRuntimePath,
-        artifactLabel: "godot-web-export-side-module",
+        artifactPath: sourceWebRuntimePath,
+        artifactLabel: "web-release-wasm",
+        requireProvenance: true,
       });
     }
+    assertInside(buildDir, projectPath);
+    ensureGodotIgnoresGeneratedBuilds();
+    assertNoRunningGodotEditor();
+    removeGodotHotReloadCopies();
+    fs.rmSync(buildDir, { recursive: true, force: true });
+    fs.mkdirSync(buildDir, { recursive: true });
 
-    writeWebExportMetadata(exportProfile, godot, expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module");
-    console.log(`Godot Web/WASM 导出 smoke 验证通过，profile=${exportProfile.name}，wasmMode=${expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module"}。`);
-  } finally {
-    if (patchedProjectConfig !== originalProjectConfig) {
-      fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
-      restoredProjectConfig = true;
+    const exportProfile = resolveExportProfile();
+    const originalProjectConfig = fs.readFileSync(projectConfigPath, "utf8");
+    const patchedProjectConfig = patchProjectMainScene(originalProjectConfig, exportProfile.mainScene);
+    let restoredProjectConfig = false;
+
+    try {
+      if (patchedProjectConfig !== originalProjectConfig) {
+        fs.writeFileSync(projectConfigPath, patchedProjectConfig, "utf8");
+      }
+
+      const result = spawnSync(godot, ["--headless", "--path", projectPath, "--export-release", "Web", outputPath], {
+        cwd: projectPath,
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+
+      if (result.stdout) {
+        process.stdout.write(result.stdout);
+      }
+      if (result.stderr) {
+        process.stderr.write(result.stderr);
+      }
+      if (result.error) {
+        console.error(result.error.message);
+        process.exitCode = 1;
+        return;
+      }
+      if (result.status !== 0) {
+        process.exitCode = result.status ?? 1;
+        return;
+      }
+      const combinedOutput = result.stdout + result.stderr;
+      if (/Missing \.uid file/.test(combinedOutput)) {
+        throw new Error("Godot Web export emitted missing resource UID warnings.");
+      }
+
+      const requiredFiles = expectStaticSingleWasm
+        ? ["index.html", "index.js", "index.wasm", "index.pck"]
+        : ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck", "godottsx_runtime.wasm"];
+      for (const filename of requiredFiles) {
+        const filePath = path.join(buildDir, filename);
+        if (!fs.existsSync(filePath)) {
+          console.error(`缺少导出文件：${filePath}`);
+          process.exitCode = 1;
+          return;
+        }
+        if (fs.statSync(filePath).size <= 0) {
+          console.error(`导出文件为空：${filePath}`);
+          process.exitCode = 1;
+          return;
+        }
+      }
+
+      if (expectStaticSingleWasm) {
+        for (const forbidden of ["index.side.wasm", "godottsx_runtime.wasm"]) {
+          const forbiddenPath = path.join(buildDir, forbidden);
+          if (fs.existsSync(forbiddenPath)) {
+            throw new Error(`静态单 .wasm 模式不应导出侧模块文件：${forbiddenPath}`);
+          }
+        }
+        const exportedWasmPath = path.join(buildDir, "index.wasm");
+        assertWasmTypedAbiExports(exportedWasmPath);
+        if (!customReleaseTemplateRes.startsWith("res://")) {
+          throw new Error(`静态单 .wasm 预设缺少有效的 res:// 模板路径：${customReleaseTemplateRes}`);
+        }
+        const templateZipPath = path.join(projectPath, customReleaseTemplateRes.slice("res://".length));
+        assertInside(templateZipPath, projectPath);
+        if (!fs.existsSync(templateZipPath)) {
+          throw new Error(`找不到导出预设指定的静态模板：${templateZipPath}`);
+        }
+        const templateEntries = readZipEntries(templateZipPath);
+        const templateWasm = templateEntries.dataByName.get("godot.wasm");
+        const exportedWasm = fs.readFileSync(exportedWasmPath);
+        if (!templateWasm || !templateWasm.equals(exportedWasm)) {
+          throw new Error(
+            `导出产物 index.wasm 与模板内 godot.wasm 字节不一致（template=${customReleaseTemplateRes}）。`,
+          );
+        }
+        if (path.basename(templateZipPath).toLowerCase() === "web_nothreads_release.zip") {
+          assertWasmColocatedReleaseContract(exportedWasm, {
+            requireColocated: true,
+            forbidDiagnostics: true,
+            label: "Godot Web 正式导出 index.wasm",
+          });
+        }
+      } else {
+        assertArtifactsIdentical({
+          root,
+          sourcePath: sourceWebRuntimePath,
+          artifactPath: exportedWebRuntimePath,
+          artifactLabel: "godot-web-export-side-module",
+        });
+      }
+
+      writeWebExportMetadata(
+        exportProfile,
+        godot,
+        expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module",
+        customReleaseTemplateRes,
+      );
+      console.log(`Godot Web/WASM 导出 smoke 验证通过，profile=${exportProfile.name}，wasmMode=${expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module"}。`);
+    } finally {
+      if (patchedProjectConfig !== originalProjectConfig) {
+        fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
+        restoredProjectConfig = true;
+      }
+      if (restoredProjectConfig) {
+        console.log("已恢复 godot-js-bridge-demo/project.godot 的临时 main_scene 覆盖。");
+      }
     }
-    if (restoredProjectConfig) {
-      console.log("已恢复 godot-js-bridge-demo/project.godot 的临时 main_scene 覆盖。");
-    }
-  }
-});
+  });
+}
 
 function resolveExportProfile(env = process.env) {
   const requested = (readCliOption("profile") || env.GODOTTSX_MINIGAME_PROFILE || env.GODOTTSX_WECHAT_PROFILE || "runtime-probe").trim().toLowerCase();
@@ -227,8 +273,10 @@ function patchProjectMainScene(source, mainScene) {
   return source.replace(/run\/main_scene="[^"]+"/, `run/main_scene="${mainScene}"`);
 }
 
-function writeWebExportMetadata(exportProfile, godotExecutable) {
+function writeWebExportMetadata(exportProfile, godotExecutable, wasmMode = "static-single-wasm", customReleaseTemplateRes = "") {
   const miniGameConfig = JSON.parse(fs.readFileSync(miniGameConfigPath, "utf8"));
+  const indexWasmPath = path.join(buildDir, "index.wasm");
+  const indexJsPath = path.join(buildDir, "index.js");
   const metadata = {
     generatedBy: "tests/run-godot-web-export.cjs",
     exportedAt: new Date().toISOString(),
@@ -237,6 +285,14 @@ function writeWebExportMetadata(exportProfile, godotExecutable) {
     profile: exportProfile.name,
     mainScene: exportProfile.mainScene,
     godot: String(godotExecutable),
+    wasmMode,
+    customTemplateRelease: customReleaseTemplateRes,
+    indexWasmSha256: fs.existsSync(indexWasmPath)
+      ? crypto.createHash("sha256").update(fs.readFileSync(indexWasmPath)).digest("hex")
+      : "",
+    indexJsSha256: fs.existsSync(indexJsPath)
+      ? crypto.createHash("sha256").update(fs.readFileSync(indexJsPath)).digest("hex")
+      : "",
     template: {
       kind: "web_minigame",
       godotVersion: "4.6.2",
@@ -295,3 +351,13 @@ function removeGodotHotReloadCopies() {
     }
   }
 }
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = {
+  main,
+  resolveWebExportPresetFromFile,
+  resolveWebExportPresetFromText,
+};

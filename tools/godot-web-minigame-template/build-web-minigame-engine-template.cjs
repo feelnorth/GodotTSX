@@ -68,6 +68,42 @@ const REQUIRED_FAST_TYPED_ABI_EXPORTS = Object.freeze([
   "godottsx_web_fast_free_object",
 ]);
 
+// 与 mini-game-host/shared-sdk/hotupdate-wasm-client.js 的 COLOCATED_EXPORT_NAMES（24 项 jb_hu_*）严格对齐。
+const REQUIRED_COLOCATED_HOTUPDATE_EXPORTS = Object.freeze([
+  "jb_hu_init",
+  "jb_hu_dispose",
+  "jb_hu_run_gc",
+  "jb_hu_alloc",
+  "jb_hu_free",
+  "jb_hu_get_node_pos3d_buffer",
+  "jb_hu_set_master_key",
+  "jb_hu_get_last_error",
+  "jb_hu_get_last_trap_json",
+  "jb_hu_get_script_meta_json",
+  "jb_hu_load_vendor_jse",
+  "jb_hu_load_jse",
+  "jb_hu_load_tvm_jse",
+  "jb_hu_bind_godot_runtime",
+  "jb_hu_bind_godot_node_handle",
+  "jb_hu_clear_godot_node_handles",
+  "jb_hu_get_colocated_capabilities",
+  "jb_hu_call_tvm_f64",
+  "jb_hu_call_tvm_buf_step",
+  "jb_hu_instantiate_gdclass",
+  "jb_hu_tick_instance",
+  "jb_hu_tick_instance_n",
+  "jb_hu_call_instance_json",
+  "jb_hu_call_module_export_json",
+]);
+
+const FORBIDDEN_RELEASE_DIAGNOSTIC_EXPORT_PATTERN = /(?:p3_diag|record_api_signal)/i;
+const RELEASE_BROTLI_OPTIONS = Object.freeze({
+  params: Object.freeze({
+    [zlib.constants.BROTLI_PARAM_QUALITY]: 11,
+    [zlib.constants.BROTLI_PARAM_LGWIN]: 22,
+  }),
+});
+
 // 小游戏真机（尤其抖音安卓 Krypton / 较旧 V8）只稳定兼容 MVP + bulk-memory/mutable-globals/nontrapping/sign-ext/simd/multivalue；
 // 严禁传 `--all-features`，否则 Binaryen `wasm-opt -Oz` 会自动启用 `--enable-gc`/`--enable-reference-types`，
 // 把内部函数签名改写为 `0x64`（WasmGC ref），导致旧 V8 报 `invalid value type 'stringref'` 拒绝实例化。
@@ -265,6 +301,67 @@ function captureWindowsEnvironment(envScript) {
   return environment;
 }
 
+function resolveCanonicalPath(targetPath) {
+  const abs = path.resolve(targetPath);
+  try {
+    return fs.realpathSync.native ? fs.realpathSync.native(abs) : fs.realpathSync(abs);
+  } catch {
+    return abs;
+  }
+}
+
+function isSubpathOf(childPath, parentPath) {
+  const rel = path.relative(parentPath, childPath);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+function quoteForPosixShlex(token) {
+  const text = String(token || "");
+  if (!text) return "''";
+  if (/^[A-Za-z0-9_./:=+-]+$/.test(text)) return text;
+  return `'${text.replace(/'/g, "'\"'\"'")}'`;
+}
+
+function buildClangFilePrefixMapFlags(rootDir, extraMappings = []) {
+  const repoReal = resolveCanonicalPath(rootDir);
+  const mappings = [[repoReal, "."]];
+  const seen = new Set([process.platform === "win32" ? repoReal.toLowerCase() : repoReal]);
+  for (const [rawRoot, virtualPrefix] of extraMappings) {
+    if (!rawRoot) continue;
+    const realRoot = resolveCanonicalPath(rawRoot);
+    const key = process.platform === "win32" ? realRoot.toLowerCase() : realRoot;
+    if (!isSubpathOf(realRoot, repoReal) && !seen.has(key)) {
+      mappings.push([realRoot, virtualPrefix || "."]);
+      seen.add(key);
+    }
+  }
+  const flags = [];
+  for (const [srcRoot, dstPrefix] of mappings) {
+    const posixRoot = srcRoot.replace(/\\/g, "/");
+    flags.push(`-ffile-prefix-map=${posixRoot}=${dstPrefix}`);
+    if (srcRoot !== posixRoot) {
+      flags.push(`-ffile-prefix-map=${srcRoot}=${dstPrefix}`);
+    }
+  }
+  return flags;
+}
+
+function appendEmccPrefixMapEnv(baseEnv, rootDir, extraMappings = []) {
+  const flags = buildClangFilePrefixMapFlags(rootDir, extraMappings);
+  const existing = String(baseEnv.EMCC_CFLAGS || "").trim();
+  const additions = flags
+    .filter((flag) => !existing.includes(flag))
+    .map(quoteForPosixShlex);
+  if (additions.length === 0) {
+    return { ...baseEnv };
+  }
+  const combined = existing ? `${existing} ${additions.join(" ")}` : additions.join(" ");
+  return {
+    ...baseEnv,
+    EMCC_CFLAGS: combined,
+  };
+}
+
 function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
@@ -426,9 +523,27 @@ function resolveWasmOptBinary() {
   throw new Error(`未找到 Binaryen wasm-opt 工具：${candidate}`);
 }
 
-function optimizeMainWasmAndRepackZip(python, builtZipPath, targetTemplateZipPath, mainWasmPath, wasmOptMode, env) {
+function optimizeMainWasmAndRepackZip(
+  python,
+  builtZipPath,
+  targetTemplateZipPath,
+  mainWasmPath,
+  wasmOptMode,
+  env,
+  contractOptions = {},
+) {
+  const requireColocated = Boolean(contractOptions.requireColocated);
+  const forbidDiagnostics = contractOptions.forbidDiagnostics !== false;
   const rawBytes = fs.statSync(mainWasmPath).size;
   if (wasmOptMode === "none") {
+    assertWasmTypedAbiExports(mainWasmPath);
+    if (requireColocated || forbidDiagnostics) {
+      assertWasmColocatedReleaseContract(mainWasmPath, {
+        requireColocated,
+        forbidDiagnostics,
+        label: "未优化静态主模块",
+      });
+    }
     fs.mkdirSync(path.dirname(targetTemplateZipPath), { recursive: true });
     fs.copyFileSync(builtZipPath, targetTemplateZipPath);
     return { mainWasmRawBytes: rawBytes, mainWasmAfterOptBytes: rawBytes };
@@ -454,6 +569,13 @@ function optimizeMainWasmAndRepackZip(python, builtZipPath, targetTemplateZipPat
     `Binaryen wasm-opt（${wasmOptMode}）优化失败`,
   );
   assertWasmTypedAbiExports(tmpOptPath);
+  if (requireColocated || forbidDiagnostics) {
+    assertWasmColocatedReleaseContract(tmpOptPath, {
+      requireColocated,
+      forbidDiagnostics,
+      label: `wasm-opt(${wasmOptMode}) 输出主模块`,
+    });
+  }
   assertWasmMiniGameFeatureCompat(tmpOptPath, `wasm-opt(${wasmOptMode}) 输出主模块`);
   fs.renameSync(tmpOptPath, mainWasmPath);
   const afterOptBytes = fs.statSync(mainWasmPath).size;
@@ -494,11 +616,19 @@ function runCommandOrThrow(command, args, env, failureMessage) {
   }
 }
 
-function assertWasmTypedAbiExports(wasmPath) {
-  if (!fs.existsSync(wasmPath)) {
-    throw new Error(`未找到待校验的 WebAssembly 文件：${wasmPath}`);
+function readWasmBytes(wasmPathOrBuffer) {
+  if (Buffer.isBuffer(wasmPathOrBuffer) || wasmPathOrBuffer instanceof Uint8Array) {
+    return Buffer.from(wasmPathOrBuffer.buffer, wasmPathOrBuffer.byteOffset, wasmPathOrBuffer.byteLength);
   }
-  const wasmModule = new WebAssembly.Module(fs.readFileSync(wasmPath));
+  const filePath = String(wasmPathOrBuffer || "");
+  if (!filePath || !fs.existsSync(filePath)) {
+    throw new Error(`未找到待校验的 WebAssembly 文件：${filePath}`);
+  }
+  return fs.readFileSync(filePath);
+}
+
+function assertWasmTypedAbiExports(wasmPathOrBuffer) {
+  const wasmModule = new WebAssembly.Module(readWasmBytes(wasmPathOrBuffer));
   const exportMap = new Map(
     WebAssembly.Module.exports(wasmModule).map(entry => [entry.name, entry.kind]),
   );
@@ -512,6 +642,207 @@ function assertWasmTypedAbiExports(wasmPath) {
     );
   }
   return required.length;
+}
+
+function assertWasmColocatedReleaseContract(wasmPathOrBuffer, options = {}) {
+  const requireColocated = options.requireColocated !== false;
+  const forbidDiagnostics = options.forbidDiagnostics !== false;
+  const label = options.label || "静态单 .wasm 模板";
+  const wasmModule = new WebAssembly.Module(readWasmBytes(wasmPathOrBuffer));
+  const exportsList = WebAssembly.Module.exports(wasmModule);
+  const exportMap = new Map(exportsList.map(entry => [entry.name, entry.kind]));
+
+  const requiredTyped = [...REQUIRED_TYPED_ABI_EXPORTS, ...REQUIRED_FAST_TYPED_ABI_EXPORTS];
+  const missingTyped = [];
+  const nonFunctionTyped = [];
+  for (const name of requiredTyped) {
+    if (!exportMap.has(name)) {
+      missingTyped.push(name);
+    } else if (exportMap.get(name) !== "function") {
+      nonFunctionTyped.push(`${name}(${exportMap.get(name)})`);
+    }
+  }
+  if (missingTyped.length > 0 || nonFunctionTyped.length > 0) {
+    const details = [];
+    if (missingTyped.length > 0) details.push(`缺失函数：${missingTyped.join(", ")}`);
+    if (nonFunctionTyped.length > 0) details.push(`非函数同名导出：${nonFunctionTyped.join(", ")}`);
+    throw new Error(`${label} 未满足 Typed/Fast ABI 导出契约（${details.join("；")}）。`);
+  }
+
+  const missingColocated = [];
+  const nonFunctionColocated = [];
+  let colocatedFound = 0;
+  for (const name of REQUIRED_COLOCATED_HOTUPDATE_EXPORTS) {
+    if (!exportMap.has(name)) {
+      missingColocated.push(name);
+    } else if (exportMap.get(name) !== "function") {
+      nonFunctionColocated.push(`${name}(${exportMap.get(name)})`);
+    } else {
+      colocatedFound += 1;
+    }
+  }
+  if (requireColocated && (missingColocated.length > 0 || nonFunctionColocated.length > 0)) {
+    const details = [];
+    if (missingColocated.length > 0) details.push(`缺失同址函数：${missingColocated.join(", ")}`);
+    if (nonFunctionColocated.length > 0) details.push(`非函数同名导出：${nonFunctionColocated.join(", ")}`);
+    throw new Error(`${label} 未满足客户端同址运行时 24 项函数导出契约（${details.join("；")}）。`);
+  }
+
+  const diagnosticsFound = exportsList
+    .filter(entry => FORBIDDEN_RELEASE_DIAGNOSTIC_EXPORT_PATTERN.test(entry.name))
+    .map(entry => `${entry.name}(${entry.kind})`)
+    .sort();
+  if (forbidDiagnostics && diagnosticsFound.length > 0) {
+    throw new Error(`${label} 包含正式版禁止的诊断导出（疑似误用诊断构建）：${diagnosticsFound.join(", ")}`);
+  }
+
+  return {
+    typedAbiExportsCount: requiredTyped.length,
+    colocatedExportsCount: colocatedFound,
+    diagnosticsFound,
+  };
+}
+
+let cachedCrc32Table = null;
+function computeCrc32(buf) {
+  if (!cachedCrc32Table) {
+    cachedCrc32Table = new Uint32Array(256);
+    for (let i = 0; i < 256; i += 1) {
+      let c = i;
+      for (let k = 0; k < 8; k += 1) {
+        c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      cachedCrc32Table[i] = c >>> 0;
+    }
+  }
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    crc = cachedCrc32Table[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function readZipEntries(zipPath) {
+  if (!fs.existsSync(zipPath)) {
+    throw new Error(`未找到待校验的模板压缩包：${zipPath}`);
+  }
+  const buf = fs.readFileSync(zipPath);
+  const minEocd = 22;
+  if (buf.length < minEocd) {
+    throw new Error(`模板压缩包体积异常过小：${zipPath}`);
+  }
+  const searchStart = Math.max(0, buf.length - 65557);
+  let eocdOffset = -1;
+  for (let i = buf.length - minEocd; i >= searchStart; i -= 1) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset < 0) {
+    throw new Error(`模板压缩包缺少 ZIP End-of-Central-Directory：${zipPath}`);
+  }
+  const totalEntries = buf.readUInt16LE(eocdOffset + 10);
+  const cdSize = buf.readUInt32LE(eocdOffset + 12);
+  const cdOffset = buf.readUInt32LE(eocdOffset + 16);
+  if (cdOffset + cdSize > buf.length) {
+    throw new Error(`模板压缩包 Central Directory 越界：${zipPath}`);
+  }
+
+  const names = [];
+  const dataByName = new Map();
+  let pos = cdOffset;
+  for (let idx = 0; idx < totalEntries; idx += 1) {
+    if (pos + 46 > buf.length || buf.readUInt32LE(pos) !== 0x02014b50) {
+      throw new Error(`模板压缩包 Central Directory 条目 #${idx} 损坏：${zipPath}`);
+    }
+    const method = buf.readUInt16LE(pos + 10);
+    const expectedCrc = buf.readUInt32LE(pos + 16);
+    const compSize = buf.readUInt32LE(pos + 20);
+    const uncompSize = buf.readUInt32LE(pos + 24);
+    const nameLen = buf.readUInt16LE(pos + 28);
+    const extraLen = buf.readUInt16LE(pos + 30);
+    const commentLen = buf.readUInt16LE(pos + 32);
+    const localOffset = buf.readUInt32LE(pos + 42);
+    const name = buf.toString("utf8", pos + 46, pos + 46 + nameLen);
+    pos += 46 + nameLen + extraLen + commentLen;
+    names.push(name);
+
+    if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== 0x04034b50) {
+      throw new Error(`模板压缩包本地文件头损坏（${name}）：${zipPath}`);
+    }
+    const localNameLen = buf.readUInt16LE(localOffset + 26);
+    const localExtraLen = buf.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const dataEnd = dataStart + compSize;
+    if (dataEnd > buf.length) {
+      throw new Error(`模板压缩包数据越界（${name}）：${zipPath}`);
+    }
+    const compressed = buf.subarray(dataStart, dataEnd);
+    let content;
+    if (method === 0) {
+      content = Buffer.from(compressed);
+    } else if (method === 8) {
+      content = zlib.inflateRawSync(compressed);
+    } else {
+      throw new Error(`模板压缩包包含不支持的压缩方式 ${method}（${name}）：${zipPath}`);
+    }
+    if (content.length !== uncompSize) {
+      throw new Error(`模板压缩包解压尺寸不匹配（${name}）：期望 ${uncompSize}，实际 ${content.length}`);
+    }
+    const actualCrc = computeCrc32(content);
+    if (actualCrc !== expectedCrc) {
+      throw new Error(`模板压缩包 CRC-32 校验失败（${name}）：期望 0x${expectedCrc.toString(16)}，实际 0x${actualCrc.toString(16)}`);
+    }
+    dataByName.set(name, content);
+  }
+  return { zipBuffer: buf, names, dataByName };
+}
+
+function validateStaticTemplateZip(zipPath, options = {}) {
+  const profile = options.profile || "full";
+  const requireColocated = options.requireColocated !== undefined ? Boolean(options.requireColocated) : profile === "full";
+  const forbidDiagnostics = options.forbidDiagnostics !== undefined ? Boolean(options.forbidDiagnostics) : true;
+  const label = options.label || `静态 Web 模板（${path.basename(zipPath)}）`;
+  const { zipBuffer, names, dataByName } = readZipEntries(zipPath);
+
+  for (const requiredEntry of ["godot.wasm", "godot.js", "godot.html"]) {
+    const count = names.filter(n => n === requiredEntry).length;
+    if (count !== 1) {
+      throw new Error(`${label} 布局非法：${requiredEntry} 出现 ${count} 次（要求恰好 1 次）。`);
+    }
+  }
+  const wasmEntries = names.filter(n => n.endsWith(".wasm"));
+  if (wasmEntries.length !== 1 || wasmEntries[0] !== "godot.wasm") {
+    throw new Error(`${label} 必须是静态单 WASM 模板，当前包含：${wasmEntries.join(", ") || "<空>"}`);
+  }
+
+  const wasmBytes = dataByName.get("godot.wasm");
+  const jsBytes = dataByName.get("godot.js");
+  const htmlBytes = dataByName.get("godot.html");
+  if (!wasmBytes || wasmBytes.length <= 0 || !jsBytes || jsBytes.length <= 0 || !htmlBytes || htmlBytes.length <= 0) {
+    throw new Error(`${label} 核心文件（godot.wasm/godot.js/godot.html）不可为空。`);
+  }
+
+  const contract = assertWasmColocatedReleaseContract(wasmBytes, {
+    requireColocated,
+    forbidDiagnostics,
+    label,
+  });
+  const compat = assertWasmMiniGameFeatureCompat(wasmBytes, label);
+
+  return {
+    templateSha256: crypto.createHash("sha256").update(zipBuffer).digest("hex"),
+    templateBytes: zipBuffer.length,
+    wasmSha256: crypto.createHash("sha256").update(wasmBytes).digest("hex"),
+    wasmBytes: wasmBytes.length,
+    jsSha256: crypto.createHash("sha256").update(jsBytes).digest("hex"),
+    jsBytes: jsBytes.length,
+    entries: names,
+    singleWasm: true,
+    ...contract,
+    compatTypeCount: compat.typeCount,
+  };
 }
 
 function assertWasmMiniGameFeatureCompat(wasmPathOrBuffer, label = "WebAssembly 模块") {
@@ -653,8 +984,18 @@ function main() {
       fs.unlinkSync(builtZipPath);
     }
 
-    const baseBuildEnv = captureWindowsEnvironment(envScript);
-    sconsEnv = { ...baseBuildEnv, EMSDK_QUIET: "1" };
+    const baseBuildEnv = process.platform === "win32"
+      ? captureWindowsEnvironment(envScript)
+      : { ...process.env };
+    const extraPrefixMappings = [];
+    if (process.env.GODOT_CPP_DIR) {
+      extraPrefixMappings.push([process.env.GODOT_CPP_DIR, "godot-cpp"]);
+    }
+    sconsEnv = appendEmccPrefixMapEnv(
+      { ...baseBuildEnv, EMSDK_QUIET: "1" },
+      root,
+      extraPrefixMappings,
+    );
 
     if (mode === "static") {
       generateWebCompactBindingsData({ root });
@@ -704,25 +1045,62 @@ function main() {
   if (mode === "static") {
     const mainWasmPath = mainStaticWasmPath;
     const mainJsPath = path.join(godotSrcDir, "bin", "godot.web.template_release.wasm32.nothreads.js");
+    const isDiagnosticBuild = ["1", "yes", "true", "on"].includes(
+      String(process.env.GODOTTSX_P3_DIAG_COUNTERS || "").trim().toLowerCase(),
+    );
+    const enforceColocated = profile === "full";
+    const forbidDiagnostics = !isDiagnosticBuild;
     const typedAbiExportsCount = assertWasmTypedAbiExports(mainWasmPath);
-    const optStats = optimizeMainWasmAndRepackZip(python, builtZipPath, targetTemplateZipPath, mainWasmPath, wasmOpt, sconsEnv);
+    if (enforceColocated) {
+      assertWasmColocatedReleaseContract(mainWasmPath, {
+        requireColocated: true,
+        forbidDiagnostics,
+        label: `静态单 .wasm（${profile} 优化前）`,
+      });
+    }
+    const optStats = optimizeMainWasmAndRepackZip(
+      python,
+      builtZipPath,
+      targetTemplateZipPath,
+      mainWasmPath,
+      wasmOpt,
+      sconsEnv,
+      { requireColocated: enforceColocated, forbidDiagnostics },
+    );
+    const zipValidation = validateStaticTemplateZip(targetTemplateZipPath, {
+      profile,
+      requireColocated: enforceColocated,
+      forbidDiagnostics,
+      label: `静态单 .wasm 模板 ZIP（${profile}）`,
+    });
     const mainWasmBytesBuffer = fs.readFileSync(mainWasmPath);
-    const mainWasmBrotliBytes = zlib.brotliCompressSync(mainWasmBytesBuffer).length;
+    const mainWasmBrotliBuffer = zlib.brotliCompressSync(mainWasmBytesBuffer, RELEASE_BROTLI_OPTIONS);
+    const roundTripWasm = zlib.brotliDecompressSync(mainWasmBrotliBuffer);
+    if (!roundTripWasm.equals(mainWasmBytesBuffer)) {
+      throw new Error("正式主模块 WASM Brotli-11 (lgwin=22) 解压一致性校验失败。");
+    }
     const summary = {
       mode,
       profile,
       lto,
       wasmOpt,
       repackOnly,
+      diagnosticBuild: isDiagnosticBuild,
       templateZipPath: path.relative(root, targetTemplateZipPath).replace(/\\/g, "/"),
-      templateZipBytes: fs.statSync(targetTemplateZipPath).size,
-      templateZipSha256: sha256File(targetTemplateZipPath),
+      templateZipBytes: zipValidation.templateBytes,
+      templateZipSha256: zipValidation.templateSha256,
       mainWasmRawBytes: optStats.mainWasmRawBytes,
       mainWasmAfterOptBytes: optStats.mainWasmAfterOptBytes,
-      mainWasmBytes: optStats.mainWasmAfterOptBytes,
-      mainWasmBrotliBytes,
-      mainJsBytes: fs.existsSync(mainJsPath) ? fs.statSync(mainJsPath).size : 0,
+      mainWasmBytes: zipValidation.wasmBytes,
+      mainWasmSha256: zipValidation.wasmSha256,
+      mainWasmBrotliParams: { quality: 11, lgwin: 22 },
+      mainWasmBrotliBytes: mainWasmBrotliBuffer.length,
+      mainWasmBrotliRoundTripMatch: true,
+      mainJsBytes: zipValidation.jsBytes,
+      mainJsSha256: zipValidation.jsSha256,
       typedAbiExportsCount,
+      colocatedExportsCount: zipValidation.colocatedExportsCount,
+      diagnosticsFound: zipValidation.diagnosticsFound,
     };
     console.log(`Godot Web 小游戏静态单 .wasm 导出模板已生成：\n${JSON.stringify(summary, null, 2)}`);
     return;
@@ -749,6 +1127,9 @@ if (require.main === module) {
 }
 
 module.exports = {
+  FORBIDDEN_RELEASE_DIAGNOSTIC_EXPORT_PATTERN,
+  RELEASE_BROTLI_OPTIONS,
+  REQUIRED_COLOCATED_HOTUPDATE_EXPORTS,
   REQUIRED_FAST_TYPED_ABI_EXPORTS,
   REQUIRED_TYPED_ABI_EXPORTS,
   STATIC_TEMPLATE_ZIP_BY_PROFILE,
@@ -756,13 +1137,18 @@ module.exports = {
   WEB_MINIGAME_PROFILE_FLAGS,
   WEB_MINIGAME_SCONS_FLAGS,
   WEB_MINIGAME_STATIC_SCONS_FLAGS,
+  assertWasmColocatedReleaseContract,
   assertWasmMiniGameFeatureCompat,
   assertWasmTypedAbiExports,
+  appendEmccPrefixMapEnv,
+  buildClangFilePrefixMapFlags,
   ensureGles3Webgl2UniformBudgetPatch,
   ensureWebEmscriptenClockPatch,
   main,
   mergeSconsFlags,
+  readZipEntries,
   resolveBuildProfile,
   resolveLtoMode,
   resolveWasmOptMode,
+  validateStaticTemplateZip,
 };

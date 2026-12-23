@@ -156,6 +156,12 @@ function loadMiniGameProjectConfig(options = {}) {
   assertOutputDirectoryIsIsolated(outputDir, [
     { label: "Godot Web 导出目录", directory: webBuildDir },
     { label: "小游戏业务资源目录", directory: resolvedResourceSourceDir },
+    { label: "Godot 项目根目录", directory: projectRoot, allowDescendant: true },
+    {
+      label: "工具链根目录",
+      directory: frameworkRoot,
+      allowDescendant: !isAncestorDirectory(projectRoot, frameworkRoot),
+    },
   ]);
   const config = {
     schemaVersion: 1,
@@ -334,22 +340,26 @@ function resolveProjectBuildOutputDir(projectRoot, value) {
 }
 
 function assertOutputDirectoryIsIsolated(outputDir, protectedDirectories) {
-  for (const { label, directory } of protectedDirectories) {
-    const relation = describeDirectoryRelation(outputDir, directory);
+  const resolvedOut = path.resolve(outputDir);
+  if (path.dirname(resolvedOut) === resolvedOut) {
+    throw new Error(`小游戏输出目录不得为文件系统根目录：${resolvedOut}。`);
+  }
+  for (const { label, directory, allowDescendant = false } of protectedDirectories) {
+    const relation = describeDirectoryRelation(resolvedOut, directory, allowDescendant);
     if (relation) {
-      throw new Error(`小游戏输出目录不得与${label}重叠（${relation}）：输出目录 ${outputDir}；受保护目录 ${directory}。`);
+      throw new Error(`小游戏输出目录不得与${label}重叠（${relation}）：输出目录 ${resolvedOut}；受保护目录 ${directory}。`);
     }
   }
 }
 
-function describeDirectoryRelation(outputDir, protectedDir) {
+function describeDirectoryRelation(outputDir, protectedDir, allowDescendant = false) {
   if (samePath(outputDir, protectedDir)) {
     return "两者相同";
   }
   if (isAncestorDirectory(outputDir, protectedDir)) {
     return "输出目录是受保护目录的祖先";
   }
-  if (isAncestorDirectory(protectedDir, outputDir)) {
+  if (!allowDescendant && isAncestorDirectory(protectedDir, outputDir)) {
     return "输出目录是受保护目录的后代";
   }
   return "";

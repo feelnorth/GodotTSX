@@ -223,15 +223,8 @@ jobs:
       - name: Build Web Wasm runtime side module
         run: npm run build:native-runtime-web-release
 
-      - name: Package Web Wasm runtime tarball
-        run: |
-          stage="release-stage-web"
-          mkdir -p "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release"
-          cp godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm \
-             "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/"
-          cp godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm.provenance.json \
-             "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/"
-          tar -czf godottsx-runtime-web-wasm.tar.gz -C "$stage" .
+      - name: Package & validate Web Wasm runtime tarball
+        run: node tools/native-runtime-build-toolchain/package-web-runtime.cjs --out godottsx-runtime-web-wasm.tar.gz
 
       - name: Upload Web Wasm artifact
         uses: actions/upload-artifact@v4
@@ -360,6 +353,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: "npm"
+
+      - name: Install npm dependencies
+        run: npm ci
 
       - name: Download all platform tarballs
         uses: actions/download-artifact@v4
@@ -380,6 +377,14 @@ jobs:
           node tools/package-godot-addon/package-godot-addon.cjs --out release-files --version "${TAG_NAME:-latest}"
           (cd release-files && sha256sum godottsx-runtime-*.tar.gz godottsx-addon.zip godottsx-toolchain.tar.gz > SHA256SUMS.txt)
           cat release-files/SHA256SUMS.txt
+
+      - name: Verify Web runtime archive & merged bundle contract
+        run: node tools/native-runtime-build-toolchain/package-web-runtime.cjs --verify-release-dir release-files
+
+      - name: Verify standalone addon and toolchain archives
+        env:
+          TAG_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+        run: node tests/standalone-addon-toolchain-regression.cjs --archive-dir release-files --runtime-mirror-dir release-files --version "${TAG_NAME:-latest}"
 
       - name: Upload combined release bundle artifact
         uses: actions/upload-artifact@v4

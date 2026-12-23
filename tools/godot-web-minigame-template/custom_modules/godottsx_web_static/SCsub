@@ -12,6 +12,18 @@ if not godot_cpp_lib or not os.path.isfile(godot_cpp_lib):
     raise RuntimeError(f"Missing GODOTTSX_STATIC_GODOT_CPP_LIB archive: {godot_cpp_lib!r}")
 
 env_module = env_modules.Clone()
+module_dir = os.path.realpath(os.path.abspath(Dir(".").srcnode().abspath))
+repo_root = os.path.realpath(os.path.abspath(os.path.join(module_dir, "..", "..", "..", "..")))
+prefix_flags = []
+for src_root, dst_prefix in (
+    (repo_root, "."),
+    (module_dir, "tools/godot-web-minigame-template/custom_modules/godottsx_web_static"),
+):
+    posix_root = src_root.replace("\\", "/")
+    prefix_flags.append(f"-ffile-prefix-map={posix_root}={dst_prefix}")
+    if os.name == "nt" and src_root != posix_root:
+        prefix_flags.append(f"-ffile-prefix-map={src_root}={dst_prefix}")
+env_module.AppendUnique(CCFLAGS=prefix_flags)
 env_module.add_source_files(env.modules_sources, "register_types.cpp")
 
 env.Append(LIBS=[env.File(runtime_lib), env.File(godot_cpp_lib)])

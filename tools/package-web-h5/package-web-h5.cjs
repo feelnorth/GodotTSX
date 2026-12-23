@@ -14,7 +14,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
 
-const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
+const {
+  assertCompiledBundleResourcesComplete,
+  buildMiniGameJsResources,
+} = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 const { installGodotScriptSlotResources } = require("../collect-godot-script-slot-resources/collect-godot-script-slot-resources.cjs");
 const { patchGodotRuntimeJs } = require("../godot-web-minigame-template/godot-web-minigame-template.cjs");
 const { loadMiniGameProjectConfig } = require("../minigame-project-config/minigame-project-config.cjs");
@@ -36,6 +39,79 @@ function sha256Buffer(buf) {
 function assertFile(filePath, msg) {
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
     throw new Error(`${msg}：${filePath}`);
+  }
+}
+
+function samePath(left, right) {
+  const norm = (value) => (process.platform === "win32" ? path.resolve(value).toLowerCase() : path.resolve(value));
+  return norm(left) === norm(right);
+}
+
+function isAncestorDir(ancestor, descendant) {
+  const rel = path.relative(path.resolve(ancestor), path.resolve(descendant));
+  return Boolean(rel) && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+function assertH5OutputDirectoryIsIsolated(outputDir, context) {
+  const resolvedOut = path.resolve(outputDir);
+  if (path.dirname(resolvedOut) === resolvedOut) {
+    throw new Error(`Web H5 输出目录不得为文件系统根目录：${resolvedOut}。`);
+  }
+  const frameworkInsideProject = isAncestorDir(context.projectDir, context.frameworkRoot);
+  const protectedDirs = [
+    { label: "Godot 项目根目录", directory: context.projectDir, allowDescendant: true },
+    { label: "工具链根目录", directory: context.frameworkRoot, allowDescendant: !frameworkInsideProject },
+    { label: "Godot Web 导出目录", directory: context.webBuildDir, allowDescendant: false },
+    { label: "业务资源目录", directory: context.resourceSourceDir, allowDescendant: false },
+    { label: "项目脚本目录", directory: path.join(context.projectDir, "scripts"), allowDescendant: false },
+    { label: "项目插件目录", directory: path.join(context.projectDir, "addons"), allowDescendant: false },
+    { label: "项目工具链目录", directory: path.join(context.projectDir, "libs"), allowDescendant: false },
+  ];
+  for (const { label, directory, allowDescendant } of protectedDirs) {
+    if (!directory) continue;
+    let relation = "";
+    if (samePath(resolvedOut, directory)) {
+      relation = "两者相同";
+    } else if (isAncestorDir(resolvedOut, directory)) {
+      relation = "输出目录是受保护目录的祖先";
+    } else if (!allowDescendant && isAncestorDir(directory, resolvedOut)) {
+      relation = "输出目录是受保护目录的后代";
+    }
+    if (relation) {
+      throw new Error(`Web H5 输出目录不得与${label}重叠（${relation}）：输出目录 ${resolvedOut}；受保护目录 ${directory}。`);
+    }
+  }
+}
+
+function assertH5WebExportMetadataMatchesProject(webExportMetadata, loadedConfig) {
+  if (!webExportMetadata || !loadedConfig) {
+    return;
+  }
+  const metadataProjectId = String(webExportMetadata.projectId || "").trim();
+  const metadataConfigSha256 = String(webExportMetadata.projectConfigSha256 || "").trim();
+  const metadataProfile = String(webExportMetadata.profile || "").trim();
+  const metadataMainScene = String(webExportMetadata.mainScene || "").trim();
+  if (metadataProjectId && metadataProjectId !== loadedConfig.projectId) {
+    throw new Error(
+      `Godot Web 导出项目 ID 不匹配：导出为 ${metadataProjectId}，配置为 ${loadedConfig.projectId}。` +
+        "请使用当前工程配置重新导出，禁止混用其他项目的 Web 产物。",
+    );
+  }
+  if (metadataConfigSha256 && metadataConfigSha256 !== loadedConfig.projectConfigSha256) {
+    throw new Error(
+      `Godot Web 导出项目配置 SHA-256 不匹配：导出为 ${metadataConfigSha256}，当前为 ${loadedConfig.projectConfigSha256}。` +
+        "请重新导出当前项目的 Godot Web 包。",
+    );
+  }
+  if (metadataProfile && metadataProfile !== loadedConfig.profileName) {
+    throw new Error(
+      `Godot Web 导出 profile 不匹配：导出为 ${metadataProfile}，配置为 ${loadedConfig.profileName}。`,
+    );
+  }
+  if (metadataMainScene && metadataMainScene !== loadedConfig.mainScene) {
+    throw new Error(
+      `Godot Web 导出主场景不匹配：导出为 ${metadataMainScene}，配置为 ${loadedConfig.mainScene}。`,
+    );
   }
 }
 
@@ -266,15 +342,43 @@ function packageWebH5(options = {}) {
   const spec = normalized.spec;
 
   // 优先支持显式 --project / GODOTTSX_GODOT_PROJECT_PATH 任意工程，缺省回退已配置工程
+  const defaultLoadedConfig =
+    !options.projectDir && !process.env.GODOTTSX_GODOT_PROJECT_PATH
+      ? loadMiniGameProjectConfig({ frameworkRoot, platform: "wechat" })
+      : null;
+
   const projectDir = options.projectDir
     ? path.resolve(options.projectDir)
     : process.env.GODOTTSX_GODOT_PROJECT_PATH
       ? path.resolve(process.env.GODOTTSX_GODOT_PROJECT_PATH)
-      : loadMiniGameProjectConfig({ frameworkRoot, platform: "wechat" }).projectRoot;
+      : defaultLoadedConfig.projectRoot;
 
-  const webBuildDir = options.webBuildDir
-    ? path.resolve(options.webBuildDir)
-    : path.join(projectDir, "build", "web");
+  let loadedConfig = null;
+  if (defaultLoadedConfig && path.resolve(defaultLoadedConfig.projectRoot) === path.resolve(projectDir)) {
+    loadedConfig = defaultLoadedConfig;
+  } else {
+    const projectMinigameConfigPath = path.join(projectDir, "godottsx.minigame.json");
+    if (fs.existsSync(projectMinigameConfigPath)) {
+      const configEnv = { ...process.env, GODOTTSX_GODOT_PROJECT_PATH: projectDir };
+      delete configEnv.GODOTTSX_MINIGAME_CONFIG;
+      delete configEnv.GODOTTSX_MINIGAME_OUTPUT_DIR;
+      const candidate = loadMiniGameProjectConfig({
+        frameworkRoot,
+        platform: "wechat",
+        env: configEnv,
+      });
+      if (path.resolve(candidate.projectRoot) === path.resolve(projectDir)) {
+        loadedConfig = candidate;
+      }
+    }
+  }
+
+  const explicitWebBuildDir = typeof options.webBuildDir === "string" ? options.webBuildDir.trim() : "";
+  const webBuildDir = explicitWebBuildDir
+    ? path.resolve(explicitWebBuildDir)
+    : loadedConfig && loadedConfig.webBuildDir
+      ? loadedConfig.webBuildDir
+      : path.join(projectDir, "build", "web");
 
   const outputDir = options.outputDir
     ? path.resolve(projectDir, options.outputDir)
@@ -284,19 +388,57 @@ function packageWebH5(options = {}) {
   const rawIndexJsPath = path.join(webBuildDir, "index.js");
   const rawIndexWasmPath = path.join(webBuildDir, "index.wasm");
   const rawIndexPckPath = path.join(webBuildDir, "index.pck");
+  const sharedSdkDir = path.join(frameworkRoot, "mini-game-host", "shared-sdk");
+  const compatSourcePath = path.join(frameworkRoot, "wechat-host", "godottsx-minigame-compat.js");
+
+  const resourceSourceDir =
+    (options.sourceDir && path.resolve(projectDir, options.sourceDir)) ||
+    (loadedConfig && loadedConfig.resourceSourceDir) ||
+    (fs.existsSync(path.join(projectDir, "src", "tsconfig.json"))
+      ? path.join(projectDir, "src")
+      : fs.existsSync(path.join(projectDir, "scripts", "tsconfig.json"))
+        ? path.join(projectDir, "scripts")
+        : fs.existsSync(path.join(projectDir, "bundle"))
+          ? path.join(projectDir, "bundle")
+          : path.join(projectDir, "native-js"));
+
+  assertH5OutputDirectoryIsIsolated(outputDir, {
+    projectDir,
+    webBuildDir,
+    resourceSourceDir,
+    frameworkRoot,
+  });
   assertFile(rawIndexJsPath, "缺少 Godot Web 导出脚本 index.js（请先执行 Godot Web 导出）");
   assertFile(rawIndexWasmPath, "缺少 Godot Web 导出主模块 index.wasm");
   assertFile(rawIndexPckPath, "缺少 Godot Web 导出资源包 index.pck");
+  for (const requiredFile of [rawIndexJsPath, rawIndexWasmPath, rawIndexPckPath]) {
+    if (fs.statSync(requiredFile).size <= 0) {
+      throw new Error(`Godot Web 导出文件为空：${requiredFile}`);
+    }
+  }
+  assertFile(path.join(sharedSdkDir, "package.json"), "缺少共享 SDK 运行时目录（mini-game-host/shared-sdk）");
+  assertFile(compatSourcePath, "缺少 GodotTSX Web/小游戏运行时兼容桥");
 
-  const webExportMetadata = fs.existsSync(webExportMetadataPath)
-    ? JSON.parse(fs.readFileSync(webExportMetadataPath, "utf8"))
-    : { projectId: path.basename(projectDir) };
+  const hasWebExportMetadata = fs.existsSync(webExportMetadataPath);
+  let webExportMetadata = { projectId: path.basename(projectDir) };
+  if (hasWebExportMetadata) {
+    try {
+      webExportMetadata = JSON.parse(fs.readFileSync(webExportMetadataPath, "utf8"));
+    } catch (error) {
+      throw new Error(`Godot Web 导出元数据无效：${webExportMetadataPath}：${error.message}`);
+    }
+    if (!webExportMetadata || typeof webExportMetadata !== "object" || Array.isArray(webExportMetadata)) {
+      throw new Error(`Godot Web 导出元数据格式无效：${webExportMetadataPath}`);
+    }
+    assertH5WebExportMetadataMatchesProject(webExportMetadata, loadedConfig);
+  }
+  assertCompiledBundleResourcesComplete(resourceSourceDir, { root: frameworkRoot });
 
   const title =
     String(options.title || "").trim() ||
     String(webExportMetadata.displayName || webExportMetadata.projectId || path.basename(projectDir));
 
-  // 安全清空输出目录（限制在 projectDir 内或用户指定构建目录）
+  // 安全清空输出目录（已通过目录隔离与输入元数据校验）
   fs.rmSync(outputDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(outputDir, "assets"), { recursive: true });
   fs.mkdirSync(path.join(outputDir, "godot"), { recursive: true });
@@ -361,43 +503,20 @@ function packageWebH5(options = {}) {
   let tsBuildInfo;
   let jsBundleBytes = 0;
   try {
-    let loadedConfig = null;
-    try {
-      const candidate = loadMiniGameProjectConfig({
-        frameworkRoot,
-        platform: "wechat",
-        env: { ...process.env, GODOTTSX_GODOT_PROJECT_PATH: projectDir },
-      });
-      if (path.resolve(candidate.projectRoot) === path.resolve(projectDir)) {
-        loadedConfig = candidate;
-      }
-    } catch (_) {
-      loadedConfig = null;
-    }
-
     const jsResDir = path.join(stagingTempDir, "godottsx_minigame_js_resources");
-    const resourceSourceDir =
-      (options.sourceDir && path.resolve(projectDir, options.sourceDir)) ||
-      (loadedConfig && loadedConfig.resourceSourceDir) ||
-      (fs.existsSync(path.join(projectDir, "src", "tsconfig.json"))
-        ? path.join(projectDir, "src")
-        : fs.existsSync(path.join(projectDir, "scripts", "tsconfig.json"))
-          ? path.join(projectDir, "scripts")
-          : fs.existsSync(path.join(projectDir, "bundle"))
-            ? path.join(projectDir, "bundle")
-            : path.join(projectDir, "native-js"));
 
     tsBuildInfo = buildMiniGameJsResources({
       root: frameworkRoot,
       projectDir,
       sourceDir: resourceSourceDir,
       outputDir: jsResDir,
+      bindingProfile: options.bindingProfile || process.env.GODOTTSX_BINDING_PROFILE || undefined,
       commercial: true,
       slimMiniGameGeneratedSdk: true,
     });
 
     const stagedSharedSdkDir = path.join(stagingTempDir, "mini-game-host", "shared-sdk");
-    fs.cpSync(path.join(frameworkRoot, "mini-game-host", "shared-sdk"), stagedSharedSdkDir, {
+    fs.cpSync(sharedSdkDir, stagedSharedSdkDir, {
       recursive: true,
     });
     installJsonModuleWrappers(stagedSharedSdkDir, {
@@ -413,9 +532,6 @@ function packageWebH5(options = {}) {
       commercialRequiredScripts: loadedConfig ? loadedConfig.commercialRequiredScripts : undefined,
       omitJavaScriptCopies: true,
     });
-
-    const compatSourcePath = path.join(frameworkRoot, "wechat-host", "godottsx-minigame-compat.js");
-    assertFile(compatSourcePath, "缺少 GodotTSX Web/小游戏运行时兼容桥");
 
     const browserModules = {};
     for (const [rel, code] of Object.entries(walkJsFiles(stagedSharedSdkDir))) {
@@ -531,6 +647,7 @@ function packageWebH5(options = {}) {
     strictCspZeroInline: true,
     zeroEvalBundle: true,
     staticSingleWasm: isStaticSingleWasm,
+    bindingProfile: tsBuildInfo ? tsBuildInfo.bindingProfile : "compact",
     tsModuleCount: tsBuildInfo && Array.isArray(tsBuildInfo.resources) ? tsBuildInfo.resources.length : 0,
     sizes: {
       jsBundleBytes,
@@ -590,6 +707,7 @@ function packageWebH5(options = {}) {
     orientation: normalized.orientation,
     maxDpr: normalized.maxDpr,
     staticSingleWasm: isStaticSingleWasm,
+    bindingProfile: tsBuildInfo ? tsBuildInfo.bindingProfile : "compact",
     sizes: manifest.sizes,
     zip: zipResult,
   };

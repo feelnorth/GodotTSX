@@ -4,108 +4,184 @@
 const cp = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
-const writeCurrentV8Sdk = require(path.resolve(__dirname, "../../tests/helpers/v8-current-sdk.cjs"));
-const {
-  ALL_DOWNLOADABLE_PLATFORMS,
-  checkProjectPlatformBinaries,
-  detectHostDesktopPlatform,
-  downloadRuntimeBinaries,
-  getPlatformSentinelPath,
-  resolveCacheRoot,
-  resolveVersionCacheDir,
-} = require("../native-runtime-build-toolchain/download-runtime-binaries.cjs");
-const { scanAllProjectTsFiles } = require("../godottsx-script-metadata/project-typescript.cjs");
-const { validateProjectHooks, migrateProjectHooks } = require("../godottsx-script-metadata/lifecycle-migration.cjs");
-const { parseTsAuthoringScriptMetadata } = require("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
-const {
-  TRIM_PRESETS,
-  generateCustomPyFromTrimConfig,
-  normalizeTrimConfig,
-  scanProjectTrimConflicts,
-} = require("../godottsx-trim/trim-config-and-scanner.cjs");
-const {
-  JSE_FLAG_ED25519_SIGNED,
-  JSE_FLAG_MONOLITHIC_CPP20,
-  JSE_FLAG_NATIVE_AOT,
-  JSE_FLAG_PCK_INTEGRITY,
-  JSE_FLAG_V8_BYTECODE,
-  PROTECTED_STUB_MAGIC,
-  STEALTH_ARCHIVE_RES_PATH,
-  STEALTH_GDEXT_ENTRY_SYMBOL,
-  STEALTH_GDEXT_RES_PATH,
-  STEALTH_RUNTIME_DLL_NAME,
-  STEALTH_RUNTIME_NODE_CLASS,
-  compileBytecodeAndMetadataViaGodot,
-  computePeTextSectionInfo,
-  ensureProjectEd25519SigningKey,
-  ensureProjectReleaseKey,
-  escapeNonAsciiJsSource,
-  packProtectedBundleJse,
-  resolveGodotEditorExecutable,
-  resolveWindowsCompilerDllPath,
-  resolveWindowsReleaseTemplateExe,
-  resolveWindowsShippingDllPath,
-  stampShippingDllKey,
-  stampShippingElfKey,
-} = require("../godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
-const {
-  minifySdkModuleSource,
-  obfuscateAndAnonymizeSdkModules,
-  obfuscateAndMergeBusinessModules,
-} = require("../godottsx-obfuscator/ast-obfuscator.cjs");
-const {
-  analyzeAndCompileProjectMonolithicAot,
-  selectProjectPureAotFiles,
-  compileProjectAotAndroidElf,
-  compileProjectAotNativeDll,
-  compileProjectAotStaticCpp,
-} = require("../godottsx-aot/compile-ts-aot.cjs");
-const {
-  linkMonolithicNativeRuntime,
-  writeStampedLinkProvenance,
-} = require("../godottsx-aot/link-monolithic-native-runtime.cjs");
-const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
-const { slimTranspiledSdkDirectoryForProject } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
-const {
-  buildTrimmedNativeRuntime,
-  scanProjectGodotClassClosure,
-} = require("../native-binding-tree-shaker/build-trimmed-native-runtime.cjs");
-const {
-  compileProjectMinigameHotUpdateJse,
-} = require("../godottsx-hotupdate/compile-hotupdate-bundle.cjs");
-const {
-  symbolicateHotUpdateCrash,
-} = require("../godottsx-hotupdate/symbolicate-hotupdate-error.cjs");
-const {
-  ensureVscodeCodeSnippets,
-  generateProjectEnvDts,
-} = require("../godottsx-project-types/generate-project-env-dts.cjs");
-const {
-  ALL_MINIGAME_PLATFORMS,
-  DOMESTIC_EXTENDED_PLATFORMS,
-  isSupportedMiniGamePlatform,
-} = require("../../mini-game-host/shared-sdk/platform-registry.js");
-const {
-  runPrepareHarmonyOsNext,
-} = require("../package-harmonyos-next/prepare-harmonyos-next.cjs");
-const {
-  generateQuickGameReleaseSigningFiles,
-} = require("../package-domestic-minigame/rpk-builder.cjs");
-const {
-  openPlatformDevTools,
-} = require("../package-domestic-minigame/open-platform-devtools.cjs");
-const {
-  auditMiniGamePackageAndAssets,
-} = require("../package-domestic-minigame/minigame-package-auditor.cjs");
-const {
-  loadProjectExportProfiles,
-} = require("../minigame-project-config/export-profiles-store.cjs");
-const {
-  packageWebH5,
-} = require("../package-web-h5/package-web-h5.cjs");
+const zlib = require("node:zlib");
 
 const repoRoot = path.resolve(__dirname, "../..");
+
+const _lazyModuleCache = new Map();
+function loadToolModule(relPath, featureHint = "") {
+  if (_lazyModuleCache.has(relPath)) {
+    return _lazyModuleCache.get(relPath);
+  }
+  const absPath = path.resolve(__dirname, relPath);
+  if (!fs.existsSync(absPath)) {
+    const suffix = featureHint ? `（${featureHint} 需要完整 GodotTSX 源码仓库或对应扩展模块）` : "";
+    throw new Error(`当前工具链缺少模块 ${relPath}${suffix}：${absPath}`);
+  }
+  const mod = require(absPath);
+  _lazyModuleCache.set(relPath, mod);
+  return mod;
+}
+
+function getDownloadRuntimeBinariesMod() {
+  return loadToolModule("../native-runtime-build-toolchain/download-runtime-binaries.cjs", "运行时安装与检查");
+}
+function getWebExportPresetMod() {
+  return loadToolModule("./web-export-preset.cjs", "Web 导出预设与静态模板校验");
+}
+function getStandaloneWindowsExportMod() {
+  return loadToolModule("./standalone-windows-export.cjs", "独立 Windows 导出与补丁");
+}
+function getProjectTypeScriptMod() {
+  return loadToolModule("../godottsx-script-metadata/project-typescript.cjs", "TypeScript 工程扫描");
+}
+function getLifecycleMigrationMod() {
+  return loadToolModule("../godottsx-script-metadata/lifecycle-migration.cjs", "生命周期校验与迁移");
+}
+function getScriptMetadataMod() {
+  return loadToolModule("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs", "TS 脚本元数据解析");
+}
+function getTrimMod() {
+  return loadToolModule("../godottsx-trim/trim-config-and-scanner.cjs", "引擎裁剪配置与扫描");
+}
+function getProjectTypesMod() {
+  return loadToolModule("../godottsx-project-types/generate-project-env-dts.cjs", "工程类型提示生成");
+}
+function getVectorScalarizerMod() {
+  return loadToolModule("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs", "向量标量化优化");
+}
+function getBundleCryptoMod() {
+  return loadToolModule("../godottsx-bundle-crypto/godottsx-bundle-crypto.cjs", "商业保护与导出");
+}
+function getObfuscatorMod() {
+  return loadToolModule("../godottsx-obfuscator/ast-obfuscator.cjs", "商业代码混淆");
+}
+function getAotCompilerMod() {
+  return loadToolModule("../godottsx-aot/compile-ts-aot.cjs", "原生 AOT 编译");
+}
+function getAotLinkerMod() {
+  return loadToolModule("../godottsx-aot/link-monolithic-native-runtime.cjs", "原生 AOT 链接");
+}
+function getMiniGameSdkSlimMod() {
+  return loadToolModule("../build-minigame-js-resources/build-minigame-js-resources.cjs", "Release SDK 源码裁剪");
+}
+function getTrimmedNativeMod() {
+  return loadToolModule("../native-binding-tree-shaker/build-trimmed-native-runtime.cjs", "原生绑定裁剪");
+}
+function getHotUpdateCompilerMod() {
+  return loadToolModule("../godottsx-hotupdate/compile-hotupdate-bundle.cjs", "热更新包构建");
+}
+function getHotUpdateSymbolicateMod() {
+  return loadToolModule("../godottsx-hotupdate/symbolicate-hotupdate-error.cjs", "热更新符号化");
+}
+function getMiniGamePlatformRegistryMod() {
+  return loadToolModule("../../mini-game-host/shared-sdk/platform-registry.js", "小游戏平台导出");
+}
+function getHarmonyOsMod() {
+  return loadToolModule("../package-harmonyos-next/prepare-harmonyos-next.cjs", "HarmonyOS NEXT 导出");
+}
+function getRpkBuilderMod() {
+  return loadToolModule("../package-domestic-minigame/rpk-builder.cjs", "快游戏证书与构建");
+}
+function getOpenDevToolsMod() {
+  return loadToolModule("../package-domestic-minigame/open-platform-devtools.cjs", "打开平台开发者工具");
+}
+function getMiniGameAuditorMod() {
+  return loadToolModule("../package-domestic-minigame/minigame-package-auditor.cjs", "小游戏包体审计");
+}
+function getExportProfilesStoreMod() {
+  return loadToolModule("../minigame-project-config/export-profiles-store.cjs", "多平台导出配置");
+}
+function getWebH5PackagerMod() {
+  return loadToolModule("../package-web-h5/package-web-h5.cjs", "Web H5 打包");
+}
+
+const scanAllProjectTsFiles = (...args) => getProjectTypeScriptMod().scanAllProjectTsFiles(...args);
+const validateProjectHooks = (...args) => getLifecycleMigrationMod().validateProjectHooks(...args);
+const migrateProjectHooks = (...args) => getLifecycleMigrationMod().migrateProjectHooks(...args);
+const parseTsAuthoringScriptMetadata = (...args) => getScriptMetadataMod().parseTsAuthoringScriptMetadata(...args);
+const generateCustomPyFromTrimConfig = (...args) => getTrimMod().generateCustomPyFromTrimConfig(...args);
+const normalizeTrimConfig = (...args) => getTrimMod().normalizeTrimConfig(...args);
+const scanProjectTrimConflicts = (...args) => getTrimMod().scanProjectTrimConflicts(...args);
+const ensureVscodeCodeSnippets = (...args) => getProjectTypesMod().ensureVscodeCodeSnippets(...args);
+const generateProjectEnvDts = (...args) => getProjectTypesMod().generateProjectEnvDts(...args);
+const scalarizeTsVectorSource = (...args) => getVectorScalarizerMod().scalarizeTsVectorSource(...args);
+const slimTranspiledSdkDirectoryForProject = (...args) => getMiniGameSdkSlimMod().slimTranspiledSdkDirectoryForProject(...args);
+const buildTrimmedNativeRuntime = (...args) => getTrimmedNativeMod().buildTrimmedNativeRuntime(...args);
+const scanProjectGodotClassClosure = (...args) => getTrimmedNativeMod().scanProjectGodotClassClosure(...args);
+const compileProjectMinigameHotUpdateJse = (...args) => getHotUpdateCompilerMod().compileProjectMinigameHotUpdateJse(...args);
+const symbolicateHotUpdateCrash = (...args) => getHotUpdateSymbolicateMod().symbolicateHotUpdateCrash(...args);
+const runPrepareHarmonyOsNext = (...args) => getHarmonyOsMod().runPrepareHarmonyOsNext(...args);
+const generateQuickGameReleaseSigningFiles = (...args) => getRpkBuilderMod().generateQuickGameReleaseSigningFiles(...args);
+const openPlatformDevTools = (...args) => getOpenDevToolsMod().openPlatformDevTools(...args);
+const auditMiniGamePackageAndAssets = (...args) => getMiniGameAuditorMod().auditMiniGamePackageAndAssets(...args);
+const loadProjectExportProfiles = (...args) => getExportProfilesStoreMod().loadProjectExportProfiles(...args);
+const packageWebH5 = (...args) => getWebH5PackagerMod().packageWebH5(...args);
+const compileBytecodeAndMetadataViaGodot = (...args) => getBundleCryptoMod().compileBytecodeAndMetadataViaGodot(...args);
+const computePeTextSectionInfo = (...args) => getBundleCryptoMod().computePeTextSectionInfo(...args);
+const ensureProjectEd25519SigningKey = (...args) => getBundleCryptoMod().ensureProjectEd25519SigningKey(...args);
+const ensureProjectReleaseKey = (...args) => getBundleCryptoMod().ensureProjectReleaseKey(...args);
+const escapeNonAsciiJsSource = (...args) => getBundleCryptoMod().escapeNonAsciiJsSource(...args);
+const packProtectedBundleJse = (...args) => getBundleCryptoMod().packProtectedBundleJse(...args);
+const resolveGodotEditorExecutable = (...args) => getBundleCryptoMod().resolveGodotEditorExecutable(...args);
+const resolveWindowsCompilerDllPath = (...args) => getBundleCryptoMod().resolveWindowsCompilerDllPath(...args);
+const resolveWindowsReleaseTemplateExe = (...args) => getBundleCryptoMod().resolveWindowsReleaseTemplateExe(...args);
+const resolveWindowsShippingDllPath = (...args) => getBundleCryptoMod().resolveWindowsShippingDllPath(...args);
+const stampShippingDllKey = (...args) => getBundleCryptoMod().stampShippingDllKey(...args);
+const stampShippingElfKey = (...args) => getBundleCryptoMod().stampShippingElfKey(...args);
+const obfuscateAndAnonymizeSdkModules = (...args) => getObfuscatorMod().obfuscateAndAnonymizeSdkModules(...args);
+const obfuscateAndMergeBusinessModules = (...args) => getObfuscatorMod().obfuscateAndMergeBusinessModules(...args);
+const analyzeAndCompileProjectMonolithicAot = (...args) => getAotCompilerMod().analyzeAndCompileProjectMonolithicAot(...args);
+const selectProjectPureAotFiles = (...args) => getAotCompilerMod().selectProjectPureAotFiles(...args);
+const compileProjectAotStaticCpp = (...args) => getAotCompilerMod().compileProjectAotStaticCpp(...args);
+const linkMonolithicNativeRuntime = (...args) => getAotLinkerMod().linkMonolithicNativeRuntime(...args);
+const writeStampedLinkProvenance = (...args) => getAotLinkerMod().writeStampedLinkProvenance(...args);
+const activateStandaloneRuntimeProfile = (...args) => getDownloadRuntimeBinariesMod().activateStandaloneRuntimeProfile(...args);
+const checkProjectPlatformBinaries = (...args) => getDownloadRuntimeBinariesMod().checkProjectPlatformBinaries(...args);
+const detectHostDesktopPlatform = (...args) => getDownloadRuntimeBinariesMod().detectHostDesktopPlatform(...args);
+const detectInstalledHostBindingProfile = (...args) => getDownloadRuntimeBinariesMod().detectInstalledHostBindingProfile(...args);
+const downloadRuntimeBinaries = (...args) => getDownloadRuntimeBinariesMod().downloadRuntimeBinaries(...args);
+const getPlatformSentinelPath = (...args) => getDownloadRuntimeBinariesMod().getPlatformSentinelPath(...args);
+const isNonEmptyFile = (...args) => getDownloadRuntimeBinariesMod().isNonEmptyFile(...args);
+const isPlatformRuntimeInstalled = (...args) => getDownloadRuntimeBinariesMod().isPlatformRuntimeInstalled(...args);
+const resolveCacheRoot = (...args) => getDownloadRuntimeBinariesMod().resolveCacheRoot(...args);
+const resolveVersionCacheDir = (...args) => getDownloadRuntimeBinariesMod().resolveVersionCacheDir(...args);
+
+function isSourceRepoRoot(rootDir = repoRoot) {
+  return (
+    fs.existsSync(path.join(rootDir, "js-core", "index.ts")) &&
+    fs.existsSync(path.join(rootDir, "godot-js-bridge-demo", "project.godot"))
+  );
+}
+
+function readStandaloneToolchainManifest(rootDir = repoRoot) {
+  const manifestPath = path.join(rootDir, "prebuilt", "toolchain-manifest.json");
+  if (!fs.existsSync(manifestPath)) {
+    return null;
+  }
+  return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+}
+
+function sameResolvedPath(a, b) {
+  const absA = path.resolve(a);
+  const absB = path.resolve(b);
+  if (fs.existsSync(absA) && fs.existsSync(absB)) {
+    try {
+      const realA = fs.realpathSync(absA);
+      const realB = fs.realpathSync(absB);
+      return process.platform === "win32"
+        ? realA.toLowerCase() === realB.toLowerCase()
+        : realA === realB;
+    } catch {
+      // fall back to normalized path comparison
+    }
+  }
+  return process.platform === "win32"
+    ? absA.toLowerCase() === absB.toLowerCase()
+    : absA === absB;
+}
 
 const SDK_MODULES = Object.freeze([
   "godottsx/async-module-loader.js",
@@ -168,6 +244,7 @@ function copyTree(srcDir, dstDir) {
 
 function copyDtsFiles(srcDir, dstDir) {
   if (!fs.existsSync(srcDir)) return;
+  if (sameResolvedPath(srcDir, dstDir)) return;
   fs.mkdirSync(dstDir, { recursive: true });
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
     const s = path.join(srcDir, entry.name);
@@ -216,12 +293,19 @@ function writeFileIfChanged(filePath, content) {
 }
 
 function getRepoSdkFingerprint(bindingProfile) {
-  const probeFiles = [
-    path.join(repoRoot, "dist/js-core/index.js"),
-    path.join(repoRoot, "dist/js-core/behaviour-runtime.js"),
-    path.join(repoRoot, "tests/helpers/v8-current-sdk.cjs"),
-  ];
-  const parts = [bindingProfile];
+  const probeFiles = isSourceRepoRoot(repoRoot)
+    ? [
+        path.join(repoRoot, "js-core/index.ts"),
+        path.join(repoRoot, "js-core/behaviour-runtime.ts"),
+        path.join(repoRoot, "js-core/generated/godot.typed.generated.ts"),
+        path.join(repoRoot, "tools/package-godot-addon/sdk-commonjs-builder.cjs"),
+      ]
+    : [
+        path.join(repoRoot, "prebuilt/toolchain-manifest.json"),
+        path.join(repoRoot, "prebuilt/sdk", bindingProfile, "godottsx/index.js"),
+        path.join(repoRoot, "prebuilt/sdk", bindingProfile, "godottsx/generated/godot.typed.generated.js"),
+      ];
+  const parts = [isSourceRepoRoot(repoRoot) ? "source" : "prebuilt", bindingProfile];
   for (const p of probeFiles) {
     if (fs.existsSync(p)) {
       const st = fs.statSync(p);
@@ -232,6 +316,9 @@ function getRepoSdkFingerprint(bindingProfile) {
 }
 
 function syncCommonJsSdkInto(targetSdkParentDir, bindingProfile, options = {}) {
+  if (bindingProfile !== "compact" && bindingProfile !== "speed") {
+    throw new Error(`不支持的 SDK 绑定档位：${bindingProfile}`);
+  }
   const stampPath = options.stampPath || "";
   const fingerprint = getRepoSdkFingerprint(bindingProfile);
   if (stampPath && fs.existsSync(stampPath)) {
@@ -250,27 +337,64 @@ function syncCommonJsSdkInto(targetSdkParentDir, bindingProfile, options = {}) {
     }
   }
 
-  const id = `cli-sdk-${process.pid}-${Date.now()}`;
-  const tmpDir = path.join(repoRoot, ".generated-checks", id);
-  fs.rmSync(tmpDir, { recursive: true, force: true });
-  fs.mkdirSync(tmpDir, { recursive: true });
+  if (!isSourceRepoRoot(repoRoot)) {
+    const prebuiltSdkRoot = path.join(repoRoot, "prebuilt", "sdk", bindingProfile);
+    if (!fs.existsSync(prebuiltSdkRoot)) {
+      throw new Error(`独立工具链缺少预编译 ${bindingProfile} SDK 目录：${prebuiltSdkRoot}`);
+    }
+    const requiredModules = [...SDK_MODULES, "godottsx/godot.js"];
+    for (const mod of requiredModules) {
+      const src = path.join(prebuiltSdkRoot, mod);
+      if (!fs.existsSync(src) || fs.statSync(src).size === 0) {
+        throw new Error(`独立工具链缺少预编译 ${bindingProfile} SDK 模块：${mod}（预期路径：${src}）`);
+      }
+    }
+    if (!sameResolvedPath(prebuiltSdkRoot, targetSdkParentDir)) {
+      for (const mod of requiredModules) {
+        const src = path.join(prebuiltSdkRoot, mod);
+        const dst = path.join(targetSdkParentDir, mod);
+        if (sameResolvedPath(src, dst)) continue;
+        fs.mkdirSync(path.dirname(dst), { recursive: true });
+        fs.copyFileSync(src, dst);
+      }
+    }
+    if (stampPath) {
+      writeFileIfChanged(
+        stampPath,
+        JSON.stringify({ version: 1, source: "standalone-prebuilt", bindingProfile, fingerprint }, null, 2) + "\n",
+      );
+    }
+    return { skipped: false, source: "standalone-prebuilt" };
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-cli-sdk-"));
   try {
-    writeCurrentV8Sdk(repoRoot, tmpDir, [...SDK_MODULES], bindingProfile);
-    for (const mod of SDK_MODULES) {
+    const { buildCurrentCommonJsSdk } = loadToolModule("../package-godot-addon/sdk-commonjs-builder.cjs", "源码 SDK 转译");
+    buildCurrentCommonJsSdk(repoRoot, tmpDir, bindingProfile, { modules: [...SDK_MODULES] });
+    for (const mod of [...SDK_MODULES, "godottsx/godot.js"]) {
       const src = path.join(tmpDir, mod);
       const dst = path.join(targetSdkParentDir, mod);
       fs.mkdirSync(path.dirname(dst), { recursive: true });
       fs.copyFileSync(src, dst);
     }
-    const godotShimDst = path.join(targetSdkParentDir, "godottsx/godot.js");
-    writeFileIfChanged(godotShimDst, '"use strict";\nmodule.exports = require("./index.js");\n');
     if (stampPath) {
-      writeFileIfChanged(stampPath, JSON.stringify({ version: 1, bindingProfile, fingerprint }, null, 2) + "\n");
+      writeFileIfChanged(
+        stampPath,
+        JSON.stringify({ version: 1, source: "source-repo", bindingProfile, fingerprint }, null, 2) + "\n",
+      );
     }
-    return { skipped: false };
+    return { skipped: false, source: "source-repo" };
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+}
+
+function syncProjectLocalRuntimeProfile(projectDir, bindingProfile) {
+  const hostDesktop = detectHostDesktopPlatform(process.platform);
+  const res = activateStandaloneRuntimeProfile(projectDir, hostDesktop, bindingProfile, {
+    strictDualProfile: true,
+  });
+  return Array.isArray(res.updatedFiles) ? res.updatedFiles : [];
 }
 
 function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
@@ -280,7 +404,7 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
   const targetBinRoot = path.join(projectDir, "addons/godottsx_runtime/bin");
   const copies = [];
 
-  const isDemo = path.relative(fs.realpathSync(demoProject), fs.realpathSync(projectDir)) === "";
+  const isDemo = fs.existsSync(demoProject) && sameResolvedPath(demoProject, projectDir);
   const speed = bindingProfile === "speed";
   const sourceRoot = speed ? path.join(sourceRepo, ".generated-checks/native-runtime-speed") : demoRuntimeBin;
   const variantDir = speed ? "release-v8-speed" : "release-v8";
@@ -378,15 +502,18 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
 }
 
 function syncBinariesAndEditor(projectDir, bindingProfile, options = {}) {
+  const sourceRepoMode = isSourceRepoRoot(repoRoot);
   const selectionPath = path.join(projectDir, "addons/godottsx_runtime/native-runtime-selection.json");
   const selection = fs.existsSync(selectionPath)
     ? JSON.parse(fs.readFileSync(selectionPath, "utf8"))
     : { engine: "v8", typedHostMode: "public-gdextension" };
   const updated = options.skipRuntimeBinarySync
     ? []
-    : syncRuntimeBinaries(repoRoot, projectDir, bindingProfile);
+    : sourceRepoMode
+      ? syncRuntimeBinaries(repoRoot, projectDir, bindingProfile)
+      : syncProjectLocalRuntimeProfile(projectDir, bindingProfile);
   const demoProject = path.join(repoRoot, "godot-js-bridge-demo");
-  const isDemo = path.relative(fs.realpathSync(demoProject), fs.realpathSync(projectDir)) === "";
+  const isDemo = fs.existsSync(demoProject) && sameResolvedPath(demoProject, projectDir);
   const gdextTarget = path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
   if (fs.existsSync(gdextTarget)) {
     const rawExt = fs.readFileSync(gdextTarget, "utf8");
@@ -396,14 +523,14 @@ function syncBinariesAndEditor(projectDir, bindingProfile, options = {}) {
     }
   }
 
-  // Sync addons/godottsx_editor/（从正在运行的编辑器内触发时跳过覆盖，防止 Godot 热重载脚本中断异步回调）
+  // Sync addons/godottsx_editor/（仅源码仓模式同步；从正在运行的编辑器内触发时跳过覆盖，防止 Godot 热重载脚本中断异步回调）
   const editorSrc = path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_editor");
   const editorDst = path.join(projectDir, "addons/godottsx_editor");
-  if (fs.existsSync(editorSrc) && !options.skipEditorPluginOverwrite) {
+  if (sourceRepoMode && fs.existsSync(editorSrc) && !options.skipEditorPluginOverwrite) {
     if (!isDemo) {
       copyTree(editorSrc, editorDst);
     }
-    if (!isDemo && path.resolve(projectDir) !== path.resolve(repoRoot)) {
+    if (!isDemo && !sameResolvedPath(projectDir, repoRoot)) {
       fs.writeFileSync(
         path.join(editorDst, "godottsx_cli_hint.json"),
         JSON.stringify({ cliPath: path.join(repoRoot, "tools/godottsx-cli/godottsx-cli.cjs").replace(/\\/g, "/") }, null, 2) + "\n",
@@ -413,21 +540,142 @@ function syncBinariesAndEditor(projectDir, bindingProfile, options = {}) {
     updated.push("addons/godottsx_editor/");
   }
 
-  // Sync libs/godottsx/ CommonJS SDK & .d.ts
+  // Sync libs/godottsx/ CommonJS SDK & .d.ts（工具链根可能就是项目 libs/godottsx，通过 prebuilt/ 与路径防重叠保护避免原地覆盖自身）
   const libsGodotTSXDir = path.join(projectDir, "libs/godottsx");
   const sdkParentDir = path.join(libsGodotTSXDir, "sdk");
   syncCommonJsSdkInto(sdkParentDir, bindingProfile);
-  copyDtsFiles(path.join(repoRoot, "dist/js-core"), path.join(libsGodotTSXDir, "types"));
-  const godotDtsPath = path.join(libsGodotTSXDir, "types/godot.d.ts");
+
+  const typesDstDir = path.join(libsGodotTSXDir, "types");
+  if (sourceRepoMode) {
+    copyDtsFiles(path.join(repoRoot, "dist/js-core"), typesDstDir);
+  } else {
+    const prebuiltTypesDir = path.join(repoRoot, "prebuilt", "types");
+    if (
+      !fs.existsSync(path.join(prebuiltTypesDir, "index.d.ts")) ||
+      !fs.existsSync(path.join(prebuiltTypesDir, "generated", "godot.typed.generated.d.ts"))
+    ) {
+      throw new Error(`独立工具链缺少预编译 TypeScript 类型声明目录：${prebuiltTypesDir}`);
+    }
+    copyDtsFiles(prebuiltTypesDir, typesDstDir);
+  }
+  const godotDtsPath = path.join(typesDstDir, "godot.d.ts");
   if (!fs.existsSync(godotDtsPath)) {
     fs.writeFileSync(godotDtsPath, 'export * from "./index.js";\n', "utf8");
   }
 
+  const SEMVER_TAG_RE =
+    /^[vV]?((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)$/;
+  const parseSemVerTag = (raw) => {
+    const s = String(raw || "").trim();
+    const m = s.match(SEMVER_TAG_RE);
+    return m ? m[1] : "";
+  };
+  const extractSemVerCore = (semverStr) => {
+    const m = String(semverStr || "").match(/^((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))/);
+    return m ? m[1] : "";
+  };
+  const sanitizePrereleaseIdent = (raw) => {
+    const cleaned = String(raw || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^0-9a-z-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    if (!cleaned) return "";
+    // SemVer 2.0.0 禁止纯数字预发布标识出现前导零（如短提交号 0123456）
+    if (/^0\d+$/.test(cleaned)) {
+      return `g${cleaned}`;
+    }
+    return cleaned;
+  };
+  const readPluginCfgBaseVersion = (dir) => {
+    const cfgPath = path.join(dir, "addons", "godottsx_editor", "plugin.cfg");
+    if (!fs.existsSync(cfgPath)) return "";
+    try {
+      const m = fs.readFileSync(cfgPath, "utf8").match(/^\s*version\s*=\s*"([^"]+)"/m);
+      return m ? extractSemVerCore(parseSemVerTag(m[1])) : "";
+    } catch {
+      return "";
+    }
+  };
+  const readRootPackageVersion = (rootDir) => {
+    const rootPkgPath = path.join(rootDir, "package.json");
+    if (!fs.existsSync(rootPkgPath)) return "";
+    try {
+      const parsed = JSON.parse(fs.readFileSync(rootPkgPath, "utf8"));
+      return parseSemVerTag(parsed && parsed.version);
+    } catch {
+      return "";
+    }
+  };
+
   let gitRev = "local";
-  try {
-    gitRev = cp.execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
-  } catch {
-    // ignore git rev errors
+  let gitCommit = "";
+  const standaloneManifest = readStandaloneToolchainManifest(repoRoot);
+  if (!sourceRepoMode && standaloneManifest) {
+    gitCommit = String(standaloneManifest.gitCommit || "").trim();
+    const manifestRev = String(standaloneManifest.gitRev || "").trim();
+    gitRev = manifestRev || (gitCommit ? gitCommit.slice(0, 8) : "standalone");
+  } else if (sourceRepoMode) {
+    const envCommit = String(process.env.GODOTTSX_SOURCE_COMMIT || "").trim();
+    try {
+      gitRev = cp.execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
+      gitCommit = cp.execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
+    } catch {
+      if (/^[0-9a-f]{40}$/i.test(envCommit)) {
+        gitCommit = envCommit.toLowerCase();
+        gitRev = gitCommit.slice(0, 8);
+      } else {
+        gitRev = "local";
+      }
+    }
+  }
+
+  let sdkVersion = "";
+  let sdkVersionSource = "";
+  let sdkBaseVersion = "";
+  let sdkReleaseTag = "";
+  if (sourceRepoMode) {
+    const rootVer = readRootPackageVersion(repoRoot);
+    if (rootVer) {
+      sdkVersion = rootVer;
+      sdkBaseVersion = extractSemVerCore(rootVer);
+      sdkVersionSource = "source-root-package-json";
+    } else {
+      const fallbackBase = readPluginCfgBaseVersion(projectDir) || "0.2.0";
+      const safeRev = sanitizePrereleaseIdent(gitRev);
+      sdkBaseVersion = fallbackBase;
+      sdkVersion =
+        safeRev && safeRev !== "local" ? `${fallbackBase}-source.${safeRev}` : `${fallbackBase}-source`;
+      sdkVersionSource = "source-fallback";
+    }
+  } else {
+    const rawManifestVersion = String((standaloneManifest && standaloneManifest.version) || "").trim();
+    const parsedTagVer = parseSemVerTag(rawManifestVersion);
+    const parsedBaseVer = extractSemVerCore(
+      parseSemVerTag(standaloneManifest && standaloneManifest.baseVersion),
+    );
+    const pluginBaseVer = readPluginCfgBaseVersion(projectDir);
+    sdkReleaseTag = rawManifestVersion;
+    if (parsedTagVer) {
+      sdkVersion = parsedTagVer;
+      sdkBaseVersion = parsedBaseVer || extractSemVerCore(parsedTagVer);
+      sdkVersionSource = "toolchain-manifest-version";
+    } else {
+      // 面对 latest 等通道标识或无 baseVersion 的旧清单，回退为可追溯的合法 SemVer（绝不用通道名、缓存键或裸提交号作 npm 版本）
+      const fallbackBase = parsedBaseVer || pluginBaseVer || "0.2.0";
+      sdkBaseVersion = fallbackBase;
+      const safeRev = sanitizePrereleaseIdent(gitRev);
+      const genericRevs = new Set(["", "release", "standalone", "local", "latest"]);
+      sdkVersion =
+        safeRev && !genericRevs.has(safeRev)
+          ? `${fallbackBase}-standalone.${safeRev}`
+          : `${fallbackBase}-standalone`;
+      sdkVersionSource = parsedBaseVer
+        ? "toolchain-manifest-baseVersion-fallback"
+        : pluginBaseVer
+          ? "addon-plugin-cfg-fallback"
+          : "standalone-default-fallback";
+    }
   }
 
   const pkgPath = path.join(libsGodotTSXDir, "package.json");
@@ -439,9 +687,17 @@ function syncBinariesAndEditor(projectDir, bindingProfile, options = {}) {
     JSON.stringify(
       {
         name: "godottsx",
-        version: `0.1.0-${gitRev}`,
+        version: sdkVersion,
         private: true,
         description: `GodotTSX CrossPlatform Public GDExtension ${bindingProfile} SDK & Godot 4.6.2 TypeScript declarations (${gitRev})`,
+        godottsx: {
+          mode: sourceRepoMode ? "source" : "standalone",
+          versionSource: sdkVersionSource,
+          ...(sdkReleaseTag ? { releaseVersion: sdkReleaseTag } : {}),
+          ...(sdkBaseVersion ? { baseVersion: sdkBaseVersion } : {}),
+          gitRev,
+          ...(gitCommit ? { gitCommit } : {}),
+        },
         main: "./sdk/godottsx/index.js",
         types: "./types/index.d.ts",
         exports: {
@@ -466,7 +722,7 @@ function syncBinariesAndEditor(projectDir, bindingProfile, options = {}) {
     writeFileIfChanged(selectionPath, JSON.stringify(selection, null, 2) + "\n");
     updated.push("addons/godottsx_runtime/native-runtime-selection.json");
   }
-  return { updated, gitRev };
+  return { updated, gitRev, sdkVersion, sdkVersionSource };
 }
 
 function resolveGodotExecutableForLaunch(repoRoot) {
@@ -678,7 +934,7 @@ function resolveTypeScriptCompiler(projectDir) {
     path.join(repoRoot, "node_modules/typescript"),
   ];
   for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
+    if (fs.existsSync(path.join(candidate, "package.json")) || fs.existsSync(path.join(candidate, "lib/typescript.js"))) {
       return require(candidate);
     }
   }
@@ -698,91 +954,12 @@ const REQUIRED_WEB_EXPORT_EXCLUDES = Object.freeze([
   "addons/godottsx_runtime/bin/**",
 ]);
 
-function ensureCleanWebExportPresetExcludeFilters(projectDir) {
-  const presetsPath = path.join(projectDir, "export_presets.cfg");
-  if (!fs.existsSync(presetsPath)) {
-    // 若是新建的 Godot 项目（存在 project.godot），自动生成干净的默认 Web 导出预设（开启移动端 ETC2/ASTC + 排除开发期 .d.ts/libs）
-    if (!fs.existsSync(path.join(projectDir, "project.godot"))) {
-      return { updated: false, created: false };
-    }
-    // 若仓库内置静态单 Wasm 导出模板（支持 WebGL2 H5 与微信/抖音单 Wasm 小游戏），自动同步并指向该模板
-    const staticWebTplSrc = path.join(repoRoot, "godot-js-bridge-demo", "export_templates", "web_nothreads_release.zip");
-    const useStaticWebTpl = fs.existsSync(staticWebTplSrc);
-    if (useStaticWebTpl) {
-      const dstTplDir = path.join(projectDir, "export_templates");
-      fs.mkdirSync(dstTplDir, { recursive: true });
-      const dstTplPath = path.join(dstTplDir, "web_nothreads_release.zip");
-      if (!fs.existsSync(dstTplPath)) {
-        fs.copyFileSync(staticWebTplSrc, dstTplPath);
-      }
-    }
-    const starterPreset = [
-      "[preset.0]",
-      "",
-      'name="Web"',
-      'platform="Web"',
-      "runnable=true",
-      "dedicated_server=false",
-      'custom_features=""',
-      'export_filter="all_resources"',
-      'include_filter=""',
-      `exclude_filter="${REQUIRED_WEB_EXPORT_EXCLUDES.join(",")}"`,
-      'export_path="build/web/index.html"',
-      'encryption_include_filters=""',
-      'encryption_exclude_filters=""',
-      "encrypt_pck=false",
-      "encrypt_directory=false",
-      "",
-      "[preset.0.options]",
-      "",
-      'custom_template/debug=""',
-      useStaticWebTpl
-        ? 'custom_template/release="res://export_templates/web_nothreads_release.zip"'
-        : 'custom_template/release=""',
-      useStaticWebTpl ? "variant/extensions_support=false" : "variant/extensions_support=true",
-      "variant/thread_support=false",
-      "vram_texture_compression/for_desktop=true",
-      "vram_texture_compression/for_mobile=true",
-      "html/export_icon=true",
-      "html/canvas_resize_policy=2",
-      "html/focus_canvas_on_start=true",
-      "",
-    ].join("\n");
-    fs.writeFileSync(presetsPath, starterPreset, "utf8");
-    return { updated: true, created: true };
-  }
-
-  const original = fs.readFileSync(presetsPath, "utf8");
-  const blocks = original.split(/(?=^\[preset\.\d+\])/m);
-  let modified = false;
-  const patchedBlocks = blocks.map((block) => {
-    if (!/^\[preset\.\d+\]/m.test(block) || !/^\s*platform\s*=\s*"Web"\s*$/m.test(block)) {
-      return block;
-    }
-    return block.replace(/^(\s*exclude_filter\s*=\s*")([^"]*)(")/m, (_full, prefix, rawList, suffix) => {
-      const existing = rawList
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const seen = new Set(existing);
-      let added = false;
-      for (const req of REQUIRED_WEB_EXPORT_EXCLUDES) {
-        if (!seen.has(req)) {
-          existing.push(req);
-          seen.add(req);
-          added = true;
-        }
-      }
-      if (!added) return _full;
-      modified = true;
-      return `${prefix}${existing.join(",")}${suffix}`;
-    });
+function ensureCleanWebExportPresetExcludeFilters(projectDir, options = {}) {
+  const { ensureProjectWebExportPreset } = getWebExportPresetMod();
+  return ensureProjectWebExportPreset(projectDir, {
+    sourceRepoRoot: isSourceRepoRoot(repoRoot) ? repoRoot : "",
+    allowAppendManagedWebPreset: Boolean(options.allowAppendManagedWebPreset),
   });
-
-  if (modified) {
-    fs.writeFileSync(presetsPath, patchedBlocks.join(""), "utf8");
-  }
-  return { updated: modified, created: false };
 }
 
 function ensureProjectGitignoreSecurityEntries(projectDir) {
@@ -941,29 +1118,37 @@ function ensureStarterHelloScript(projectDir) {
 }
 
 function collectProjectDoctorReport(projectDir, flags = {}) {
+  const { ALL_DOWNLOADABLE_PLATFORMS } = getDownloadRuntimeBinariesMod();
   const hostPlatform = detectHostDesktopPlatform(process.platform);
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   const version = String(flags.version || process.env.GODOTTSX_RELEASE_TAG || "latest").trim() || "latest";
   const cacheDir = resolveVersionCacheDir(version, flags["cache-dir"] ? String(flags["cache-dir"]) : "");
   const installedRuntimes = checkProjectPlatformBinaries(projectDir, ALL_DOWNLOADABLE_PLATFORMS);
-  const repoRuntimes = checkProjectPlatformBinaries(repoRoot, ALL_DOWNLOADABLE_PLATFORMS);
+  const sourceRepoMode = isSourceRepoRoot(repoRoot);
+  const repoRuntimes = sourceRepoMode ? checkProjectPlatformBinaries(repoRoot, ALL_DOWNLOADABLE_PLATFORMS) : {};
   for (const p of ALL_DOWNLOADABLE_PLATFORMS) {
-    installedRuntimes[p].availableInLocalRepo = Boolean(repoRuntimes[p] && repoRuntimes[p].installed);
+    installedRuntimes[p].availableInLocalRepo = Boolean(sourceRepoMode && repoRuntimes[p] && repoRuntimes[p].installed);
     installedRuntimes[p].cachedArchiveExists = fs.existsSync(
       path.join(cacheDir, `godottsx-runtime-${p === "windows" ? "windows-x86_64" : p === "macos" ? "macos-universal" : p === "linux" ? "linux-x86_64" : p === "web" ? "web-wasm" : "android"}.tar.gz`),
     );
   }
+  const sdkRuntimeComplete =
+    fs.existsSync(path.join(projectDir, "libs/godottsx/sdk/godottsx/godot.js")) &&
+    SDK_MODULES.every((mod) => fs.existsSync(path.join(projectDir, "libs/godottsx/sdk", mod)));
+  const sdkTypesComplete =
+    fs.existsSync(path.join(projectDir, "libs/godottsx/types/godot.d.ts")) &&
+    fs.existsSync(path.join(projectDir, "libs/godottsx/types/index.d.ts"));
   const projectChecks = {
-    projectGodot: fs.existsSync(path.join(projectDir, "project.godot")),
-    gdextension: fs.existsSync(path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension")),
+    projectGodot: isNonEmptyFile(path.join(projectDir, "project.godot")),
+    gdextension: isNonEmptyFile(path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension")),
     hostRuntimeBinary: Boolean(installedRuntimes[hostPlatform] && installedRuntimes[hostPlatform].installed),
-    editorPlugin: fs.existsSync(path.join(projectDir, "addons/godottsx_editor/plugin.cfg")),
+    editorPlugin: isNonEmptyFile(path.join(projectDir, "addons/godottsx_editor/plugin.cfg")),
     editorPluginEnabled: isEditorPluginEnabledInProjectGodot(projectDir),
-    tsconfig: fs.existsSync(path.join(projectDir, "tsconfig.json")),
-    sdkTypes: fs.existsSync(path.join(projectDir, "libs/godottsx/types/godot.d.ts")),
-    sdkRuntime: fs.existsSync(path.join(projectDir, "libs/godottsx/sdk/godottsx/godot.js")),
-    vscodeLaunch: fs.existsSync(path.join(projectDir, ".vscode/launch.json")),
-    bundleManifest: fs.existsSync(path.join(projectDir, "bundle/godottsx.bundle.json")),
+    tsconfig: isNonEmptyFile(path.join(projectDir, "tsconfig.json")),
+    sdkTypes: sdkTypesComplete,
+    sdkRuntime: sdkRuntimeComplete,
+    vscodeLaunch: isNonEmptyFile(path.join(projectDir, ".vscode/launch.json")),
+    bundleManifest: isNonEmptyFile(path.join(projectDir, "bundle/godottsx.bundle.json")),
   };
   const issues = [];
   if (!projectChecks.projectGodot) issues.push("未检测到 project.godot（请确认项目根目录）。");
@@ -972,6 +1157,32 @@ function collectProjectDoctorReport(projectDir, flags = {}) {
   if (!projectChecks.tsconfig) issues.push("缺少 tsconfig.json。");
   if (!projectChecks.sdkTypes || !projectChecks.sdkRuntime) issues.push("缺少 libs/godottsx TypeScript 类型声明或运行时 SDK。");
   if (!projectChecks.editorPluginEnabled) issues.push("project.godot 尚未启用 GodotTSX Studio 插件。");
+  const webRuntimeInfo = installedRuntimes.web || {};
+  if (webRuntimeInfo.staticTemplateStatus === "invalid") {
+    issues.push(`Web 静态导出模板校验失败：${webRuntimeInfo.staticTemplateError || "文件无效或损坏"}`);
+  }
+  let webPresetSummary = null;
+  const presetsCfgPath = path.join(projectDir, "export_presets.cfg");
+  if (fs.existsSync(presetsCfgPath)) {
+    try {
+      webPresetSummary = getWebExportPresetMod().resolveSingleWebExportPreset(
+        fs.readFileSync(presetsCfgPath, "utf8"),
+        { requireStaticTemplatePath: false },
+      );
+    } catch (err) {
+      webPresetSummary = { error: err.message };
+    }
+  }
+  const webExportTemplate = {
+    templatePath: webRuntimeInfo.staticTemplatePath || path.join(projectDir, "export_templates/web_nothreads_release.zip"),
+    installed: Boolean(webRuntimeInfo.staticTemplateInstalled),
+    status: webRuntimeInfo.staticTemplateStatus || "missing",
+    ownership: webRuntimeInfo.staticTemplateOwnership || "missing",
+    managed: Boolean(webRuntimeInfo.staticTemplateManaged),
+    mode: webRuntimeInfo.webRuntimeMode || "missing",
+    error: webRuntimeInfo.staticTemplateError || "",
+    preset: webPresetSummary,
+  };
   const nodeMajor = Number(String(process.versions.node || "0").split(".")[0]) || 0;
   if (nodeMajor < 20) issues.push(`Node.js 版本过低（当前 v${process.versions.node}，需要 >= v20.0.0）。`);
   const ready =
@@ -985,6 +1196,8 @@ function collectProjectDoctorReport(projectDir, flags = {}) {
   return {
     ok: true,
     command: "doctor",
+    toolchainMode: sourceRepoMode ? "source-repo" : "standalone",
+    cliEntryPath: __filename,
     projectDir,
     nodeVersion: `v${process.versions.node}`,
     nodeOk: nodeMajor >= 20,
@@ -994,6 +1207,7 @@ function collectProjectDoctorReport(projectDir, flags = {}) {
     cacheRoot: resolveCacheRoot(flags["cache-dir"] ? String(flags["cache-dir"]) : ""),
     cacheDir,
     installedRuntimes,
+    webExportTemplate,
     projectChecks,
     issues,
     ready,
@@ -1010,12 +1224,13 @@ function cmdDoctor(flags) {
 }
 
 async function cmdInstallRuntime(flags) {
+  const { ALL_DOWNLOADABLE_PLATFORMS } = getDownloadRuntimeBinariesMod();
   const projectDir = path.resolve(String(flags.project || process.cwd()));
   if (!fs.existsSync(projectDir)) {
     throw new Error(`项目目录不存在：${projectDir}`);
   }
   const hostPlatform = detectHostDesktopPlatform(process.platform);
-  const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
+  const explicitProfile = flags.profile === "speed" || flags.profile === "compact" ? flags.profile : "";
   const rawPlatforms = String(flags.platforms || flags.platform || "host").trim().toLowerCase();
   const requestedPlatforms =
     rawPlatforms === "all"
@@ -1028,12 +1243,14 @@ async function cmdInstallRuntime(flags) {
               .filter(Boolean),
           ),
         );
-  const hostSentinelBefore = fs.existsSync(getPlatformSentinelPath(projectDir, hostPlatform));
+  const requestsHost = requestedPlatforms.includes(hostPlatform);
+  const downloadProfile = resolveProjectBindingProfile(projectDir, explicitProfile || undefined);
+  const hostInstalledBefore = isPlatformRuntimeInstalled(projectDir, hostPlatform);
 
   const dlArgv = [
     `--platforms=${requestedPlatforms.join(",")}`,
     `--target-dir=${projectDir}`,
-    `--profile=${bindingProfile}`,
+    `--profile=${downloadProfile}`,
     "--quiet",
   ];
   if (flags.version) dlArgv.push(`--version=${String(flags.version).trim()}`);
@@ -1043,36 +1260,48 @@ async function cmdInstallRuntime(flags) {
   if (flags.force) dlArgv.push("--force");
 
   const binaryResult = await downloadRuntimeBinaries(dlArgv);
+  // 若本次仅请求非宿主平台（如 web）：
+  // 1) 已有有效选择配置时，保留项目既有宿主档位，不因安装其他平台而切档；
+  // 2) 未初始化工程（如前置步仅用 --binaries-only 安装宿主）时，以磁盘真实宿主运行库档位为准，避免无选择时盲目回退 speed；
+  // 3) 既无选择又无法从宿主二进制识别（如非双档平台或尚未装宿主）时，再遵循本次显式 --profile 或默认 speed。
+  const effectiveHostProfile = requestsHost
+    ? downloadProfile
+    : resolveNonHostInstallBindingProfile(projectDir, hostPlatform, explicitProfile);
   let initResult = null;
   let bundleResult = null;
   if (flags["binaries-only"] !== true) {
     initResult = runProjectInitInternal(projectDir, {
       ...flags,
-      profile: bindingProfile,
+      profile: effectiveHostProfile,
       skipRuntimeBinarySync: true,
       skipEditorPluginOverwrite: Boolean(flags["from-editor"]),
+      allowAppendManagedWebPreset: requestedPlatforms.includes("web"),
     });
     const tsFiles = scanAllProjectTsFiles(projectDir);
     if (tsFiles.length > 0 && flags["skip-bundle"] !== true) {
-      bundleResult = await runBundleOnce(projectDir, { profile: bindingProfile, sourcemap: true, silent: true });
+      bundleResult = await runBundleOnce(projectDir, { profile: effectiveHostProfile, sourcemap: true, silent: true });
     }
   }
-  const hostSentinelAfter = fs.existsSync(getPlatformSentinelPath(projectDir, hostPlatform));
+  const hostInstalledAfter = isPlatformRuntimeInstalled(projectDir, hostPlatform);
+  const hostBinaryChanged =
+    Array.isArray(binaryResult.changedPlatforms) && binaryResult.changedPlatforms.includes(hostPlatform);
   const needsEditorRestart =
-    requestedPlatforms.includes(hostPlatform) &&
-    (!hostSentinelBefore || Boolean(flags.force)) &&
-    hostSentinelAfter;
+    requestsHost &&
+    hostInstalledAfter &&
+    (!hostInstalledBefore || hostBinaryChanged);
 
-  const doctor = collectProjectDoctorReport(projectDir, { ...flags, profile: bindingProfile });
+  const doctor = collectProjectDoctorReport(projectDir, { ...flags, profile: effectiveHostProfile });
   console.log(
     JSON.stringify(
       {
         ok: true,
         command: "install-runtime",
+        toolchainMode: isSourceRepoRoot(repoRoot) ? "source-repo" : "standalone",
+        cliEntryPath: __filename,
         projectDir,
         hostPlatform,
         requestedPlatforms,
-        bindingProfile,
+        bindingProfile: effectiveHostProfile,
         needsEditorRestart,
         binaries: binaryResult,
         init: initResult,
@@ -1085,20 +1314,45 @@ async function cmdInstallRuntime(flags) {
   );
 }
 
+function ensureGdExtensionRegisteredInCache(projectDir) {
+  const extRes = "res://addons/godottsx_runtime/godottsx_runtime.gdextension";
+  const cfgPath = path.join(projectDir, ".godot", "extension_list.cfg");
+  const lines = fs.existsSync(cfgPath)
+    ? fs.readFileSync(cfgPath, "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+    : [];
+  if (lines.includes(extRes)) return false;
+  lines.push(extRes);
+  fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+  fs.writeFileSync(cfgPath, lines.join("\n") + "\n", "utf8");
+  return true;
+}
+
 function runProjectInitInternal(projectDir, flags = {}) {
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
-  const gdextSrc = path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension");
-  const gdextTemplateSrc = path.join(projectDir, "addons/godottsx_editor/templates/godottsx_runtime.gdextension.template");
-  const gdextDst = path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
-  const chosenGdextSrc = fs.existsSync(gdextSrc) ? gdextSrc : (fs.existsSync(gdextTemplateSrc) ? gdextTemplateSrc : "");
-  if (chosenGdextSrc && !fs.existsSync(gdextDst)) {
-    fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
-    fs.copyFileSync(chosenGdextSrc, gdextDst);
-  }
+  const sourceRepoMode = isSourceRepoRoot(repoRoot);
+  const hostPlatform = detectHostDesktopPlatform(process.platform);
   const syncRes = syncBinariesAndEditor(projectDir, bindingProfile, {
     skipRuntimeBinarySync: Boolean(flags.skipRuntimeBinarySync),
-    skipEditorPluginOverwrite: Boolean(flags.skipEditorPluginOverwrite),
+    skipEditorPluginOverwrite: Boolean(flags.skipEditorPluginOverwrite || flags["from-editor"]),
   });
+  const hostRuntimePresent = isPlatformRuntimeInstalled(projectDir, hostPlatform);
+  const gdextCandidates = [
+    path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension"),
+    path.join(repoRoot, "templates/godottsx_runtime.gdextension.template"),
+    path.join(projectDir, "addons/godottsx_editor/templates/godottsx_runtime.gdextension.template"),
+  ];
+  const chosenGdextSrc = gdextCandidates.find((p) => fs.existsSync(p)) || "";
+  const gdextDst = path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
+  if (chosenGdextSrc && !fs.existsSync(gdextDst) && (sourceRepoMode || hostRuntimePresent)) {
+    fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
+    const rawExt = fs.readFileSync(chosenGdextSrc, "utf8");
+    const fixedExt = rawExt.replace(/^\s*reloadable\s*=\s*true\s*$/m, "reloadable = false");
+    fs.writeFileSync(gdextDst, fixedExt, "utf8");
+    syncRes.updated.push("addons/godottsx_runtime/godottsx_runtime.gdextension");
+  }
+  if ((sourceRepoMode || hostRuntimePresent) && isNonEmptyFile(gdextDst)) {
+    ensureGdExtensionRegisteredInCache(projectDir);
+  }
   const launchPath = writeVscodeDebugLaunchConfig(projectDir);
 
   const trimPath = path.join(projectDir, "godottsx.trim.json");
@@ -1107,7 +1361,9 @@ function runProjectInitInternal(projectDir, flags = {}) {
   }
 
   ensureProjectTsConfig(projectDir);
-  const webPresetRes = ensureCleanWebExportPresetExcludeFilters(projectDir);
+  const webPresetRes = ensureCleanWebExportPresetExcludeFilters(projectDir, {
+    allowAppendManagedWebPreset: Boolean(flags.allowAppendManagedWebPreset || isPlatformRuntimeInstalled(projectDir, "web")),
+  });
   if (webPresetRes.updated) {
     syncRes.updated.push("export_presets.cfg");
   }
@@ -1133,6 +1389,7 @@ function runProjectInitInternal(projectDir, flags = {}) {
     gitRev: syncRes.gitRev,
     launchJson: path.relative(projectDir, launchPath).replace(/\\/g, "/"),
     starterScript,
+    webExportPreset: webPresetRes,
     updated: syncRes.updated,
   };
 }
@@ -1149,6 +1406,8 @@ function cmdInit(flags) {
       {
         ok: true,
         command: "init",
+        toolchainMode: isSourceRepoRoot(repoRoot) ? "source-repo" : "standalone",
+        cliEntryPath: __filename,
         projectDir,
         ...initRes,
       },
@@ -1177,7 +1436,9 @@ function cmdUpgrade(flags) {
     skipEditorPluginOverwrite: Boolean(flags.skipEditorPluginOverwrite),
   });
   ensureProjectTsConfig(projectDir);
-  const webPresetRes = ensureCleanWebExportPresetExcludeFilters(projectDir);
+  const webPresetRes = ensureCleanWebExportPresetExcludeFilters(projectDir, {
+    allowAppendManagedWebPreset: Boolean(flags.allowAppendManagedWebPreset || isPlatformRuntimeInstalled(projectDir, "web")),
+  });
   if (webPresetRes.updated) {
     syncRes.updated.push("export_presets.cfg");
   }
@@ -1516,6 +1777,8 @@ async function runBundleOnce(projectDir, flags) {
     const summary = {
       ok: true,
       command: "bundle",
+      toolchainMode: isSourceRepoRoot(repoRoot) ? "source-repo" : "standalone",
+      cliEntryPath: __filename,
       mode: "dev-per-file-incremental",
       projectDir,
       bindingProfile,
@@ -1681,12 +1944,44 @@ async function runBundleOnce(projectDir, flags) {
     fs.rmSync(entryTsPath, { force: true });
   }
 
+  // Carry over pre-linked external CommonJS vendor modules (e.g., fl-framework) from projectDir/bundle
+  // into staged perModuleRelease bundles so protected exports resolve bare vendor requires & slim SDK accurately.
+  const defaultProjectBundleDir = path.join(projectDir, "bundle");
+  if (flags.perModuleRelease && path.resolve(bundleDir) !== path.resolve(defaultProjectBundleDir)) {
+    const projectManifestPath = path.join(defaultProjectBundleDir, "godottsx.bundle.json");
+    if (fs.existsSync(projectManifestPath)) {
+      try {
+        const projManifest = JSON.parse(fs.readFileSync(projectManifestPath, "utf8"));
+        const knownSet = new Set(["entry.js", ...extraModules, ...sdkModules]);
+        for (const rawMod of Array.isArray(projManifest.modules) ? projManifest.modules : []) {
+          const normMod = String(rawMod || "").replace(/\\/g, "/");
+          if (!normMod || !normMod.endsWith(".js") || knownSet.has(normMod) || normMod.startsWith("godottsx/")) {
+            continue;
+          }
+          const srcAbs = path.join(defaultProjectBundleDir, normMod);
+          if (!fs.existsSync(srcAbs)) continue;
+          const dstAbs = path.join(bundleDir, normMod);
+          fs.mkdirSync(path.dirname(dstAbs), { recursive: true });
+          fs.copyFileSync(srcAbs, dstAbs);
+          extraModules.push(normMod);
+          knownSet.add(normMod);
+        }
+      } catch {
+        // ignore unreadable dev bundle manifest
+      }
+    }
+  }
+
   let sdkSlimSummary = null;
   if (isRelease && flags["full-sdk"] !== true && flags["full-sdk"] !== "true") {
-    sdkSlimSummary = slimTranspiledSdkDirectoryForProject(repoRoot, projectDir, bundleDir, {
-      bindingProfile,
-      userSourceFiles: [outEntryPath, ...extraModules.map((m) => path.join(bundleDir, m))],
-    });
+    if (isSourceRepoRoot(repoRoot)) {
+      sdkSlimSummary = slimTranspiledSdkDirectoryForProject(repoRoot, projectDir, bundleDir, {
+        bindingProfile,
+        userSourceFiles: [outEntryPath, ...extraModules.map((m) => path.join(bundleDir, m))],
+      });
+    } else {
+      sdkSlimSummary = { skipped: true, reason: "standalone-prebuilt-sdk" };
+    }
   }
 
   const releaseSourceMaps = sourcemap && fs.existsSync(outEntryPath + ".map") ? ["entry.js.map"] : [];
@@ -1714,6 +2009,8 @@ async function runBundleOnce(projectDir, flags) {
   const summary = {
     ok: true,
     command: "bundle",
+    toolchainMode: isSourceRepoRoot(repoRoot) ? "source-repo" : "standalone",
+    cliEntryPath: __filename,
     mode: "release-single-bundle",
     projectDir,
     bindingProfile,
@@ -1753,6 +2050,7 @@ async function cmdBundle(flags) {
 }
 
 function loadTrimConfigForCli(projectDir, flags) {
+  const { TRIM_PRESETS } = getTrimMod();
   const cfgPath = flags["trim-config"]
     ? path.resolve(projectDir, String(flags["trim-config"]))
     : path.join(projectDir, "godottsx.trim.json");
@@ -1784,10 +2082,7 @@ function cmdTrimGenerateCustomPy(flags) {
   console.log(JSON.stringify({ ok: true, outPath: path.relative(projectDir, outPath).replace(/\\/g, "/"), preset: trimConfig.preset }, null, 2));
 }
 
-function resolveProjectBindingProfile(projectDir, explicitProfileFlag, defaultProfile = "speed") {
-  if (explicitProfileFlag === "speed" || explicitProfileFlag === "compact") {
-    return explicitProfileFlag;
-  }
+function readProjectSelectionBindingProfile(projectDir) {
   const selPath = path.join(projectDir, "addons/godottsx_runtime/native-runtime-selection.json");
   if (fs.existsSync(selPath)) {
     try {
@@ -1796,8 +2091,38 @@ function resolveProjectBindingProfile(projectDir, explicitProfileFlag, defaultPr
         return sel.bindingProfile;
       }
     } catch {
-      // 旧的工程配置损坏时使用对应平台的默认值。
+      // 旧的工程配置损坏时交由后续真实宿主识别或默认值处理。
     }
+  }
+  return "";
+}
+
+function resolveNonHostInstallBindingProfile(projectDir, hostPlatform, explicitProfileFlag, defaultProfile = "speed") {
+  const selectedProfile = readProjectSelectionBindingProfile(projectDir);
+  if (selectedProfile) {
+    return selectedProfile;
+  }
+  const installedHostProfile = detectInstalledHostBindingProfile(projectDir, hostPlatform);
+  if (installedHostProfile) {
+    return installedHostProfile;
+  }
+  if (explicitProfileFlag === "speed" || explicitProfileFlag === "compact") {
+    return explicitProfileFlag;
+  }
+  return defaultProfile;
+}
+
+function resolveProjectBindingProfile(projectDir, explicitProfileFlag, defaultProfile = "speed") {
+  if (explicitProfileFlag === "speed" || explicitProfileFlag === "compact") {
+    return explicitProfileFlag;
+  }
+  const selectedProfile = readProjectSelectionBindingProfile(projectDir);
+  if (selectedProfile) {
+    return selectedProfile;
+  }
+  const installedHostProfile = detectInstalledHostBindingProfile(projectDir, detectHostDesktopPlatform(process.platform));
+  if (installedHostProfile) {
+    return installedHostProfile;
   }
   return defaultProfile;
 }
@@ -1908,6 +2233,7 @@ function anonymizeStubResPath(resPath, masterKey32) {
 }
 
 function rewriteTscnTextForShipping(rawText, stubPathRemap = null) {
+  const { STEALTH_RUNTIME_NODE_CLASS } = getBundleCryptoMod();
   let out = String(rawText || "");
   out = out.replace(/\btype="GodotTSXRuntime"/g, `type="${STEALTH_RUNTIME_NODE_CLASS}"`);
   out = out.replace(/\bname="GodotTSXRuntime"/g, `name="${STEALTH_RUNTIME_NODE_CLASS}"`);
@@ -2089,6 +2415,7 @@ function buildPckIntegrityManifestFromEntries(
   entries,
   { strictRawFiles = true, skipGdextensionHash = false } = {},
 ) {
+  const { STEALTH_ARCHIVE_RES_PATH } = getBundleCryptoMod();
   let mainScene = "";
   let autoloads = {};
   const allowedGd = {};
@@ -2165,6 +2492,7 @@ function buildStandaloneProjectPckIntegrityManifest(projectDir) {
       }
     }
   }
+  const { STEALTH_RUNTIME_NODE_CLASS } = getBundleCryptoMod();
   const manifest = buildPckIntegrityManifestFromEntries(validEntries, { strictRawFiles: false });
   for (const item of validEntries) {
     if (item.resource.endsWith(".tscn") && manifest.fh[item.resource]) {
@@ -2251,11 +2579,36 @@ async function buildProtectedBundle(projectDir, flags) {
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   const godotBin = resolveGodotEditorExecutable(flags.godot ? String(flags.godot) : "", repoRoot);
-  const compilerDllPath = resolveWindowsCompilerDllPath(repoRoot, projectDir, bindingProfile);
   const useTrimmedBindings = flags["trim-bindings"] === true || flags["trim-bindings"] === "true";
   const disableAstObf = flags["no-obfuscate"] === true || flags["no-obfuscate"] === "true";
   const disableAot = flags["no-aot"] === true || flags["no-aot"] === "true";
-  const disableGdClassAot = disableAot || !isGdClassAotEnabled(flags);
+  const enableGdClassAot = isGdClassAotEnabled(flags);
+  const disableGdClassAot = disableAot || !enableGdClassAot;
+  const sourceRepoMode = isSourceRepoRoot(repoRoot);
+
+  const standaloneWinMod = getStandaloneWindowsExportMod();
+  let compilerDllPath = "";
+  let standaloneDllPair = null;
+  if (sourceRepoMode) {
+    compilerDllPath = resolveWindowsCompilerDllPath(repoRoot, projectDir, bindingProfile);
+  } else {
+    const manifest = standaloneWinMod.readVerifiedStandaloneToolchainManifest(repoRoot);
+    if (
+      !manifest ||
+      !manifest.windowsProtectedExport ||
+      manifest.windowsProtectedExport.mode !== standaloneWinMod.STANDALONE_WINDOWS_EXPORT_MODE
+    ) {
+      throw new Error(
+        "当前工具链不是完整源码仓库，也未包含有效的独立 Windows 导出声明（prebuilt/toolchain-manifest.json 缺失或损坏）。请重新安装正式 godottsx-toolchain.tar.gz，切勿在缺件或损坏环境下降级导出。",
+      );
+    }
+    if (!disableAstObf) {
+      // 独立模式下必须在编译前核验混淆模块存在，严禁因缺件自动关闭保护
+      getObfuscatorMod();
+    }
+    standaloneDllPair = standaloneWinMod.resolveStandaloneWindowsDllPair(projectDir, bindingProfile);
+    compilerDllPath = standaloneDllPair.compilerDllPath;
+  }
 
   const stageDir = path.join(projectDir, ".godottsx", `protect-stage-${process.pid}-${Date.now()}`);
   fs.rmSync(stageDir, { recursive: true, force: true });
@@ -2275,15 +2628,34 @@ async function buildProtectedBundle(projectDir, flags) {
       ? flags._internalAllowedGdClassResSet
       : null;
 
-    // Zero-config Progressive C++20 Auto-AOT: promote strongly-typed pure modules & @gdclass scripts into monolithic gd_native_core.dll
-    const { analysis: aotAnalysis, binaries } = prepareExportAot({
-      repoRoot,
-      projectDir,
-      allTsFiles,
-      allowedGdClassResSet,
-      disableAot,
-      disableGdClassAot,
-    }, { platform: "windows", archs: ["x86_64"], bindingProfile, useTrimmedBindings, workParentDir: stageDir, quiet: Boolean(flags.silent) });
+    let aotAnalysis;
+    let binaries;
+    if (sourceRepoMode) {
+      // 源码仓库模式保留既有渐进式 C++20 Auto-AOT 与原生链接能力
+      ({ analysis: aotAnalysis, binaries } = prepareExportAot({
+        repoRoot,
+        projectDir,
+        allTsFiles,
+        allowedGdClassResSet,
+        disableAot,
+        disableGdClassAot,
+      }, { platform: "windows", archs: ["x86_64"], bindingProfile, useTrimmedBindings, workParentDir: stageDir, quiet: Boolean(flags.silent) }));
+    } else {
+      // 独立发行工具链模式：严格拒绝缺失的原生重链能力，对普通 V8 工程（含业务辅助模块）执行真实 TS 元数据与可达闭包分析
+      standaloneWinMod.assertStandaloneWindowsCapabilities({
+        allTsFiles,
+        enableGdClassAot,
+        useTrimmedBindings,
+      });
+      aotAnalysis = standaloneWinMod.analyzeStandaloneWindowsProjectV8({
+        repoRoot,
+        projectDir,
+        allTsFiles,
+        allowedGdClassResSet,
+        disableAot,
+      });
+      binaries = new Map();
+    }
 
     const hiddenAuditJsonPath = path.join(projectDir, ".godottsx", "aot-audit-report.json");
     const hiddenAuditMdPath = path.join(projectDir, ".godottsx", "aot-audit-report.md");
@@ -2531,8 +2903,13 @@ async function buildProtectedBundle(projectDir, flags) {
 
     const monolithicLinkSummary = binaries.get("x86_64");
     let unstampedDll;
+    let resolvedShippingDllPath = "";
     if (monolithicLinkSummary) {
       unstampedDll = monolithicLinkSummary.binaryBuffer;
+      resolvedShippingDllPath = monolithicLinkSummary.binaryPath || "";
+    } else if (!sourceRepoMode && standaloneDllPair) {
+      resolvedShippingDllPath = standaloneDllPair.shippingDllPath;
+      unstampedDll = fs.readFileSync(resolvedShippingDllPath);
     } else {
       const trimmedShippingSummary = useTrimmedBindings
         ? buildTrimmedNativeRuntime({
@@ -2548,6 +2925,7 @@ async function buildProtectedBundle(projectDir, flags) {
       const shippingDllPath = trimmedShippingSummary
         ? trimmedShippingSummary.binaryPath
         : resolveWindowsShippingDllPath(repoRoot, projectDir, bindingProfile);
+      resolvedShippingDllPath = shippingDllPath;
       unstampedDll = fs.readFileSync(shippingDllPath);
     }
 
@@ -2579,6 +2957,12 @@ async function buildProtectedBundle(projectDir, flags) {
       }
       hostExeTextSha256 = computePeTextSectionInfo(fs.readFileSync(candidateExe)).sha256;
     }
+    const {
+      JSE_FLAG_V8_BYTECODE,
+      JSE_FLAG_MONOLITHIC_CPP20,
+      JSE_FLAG_ED25519_SIGNED,
+      JSE_FLAG_PCK_INTEGRITY,
+    } = getBundleCryptoMod();
     const requiredBundleFlags =
       (((!isCrossArchJse && finalBytecodeModules.length > 0) ? JSE_FLAG_V8_BYTECODE : 0) |
         (aotAnalysis.hasMonolithicAot ? JSE_FLAG_MONOLITHIC_CPP20 : 0) |
@@ -2607,7 +2991,11 @@ async function buildProtectedBundle(projectDir, flags) {
     fs.mkdirSync(path.dirname(outDllPath), { recursive: true });
     fs.writeFileSync(outJsePath, jseBuffer);
     fs.writeFileSync(outDllPath, stamped.stampedDll);
-    const linkProvenancePath = writeStampedLinkProvenance(projectDir, monolithicLinkSummary, stamped.sha256);
+    // 仅在存在真实原生链接记录时加载链接器写入 provenance，避免独立普通 V8 导出无条件依赖链接器
+    const linkProvenancePath =
+      monolithicLinkSummary && monolithicLinkSummary.provenance
+        ? writeStampedLinkProvenance(projectDir, monolithicLinkSummary, stamped.sha256)
+        : null;
 
     // Ensure zero external godottsx_aot.dll exists on disk (all AOT machine code is monolithically fused into gd_native_core.dll)
     if (fs.existsSync(legacyAotDllPath)) {
@@ -2618,11 +3006,32 @@ async function buildProtectedBundle(projectDir, flags) {
       fs.rmSync(siblingAotPath, { force: true });
     }
 
+    const runtimeInputs = standaloneDllPair
+      ? { ...standaloneDllPair }
+      : {
+          compilerDllPath,
+          compilerDllSha256: fs.existsSync(compilerDllPath)
+            ? crypto.createHash("sha256").update(fs.readFileSync(compilerDllPath)).digest("hex")
+            : null,
+          compilerDllBytes: fs.existsSync(compilerDllPath) ? fs.statSync(compilerDllPath).size : null,
+          shippingDllPath: resolvedShippingDllPath || null,
+          shippingDllSha256:
+            resolvedShippingDllPath && fs.existsSync(resolvedShippingDllPath)
+              ? crypto.createHash("sha256").update(fs.readFileSync(resolvedShippingDllPath)).digest("hex")
+              : null,
+          shippingDllBytes:
+            resolvedShippingDllPath && fs.existsSync(resolvedShippingDllPath)
+              ? fs.statSync(resolvedShippingDllPath).size
+              : null,
+        };
+
     return {
       ok: true,
       command: "protect-bundle",
       projectDir,
       bindingProfile,
+      executionMode: aotAnalysis.executionMode || "source-repo-auto-aot",
+      runtimeInputs,
       v8VersionTag: finalV8VersionTag,
       keySource: keyInfo.source,
       ed25519KeySource: ed25519Info.source,
@@ -2670,6 +3079,57 @@ async function buildProtectedBundle(projectDir, flags) {
   }
 }
 
+let _cachedTsCompilerForCli = null;
+function loadTsCompilerForCli() {
+  if (_cachedTsCompilerForCli !== null) return _cachedTsCompilerForCli;
+  const candidates = [
+    path.join(repoRoot, "node_modules/typescript"),
+    "typescript",
+  ];
+  for (const cand of candidates) {
+    try {
+      _cachedTsCompilerForCli = require(cand);
+      return _cachedTsCompilerForCli;
+    } catch {
+      // try next
+    }
+  }
+  _cachedTsCompilerForCli = false;
+  return false;
+}
+
+function hasAstGdClassOrBehaviourDeclaration(sourceText, fileName = "script.ts") {
+  const src = String(sourceText || "");
+  if (!/@gdclass\b/.test(src) && !/\bGodotBehaviour\b/.test(src)) {
+    return false;
+  }
+  const ts = loadTsCompilerForCli();
+  if (!ts) {
+    return /^\s*@gdclass\b/m.test(src) || /\bclass\s+[A-Za-z_][A-Za-z0-9_]*\s+extends\s+GodotBehaviour\b/.test(src);
+  }
+  const sf = ts.createSourceFile(fileName, src, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+  return sf.statements.some((stmt) => {
+    if (!ts.isClassDeclaration(stmt)) return false;
+    const mods = typeof ts.canHaveDecorators === "function" && ts.canHaveDecorators(stmt)
+      ? (ts.getDecorators(stmt) || [])
+      : (stmt.decorators || []);
+    for (const dec of mods) {
+      const expr = dec.expression;
+      const name = ts.isCallExpression(expr)
+        ? (ts.isIdentifier(expr.expression) ? expr.expression.text : "")
+        : (ts.isIdentifier(expr) ? expr.text : "");
+      if (name === "gdclass") return true;
+    }
+    for (const hc of stmt.heritageClauses || []) {
+      if (hc.token !== ts.SyntaxKind.ExtendsKeyword) continue;
+      for (const t of hc.types || []) {
+        if (ts.isIdentifier(t.expression) && t.expression.text === "GodotBehaviour") return true;
+      }
+    }
+    return false;
+  });
+}
+
 function collectProtectedPckEntries(projectDir, jseFilePath, options = {}) {
   const stealthWindows = Boolean(options && options.stealthWindows);
   const excludedTopDirs = new Set([
@@ -2704,6 +3164,7 @@ function collectProtectedPckEntries(projectDir, jseFilePath, options = {}) {
   const files = [];
   const stubPaths = [];
   const externalScripts = new Set();
+  const deferredPlainTsMeta = [];
 
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -2760,10 +3221,19 @@ function collectProtectedPckEntries(projectDir, jseFilePath, options = {}) {
         try {
           const rawTs = fs.readFileSync(abs, "utf8");
           const meta = parseTsAuthoringScriptMetadata(rawTs, `res://${rel}`);
-          if (meta && meta.className && isDefaultProjectBundleTarget(meta)) {
-            stubPaths.push(`res://${rel}`);
-          } else if (meta && meta.className) {
-            externalScripts.add(`res://${rel}`);
+          if (meta && meta.className) {
+            if (hasAstGdClassOrBehaviourDeclaration(rawTs, rel)) {
+              if (isDefaultProjectBundleTarget(meta)) {
+                stubPaths.push(`res://${rel}`);
+              } else {
+                externalScripts.add(`res://${rel}`);
+              }
+            } else {
+              deferredPlainTsMeta.push({
+                resPath: `res://${rel}`,
+                isDefaultTarget: isDefaultProjectBundleTarget(meta),
+              });
+            }
           }
         } catch {
           // Pure TS helper/worker modules without @gdclass leave zero trace in PCK
@@ -2783,7 +3253,31 @@ function collectProtectedPckEntries(projectDir, jseFilePath, options = {}) {
   }
 
   walk(projectDir);
+  if (deferredPlainTsMeta.length > 0) {
+    // Preserve backward compatibility for legacy non-decorated .ts scripts explicitly attached in .tscn scenes,
+    // while leaving plain TS helper/business classes out of stubPaths (zero redundant 9B stubs in APK/PCK).
+    const sceneAttachedTsRes = new Set();
+    for (const item of files) {
+      if (!item.resource.endsWith(".tscn") || !item.source || !fs.existsSync(item.source)) continue;
+      try {
+        for (const dep of externalResourcePaths(item.resource, fs.readFileSync(item.source, "utf8"))) {
+          if (dep.endsWith(".ts")) sceneAttachedTsRes.add(dep);
+        }
+      } catch {
+        // ignore unreadable scene
+      }
+    }
+    for (const cand of deferredPlainTsMeta) {
+      if (!sceneAttachedTsRes.has(cand.resPath)) continue;
+      if (cand.isDefaultTarget) {
+        stubPaths.push(cand.resPath);
+      } else {
+        externalScripts.add(cand.resPath);
+      }
+    }
+  }
   if (jseFilePath) {
+    const { STEALTH_ARCHIVE_RES_PATH } = getBundleCryptoMod();
     files.push({
       source: jseFilePath,
       resource: stealthWindows ? STEALTH_ARCHIVE_RES_PATH : "res://bundle/godottsx.bundle.jse",
@@ -2820,6 +3314,7 @@ function collectExportSceneInputs(projectDir, jsePath = "", options = {}) {
 }
 
 async function runExportWindows(projectDir, flags = {}) {
+  const standaloneWinMod = getStandaloneWindowsExportMod();
   const tempWorkDir = path.join(projectDir, ".godottsx", `export-win-${process.pid}-${Date.now()}`);
   const tempJse = path.join(tempWorkDir, "core_data.pak");
   const closure = collectExportSceneInputs(projectDir, tempJse, { stealthWindows: true });
@@ -2833,17 +3328,24 @@ async function runExportWindows(projectDir, flags = {}) {
     ? path.resolve(projectDir, String(flags.out))
     : path.join(projectDir, "build/windows-protected");
 
-  fs.mkdirSync(outputDir, { recursive: true });
+  const {
+    PROTECTED_STUB_MAGIC,
+    STEALTH_GDEXT_ENTRY_SYMBOL,
+    STEALTH_GDEXT_RES_PATH,
+    STEALTH_RUNTIME_DLL_NAME,
+  } = getBundleCryptoMod();
+
+  standaloneWinMod.assertValidOutputDirectoryTarget(outputDir, "Windows 保护导出目录（--out）");
+  standaloneWinMod.assertNoLegacyWindowsExportConflicts(outputDir, STEALTH_RUNTIME_DLL_NAME);
   fs.mkdirSync(tempWorkDir, { recursive: true });
 
   try {
+    const stagedDll = path.join(tempWorkDir, STEALTH_RUNTIME_DLL_NAME);
+    const stagedPck = path.join(tempWorkDir, `${appName}.pck`);
+    const stagedExe = path.join(tempWorkDir, `${appName}.exe`);
     const outDll = path.join(outputDir, STEALTH_RUNTIME_DLL_NAME);
-    for (const staleName of ["godottsx_aot.dll", "godottsx_runtime.dll"]) {
-      const stalePath = path.join(outputDir, staleName);
-      if (staleName !== STEALTH_RUNTIME_DLL_NAME && fs.existsSync(stalePath)) {
-        fs.rmSync(stalePath, { force: true });
-      }
-    }
+    const outPck = path.join(outputDir, `${appName}.pck`);
+    const outExe = path.join(outputDir, `${appName}.exe`);
 
     const stubFile = path.join(tempWorkDir, "protected_stub.gdr");
     fs.writeFileSync(stubFile, PROTECTED_STUB_MAGIC, "utf8");
@@ -2954,19 +3456,17 @@ async function runExportWindows(projectDir, flags = {}) {
       profile: bindingProfile,
       godot: godotBin,
       "out-jse": tempJse,
-      "out-dll": outDll,
+      "out-dll": stagedDll,
       _internalPckIntegrityManifest: pckIntegrityManifest,
       _internalHostExeTextSha256: hostExeTextShaBuf,
       _internalAllowedGdClassResSet: allowedGdClassResSet,
       _internalStubPathRemap: stubPathRemap,
     });
 
-    const outPck = path.join(outputDir, `${appName}.pck`);
-    const outExe = path.join(outputDir, `${appName}.exe`);
     const packSpecPath = path.join(tempWorkDir, "pack-spec.json");
     const packScriptPath = path.join(tempWorkDir, "pack_protected_pck.gd");
 
-    fs.writeFileSync(packSpecPath, JSON.stringify({ output: outPck, files }, null, 2), "utf8");
+    fs.writeFileSync(packSpecPath, JSON.stringify({ output: stagedPck, files }, null, 2), "utf8");
     fs.writeFileSync(
       packScriptPath,
       [
@@ -3031,13 +3531,22 @@ async function runExportWindows(projectDir, flags = {}) {
         `PCK 打包失败（退出码=${packRes.status}）\n${packRes.stdout || ""}\n${packRes.stderr || ""}`,
       );
     }
+    if (!fs.existsSync(stagedPck) || fs.statSync(stagedPck).size <= 0) {
+      throw new Error(`PCK 打包完成后未生成有效的非空 PCK 文件：${stagedPck}`);
+    }
 
-    fs.copyFileSync(templateExe, outExe);
+    fs.copyFileSync(templateExe, stagedExe);
+    const stagedExeBytes = fs.statSync(stagedExe).size;
+    const stagedExeSha256 = crypto.createHash("sha256").update(fs.readFileSync(stagedExe)).digest("hex");
+    const stagedPckBytes = fs.statSync(stagedPck).size;
+    const stagedPckSha256 = crypto.createHash("sha256").update(fs.readFileSync(stagedPck)).digest("hex");
 
     const distribution = {
       schema: "godottsx-windows-protected-distribution-v1",
       platform: "windows-x86_64",
       bindingProfile,
+      executionMode: protectSummary.executionMode || "source-repo-auto-aot",
+      runtimeInputs: protectSummary.runtimeInputs || null,
       protection: {
         mode: "v8-bytecode-aead-jse-v3-wb-pckguard-aot",
         cipher: "chacha20-poly1305",
@@ -3068,10 +3577,11 @@ async function runExportWindows(projectDir, flags = {}) {
         v8VersionTag: protectSummary.v8VersionTag,
       },
       exeFile: path.basename(outExe),
-      exeSha256: crypto.createHash("sha256").update(fs.readFileSync(outExe)).digest("hex"),
+      exeBytes: stagedExeBytes,
+      exeSha256: stagedExeSha256,
       pckFile: path.basename(outPck),
-      pckBytes: fs.statSync(outPck).size,
-      pckSha256: crypto.createHash("sha256").update(fs.readFileSync(outPck)).digest("hex"),
+      pckBytes: stagedPckBytes,
+      pckSha256: stagedPckSha256,
       runtimeDllFile: STEALTH_RUNTIME_DLL_NAME,
       runtimeDllBytes: protectSummary.dllBytes,
       runtimeDllSha256: protectSummary.dllSha256,
@@ -3080,16 +3590,45 @@ async function runExportWindows(projectDir, flags = {}) {
       engineRebuilt: false,
       elapsedMs: Date.now() - startedAt,
     };
+
+    // 全部产物准备完毕后再原子提交到目标输出目录，任何失败均完整回滚保旧且不清理无关文件
+    const deliveryItems = [
+      { fileName: STEALTH_RUNTIME_DLL_NAME, sourcePath: stagedDll },
+      { fileName: path.basename(outPck), sourcePath: stagedPck },
+      { fileName: path.basename(outExe), sourcePath: stagedExe },
+    ];
     if (flags["write-report"] === true || flags["write-report"] === "true") {
-      fs.writeFileSync(path.join(outputDir, "distribution.json"), JSON.stringify(distribution, null, 2) + "\n", "utf8");
+      deliveryItems.push({
+        fileName: "distribution.json",
+        buffer: Buffer.from(JSON.stringify(distribution, null, 2) + "\n", "utf8"),
+      });
       if (protectSummary.aotAuditReportPath && fs.existsSync(protectSummary.aotAuditReportPath)) {
-        fs.copyFileSync(protectSummary.aotAuditReportPath, path.join(outputDir, "aot-audit-report.md"));
+        deliveryItems.push({
+          fileName: "aot-audit-report.md",
+          sourcePath: protectSummary.aotAuditReportPath,
+        });
       }
       if (protectSummary.aotAuditJsonPath && fs.existsSync(protectSummary.aotAuditJsonPath)) {
-        fs.copyFileSync(protectSummary.aotAuditJsonPath, path.join(outputDir, "aot-audit-report.json"));
+        deliveryItems.push({
+          fileName: "aot-audit-report.json",
+          sourcePath: protectSummary.aotAuditJsonPath,
+        });
       }
     }
-    return { ok: true, command: "export-windows", outputDir, ...distribution };
+
+    // 提交前再次核对遗留名称冲突并原子提交全部交付件，彻底消除提交后无回滚删除窗口
+    standaloneWinMod.assertNoLegacyWindowsExportConflicts(outputDir, STEALTH_RUNTIME_DLL_NAME);
+    standaloneWinMod.commitOutputFilesAtomic(outputDir, deliveryItems, "Windows 保护导出");
+
+    return {
+      ok: true,
+      command: "export-windows",
+      outputDir,
+      exePath: outExe,
+      pckPath: outPck,
+      runtimeDllPath: outDll,
+      ...distribution,
+    };
   } finally {
     fs.rmSync(tempWorkDir, { recursive: true, force: true });
   }
@@ -3287,10 +3826,12 @@ async function runExportAndroid(projectDir, flags = {}) {
       sourceText: fs.readFileSync(f.absPath, "utf8"),
     }));
 
+    const androidStubSet = new Set(sceneInputs.stubPaths);
     const { analysis: aotAnalysis, binaries } = prepareExportAot({
       repoRoot,
       projectDir,
       allTsFiles,
+      allowedGdClassResSet: androidStubSet,
       disableAot,
       disableGdClassAot,
     }, { platform: "android", archs, bindingProfile, useTrimmedBindings, workParentDir: tempWorkDir, quiet: Boolean(flags.silent) });
@@ -3311,7 +3852,7 @@ async function runExportAndroid(projectDir, flags = {}) {
       if (promotedPureRelSet.has(tsFile.relPath) || skippedRelSet.has(tsFile.relPath)) continue;
       try {
         const meta = aotAnalysis.authoringByPath.get(tsFile.resPath);
-        if (meta && meta.className && isDefaultProjectBundleTarget(meta)) {
+        if (meta && meta.className && isDefaultProjectBundleTarget(meta) && androidStubSet.has(tsFile.resPath)) {
           meta.isCommercial = true;
           allActiveGdClassTsFiles.push(tsFile);
           if (!promotedGdClassRelSet.has(tsFile.relPath)) {
@@ -3501,6 +4042,12 @@ async function runExportAndroid(projectDir, flags = {}) {
       }
     }
 
+    const {
+      PROTECTED_STUB_MAGIC,
+      JSE_FLAG_MONOLITHIC_CPP20,
+      JSE_FLAG_ED25519_SIGNED,
+      JSE_FLAG_PCK_INTEGRITY,
+    } = getBundleCryptoMod();
     for (const resStub of stubPaths) {
       const rel = resStub.replace(/^res:\/\//, "");
       const dst = path.join(stageProjDir, rel);
@@ -4097,20 +4644,434 @@ async function main() {
   }
 }
 
+function readAndValidateMiniGameHotUpdateVmBrotli() {
+  const vmBrotliSrc = path.join(repoRoot, "tools", "godottsx-hotupdate", "bin", "godottsx_hotupdate_vm.wasm.br");
+  if (!fs.existsSync(vmBrotliSrc)) {
+    throw new Error(
+      `当前工具链缺少小游戏热更新运行 VM 压缩包（tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm.br）：${vmBrotliSrc}。` +
+        "缺失运行 VM 时禁止发布不完整的热更新清单，请重新安装或恢复完整 godottsx-toolchain 归档。",
+    );
+  }
+  const stat = fs.statSync(vmBrotliSrc);
+  if (!stat.isFile() || stat.size <= 0) {
+    throw new Error(
+      `小游戏热更新运行 VM 压缩包无效或为空（tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm.br）：${vmBrotliSrc}。`,
+    );
+  }
+  const vmBrotliBytes = fs.readFileSync(vmBrotliSrc);
+  let decompressed;
+  try {
+    decompressed = zlib.brotliDecompressSync(vmBrotliBytes);
+  } catch (error) {
+    throw new Error(
+      `小游戏热更新运行 VM 压缩包（tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm.br）Brotli 解压失败：${error.message}`,
+    );
+  }
+  if (!Buffer.isBuffer(decompressed) || decompressed.length < 8) {
+    throw new Error("小游戏热更新运行 VM 解压结果无效或为空（tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm.br）。");
+  }
+  let wasmMod;
+  try {
+    wasmMod = new WebAssembly.Module(decompressed);
+  } catch (error) {
+    throw new Error(
+      `小游戏热更新运行 VM（tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm.br）无法作为 WebAssembly.Module 加载：${error.message}`,
+    );
+  }
+  const exportMap = new Map(WebAssembly.Module.exports(wasmMod).map((e) => [e.name, e.kind]));
+  for (const fnName of [
+    "jb_hu_init",
+    "jb_hu_set_master_key",
+    "jb_hu_load_vendor_jse",
+    "jb_hu_load_jse",
+    "jb_hu_instantiate_gdclass",
+    "jb_hu_call_instance_json",
+  ]) {
+    if (exportMap.get(fnName) !== "function") {
+      throw new Error(
+        `小游戏热更新运行 VM（tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm.br）缺少必需导出函数：${fnName}。`,
+      );
+    }
+  }
+  if (exportMap.has("jb_qjs_compile_commonjs_bytecode")) {
+    throw new Error(
+      "小游戏热更新运行 VM（tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm.br）不得为编译器副本（检测到 jb_qjs_compile_commonjs_bytecode 导出）。",
+    );
+  }
+  return { vmBrotliSrc, vmBrotliBytes };
+}
+
+function normalizePathForBoundaryCompare(targetPath) {
+  const resolved = path.resolve(targetPath);
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+}
+
+function resolveCanonicalPathWithExistingAncestor(targetPath) {
+  const abs = path.resolve(targetPath);
+  const trailing = [];
+  let cur = abs;
+  while (!fs.existsSync(cur)) {
+    const parent = path.dirname(cur);
+    if (parent === cur) {
+      break;
+    }
+    trailing.unshift(path.basename(cur));
+    cur = parent;
+  }
+  let resolvedBase = cur;
+  if (fs.existsSync(cur)) {
+    try {
+      resolvedBase =
+        typeof fs.realpathSync.native === "function"
+          ? fs.realpathSync.native(cur)
+          : fs.realpathSync(cur);
+    } catch {
+      resolvedBase = cur;
+    }
+  }
+  return trailing.length > 0 ? path.join(resolvedBase, ...trailing) : resolvedBase;
+}
+
+function isSameOrInsideDir(candidatePath, baseDir) {
+  const normBase = normalizePathForBoundaryCompare(baseDir);
+  const normCandidate = normalizePathForBoundaryCompare(candidatePath);
+  const rel = path.relative(normBase, normCandidate);
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
+function inspectPathKindSafe(targetPath) {
+  try {
+    const lstat = fs.lstatSync(targetPath);
+    if (lstat.isDirectory()) {
+      return { exists: true, isDirectory: true, isFile: false, isSymlink: false };
+    }
+    if (lstat.isSymbolicLink()) {
+      try {
+        const stat = fs.statSync(targetPath);
+        return {
+          exists: true,
+          isDirectory: stat.isDirectory(),
+          isFile: stat.isFile(),
+          isSymlink: true,
+        };
+      } catch {
+        return { exists: true, isDirectory: false, isFile: false, isSymlink: true };
+      }
+    }
+    return { exists: true, isDirectory: false, isFile: lstat.isFile(), isSymlink: false };
+  } catch (error) {
+    if (error && (error.code === "ENOENT" || error.code === "ENOTDIR")) {
+      return { exists: false, isDirectory: false, isFile: false, isSymlink: false };
+    }
+    throw error;
+  }
+}
+
+function assertExistingAncestorsAreDirectories(targetPath, label, flagHint) {
+  let cur = path.dirname(path.resolve(targetPath));
+  while (true) {
+    const kind = inspectPathKindSafe(cur);
+    if (kind.exists) {
+      if (!kind.isDirectory) {
+        throw new Error(
+          `${label}的父路径不是目录（已是文件或非目录对象）：${cur}（目标：${targetPath}）。请通过 ${flagHint} 指定位于合法目录内的路径。`,
+        );
+      }
+      return;
+    }
+    const parent = path.dirname(cur);
+    if (parent === cur) {
+      return;
+    }
+    cur = parent;
+  }
+}
+
+function validateMiniGameHotUpdateOutputPaths(outDir, symPath, rawOutFlag, rawOutSymFlag) {
+  if (rawOutFlag !== undefined && !String(rawOutFlag).trim()) {
+    throw new Error("小游戏热更新发布目录参数 --out 不能为空，请指定合法的输出目录路径。");
+  }
+  if (rawOutSymFlag !== undefined) {
+    const rawSymText = String(rawOutSymFlag);
+    if (!rawSymText.trim()) {
+      throw new Error("小游戏热更新离线符号路径参数 --out-sym 不能为空，请指定发布目录外的独立文件路径。");
+    }
+    if (/[\\/]+$/.test(rawSymText.trim())) {
+      throw new Error(
+        `离线符号路径 --out-sym 必须指向具体文件而非目录：${rawSymText}。请指定发布目录外的独立符号文件路径（例如 .godottsx/symbols/hotupdate.jse.sym.json）。`,
+      );
+    }
+  }
+
+  const outKind = inspectPathKindSafe(outDir);
+  if (outKind.exists && !outKind.isDirectory) {
+    throw new Error(
+      `小游戏热更新发布目录 --out 目标已是文件而非目录：${outDir}。请通过 --out 指定合法的发布目录。`,
+    );
+  }
+  assertExistingAncestorsAreDirectories(outDir, "小游戏热更新发布目录（--out）", "--out");
+
+  const symKind = inspectPathKindSafe(symPath);
+  if (symKind.exists && symKind.isDirectory) {
+    throw new Error(
+      `小游戏热更新离线符号目标（--out-sym）已是目录而非文件：${symPath}。请通过 --out-sym 指定发布目录外的具体符号文件路径（例如 .godottsx/symbols/hotupdate.jse.sym.json）。`,
+    );
+  }
+  assertExistingAncestorsAreDirectories(symPath, "小游戏热更新离线符号路径（--out-sym）", "--out-sym");
+
+  const canonicalOutDir = resolveCanonicalPathWithExistingAncestor(outDir);
+  const canonicalSymPath = resolveCanonicalPathWithExistingAncestor(symPath);
+
+  const symInsideOut =
+    isSameOrInsideDir(symPath, outDir) ||
+    isSameOrInsideDir(canonicalSymPath, canonicalOutDir);
+  if (symInsideOut) {
+    const usingDefaultSym = rawOutSymFlag === undefined;
+    const fixHint = usingDefaultSym
+      ? "当前 --out 覆盖了默认符号路径（.godottsx/symbols/...），请更换 --out 目录，或通过 --out-sym 显式指定位于发布目录外的独立符号文件路径。"
+      : "请将 --out-sym 指向发布目录（--out）之外的独立路径，切勿落入待上传 CDN 目录或覆盖热更新包文件。";
+    throw new Error(
+      `拒绝写入：小游戏热更新离线符号路径（${symPath}）与发布输出目录（${outDir}）相同或位于其内部，会导致离线符号泄漏到 CDN 输出或覆盖逻辑包。${fixHint}`,
+    );
+  }
+
+  const outInsideSym =
+    isSameOrInsideDir(outDir, symPath) ||
+    isSameOrInsideDir(canonicalOutDir, canonicalSymPath);
+  if (outInsideSym) {
+    throw new Error(
+      `拒绝写入：小游戏热更新发布目录（${outDir}）位于离线符号路径（${symPath}）之下，会导致符号路径成为目录冲突。请通过 --out 与 --out-sym 指定彼此隔离的路径。`,
+    );
+  }
+}
+
+function ensureDirTrackingCreated(dirPath, createdDirs) {
+  const abs = path.resolve(dirPath);
+  const missing = [];
+  let cur = abs;
+  while (!fs.existsSync(cur)) {
+    missing.unshift(cur);
+    const parent = path.dirname(cur);
+    if (parent === cur) {
+      break;
+    }
+    cur = parent;
+  }
+  for (const dir of missing) {
+    fs.mkdirSync(dir);
+    createdDirs.push(dir);
+  }
+}
+
+function sha256BufferHex(buf) {
+  return crypto.createHash("sha256").update(buf).digest("hex");
+}
+
+function commitMiniGameHotUpdateOutputsAtomic(outDir, symPath, deliveryItems, symBuffer) {
+  const runTag = `${process.pid}-${Date.now()}-${crypto.randomBytes(6).toString("hex")}`;
+  const createdDirs = [];
+  const symDir = path.dirname(symPath);
+  const symStagePath = path.join(symDir, `.godottsx-hu-stage-${runTag}-sym.tmp`);
+  const outStageDir = path.join(outDir, `.godottsx-hu-stage-${runTag}`);
+  const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-hu-backup-"));
+
+  const commitPlan = [];
+  const committedEntries = [];
+  let failingEntry = null;
+
+  try {
+    // 预检：所有待写入目标若已存在，均必须是常规文件（不得为目录）
+    for (const item of [
+      { targetPath: symPath, label: "离线符号文件（--out-sym）" },
+      ...deliveryItems.map((d) => ({
+        targetPath: path.join(outDir, d.fileName),
+        label: `热更新交付文件（${d.fileName}）`,
+      })),
+    ]) {
+      const kind = inspectPathKindSafe(item.targetPath);
+      if (kind.exists && kind.isDirectory) {
+        throw new Error(
+          `目标路径已是目录而非文件，无法写入${item.label}：${item.targetPath}。请清理冲突目录或更换 --out / --out-sym 路径。`,
+        );
+      }
+    }
+
+    // 阶段 1：在临时位置完整准备符号与所有交付件（不触碰任何既有正式文件）
+    ensureDirTrackingCreated(symDir, createdDirs);
+    fs.writeFileSync(symStagePath, symBuffer);
+    if (fs.statSync(symStagePath).size !== symBuffer.length) {
+      throw new Error(`临时离线符号文件写入字节数不完整：${symStagePath}`);
+    }
+
+    ensureDirTrackingCreated(outDir, createdDirs);
+    fs.mkdirSync(outStageDir);
+    commitPlan.push({
+      label: "离线符号文件",
+      stagePath: symStagePath,
+      targetPath: symPath,
+      expectedBytes: symBuffer.length,
+      existedBefore: false,
+      backupPath: "",
+      backupSha256: "",
+    });
+
+    for (const item of deliveryItems) {
+      const stagePath = path.join(outStageDir, item.fileName);
+      fs.writeFileSync(stagePath, item.buffer);
+      if (fs.statSync(stagePath).size !== item.buffer.length) {
+        throw new Error(`临时交付文件写入字节数不完整：${item.fileName}`);
+      }
+      commitPlan.push({
+        label: item.fileName,
+        stagePath,
+        targetPath: path.join(outDir, item.fileName),
+        expectedBytes: item.buffer.length,
+        existedBefore: false,
+        backupPath: "",
+        backupSha256: "",
+      });
+    }
+
+    // 阶段 2a：在替换任何目标文件之前，完整备份所有既有旧版本文件以便失败时精确恢复
+    for (let idx = 0; idx < commitPlan.length; idx += 1) {
+      const entry = commitPlan[idx];
+      const kind = inspectPathKindSafe(entry.targetPath);
+      if (kind.exists) {
+        if (kind.isDirectory) {
+          throw new Error(`目标路径已是目录而非文件，无法替换 ${entry.label}：${entry.targetPath}`);
+        }
+        const origBytes = fs.readFileSync(entry.targetPath);
+        const backupPath = path.join(backupDir, `bak-${idx}-${path.basename(entry.targetPath)}`);
+        fs.writeFileSync(backupPath, origBytes);
+        entry.existedBefore = true;
+        entry.backupPath = backupPath;
+        entry.backupSha256 = sha256BufferHex(origBytes);
+      }
+    }
+
+    // 阶段 2b：顺序替换（离线符号 -> JSE/VM 产物 -> 发布清单最后写入）
+    for (const entry of commitPlan) {
+      failingEntry = entry;
+      fs.renameSync(entry.stagePath, entry.targetPath);
+      committedEntries.push(entry);
+      failingEntry = null;
+    }
+  } catch (writeError) {
+    const rollbackErrors = [];
+    const restoreSingleEntry = (entry) => {
+      try {
+        if (entry.existedBefore) {
+          let alreadyMatches = false;
+          try {
+            if (fs.existsSync(entry.targetPath) && fs.statSync(entry.targetPath).isFile()) {
+              alreadyMatches = sha256BufferHex(fs.readFileSync(entry.targetPath)) === entry.backupSha256;
+            }
+          } catch {
+            alreadyMatches = false;
+          }
+          if (!alreadyMatches) {
+            const restoreTmp = path.join(
+              path.dirname(entry.targetPath),
+              `.godottsx-hu-restore-${runTag}-${path.basename(entry.targetPath)}`,
+            );
+            try {
+              fs.copyFileSync(entry.backupPath, restoreTmp);
+              fs.renameSync(restoreTmp, entry.targetPath);
+            } catch (restoreErr) {
+              fs.rmSync(restoreTmp, { force: true });
+              throw restoreErr;
+            }
+          }
+        } else if (fs.existsSync(entry.targetPath)) {
+          fs.rmSync(entry.targetPath, { force: true });
+        }
+      } catch (err) {
+        rollbackErrors.push(`${entry.targetPath}: ${err.message}`);
+      }
+    };
+
+    if (failingEntry) {
+      restoreSingleEntry(failingEntry);
+    }
+    for (let i = committedEntries.length - 1; i >= 0; i -= 1) {
+      restoreSingleEntry(committedEntries[i]);
+    }
+
+    try {
+      fs.rmSync(symStagePath, { force: true });
+    } catch {
+      // ignore cleanup error
+    }
+    try {
+      fs.rmSync(outStageDir, { recursive: true, force: true });
+    } catch {
+      // ignore cleanup error
+    }
+    for (let i = createdDirs.length - 1; i >= 0; i -= 1) {
+      try {
+        fs.rmdirSync(createdDirs[i]);
+      } catch {
+        // 仅清理本次新建且为空的目录，绝不删除非空目录或无关用户文件
+      }
+    }
+    try {
+      fs.rmSync(backupDir, { recursive: true, force: true });
+    } catch {
+      // ignore cleanup error
+    }
+
+    const rollbackSuffix =
+      rollbackErrors.length > 0
+        ? `（回滚时出现异常：${rollbackErrors.join("; ")}）`
+        : "（已恢复既有版本文件并清理本次临时文件）";
+    throw new Error(`小游戏热更新交付写入失败${rollbackSuffix}：${writeError.message}`);
+  }
+
+  // 成功提交后清理临时暂存目录与备份目录
+  try {
+    fs.rmSync(symStagePath, { force: true });
+  } catch {
+    // already moved
+  }
+  try {
+    fs.rmSync(outStageDir, { recursive: true, force: true });
+  } catch {
+    // ignore cleanup error
+  }
+  try {
+    fs.rmSync(backupDir, { recursive: true, force: true });
+  } catch {
+    // ignore cleanup error
+  }
+}
+
 async function runHotUpdateBuild(projectDir, flags = {}) {
   validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const version = String(flags.version || "1.0.1").trim();
   const target = String(flags.target || "minigame").trim().toLowerCase();
-  const outDir = flags.out
+  if (!version) {
+    throw new Error("热更新版本号不能为空（请通过 --version 指定）。");
+  }
+  if (!["minigame", "windows", "all"].includes(target)) {
+    throw new Error(`不支持的热更新目标：${target}（支持：minigame | windows | all）。`);
+  }
+  const outDir = flags.out !== undefined
     ? path.resolve(projectDir, String(flags.out))
     : path.join(projectDir, "build", "hotupdate", version);
-  fs.mkdirSync(outDir, { recursive: true });
 
-  const keyInfo = ensureProjectReleaseKey(projectDir, flags.key ? String(flags.key) : "");
   const outputs = {};
 
   if (target === "minigame" || target === "all") {
+    // 先解析最终符号路径并在写入任何文件/目录前完成路径隔离与目标合法性校验（同时保护 minigame 与 all）
+    const symPath = flags["out-sym"] !== undefined
+      ? path.resolve(projectDir, String(flags["out-sym"]))
+      : path.join(projectDir, ".godottsx", "symbols", `hotupdate-${version}.jse.sym.json`);
+    validateMiniGameHotUpdateOutputPaths(outDir, symPath, flags.out, flags["out-sym"]);
+
+    // 校验运行 VM、依赖模块与编译结果，确保缺失编译器或 VM 时绝不写入不完整清单或破坏已有输出目录
+    const { vmBrotliBytes } = readAndValidateMiniGameHotUpdateVmBrotli();
+    const keyInfo = ensureProjectReleaseKey(projectDir, flags.key ? String(flags.key) : "");
     const enforceFast = flags["no-fast-gate"] !== true && flags["no-fast-gate"] !== "true";
     const mg = compileProjectMinigameHotUpdateJse({
       repoRoot,
@@ -4120,30 +5081,11 @@ async function runHotUpdateBuild(projectDir, flags = {}) {
       enforceFastContract: enforceFast,
       splitVendor: true,
     });
+
     const mgJsePath = path.join(outDir, "godottsx.minigame.jse");
-    fs.writeFileSync(mgJsePath, mg.jseBuffer);
-
-    let vendorJsePath = "";
-    let logicJsePath = "";
-    if (mg.vendorSplit) {
-      vendorJsePath = path.join(outDir, "godottsx.vendor.jse");
-      logicJsePath = path.join(outDir, "godottsx.logic.jse");
-      fs.writeFileSync(vendorJsePath, mg.vendorSplit.vendorJseBuffer);
-      fs.writeFileSync(logicJsePath, mg.vendorSplit.logicJseBuffer);
-    }
-
-    // Store `.jse.sym.json` inside `.godottsx/symbols/` (outside CDN `outDir` so symbols never leak to players!)
-    const symPath = flags["out-sym"]
-      ? path.resolve(projectDir, String(flags["out-sym"]))
-      : path.join(projectDir, ".godottsx", "symbols", `hotupdate-${version}.jse.sym.json`);
-    fs.mkdirSync(path.dirname(symPath), { recursive: true });
-    fs.writeFileSync(symPath, JSON.stringify(mg.symbolMap, null, 2) + "\n", "utf8");
-
-    const vmBrotliSrc = path.join(repoRoot, "tools", "godottsx-hotupdate", "bin", "godottsx_hotupdate_vm.wasm.br");
-    const vmBrotliDst = path.join(outDir, "godottsx_hotupdate_vm.wasm.br");
-    if (fs.existsSync(vmBrotliSrc)) {
-      fs.copyFileSync(vmBrotliSrc, vmBrotliDst);
-    }
+    const vendorJsePath = mg.vendorSplit ? path.join(outDir, "godottsx.vendor.jse") : "";
+    const logicJsePath = mg.vendorSplit ? path.join(outDir, "godottsx.logic.jse") : "";
+    const mgManifestPath = path.join(outDir, "hotupdate.minigame.manifest.json");
 
     const mgManifest = {
       version,
@@ -4166,8 +5108,24 @@ async function runHotUpdateBuild(projectDir, flags = {}) {
       hotspotDiagnostics: mg.hotspotDiagnostics,
       npmBundledModules: mg.npmBundledModules,
     };
-    const mgManifestPath = path.join(outDir, "hotupdate.minigame.manifest.json");
-    fs.writeFileSync(mgManifestPath, JSON.stringify(mgManifest, null, 2) + "\n", "utf8");
+
+    const symBuffer = Buffer.from(JSON.stringify(mg.symbolMap, null, 2) + "\n", "utf8");
+    const manifestBuffer = Buffer.from(JSON.stringify(mgManifest, null, 2) + "\n", "utf8");
+    const deliveryItems = [
+      { fileName: "godottsx.minigame.jse", buffer: mg.jseBuffer },
+      ...(mg.vendorSplit
+        ? [
+            { fileName: "godottsx.vendor.jse", buffer: mg.vendorSplit.vendorJseBuffer },
+            { fileName: "godottsx.logic.jse", buffer: mg.vendorSplit.logicJseBuffer },
+          ]
+        : []),
+      { fileName: "godottsx_hotupdate_vm.wasm.br", buffer: vmBrotliBytes },
+      // 发布清单严格放在最后替换，避免出现新清单指向旧包或残包
+      { fileName: "hotupdate.minigame.manifest.json", buffer: manifestBuffer },
+    ];
+
+    commitMiniGameHotUpdateOutputsAtomic(outDir, symPath, deliveryItems, symBuffer);
+
     outputs.minigame = {
       jsePath: mgJsePath,
       jseBytes: mg.jseBuffer.length,
@@ -4186,34 +5144,81 @@ async function runHotUpdateBuild(projectDir, flags = {}) {
   }
 
   if (target === "windows" || target === "all") {
-    const winPatchDir = path.join(outDir, "windows");
-    const expSummary = await runExportWindows(projectDir, {
-      ...flags,
-      out: winPatchDir,
-      name: "HotPatch",
-      silent: true,
-    });
-    const pckBuf = fs.readFileSync(expSummary.pckPath);
-    const pckSha256 = crypto.createHash("sha256").update(pckBuf).digest("hex");
-    const patchPckPath = path.join(outDir, "patch.windows.pck");
-    fs.copyFileSync(expSummary.pckPath, patchPckPath);
-    fs.rmSync(winPatchDir, { recursive: true, force: true });
+    const standaloneWinMod = getStandaloneWindowsExportMod();
+    if (flags.out !== undefined && !String(flags.out).trim()) {
+      throw new Error("Windows 热更新补丁输出目录参数 --out 不能为空，请指定合法的输出目录路径。");
+    }
+    standaloneWinMod.assertValidOutputDirectoryTarget(outDir, "Windows 热更新补丁输出目录（--out）");
+    const winKeyCheck = ensureProjectReleaseKey(projectDir, flags.key ? String(flags.key) : "");
+    winKeyCheck.key.fill(0);
 
-    const winManifest = {
-      version,
-      target: "windows",
-      pckUrl: "patch.windows.pck",
-      pckSha256,
-      pckBytes: pckBuf.length,
-    };
-    const winManifestPath = path.join(outDir, "hotupdate.windows.manifest.json");
-    fs.writeFileSync(winManifestPath, JSON.stringify(winManifest, null, 2) + "\n", "utf8");
-    outputs.windows = {
-      patchPckPath,
-      patchPckBytes: pckBuf.length,
-      patchPckSha256: pckSha256,
-      manifestPath: winManifestPath,
-    };
+    // 使用位于 .godottsx 下的独占临时工作区，绝不占用或清空用户的 <out>/windows 目录
+    const dotGodotTsxDir = path.join(projectDir, ".godottsx");
+    fs.mkdirSync(dotGodotTsxDir, { recursive: true });
+    const winPatchTempDir = fs.mkdtempSync(path.join(dotGodotTsxDir, "win-patch-stage-"));
+    try {
+      const expSummary = await runExportWindows(projectDir, {
+        ...flags,
+        out: winPatchTempDir,
+        name: "HotPatch",
+        silent: true,
+        "write-report": false,
+      });
+      const exportedPckPath =
+        expSummary && expSummary.pckPath
+          ? expSummary.pckPath
+          : expSummary && expSummary.outputDir && expSummary.pckFile
+            ? path.join(expSummary.outputDir, expSummary.pckFile)
+            : "";
+      if (!exportedPckPath || !fs.existsSync(exportedPckPath) || !fs.statSync(exportedPckPath).isFile()) {
+        throw new Error(`Windows 补丁导出未产生有效的 PCK 文件：${exportedPckPath || "<empty>"}`);
+      }
+      const pckBuf = fs.readFileSync(exportedPckPath);
+      if (pckBuf.length <= 0) {
+        throw new Error(`Windows 补丁导出的 PCK 文件为空（0 字节）：${exportedPckPath}`);
+      }
+      const pckSha256 = crypto.createHash("sha256").update(pckBuf).digest("hex");
+      if (expSummary.pckBytes && expSummary.pckBytes !== pckBuf.length) {
+        throw new Error(
+          `Windows 补丁 PCK 长度不一致（导出声明=${expSummary.pckBytes}，实际=${pckBuf.length}）。`,
+        );
+      }
+      if (expSummary.pckSha256 && expSummary.pckSha256 !== pckSha256) {
+        throw new Error(
+          `Windows 补丁 PCK 摘要不一致（导出声明=${expSummary.pckSha256}，实际=${pckSha256}）。`,
+        );
+      }
+
+      const winManifest = {
+        version,
+        target: "windows",
+        pckUrl: "patch.windows.pck",
+        pckSha256,
+        pckBytes: pckBuf.length,
+      };
+      const manifestBuf = Buffer.from(JSON.stringify(winManifest, null, 2) + "\n", "utf8");
+      const patchPckPath = path.join(outDir, "patch.windows.pck");
+      const winManifestPath = path.join(outDir, "hotupdate.windows.manifest.json");
+
+      // 先完整准备补丁 PCK，再于最后替换清单；任何替换失败回滚既有旧版，绝不清空用户目录或无关文件
+      standaloneWinMod.commitOutputFilesAtomic(
+        outDir,
+        [
+          { fileName: "patch.windows.pck", buffer: pckBuf },
+          { fileName: "hotupdate.windows.manifest.json", buffer: manifestBuf },
+        ],
+        "Windows 热更新补丁",
+      );
+
+      outputs.windows = {
+        patchPckPath,
+        patchPckBytes: pckBuf.length,
+        patchPckSha256: pckSha256,
+        manifestPath: winManifestPath,
+      };
+    } finally {
+      fs.rmSync(winPatchTempDir, { recursive: true, force: true });
+    }
   }
 
   return {
@@ -4256,6 +5261,11 @@ async function cmdPrepareOhos(flags) {
 }
 
 function runExportMiniGame(projectDir, flags = {}, positionals = []) {
+  const {
+    ALL_MINIGAME_PLATFORMS,
+    DOMESTIC_EXTENDED_PLATFORMS,
+    isSupportedMiniGamePlatform,
+  } = getMiniGamePlatformRegistryMod();
   const requested = String(flags.platform || positionals[0] || "").trim().toLowerCase();
   if (!requested) {
     throw new Error(`请通过 --platform 指定小游戏平台（${ALL_MINIGAME_PLATFORMS.join(" | ")} | domestic-extended | all）。`);
@@ -4289,6 +5299,7 @@ function runExportMiniGame(projectDir, flags = {}, positionals = []) {
   }
   const useSavedProfile = flags["use-saved-profile"] === true || flags["use-saved-profile"] === "true";
   const savedProfilesDoc = useSavedProfile ? loadProjectExportProfiles(resolvedProjectDir).profiles : null;
+  const bindingProfile = resolveProjectBindingProfile(resolvedProjectDir, flags.profile);
 
   // 若用户通过 Godot 编辑器或命令行直接导出了 build/web/{index.js,index.wasm,index.pck}，
   // 且尚未生成 godottsx.web-export.json，则按当前工程的 godottsx.minigame.json 自动补齐同工程导出元数据（已存在则保留原文件，确保跨工程防混用校验不退化）。
@@ -4296,6 +5307,9 @@ function runExportMiniGame(projectDir, flags = {}, positionals = []) {
     const { loadMiniGameProjectConfig } = require("../minigame-project-config/minigame-project-config.cjs");
     const probeEnv = { ...process.env, GODOTTSX_GODOT_PROJECT_PATH: resolvedProjectDir };
     delete probeEnv.GODOTTSX_MINIGAME_CONFIG;
+    if (flags.out && targets.length === 1 && String(flags.out).trim()) {
+      probeEnv.GODOTTSX_MINIGAME_OUTPUT_DIR = path.resolve(resolvedProjectDir, String(flags.out).trim());
+    }
     const probeCfg = loadMiniGameProjectConfig({
       frameworkRoot: repoRoot,
       platform: targets[0] || "wechat",
@@ -4342,7 +5356,11 @@ function runExportMiniGame(projectDir, flags = {}, positionals = []) {
         ? savedProfilesDoc.minigames[target]
         : null;
     const scriptPath = path.join(repoRoot, "tools", `package-${target}-minigame`, `package-${target}-minigame.cjs`);
-    const env = { ...process.env, GODOTTSX_GODOT_PROJECT_PATH: resolvedProjectDir };
+    const env = {
+      ...process.env,
+      GODOTTSX_GODOT_PROJECT_PATH: resolvedProjectDir,
+      GODOTTSX_BINDING_PROFILE: bindingProfile,
+    };
     delete env.GODOTTSX_MINIGAME_CONFIG;
 
     const effectiveOut =
@@ -4521,10 +5539,12 @@ function runExportWebH5(projectDir, flags = {}) {
           ? Boolean(saved.buildZip)
           : undefined;
   const brotliQuality = flags["brotli-quality"] !== undefined ? Number(flags["brotli-quality"]) : undefined;
+  const bindingProfile = resolveProjectBindingProfile(resolvedProjectDir, flags.profile);
 
   const result = packageWebH5({
     root: repoRoot,
     projectDir: resolvedProjectDir,
+    bindingProfile,
     channel,
     compression,
     scaleMode,

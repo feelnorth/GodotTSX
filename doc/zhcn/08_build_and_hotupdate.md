@@ -2,7 +2,15 @@
 
 [English](../en/08_build_and_hotupdate.md) | **简体中文**
 
-本文介绍如何通过 **GodotTSX 构建与全平台发布中心** 或 `godottsx-cli` 命令行，将项目一键导出为 **Windows、Android、iOS/macOS、华为 HarmonyOS NEXT（鸿蒙原生）**、**海外 WebGL2 轻游戏 H5 容器（自托管 CDN / Itch.io / Poki / Discord / Telegram）** 以及 **国内全部 13 大小游戏与硬件快游戏（`.rpk`）** 生产包，并完成引擎裁剪、包体与贴图防黑块体检及双核防回滚热更新接入。
+本文介绍如何通过 **GodotTSX 构建与全平台发布中心** 或 `godottsx-cli` 命令行导出桌面、移动、Web 与小游戏产物。能力矩阵仍覆盖 Windows、Android、iOS/macOS、HarmonyOS NEXT、海外 H5 和国内小游戏，但 **v0.2.0 Developer Preview 的独立发行包只组装了 Windows x86_64 V8 与 Web 静态单 WASM**。本轮使用官方 Godot 4.6.2 实测了 Windows compact/speed 两档、Web H5、微信和抖音项目生成。其他平台的构建需要完整源码与相应宿主工具，不能由 `godottsx-runtime-all-platforms.tar.gz` 这个文件名推断为已交付。
+
+## 0. Developer Preview 的交付边界
+
+- Windows 独立导出需要官方 Godot 4.6.2 编辑器、官方 Windows x86_64 导出模板和有效主场景（`run/main_scene`），默认输出 `MyGame.exe`、`MyGame.pck` 和 `gd_native_core.dll`（加 `--write-report` 时额外输出 `distribution.json`）。compact 与 speed 必须使用各自同批、带来源记录的四变体运行库。
+- 独立工具链默认交付签名混淆 V8 字节码，不包含本机 C++20 重链。`--gdclass-aot`、`--trim-bindings`、显式 `*.aot.ts` 与自定义原生绑定属于完整源码仓库路线。
+- Windows 补丁（`hotupdate-build --target windows`）只生成 `patch.windows.pck` 与 `hotupdate.windows.manifest.json`，不生成 `.sym.json`，导出的 EXE 也不会在启动时自动下载或加载补丁 PCK。验证时在首版目录的**副本**中保留原 EXE 与 DLL，仅按原 PCK 文件名（例如 `MyGame.pck`）替换为 `patch.windows.pck` 后重启。它与小游戏热更新（`vendor.jse` / `logic.jse` / `hotupdate.minigame.manifest.json` + 隔离的 `.sym.json`）是两条独立路径。
+- Web 先用 `install-runtime --platforms web --version $releaseTag` 安装定制静态模板并准备受管 `"Web"` 预设，再显式创建 `build\web` 目录、等待 Godot `--import --quit` 完成导入并用 `"Web"` 预设导出 `build/web/index.js`、`index.wasm` 和 `index.pck`，最后运行 `export-web-h5`（`--zip` 位于 `<out>\dist\godottsx-web-h5-<channel>.zip`）和 `export-minigame`（`--platform wechat` / `--platform douyin`）。标准 Godot Web 模板本身不足以完成本页面的静态集成。
+- 本轮没有验收真实微信或抖音开发者工具、真机、远端 CDN、在线更新、Android/macOS/Linux/iOS/HarmonyOS 宿主或远端 CI。
 
 ---
 
@@ -23,6 +31,60 @@
 ## 2. 桌面、移动原生与 HarmonyOS NEXT 导出
 
 ### 2.1 Windows 桌面端加固导出
+
+#### 独立预览工具链（首版导出）
+
+先按第 01 章安装同一版本的 Windows 运行库，并确认本机已安装官方 Godot 4.6.2 控制台版与官方 Windows x86_64 导出模板，且项目已按第 02 章设置了主场景（例如 `res://scenes/main.tscn`）。独立工具链使用 V8 签名字节码，不要传 `--gdclass-aot` 或 `--trim-bindings`：
+
+```powershell
+$project = "D:\Projects\Godot TSX Demo"
+$godot = "D:\Tools\Godot\Godot_v4.6.2-stable_win64_console.exe"
+$winTemplate = Join-Path $env:APPDATA "Godot\export_templates\4.6.2.stable\windows_release_x86_64.exe"
+
+Set-Location -LiteralPath $project
+$cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
+
+node $cli export-windows --project "$project" --profile compact `
+  --godot "$godot" --template "$winTemplate" `
+  --out "build\windows-compact" --name MyGame
+```
+
+如果要导出速度档位，先执行 `node $cli install-runtime --project "$project" --platforms host --profile speed --version $releaseTag` 激活 `speed` 运行库，再把 `--profile compact` 改为 `--profile speed` 并使用独立输出目录（例如 `build\windows-speed`）。导出成功后检查输出目录中的 `MyGame.exe`、`MyGame.pck` 和 `gd_native_core.dll`（加 `--write-report` 时才会额外写入 `distribution.json`）。如果目标目录中已存在旧版 `godottsx_aot.dll` 或 `godottsx_runtime.dll`，CLI 会在提交前直接拒绝并保持原目录不变；请改用全新空目录，或先备份并手工清理冲突项后再导出。
+
+#### Windows 补丁构建与本地副本替换验证
+
+只要保持同一套项目签名与发布密钥（`.godottsx/windows-release.key` 或环境变量 `GODOTTSX_RELEASE_KEY`，以及 `.godottsx/ed25519-signing.key`）、相同的 `--profile` 和 `--template`，就可以针对修改后的业务脚本重新生成 Windows 补丁 PCK：
+
+1. 修改业务 `.ts` 脚本（例如把 `scripts/HelloSpinner.ts` 中 `_ready()` 的 `new Vector3(0, 1, 0)` 改为 `new Vector3(0, 2, 0)` 并更新问候语）；
+2. 在项目根目录运行 `hotupdate-build --target windows`（**注意**：`--target windows` 仅输出 `patch.windows.pck` 与 `hotupdate.windows.manifest.json`，不生成小游戏符号文件，因此**不要**传 `--out-sym`）：
+
+```powershell
+node $cli hotupdate-build --project "$project" --version 1.1.0 --target windows `
+  --profile compact --godot "$godot" --template "$winTemplate" `
+  --out "build\hotupdate\1.1.0"
+```
+
+3. 在首版目录的**独立副本**中，保留首版 `MyGame.exe` 与 `gd_native_core.dll` 逐字节不变，**仅将原 `MyGame.pck` 替换为 `patch.windows.pck`**，然后重启程序验证新版行为（无头自动化场景可追加 `--headless`）：
+
+```powershell
+$v1Dir = Join-Path $project "build\windows-compact"
+$patchedDir = Join-Path $project "build\windows-compact-patched"
+if (Test-Path -LiteralPath $patchedDir) { throw "Choose a new test directory: $patchedDir" }
+Copy-Item -LiteralPath $v1Dir -Destination $patchedDir -Recurse -ErrorAction Stop
+Copy-Item -LiteralPath (Join-Path $project "build\hotupdate\1.1.0\patch.windows.pck") `
+  -Destination (Join-Path $patchedDir "MyGame.pck") -Force -ErrorAction Stop
+
+& (Join-Path $patchedDir "MyGame.exe")
+```
+
+- **路径与能力边界区分**：
+  - `--target windows` 只产出 `patch.windows.pck` 和 `hotupdate.windows.manifest.json`（记录 `version`、`target`、`pckUrl`、`pckSha256`、`pckBytes`）；导出的 `MyGame.exe` **不会**在启动时自动联网下载或自动挂载 `patch.windows.pck`，需要手工替换（或由外部启动器在拉起 EXE 前校验并按原 PCK 文件名替换）。
+  - `--target minigame`（或 `--target all` 中的小游戏部分）才会生成 `godottsx.minigame.jse`、`godottsx.vendor.jse`、`godottsx.logic.jse`、`godottsx_hotupdate_vm.wasm.br`、`hotupdate.minigame.manifest.json` 以及隔离存放的离线符号表（默认 `.godottsx/symbols/hotupdate-<version>.jse.sym.json`，可用 `--out-sym` 改到发布目录外的路径）。切勿把私钥或离线符号表放进发布目录。
+
+#### 完整源码仓库路线
+
+需要 C++20 AOT、绑定裁剪或显式 `.aot.ts` 时，使用完整源码仓库并准备 MSVC/SCons、原生对象输入和对应运行库：
+
 ```bash
 npm run godottsx -- export-windows \
   --project E:/my_godot_game \
@@ -139,15 +201,54 @@ npm run godottsx -- trim-generate-custom-py --project E:/my_godot_game --out cus
 
 ## 4. 海外 WebGL2 / 出海 H5 轻游戏流式发行（`export-web-h5`）
 
+### 4.0 预览包的 Web、H5 与微信/抖音实际路线
+
+先按第 01 章校验 `godottsx-runtime-web-wasm.tar.gz` 并复制到 `%USERPROFILE%\.godottsx\cache\$releaseTag\`，同时确认项目已设置主场景（例如 `res://scenes/main.tscn`，并与 `godottsx.minigame.json` 中的 `mainScene` 一致）。下面从项目根目录顺序执行 Web 运行库安装、TS 打包、创建 `build\web` 输出目录、Godot 导入与静态 Web 导出、H5 打包以及微信/抖音独立工程生成：
+
+```powershell
+$project = "D:\Projects\Godot TSX Demo"
+$godot = "D:\Tools\Godot\Godot_v4.6.2-stable_win64_console.exe"
+$releaseTag = "<tag>" # 替换为与第 01 章一致的预览版本标签
+Set-Location -LiteralPath $project
+$cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
+
+# 1. 从离线缓存安装 Web 静态模板与运行库，并自动写入/升级受管 "Web" 导出预设
+node $cli install-runtime --project "$project" --platforms web --version $releaseTag
+node $cli bundle --project "$project" --sourcemap
+
+# 2. 显式创建 build\web 输出目录，等待 Godot 完成导入，再使用已安装的 "Web" 预设导出
+New-Item -ItemType Directory -Force -Path (Join-Path $project "build\web") | Out-Null
+& "$godot" --headless --path "$project" --import --quit
+& "$godot" --headless --path "$project" --export-release "Web" (Join-Path $project "build\web\index.html")
+
+# 3. 打包标准 H5 静态目录与单文件 ZIP（ZIP 生成在 <out>\dist\ 下，即 build\web-h5\dist\godottsx-web-h5-standard.zip）
+node $cli export-web-h5 --project "$project" --channel standard `
+  --compression br-gz --scale-mode responsive --max-dpr 2 `
+  --out "build\web-h5" --zip
+
+# 4. 使用同一份 build\web 产物分别生成微信小游戏与抖音小游戏工程目录
+node $cli export-minigame --project "$project" --platform wechat --out "build\wechatgame"
+node $cli export-minigame --project "$project" --platform douyin --out "build\douyingame"
+```
+
+- **产物核对**：
+  - 静态 Web 模板默认按 `module_gdscript_enabled=no` 裁剪构建，不包含 GDScript 加载器，无法加载 `.gd` / `.gdc` 脚本；导出 Web、H5 或小游戏时请将场景与业务逻辑统一改为 TypeScript（`.ts`），避免混合挂载 `.gd` 导致导出后启动加载失败。
+  - Godot 静态 Web 导出会在 `build\web\` 下产出 `index.html`、`index.js`、`index.wasm` 与 `index.pck`（`export-web-h5` 和 `export-minigame` 读取这组文件，不会替代 Godot 的 Web 导出）；
+  - `export-web-h5 --out "build\web-h5" --zip` 会在 `build\web-h5\` 生成 `index.html`、`godottsx-h5-manifest.json`、`_headers`、`vercel.json`、`nginx-brotli.conf`、`godot\index.wasm.br` / `.pck.br`，并把单文件上传 ZIP 输出在 **`build\web-h5\dist\godottsx-web-h5-standard.zip`**（即 `<out>\dist\godottsx-web-h5-<channel>.zip`，不是项目根的 `dist\`）；
+  - `export-minigame --platform wechat` 与 `--platform douyin` 会分别在 `build\wechatgame\` 与 `build\douyingame\` 生成 `game.js`、`game.json`、`project.config.json`、`godottsx.package.json`、`godot\index.wasm.br` 与 `godot-pack\index.pck.deflate.bin.txt`。本预览只做了离线项目生成与包体校验，未把真实开发者工具或真机运行写成已验收。
+- **同名自备模板与预设冲突说明**：
+  - 若项目内已存在非 GodotTSX 受管或被手动修改过的 `export_templates/web_nothreads_release.zip` 且内容与本次发行静态模板不同，`install-runtime --platforms web` 会拒绝覆盖并原样保留现有模板、项目运行库和 `export_presets.cfg`。如需保留自备模板，请将其改名并在 `export_presets.cfg` 中指向新路径；如需改用官方静态模板，请先备份并移除原 `export_templates/web_nothreads_release.zip` 后重试。
+  - 若 `export_presets.cfg` 中已有非 Web 平台预设占用了 `"Web"` 名称，或存在多个同名 `"Web"` 预设，工具会原样保留配置文件并提示冲突；请先重命名冲突预设再重新执行。
+
 对齐 Cocos Creator 3.8 出海 Web 端发布体验，同时恪守 **纯框架层零业务耦合**（不绑死任何广告、支付、登录业务 SDK），`export-web-h5` 可将 Godot Web 导出产物一键打包为符合严格 CSP 规范的流式压缩发行包，覆盖 5 大海外容器：
 
-| `--channel` 标识 | 目标出海容器 | 默认压缩与打包形态 | 容器级框架能力 |
+| `--channel` 标识 | 目标出海容器 | 默认输出目录、压缩与 ZIP 位置 | 容器级框架能力 |
 | :--- | :--- | :--- | :--- |
-| **`standard`** | 自托管 H5 / Cloudflare Pages / Vercel / Nginx | `br-gz`（Brotli `.wasm.br`/`.pck.br` + Gzip 回退），目录输出 | 自动生成 `_headers`、`vercel.json`、`nginx-brotli.conf` 与 PWA `manifest.webmanifest` |
-| **`itch`** | Itch.io HTML5 容器 | `gz` + 单文件 `dist/godottsx-web-h5-itch.zip` | 100% 相对 `./` 路径，零服务器配置，浏览器原生 `DecompressionStream('gzip')` 流式解压 |
-| **`poki`** | Poki / CrazyGames 门户 iframe | `gz` + 单文件 `dist/godottsx-web-h5-poki.zip` | 方向键/空格防父页面滚动穿透 + 严格 CSP 零内联启动壳 |
-| **`discord`** | Discord Activities 容器 | `gz` + 单文件 `dist/godottsx-web-h5-discord.zip` | 100% 严格 CSP（`script-src 'self' 'wasm-unsafe-eval'`、零内联 `<script>`、零 `eval()` / `new Function()`） |
-| **`telegram`** | Telegram Mini Apps WebView | `gz` + 单文件 `dist/godottsx-web-h5-telegram.zip` | `100dvh` Safe-Area 刘海安全区适配 + 自动调用 `Telegram.WebApp.ready()` / `expand()` 展开视口 |
+| **`standard`** | 自托管 H5 / Cloudflare Pages / Vercel / Nginx | `build/web-h5`，`br-gz`（加 `--zip` 时输出 `<out>/dist/godottsx-web-h5-standard.zip`） | 自动生成 `_headers`、`vercel.json`、`nginx-brotli.conf` 与 PWA `manifest.webmanifest` |
+| **`itch`** | Itch.io HTML5 容器 | `build/web-h5-itch`，`gz` + `<out>/dist/godottsx-web-h5-itch.zip` | 100% 相对 `./` 路径，零服务器配置，浏览器原生 `DecompressionStream('gzip')` 流式解压 |
+| **`poki`** | Poki / CrazyGames 门户 iframe | `build/web-h5-poki`，`gz` + `<out>/dist/godottsx-web-h5-poki.zip` | 方向键/空格防父页面滚动穿透 + 严格 CSP 零内联启动壳 |
+| **`discord`** | Discord Activities 容器 | `build/web-h5-discord`，`gz` + `<out>/dist/godottsx-web-h5-discord.zip` | 100% 严格 CSP（`script-src 'self' 'wasm-unsafe-eval'`、零内联 `<script>`、零 `eval()` / `new Function()`） |
+| **`telegram`** | Telegram Mini Apps WebView | `build/web-h5-telegram`，`gz` + `<out>/dist/godottsx-web-h5-telegram.zip` | `100dvh` Safe-Area 刘海安全区适配 + 自动调用 `Telegram.WebApp.ready()` / `expand()` 展开视口 |
 
 ```bash
 # 1. 自托管 CDN / Cloudflare Pages / Nginx：输出 Brotli + Gzip 双流式包与服务端压缩头模板

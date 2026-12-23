@@ -2106,13 +2106,9 @@ function resolveGodotEditorExecutable(explicitGodotBin, repoRoot) {
     process.env.GODOT_WINDOWS_EDITOR,
     effectiveRoot ? path.join(effectiveRoot, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64_console.exe") : "",
     effectiveRoot ? path.join(effectiveRoot, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe") : "",
-    "D:/Godot_v4.6.2/Godot_v4.6.2-stable_win64_console.exe",
-    "D:/Godot_v4.6.2/Godot_v4.6.2-stable_win64.exe",
     effectiveRoot ? path.join(effectiveRoot, ".tools/godot-4.6.2-stable/Godot_v4.6.2-stable_win64_console.exe") : "",
     effectiveRoot ? path.join(effectiveRoot, ".tools/godot-4.6.2-stable/Godot_v4.6.2-stable_win64.exe") : "",
     effectiveRoot ? path.join(effectiveRoot, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe") : "",
-    "D:/soft/Godot_v4.6.2-stable_win64/Godot_v4.6.2-stable_win64_console.exe",
-    "D:/soft/Godot_v4.6.2-stable_win64/Godot_v4.6.2-stable_win64.exe",
     "godot",
   ].filter(Boolean);
   for (const cand of candidates) {

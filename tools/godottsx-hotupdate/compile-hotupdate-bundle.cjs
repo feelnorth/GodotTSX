@@ -5,7 +5,6 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { compileProjectTypedTsBytecode } = require("./compile-typed-ts-bytecode.cjs");
-const { buildHotUpdateWasmArtifacts } = require("./build-hotupdate-wasm-vm.cjs");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 const { parseTsAuthoringScriptMetadata } = require("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
 const { installGodotTSXGodotSdkModules } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
@@ -75,16 +74,61 @@ function createWasmStandAloneImports(getMemory, hostBridge = {}) {
   };
 }
 
-let cachedCompilerInstance = null;
+const cachedCompilerInstances = new Map();
+
+function canBuildHotUpdateWasmFromSource(repoRoot) {
+  const sourceBuilderPath = path.join(__dirname, "build-hotupdate-wasm-vm.cjs");
+  const nativeVmSrcDir = path.join(repoRoot, "native", "godottsx_hotupdate_vm");
+  return fs.existsSync(sourceBuilderPath) && fs.existsSync(nativeVmSrcDir);
+}
 
 function getOrLoadQjsCompilerWasm(repoRoot) {
-  if (cachedCompilerInstance) return cachedCompilerInstance;
-  const compilerWasmPath = path.join(repoRoot, "tools", "godottsx-hotupdate", "bin", "qjs_compiler.wasm");
+  const resolvedRoot = path.resolve(repoRoot || defaultRoot);
+  const compilerWasmPath = path.join(resolvedRoot, "tools", "godottsx-hotupdate", "bin", "qjs_compiler.wasm");
   if (!fs.existsSync(compilerWasmPath)) {
-    buildHotUpdateWasmArtifacts({ root: repoRoot });
+    cachedCompilerInstances.delete(compilerWasmPath);
+    if (canBuildHotUpdateWasmFromSource(resolvedRoot)) {
+      const { buildHotUpdateWasmArtifacts } = require("./build-hotupdate-wasm-vm.cjs");
+      buildHotUpdateWasmArtifacts({ root: resolvedRoot });
+    }
+    if (!fs.existsSync(compilerWasmPath)) {
+      throw new Error(
+        `当前工具链缺少预编译热更新字节码编译器（tools/godottsx-hotupdate/bin/qjs_compiler.wasm）：${compilerWasmPath}。` +
+          "独立工具链不执行源码编译回退，请重新安装或恢复完整 godottsx-toolchain 归档。",
+      );
+    }
+  }
+  const stat = fs.statSync(compilerWasmPath);
+  if (!stat.isFile() || stat.size <= 0) {
+    cachedCompilerInstances.delete(compilerWasmPath);
+    throw new Error(
+      `预编译热更新字节码编译器文件无效或为空（tools/godottsx-hotupdate/bin/qjs_compiler.wasm）：${compilerWasmPath}。`,
+    );
+  }
+  if (cachedCompilerInstances.has(compilerWasmPath)) {
+    return cachedCompilerInstances.get(compilerWasmPath);
   }
   const wasmBytes = fs.readFileSync(compilerWasmPath);
-  const mod = new WebAssembly.Module(wasmBytes);
+  let mod;
+  try {
+    mod = new WebAssembly.Module(wasmBytes);
+  } catch (error) {
+    throw new Error(
+      `预编译热更新字节码编译器（tools/godottsx-hotupdate/bin/qjs_compiler.wasm）无法作为 WebAssembly.Module 加载：${error.message}`,
+    );
+  }
+  const exportMap = new Map(WebAssembly.Module.exports(mod).map((e) => [e.name, e.kind]));
+  if (
+    exportMap.get("memory") !== "memory" ||
+    exportMap.get("jb_qjs_compile_commonjs_bytecode") !== "function" ||
+    exportMap.get("jb_hu_init") !== "function" ||
+    exportMap.get("jb_hu_alloc") !== "function" ||
+    exportMap.get("jb_hu_free") !== "function"
+  ) {
+    throw new Error(
+      `预编译热更新字节码编译器（tools/godottsx-hotupdate/bin/qjs_compiler.wasm）缺少必需编译器导出接口。`,
+    );
+  }
   let instRef = null;
   const inst = new WebAssembly.Instance(
     mod,
@@ -98,7 +142,7 @@ function getOrLoadQjsCompilerWasm(repoRoot) {
   if (rc !== 0) {
     throw new Error(`初始化 QuickJS 字节码编译器失败: rc=${rc}`);
   }
-  cachedCompilerInstance = inst;
+  cachedCompilerInstances.set(compilerWasmPath, inst);
   return inst;
 }
 

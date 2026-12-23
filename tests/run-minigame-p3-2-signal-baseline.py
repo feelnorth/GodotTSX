@@ -270,7 +270,12 @@ function endCollect(): { ids: number[]; insts: any[] } {
   return out;
 }
 
-function findSceneParentAndRuntimePath(): { parent: Node; runtimeRel: string } {
+function findSceneParentAndRuntimePath(): {
+  parent: Node;
+  runtimeRel: string;
+  manifestPath: string;
+} {
+  const defaultManifestPath = "res://game-ts/godottsx.bundle.json";
   const tree = Engine.getMainLoop() as SceneTree;
   const root = tree.getRoot();
   const queue: Node[] = [root];
@@ -281,12 +286,37 @@ function findSceneParentAndRuntimePath(): { parent: Node; runtimeRel: string } {
       const ch = cur.getChild(i);
       if (!ch) continue;
       if (String(ch.name) === "GodotTSXRuntime") {
-        return { parent: cur, runtimeRel: "../../GodotTSXRuntime" };
+        const snap: any = (ch as any).call("get_runtime_snapshot");
+        if (!snap || typeof snap !== "object" || Array.isArray(snap)) {
+          throw new TypeError("P32A_MANIFEST_SNAPSHOT_INVALID: expected Dictionary/object from get_runtime_snapshot");
+        }
+        const lbm: any =
+          typeof snap.get === "function" ? snap.get("loadedBundleManifest") : snap.loadedBundleManifest;
+        let manifestPath = defaultManifestPath;
+        if (lbm !== null && lbm !== undefined) {
+          if (typeof lbm !== "object" || Array.isArray(lbm)) {
+            throw new TypeError("P32A_MANIFEST_SNAPSHOT_INVALID: expected Dictionary/object for loadedBundleManifest");
+          }
+          const rawManifestPath: any =
+            typeof lbm.get === "function" ? lbm.get("manifestPath") : lbm.manifestPath;
+          if (rawManifestPath !== null && rawManifestPath !== undefined) {
+            if (typeof rawManifestPath !== "string") {
+              throw new TypeError(
+                "P32A_MANIFEST_PATH_INVALID_TYPE: expected string manifestPath, got " + typeof rawManifestPath
+              );
+            }
+            const trimmed = rawManifestPath.trim();
+            if (trimmed.length > 0) {
+              manifestPath = trimmed;
+            }
+          }
+        }
+        return { parent: cur, runtimeRel: "../../GodotTSXRuntime", manifestPath };
       }
       queue.push(ch);
     }
   }
-  return { parent: root, runtimeRel: "../../GodotTSXRuntime" };
+  return { parent: root, runtimeRel: "../../GodotTSXRuntime", manifestPath: defaultManifestPath };
 }
 
 interface MountedHandle {
@@ -309,7 +339,7 @@ function createBaseNode(baseClass: string): any {
 
 function mountGdClass(className: string, baseClass: string, enableProcess: boolean): MountedHandle {
   teardownActive();
-  const { parent, runtimeRel } = findSceneParentAndRuntimePath();
+  const { parent, runtimeRel, manifestPath } = findSceneParentAndRuntimePath();
   const container = new Node3D();
   container.name = "P32aMount_" + className;
   parent.addChild(container);
@@ -319,7 +349,9 @@ function mountGdClass(className: string, baseClass: string, enableProcess: boole
       className +
       "', base: '" +
       baseClass +
-      "', manifest: 'res://game-ts/godottsx.bundle.json', runtime: '" +
+      "', manifest: " +
+      JSON.stringify(manifestPath) +
+      ", runtime: '" +
       runtimeRel +
       "' })",
     "export class " + className + " extends GodotBehaviour {",
@@ -1422,25 +1454,137 @@ def make_handler(wasm_path: Path, js_path: Path, web_h5_dir: Path, suite_dir: Pa
     return Handler
 
 
+RAW_COLOCATED_RESOLVER_JS = r"""
+const resolveRawColocatedHost = (root, expectedRuntimeId = 0) => {
+    const safeGet = (obj, key) => {
+        if (!obj || typeof obj !== "object") return undefined;
+        const desc = Object.getOwnPropertyDescriptor(obj, key);
+        if (desc) {
+            if ("value" in desc) return desc.value;
+            if (typeof desc.get === "function") {
+                const src = String(desc.get);
+                if (src.indexOf("abort(") >= 0 || src.indexOf("was not exported") >= 0) return undefined;
+                try { return obj[key]; } catch (_e) { return undefined; }
+            }
+            return undefined;
+        }
+        try { return obj[key]; } catch (_e) { return undefined; }
+    };
+    const getFn = (bag, name) => {
+        if (!bag || typeof bag !== "object") return null;
+        const fn = safeGet(bag, name) || safeGet(bag, "_" + name);
+        return typeof fn === "function" ? fn : null;
+    };
+    const hasColocated = (bag) =>
+        Boolean(getFn(bag, "jb_hu_init") && getFn(bag, "jb_hu_alloc") && getFn(bag, "jb_hu_load_jse"));
+    const getRid = (bag) => {
+        const ridFn = getFn(bag, "godottsx_typed_abi_runtime_id");
+        if (!ridFn) return 0;
+        try { return Number(ridFn()) >>> 0; } catch (_e) { return 0; }
+    };
+    const buildEntry = (candidate, hostMain, bag, rid) => ({
+        host: candidate,
+        mainModule: hostMain,
+        rawExports: bag,
+        runtimeId: rid,
+        getFn: (name) => getFn(bag, name),
+        getMemoryBuffer: () => {
+            const memCandidates = [
+                safeGet(bag, "memory"),
+                safeGet(candidate, "HEAPU8"),
+                safeGet(hostMain, "HEAPU8"),
+                safeGet(candidate, "wasmMemory"),
+                safeGet(hostMain, "wasmMemory"),
+                safeGet(candidate, "memory"),
+                safeGet(hostMain, "memory"),
+                safeGet(candidate, "HEAP8"),
+                safeGet(hostMain, "HEAP8"),
+            ];
+            for (let j = 0; j < memCandidates.length; j += 1) {
+                const c = memCandidates[j];
+                if (!c) continue;
+                if (c instanceof ArrayBuffer) return c;
+                if (c.buffer instanceof ArrayBuffer) return c.buffer;
+            }
+            return null;
+        },
+    });
+    const r = root || globalThis;
+    const gg = r && (safeGet(r, "GameGlobal") || safeGet(r, "$global"));
+    const eng = r && safeGet(r, "__engine");
+    const ggEng = gg && safeGet(gg, "__engine");
+    const hosts = [
+        r && safeGet(r, "__godottsxGodotWasmModule"),
+        r && safeGet(r, "__godottsxGodotModule"),
+        eng && safeGet(eng, "module"),
+        gg && safeGet(gg, "__godottsxGodotWasmModule"),
+        gg && safeGet(gg, "__godottsxGodotModule"),
+        ggEng && safeGet(ggEng, "module"),
+    ];
+    const wantRid = Number(expectedRuntimeId) >>> 0;
+    const probePass = (allowFlat) => {
+        let unreadyFallback = null;
+        for (let i = 0; i < hosts.length; i += 1) {
+            const candidate = hosts[i];
+            if (!candidate || typeof candidate !== "object") continue;
+            const mainMod = safeGet(candidate, "mainModule");
+            const hostMain = (mainMod && typeof mainMod === "object") ? mainMod : candidate;
+            const rawCandRid = safeGet(candidate, "runtimeId");
+            const candRid = (typeof rawCandRid === "number" && rawCandRid > 0) ? (rawCandRid >>> 0) : getRid(candidate);
+            const probes = allowFlat
+                ? [{ bag: candidate, fromMain: false }]
+                : [
+                    { bag: safeGet(candidate, "__godottsxStaticWasmExports"), fromMain: false },
+                    { bag: safeGet(candidate, "exports"), fromMain: false },
+                    { bag: safeGet(candidate, "wasmExports"), fromMain: false },
+                    { bag: mainMod && safeGet(mainMod, "__godottsxStaticWasmExports"), fromMain: true },
+                    { bag: mainMod && safeGet(mainMod, "wasmExports"), fromMain: true },
+                    { bag: mainMod && safeGet(mainMod, "asm"), fromMain: true },
+                ];
+            for (let p = 0; p < probes.length; p += 1) {
+                const { bag, fromMain } = probes[p];
+                if (!hasColocated(bag)) continue;
+                const rid = getRid(bag);
+                if (fromMain && candRid > 0 && rid !== candRid) continue;
+                if (wantRid > 0) {
+                    if (rid === wantRid) return buildEntry(candidate, hostMain, bag, rid);
+                    continue;
+                }
+                if (rid > 0) return buildEntry(candidate, hostMain, bag, rid);
+                if (!unreadyFallback) unreadyFallback = buildEntry(candidate, hostMain, bag, rid);
+            }
+        }
+        return unreadyFallback;
+    };
+    const fromTable = probePass(false);
+    if (fromTable && (wantRid > 0 || fromTable.runtimeId > 0)) return fromTable;
+    const fromFlat = probePass(true);
+    if (fromFlat && (wantRid > 0 || fromFlat.runtimeId > 0)) return fromFlat;
+    return fromTable || fromFlat;
+};
+"""
+
+RAW_COLOCATED_WAIT_JS = "() => {\n" + RAW_COLOCATED_RESOLVER_JS + """
+    const resolved = resolveRawColocatedHost(globalThis);
+    return Boolean(resolved && resolved.runtimeId > 0);
+}"""
+
+
 def run_browser_session(page, base: str, pack_mode: str, diag_mode: bool) -> dict:
     page_errors: list[str] = []
     page.on("pageerror", lambda err: page_errors.append(str(err)))
 
     page.goto(f"{base}/index.html", wait_until="domcontentloaded", timeout=60000)
     page.wait_for_function(
-        """() => {
-            const m = globalThis.__godottsxGodotWasmModule || globalThis.__godottsxGodotModule;
-            const exp = m && m.__godottsxStaticWasmExports;
-            if (!exp || typeof exp.jb_hu_init !== "function") return false;
-            const ridFn = exp.godottsx_typed_abi_runtime_id || exp._godottsx_typed_abi_runtime_id;
-            return typeof ridFn === "function" ? (ridFn() >>> 0) > 0 : true;
-        }""",
+        RAW_COLOCATED_WAIT_JS,
         timeout=90000,
     )
     page.add_script_tag(url=f"{base}/__client/hotupdate-wasm-client.browser.js")
 
     result = page.evaluate(
-        """async ({ packMode, diagMode }) => {
+        "async ({ packMode, diagMode }) => {\n"
+        + RAW_COLOCATED_RESOLVER_JS
+        + """
             const { MiniGameDualHotUpdateVm } = globalThis.__godottsxHotUpdateClient;
             const load = async (suffix) => {
                 const r = await fetch(`/__suite/p32a.${suffix}`);
@@ -1452,22 +1596,32 @@ def run_browser_session(page, base: str, pack_mode: str, diag_mode: bool) -> dic
                 throw new Error("NOT_COLOCATED_VM: fixture did not instantiate colocated dual VM");
             }
             const exp = vm.exports;
-            const mod = globalThis.__godottsxGodotWasmModule || globalThis.__godottsxGodotModule;
-            const rawExp = (mod && mod.__godottsxStaticWasmExports) || exp;
+            const vmRid = typeof exp.godottsx_typed_abi_runtime_id === "function"
+                ? (Number(exp.godottsx_typed_abi_runtime_id()) >>> 0)
+                : 0;
+            if (vmRid <= 0) {
+                throw new Error("COLOCATED_RUNTIME_ID_MISSING: colocated VM runtimeId <= 0");
+            }
+            const resolved = resolveRawColocatedHost(globalThis, vmRid);
+            if (!resolved) {
+                throw new Error(`RAW_COLOCATED_EXPORTS_MISSING: unable to resolve raw colocated WASM exports (expectedRuntimeId=${vmRid})`);
+            }
             const dec = new TextDecoder("utf-8");
             const readCStr = (ptr) => {
                 if (!ptr) return "";
-                const u8 = new Uint8Array((rawExp.memory || exp.memory).buffer);
+                const buf = resolved.getMemoryBuffer();
+                if (!buf) throw new Error("RAW_COLOCATED_MEMORY_MISSING: unable to read WASM linear memory");
+                const u8 = new Uint8Array(buf);
                 let end = ptr >>> 0;
                 while (end < u8.length && u8[end] !== 0) end++;
                 return dec.decode(u8.subarray(ptr >>> 0, end));
             };
             const readLastError = () => {
-                const fn = rawExp.jb_hu_get_last_error || exp.jb_hu_get_last_error;
-                return typeof fn === "function" ? readCStr(fn()) : "";
+                const fn = resolved.getFn("jb_hu_get_last_error");
+                return fn ? readCStr(fn()) : "";
             };
-            const diagCtrl = rawExp.jb_hu_p3_diag_control || rawExp._jb_hu_p3_diag_control;
-            const diagJson = rawExp.jb_hu_p3_diag_json || rawExp._jb_hu_p3_diag_json;
+            const diagCtrl = resolved.getFn("jb_hu_p3_diag_control");
+            const diagJson = resolved.getFn("jb_hu_p3_diag_json");
             const hasDiagCtrl = typeof diagCtrl === "function";
             const hasDiagJson = typeof diagJson === "function";
             const hasAnyDiag = hasDiagCtrl || hasDiagJson;

@@ -264,7 +264,7 @@ function normalizePosixModuleId(request, parentId) {
   return id.endsWith(".js") ? id : id + ".js";
 }
 
-function collectProtectedNamesFromMetadata(scriptMetadataMap = {}, tsFiles = [], ts = null) {
+function collectProtectedNamesFromMetadata(scriptMetadataMap = {}, tsFiles = [], ts = null, jsModules = []) {
   const protectedNames = new Set(GODOT_PROTECTED_MEMBER_NAMES);
   for (const meta of Object.values(scriptMetadataMap || {})) {
     if (!meta || typeof meta !== "object") continue;
@@ -326,17 +326,84 @@ function collectProtectedNamesFromMetadata(scriptMetadataMap = {}, tsFiles = [],
               nonPrivateMembers.add(memberName);
             }
           }
+        } else if (ts.isPropertySignature(node) || ts.isMethodSignature(node)) {
+          if (node.name && ts.isIdentifier(node.name)) {
+            nonPrivateMembers.add(node.name.text);
+          }
         }
         ts.forEachChild(node, visit);
       };
       visit(sf);
     }
   }
+  // Scan all JS modules (including prebuilt vendor bundles like fl-framework and transpiled TS)
+  // so any non-`this` property access (`obj.prop`), object literal key, destructuring key,
+  // string-indexed access (`obj["prop"]`), or vendor class member is NEVER mangled by `this`-only renaming.
+  if (ts && Array.isArray(jsModules) && jsModules.length > 0 && mangleablePrivateMembers.size > 0) {
+    const projectTsJsIds = new Set();
+    for (const fileItem of tsFiles || []) {
+      if (fileItem && fileItem.relPath) {
+        projectTsJsIds.add(normalizePosixModuleId(String(fileItem.relPath).replace(/\.ts$/i, ".js"), ""));
+      }
+    }
+    for (const mod of jsModules) {
+      if (!mod || !mod.source) continue;
+      const isVendorJs = !projectTsJsIds.has(normalizePosixModuleId(mod.moduleId || "", ""));
+      const jsSf = ts.createSourceFile(
+        mod.moduleId || "module.js",
+        mod.source,
+        ts.ScriptTarget.ES2022,
+        true,
+        ts.ScriptKind.JS,
+      );
+      const visitJs = (node) => {
+        if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.name)) {
+          if (node.expression.kind !== ts.SyntaxKind.ThisKeyword) {
+            nonPrivateMembers.add(node.name.text);
+          }
+        } else if (ts.isPropertyAssignment(node) && node.name && ts.isIdentifier(node.name)) {
+          nonPrivateMembers.add(node.name.text);
+        } else if (ts.isShorthandPropertyAssignment(node) && node.name && ts.isIdentifier(node.name)) {
+          nonPrivateMembers.add(node.name.text);
+        } else if (ts.isBindingElement(node)) {
+          if (node.propertyName && ts.isIdentifier(node.propertyName)) {
+            nonPrivateMembers.add(node.propertyName.text);
+          } else if (!node.propertyName && ts.isIdentifier(node.name)) {
+            nonPrivateMembers.add(node.name.text);
+          }
+        } else if (
+          ts.isElementAccessExpression(node) &&
+          node.argumentExpression &&
+          ts.isStringLiteralLike(node.argumentExpression)
+        ) {
+          nonPrivateMembers.add(node.argumentExpression.text);
+        } else if (
+          isVendorJs &&
+          (ts.isPropertyDeclaration(node) ||
+            ts.isMethodDeclaration(node) ||
+            ts.isGetAccessorDeclaration(node) ||
+            ts.isSetAccessorDeclaration(node)) &&
+          node.name &&
+          ts.isIdentifier(node.name)
+        ) {
+          nonPrivateMembers.add(node.name.text);
+        }
+        ts.forEachChild(node, visitJs);
+      };
+      visitJs(jsSf);
+    }
+  }
   for (const pub of nonPrivateMembers) {
     mangleablePrivateMembers.delete(pub);
+    for (let c = 0; c < 4; c += 1) {
+      mangleablePrivateMembers.delete(`_jbf_${pub}_${c}`);
+    }
   }
   for (const prot of protectedNames) {
     mangleablePrivateMembers.delete(prot);
+    for (let c = 0; c < 4; c += 1) {
+      mangleablePrivateMembers.delete(`_jbf_${prot}_${c}`);
+    }
   }
 
   return { protectedNames, mangleablePrivateMembers };
@@ -511,6 +578,16 @@ function transformSingleModuleAst({
 
   function resolveLexicalMangled(node, name) {
     let cur = node;
+    // FunctionDeclaration.name and ClassDeclaration.name are declared in their enclosing parent scope,
+    // not inside the declaration's own parameter/body scope (avoids corrupting `function cmd(cmd)`).
+    if (
+      node &&
+      node.parent &&
+      ((ts.isFunctionDeclaration(node.parent) && node.parent.name === node) ||
+        (ts.isClassDeclaration(node.parent) && node.parent.name === node))
+    ) {
+      cur = node.parent.parent;
+    }
     while (cur) {
       const sc = scopeMap.get(cur);
       if (sc && sc.map.has(name)) {
@@ -1552,6 +1629,7 @@ function obfuscateAndMergeBusinessModules({
     scriptMetadataMap,
     projectTsSources,
     ts,
+    normalizedMods,
   );
   const privateMemberMap = new Map();
   for (const privName of mangleablePrivateMembers) {
@@ -1948,6 +2026,16 @@ function obfuscateHandwrittenSdkModuleAst({
 
   function resolveLexicalMangled(node, name) {
     let cur = node;
+    // FunctionDeclaration.name and ClassDeclaration.name are declared in their enclosing parent scope,
+    // not inside the declaration's own parameter/body scope (avoids corrupting `function cmd(cmd)`).
+    if (
+      node &&
+      node.parent &&
+      ((ts.isFunctionDeclaration(node.parent) && node.parent.name === node) ||
+        (ts.isClassDeclaration(node.parent) && node.parent.name === node))
+    ) {
+      cur = node.parent.parent;
+    }
     while (cur) {
       const sc = scopeMap.get(cur);
       if (sc && sc.map.has(name)) {

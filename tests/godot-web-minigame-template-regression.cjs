@@ -700,14 +700,19 @@ assert.strictEqual(hotSandbox.__receivedEvents.length, 1);
 assert.strictEqual(hotSandbox.__freedLocks, 3);
 
 const {
+  REQUIRED_COLOCATED_HOTUPDATE_EXPORTS,
+  REQUIRED_FAST_TYPED_ABI_EXPORTS,
+  REQUIRED_TYPED_ABI_EXPORTS,
   STATIC_TEMPLATE_ZIP_BY_PROFILE,
   WASM_OPT_MINIGAME_COMPAT_FEATURE_FLAGS,
   WEB_MINIGAME_PROFILE_FLAGS,
   WEB_MINIGAME_STATIC_SCONS_FLAGS,
+  assertWasmColocatedReleaseContract,
   assertWasmMiniGameFeatureCompat,
   ensureWebEmscriptenClockPatch,
   mergeSconsFlags,
   resolveBuildProfile,
+  validateStaticTemplateZip,
 } = require("../tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs");
 assert.strictEqual(resolveBuildProfile(["--profile=2d-ultra"]), "2d-ultra");
 assert.match(STATIC_TEMPLATE_ZIP_BY_PROFILE["2d-ultra"], /web_nothreads_release_2d_ultra\.zip$/);
@@ -795,6 +800,156 @@ try {
   assert.strictEqual(ensureWebEmscriptenClockPatch(fakeGodotSrcDir), false, "clock patch must be idempotent");
 } finally {
   fs.rmSync(fakeGodotSrcDir, { recursive: true, force: true });
+}
+
+// 默认 full 静态 Web 模板同址 24 项 jb_hu_* + 32 项 Typed/Fast 契约正负控（基于真实 WebAssembly.Module.exports）
+{
+  const clientSource = fs.readFileSync(
+    path.join(process.cwd(), "mini-game-host/shared-sdk/hotupdate-wasm-client.js"),
+    "utf8",
+  );
+  const colocatedBlock = clientSource.split("const COLOCATED_EXPORT_NAMES = [")[1].split("];")[0];
+  const clientColocatedNames = [...colocatedBlock.matchAll(/"(jb_hu_\w+)"/g)].map(m => m[1]).sort();
+  assert.strictEqual(clientColocatedNames.length, 24, "客户端同址契约应包含 24 个 jb_hu_* 函数。");
+  assert.deepStrictEqual(
+    [...REQUIRED_COLOCATED_HOTUPDATE_EXPORTS].sort(),
+    clientColocatedNames,
+    "构建器 REQUIRED_COLOCATED_HOTUPDATE_EXPORTS 必须与 hotupdate-wasm-client.js 逐项一致。",
+  );
+
+  function encodeUleb(value) {
+    const out = [];
+    let v = value >>> 0;
+    do {
+      let b = v & 0x7f;
+      v >>>= 7;
+      if (v !== 0) b |= 0x80;
+      out.push(b);
+    } while (v !== 0);
+    return Buffer.from(out);
+  }
+  function encodeSection(id, payload) {
+    return Buffer.concat([Buffer.from([id]), encodeUleb(payload.length), payload]);
+  }
+  function encodeName(str) {
+    const bytes = Buffer.from(str, "utf8");
+    return Buffer.concat([encodeUleb(bytes.length), bytes]);
+  }
+  function buildSyntheticExportWasm(fnExportNames, globalExportNames = []) {
+    const typePayload = Buffer.concat([encodeUleb(1), Buffer.from([0x60, 0x00, 0x00])]);
+    const funcPayload = Buffer.concat([encodeUleb(1), encodeUleb(0)]);
+    const globalEntries = globalExportNames.map(() => Buffer.from([0x7f, 0x00, 0x41, 0x00, 0x0b]));
+    const globalPayload = globalEntries.length > 0
+      ? Buffer.concat([encodeUleb(globalEntries.length), ...globalEntries])
+      : null;
+    const exportEntries = [
+      ...fnExportNames.map(name => Buffer.concat([encodeName(name), Buffer.from([0x00]), encodeUleb(0)])),
+      ...globalExportNames.map((name, idx) => Buffer.concat([encodeName(name), Buffer.from([0x03]), encodeUleb(idx)])),
+    ];
+    const exportPayload = Buffer.concat([encodeUleb(exportEntries.length), ...exportEntries]);
+    const body = Buffer.from([0x02, 0x00, 0x0b]);
+    const codePayload = Buffer.concat([encodeUleb(1), body]);
+    const parts = [
+      Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]),
+      encodeSection(1, typePayload),
+      encodeSection(3, funcPayload),
+    ];
+    if (globalPayload) parts.push(encodeSection(6, globalPayload));
+    parts.push(encodeSection(7, exportPayload));
+    parts.push(encodeSection(10, codePayload));
+    return Buffer.concat(parts);
+  }
+
+  const allTyped = [...REQUIRED_TYPED_ABI_EXPORTS, ...REQUIRED_FAST_TYPED_ABI_EXPORTS];
+  const allColocated = [...REQUIRED_COLOCATED_HOTUPDATE_EXPORTS];
+
+  // 正控：32 Typed/Fast + 24 jb_hu_* 全为 function 且无诊断导出
+  const validFullWasm = buildSyntheticExportWasm([...allTyped, ...allColocated]);
+  const validFullRes = assertWasmColocatedReleaseContract(validFullWasm, {
+    requireColocated: true,
+    forbidDiagnostics: true,
+    label: "synthetic-valid-full",
+  });
+  assert.strictEqual(validFullRes.typedAbiExportsCount, 32);
+  assert.strictEqual(validFullRes.colocatedExportsCount, 24);
+  assert.deepStrictEqual(validFullRes.diagnosticsFound, []);
+
+  // 负控 1：缺 1 个 jb_hu_* 同址函数必须拒绝
+  const missingOneColocatedWasm = buildSyntheticExportWasm([...allTyped, ...allColocated.slice(0, -1)]);
+  assert.throws(
+    () => assertWasmColocatedReleaseContract(missingOneColocatedWasm, {
+      requireColocated: true,
+      forbidDiagnostics: true,
+      label: "synthetic-missing-colocated",
+    }),
+    new RegExp(allColocated[allColocated.length - 1]),
+  );
+
+  // 负控 2：同名导出为非函数（global）必须拒绝，不可被仅查字符串或计数蒙混过关
+  const nonFunctionColocatedWasm = buildSyntheticExportWasm(
+    [...allTyped, ...allColocated.slice(1)],
+    [allColocated[0]],
+  );
+  assert.throws(
+    () => assertWasmColocatedReleaseContract(nonFunctionColocatedWasm, {
+      requireColocated: true,
+      forbidDiagnostics: true,
+      label: "synthetic-nonfunction-colocated",
+    }),
+    /非函数同名导出.*jb_hu_init\(global\)/,
+  );
+
+  // 负控 3：正式发布包包含诊断导出（p3_diag / record_api_signal）必须拒绝
+  const diagBuildWasm = buildSyntheticExportWasm([...allTyped, ...allColocated, "jb_hu_p3_diag_json"]);
+  assert.throws(
+    () => assertWasmColocatedReleaseContract(diagBuildWasm, {
+      requireColocated: true,
+      forbidDiagnostics: true,
+      label: "synthetic-diag-release",
+    }),
+    /jb_hu_p3_diag_json/,
+  );
+  const diagSignalWasm = buildSyntheticExportWasm([...allTyped, ...allColocated, "jb_hu_record_api_signal"]);
+  assert.throws(
+    () => assertWasmColocatedReleaseContract(diagSignalWasm, {
+      requireColocated: true,
+      forbidDiagnostics: true,
+      label: "synthetic-diag-signal",
+    }),
+    /jb_hu_record_api_signal/,
+  );
+
+  // 边界验证：不把正式同址或禁诊断要求无条件施加给专用诊断构建与 Lite 裁剪模板
+  const allowedDiagRes = assertWasmColocatedReleaseContract(diagBuildWasm, {
+    requireColocated: true,
+    forbidDiagnostics: false,
+    label: "synthetic-dedicated-diag",
+  });
+  assert.deepStrictEqual(allowedDiagRes.diagnosticsFound, ["jb_hu_p3_diag_json(function)"]);
+
+  const liteOnlyWasm = buildSyntheticExportWasm([...allTyped]);
+  const allowedLiteRes = assertWasmColocatedReleaseContract(liteOnlyWasm, {
+    requireColocated: false,
+    forbidDiagnostics: true,
+    label: "synthetic-lite",
+  });
+  assert.strictEqual(allowedLiteRes.typedAbiExportsCount, 32);
+  assert.strictEqual(allowedLiteRes.colocatedExportsCount, 0);
+
+  // 实物门禁：直接检验当前仓库默认 full 静态 Web 模板 ZIP，防止退回缺同址导出的旧模板
+  const defaultFullTemplateZip = STATIC_TEMPLATE_ZIP_BY_PROFILE.full;
+  if (fs.existsSync(defaultFullTemplateZip)) {
+    const zipReport = validateStaticTemplateZip(defaultFullTemplateZip, {
+      profile: "full",
+      requireColocated: true,
+      forbidDiagnostics: true,
+      label: "默认 full 静态 Web 模板 ZIP",
+    });
+    assert.strictEqual(zipReport.singleWasm, true);
+    assert.strictEqual(zipReport.typedAbiExportsCount, 32);
+    assert.strictEqual(zipReport.colocatedExportsCount, 24);
+    assert.deepStrictEqual(zipReport.diagnosticsFound, []);
+  }
 }
 
 console.log("Godot Web mini-game template regression passed.");

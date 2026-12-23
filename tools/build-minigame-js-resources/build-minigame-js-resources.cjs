@@ -2,12 +2,53 @@ const childProcess = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const {
-  selectProjectPureAotFiles,
-  compileProjectAotWasm,
-} = require("../godottsx-aot/compile-ts-aot.cjs");
-const { buildWasmModules, writeWasmAudit } = require("../godottsx-aot/wasm-module-fallback.cjs");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
+
+function loadOptionalAotCompilerModules(root) {
+  const compilePath = path.join(root, "tools", "godottsx-aot", "compile-ts-aot.cjs");
+  const fallbackPath = path.join(root, "tools", "godottsx-aot", "wasm-module-fallback.cjs");
+  if (!fs.existsSync(compilePath) || !fs.existsSync(fallbackPath)) {
+    return null;
+  }
+  const { selectProjectPureAotFiles, compileProjectAotWasm } = require(compilePath);
+  const { buildWasmModules, writeWasmAudit } = require(fallbackPath);
+  return {
+    selectProjectPureAotFiles,
+    compileProjectAotWasm,
+    buildWasmModules,
+    writeWasmAudit,
+  };
+}
+
+function collectRawSourceTsFiles(sourceDir) {
+  const results = [];
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.name === "node_modules" || ent.name === "dist" || ent.name === "build" || ent.name.startsWith(".")) {
+        continue;
+      }
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        walk(full);
+      } else if (ent.isFile() && ent.name.endsWith(".ts") && !ent.name.endsWith(".d.ts")) {
+        const relPath = path.relative(sourceDir, full).replace(/\\/g, "/");
+        const sourceText = fs.readFileSync(full, "utf8");
+        results.push({ relPath, absPath: full, sourceText });
+      }
+    }
+  };
+  walk(sourceDir);
+  return results;
+}
+
+function isExplicitAotSourceFile(fileInfo) {
+  const norm = String(fileInfo && fileInfo.relPath || "").replace(/\\/g, "/");
+  if (norm.endsWith(".d.ts")) return false;
+  if (norm.endsWith(".aot.ts")) return true;
+  const head = String(fileInfo && fileInfo.sourceText || "").slice(0, 512);
+  return /^\s*\/\/\s*@godottsx-aot\b/m.test(head);
+}
 
 const NATIVE_CONTAINER_CONSTRUCTORS = Object.freeze([
   "GodotArray",
@@ -81,6 +122,7 @@ function buildMiniGameJsResources(options = {}) {
   const { validateProjectHooks } = require("../godottsx-script-metadata/lifecycle-migration.cjs");
   const { scanAllProjectTsFiles } = require("../godottsx-script-metadata/project-typescript.cjs");
   validateProjectHooks(scanAllProjectTsFiles(sourceDir));
+  assertCompiledBundleResourcesComplete(sourceDir, { root });
   fs.mkdirSync(outputDir, { recursive: true });
 
   const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-minigame-resources-"));
@@ -133,26 +175,14 @@ function buildMiniGameJsResources(options = {}) {
   }
 }
 
-function collectSourceAotTsFiles(root, sourceDir, options = {}, onFallback) {
+function collectSourceAotTsFiles(root, sourceDir, options = {}, onFallback, aotModules = null) {
   const autoAotEnabled = options.autoAot !== false;
-  const results = [];
-  const walk = (dir) => {
-    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (ent.name === "node_modules" || ent.name === "dist" || ent.name === "build" || ent.name.startsWith(".")) {
-        continue;
-      }
-      const full = path.join(dir, ent.name);
-      if (ent.isDirectory()) {
-        walk(full);
-      } else if (ent.isFile() && ent.name.endsWith(".ts") && !ent.name.endsWith(".d.ts")) {
-        const relPath = path.relative(sourceDir, full).replace(/\\/g, "/");
-        const sourceText = fs.readFileSync(full, "utf8");
-        results.push({ relPath, absPath: full, sourceText });
-      }
-    }
-  };
-  walk(sourceDir);
-  return selectProjectPureAotFiles(root, sourceDir, results, autoAotEnabled, onFallback);
+  const results = collectRawSourceTsFiles(sourceDir);
+  const resolvedAot = aotModules || loadOptionalAotCompilerModules(root);
+  if (!resolvedAot) {
+    throw new Error("当前工具链未包含可选 AOT 编译器模块（tools/godottsx-aot）。");
+  }
+  return resolvedAot.selectProjectPureAotFiles(root, sourceDir, results, autoAotEnabled, onFallback);
 }
 
 function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options) {
@@ -177,15 +207,29 @@ function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options)
       rewrittenModules: entries.map(([relJs]) => relJs),
     };
   }
+  const aotModules = loadOptionalAotCompilerModules(root);
+  if (!aotModules) {
+    const rawTsFiles = collectRawSourceTsFiles(sourceDir);
+    const explicitAotFiles = rawTsFiles.filter(isExplicitAotSourceFile).map((file) => file.relPath);
+    if (explicitAotFiles.length > 0 || (options && options.requireAot === true)) {
+      const detail = explicitAotFiles.length > 0 ? explicitAotFiles.join(", ") : sourceDir;
+      throw new Error(
+        `当前独立工具链未包含可选 AOT Wasm 编译器（tools/godottsx-aot），无法编译 AOT 模块：${detail}。` +
+          "请改用预编译 JS bundle，或在完整源码仓库工具链中启用 AOT 编译。",
+      );
+    }
+    fs.rmSync(outWasmPath, { force: true });
+    return null;
+  }
   const fallbackScripts = [];
   const onFallback = (file, reason) => fallbackScripts.push({ file: file.relPath, diagnostics: [{ reason }] });
-  const candidates = collectSourceAotTsFiles(root, sourceDir, options, onFallback);
-  const { files: aotFiles, result: wasmRes } = buildWasmModules(candidates, files => compileProjectAotWasm({
+  const candidates = collectSourceAotTsFiles(root, sourceDir, options, onFallback, aotModules);
+  const { files: aotFiles, result: wasmRes } = aotModules.buildWasmModules(candidates, files => aotModules.compileProjectAotWasm({
     repoRoot: root,
     aotFiles: files,
     wasmBootstrapPath: options?.wasmBootstrapPath || "/godottsx_minigame_js_resources/godottsx_aot.wasm",
   }), onFallback);
-  const auditPath = writeWasmAudit(sourceDir, "minigame", aotFiles, fallbackScripts);
+  const auditPath = aotModules.writeWasmAudit(sourceDir, "minigame", aotFiles, fallbackScripts);
   if (!wasmRes.hasAotModules) {
     fs.rmSync(outWasmPath, { force: true });
     return null;
@@ -217,7 +261,53 @@ function installCommonJsPackageBoundary(outputDir) {
   );
 }
 
+function runInProcessTypeScriptCompile(root, sourceDir, buildDir, tsconfigPath) {
+  const tsLibPath = path.join(root, "node_modules", "typescript");
+  if (!fs.existsSync(tsLibPath)) {
+    throw new Error(`独立工具链缺少内建 TypeScript 编译器依赖：${tsLibPath}。`);
+  }
+  const ts = require(tsLibPath);
+  const configRead = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
+  if (configRead.error) {
+    const message = ts.flattenDiagnosticMessageText(configRead.error.messageText, "\n");
+    throw new Error(`TypeScript 小游戏项目配置读取失败：${tsconfigPath}：${message}`);
+  }
+  const parsed = ts.parseJsonConfigFileContent(
+    configRead.config,
+    ts.sys,
+    path.dirname(tsconfigPath),
+    {
+      outDir: buildDir,
+      rootDir: sourceDir,
+      noEmit: false,
+    },
+    tsconfigPath,
+  );
+  const program = ts.createProgram({
+    rootNames: parsed.fileNames,
+    options: parsed.options,
+  });
+  const emitResult = program.emit();
+  const diagnostics = ts
+    .getPreEmitDiagnostics(program)
+    .concat(emitResult.diagnostics)
+    .filter((diag) => diag.category === ts.DiagnosticCategory.Error);
+  if (diagnostics.length > 0 || emitResult.emitSkipped) {
+    const summary = diagnostics
+      .slice(0, 8)
+      .map((diag) => ts.flattenDiagnosticMessageText(diag.messageText, "\n"))
+      .join("\n");
+    throw new Error(`TypeScript 小游戏资源构建失败：${summary || "编译未生成输出"}。`);
+  }
+}
+
 function runTsc(root, sourceDir, buildDir, tsconfigPath) {
+  const localTypeScriptBin = path.join(root, "node_modules", "typescript", "bin", "tsc");
+  const localTypeScriptLib = path.join(root, "node_modules", "typescript", "lib", "typescript.js");
+  if (!fs.existsSync(localTypeScriptBin) && fs.existsSync(localTypeScriptLib)) {
+    runInProcessTypeScriptCompile(root, sourceDir, buildDir, tsconfigPath);
+    return;
+  }
   const result = runFirstAvailableTsc(root, ["-p", tsconfigPath, "--outDir", buildDir, "--rootDir", sourceDir]);
   if (result.stdout) {
     process.stdout.write(result.stdout);
@@ -421,6 +511,30 @@ function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
 
 function installGodotTSXGodotSdkModules(root, outputDir, resources, options = {}) {
   const bindingProfile = resolveBindingProfile(options.bindingProfile);
+  const sourceSdkEntry = path.join(root, "js-core", "index.ts");
+  if (!fs.existsSync(sourceSdkEntry)) {
+    const { installStandalonePrebuiltSdkModules } = require("./standalone-sdk.cjs");
+    return installStandalonePrebuiltSdkModules(
+      root,
+      outputDir,
+      resources,
+      {
+        ...options,
+        bindingProfile,
+      },
+      {
+        CORE_MINIGAME_KEPT_GODOT_CLASSES,
+        SHADOWED_JS_GLOBAL_CLASS_SET,
+        assertInside,
+        assertNativeContainerConstructorsGenerated,
+        createLazyMiniGameGodotClassesSource,
+        normalizePath,
+        pushUniqueResource,
+        resolveBindingProfile,
+        speedDirectNativeConstructorExportsSource,
+      },
+    );
+  }
   const slimContext = options.slimMiniGameGeneratedSdk === true
     ? createMiniGameGeneratedSdkSlimContext(root, outputDir, resources, {
       sourceDir: options.sourceDir,
@@ -908,11 +1022,14 @@ function loadSpeedTypedIds() {
 }
 
 function resolveBindingProfile(value) {
-  const profile = value === undefined || value === null || value === "" ? "compact" : String(value);
-  if (!VALID_BINDING_PROFILES.has(profile)) {
-    throw new Error(`小游戏 JS 资源 binding profile 无效：${profile}；只允许 compact 或 speed。`);
+  const raw =
+    value === undefined || value === null || value === ""
+      ? String(process.env.GODOTTSX_BINDING_PROFILE || "").trim() || "compact"
+      : String(value);
+  if (!VALID_BINDING_PROFILES.has(raw)) {
+    throw new Error(`小游戏 JS 资源 binding profile 无效：${raw}；只允许 compact 或 speed。`);
   }
-  return profile;
+  return raw;
 }
 
 function materializeSpeedOnlyGeneratedSource(sourceText, bindingProfile) {
@@ -1785,7 +1902,276 @@ function slimTranspiledSdkDirectoryForProject(root, projectDir, sdkParentDir, op
   };
 }
 
+function isManagedGodotTsxSdkModule(relPath) {
+  const normalized = String(relPath || "").replace(/\\/g, "/").replace(/^(?:\.\/)+/, "");
+  return (
+    normalized === "godottsx" ||
+    normalized.startsWith("godottsx/") ||
+    normalized === "node_modules/godottsx" ||
+    normalized.startsWith("node_modules/godottsx/")
+  );
+}
+
+function normalizeBundleManifestRelativePath(rawPath, fieldLabel) {
+  if (typeof rawPath !== "string" || !rawPath.trim()) {
+    throw new Error(`项目业务包清单字段 ${fieldLabel} 无效（必须为非空相对路径）。请重新构建项目 bundle（例如执行 godottsx bundle --release）。`);
+  }
+  const slashNorm = rawPath.trim().replace(/\\/g, "/");
+  if (slashNorm.startsWith("/") || /^[A-Za-z]:\//.test(slashNorm) || path.isAbsolute(rawPath.trim())) {
+    throw new Error(`项目业务包清单字段 ${fieldLabel} 不得使用绝对路径：${rawPath}。请重新构建项目 bundle（例如执行 godottsx bundle --release）。`);
+  }
+  const stripped = slashNorm.replace(/^(?:\.\/)+/, "");
+  const normalized = path.posix.normalize(stripped);
+  if (!normalized || normalized === "." || normalized === ".." || normalized.startsWith("../")) {
+    throw new Error(`项目业务包清单字段 ${fieldLabel} 包含越界路径：${rawPath}。请重新构建项目 bundle（例如执行 godottsx bundle --release）。`);
+  }
+  return normalized;
+}
+
+function collectStaticRelativeModuleSpecifiers(ts, sourceText, relPath) {
+  const specifiers = [];
+  const sourceFile = ts.createSourceFile(
+    relPath,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.JS,
+  );
+  const record = (literalNode) => {
+    if (!literalNode || !ts.isStringLiteralLike(literalNode)) {
+      return;
+    }
+    const text = String(literalNode.text || "").trim();
+    if (text === "." || text === ".." || text.startsWith("./") || text.startsWith("../")) {
+      specifiers.push(text);
+    }
+  };
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && node.arguments.length >= 1) {
+      const expr = node.expression;
+      if (
+        (ts.isIdentifier(expr) && expr.text === "require") ||
+        expr.kind === ts.SyntaxKind.ImportKeyword
+      ) {
+        record(node.arguments[0]);
+      }
+    } else if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
+      record(node.moduleSpecifier);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return specifiers;
+}
+
+function resolveStaticRelativeBundleTarget(resolvedSourceDir, callerRel, specifier) {
+  const callerDir = path.posix.dirname(callerRel);
+  const joined = path.posix.normalize(path.posix.join(callerDir === "." ? "" : callerDir, specifier));
+  if (joined === ".." || joined.startsWith("../")) {
+    throw new Error(
+      `项目业务包模块 ${callerRel} 引用了超出 bundle 目录的相对路径：${specifier}。` +
+        "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+    );
+  }
+  const cleanJoined = joined === "." ? "" : joined.replace(/^(?:\.\/)+/, "");
+  if (cleanJoined && isManagedGodotTsxSdkModule(cleanJoined)) {
+    return { skippedManagedSdk: true, relPath: cleanJoined, absPath: "" };
+  }
+  const hasExplicitExt = /\.(?:js|cjs|mjs|json)$/i.test(cleanJoined);
+  const candidates = hasExplicitExt
+    ? [cleanJoined]
+    : cleanJoined
+      ? [
+          cleanJoined,
+          `${cleanJoined}.js`,
+          `${cleanJoined}.cjs`,
+          `${cleanJoined}.json`,
+          `${cleanJoined}/index.js`,
+          `${cleanJoined}/index.cjs`,
+          `${cleanJoined}/index.json`,
+        ]
+      : ["index.js", "index.cjs", "index.json"];
+
+  for (const candidateRel of candidates) {
+    const absPath = path.resolve(resolvedSourceDir, candidateRel);
+    const relCheck = path.relative(resolvedSourceDir, absPath);
+    if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
+      continue;
+    }
+    if (fs.existsSync(absPath) && fs.statSync(absPath).isFile()) {
+      if (isManagedGodotTsxSdkModule(candidateRel)) {
+        return { skippedManagedSdk: true, relPath: candidateRel, absPath };
+      }
+      return { skippedManagedSdk: false, found: true, relPath: candidateRel, absPath };
+    }
+  }
+  const displayRel = hasExplicitExt ? cleanJoined : cleanJoined ? `${cleanJoined}.js` : "index.js";
+  return { skippedManagedSdk: false, found: false, relPath: displayRel, absPath: path.resolve(resolvedSourceDir, displayRel) };
+}
+
+function assertCompiledBundleResourcesComplete(sourceDir, options = {}) {
+  const resolvedSourceDir = path.resolve(sourceDir);
+  if (!fs.existsSync(resolvedSourceDir) || !fs.statSync(resolvedSourceDir).isDirectory()) {
+    throw new Error(`小游戏 JS 资源源目录不存在：${resolvedSourceDir}`);
+  }
+  if (fs.existsSync(path.join(resolvedSourceDir, "tsconfig.json"))) {
+    return { checked: false, reason: "typescript-source" };
+  }
+  const manifestPath = path.join(resolvedSourceDir, "godottsx.bundle.json");
+  if (!fs.existsSync(manifestPath)) {
+    return { checked: false, reason: "no-bundle-manifest" };
+  }
+  if (!fs.statSync(manifestPath).isFile() || fs.statSync(manifestPath).size <= 0) {
+    throw new Error(
+      `项目业务包清单无效或为空：godottsx.bundle.json（目录：${resolvedSourceDir}）。` +
+        "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+    );
+  }
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  } catch (error) {
+    throw new Error(
+      `项目业务包清单 JSON 解析失败（godottsx.bundle.json）：${error.message}。` +
+        "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+    );
+  }
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    throw new Error(
+      `项目业务包清单格式无效（godottsx.bundle.json 必须为 JSON 对象，目录：${resolvedSourceDir}）。` +
+        "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+    );
+  }
+
+  const entryRel = normalizeBundleManifestRelativePath(manifest.entry, "entry");
+  if (isManagedGodotTsxSdkModule(entryRel)) {
+    throw new Error(
+      `项目业务包清单入口不得指向受管 SDK 路径：${entryRel}。` +
+        "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+    );
+  }
+  const entryAbs = path.resolve(resolvedSourceDir, entryRel);
+  assertInside(entryAbs, resolvedSourceDir);
+  if (!fs.existsSync(entryAbs) || !fs.statSync(entryAbs).isFile()) {
+    throw new Error(
+      `项目业务包缺少入口文件：${entryRel}（清单：godottsx.bundle.json，目录：${resolvedSourceDir}）。` +
+        "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+    );
+  }
+  if (fs.statSync(entryAbs).size <= 0) {
+    throw new Error(
+      `项目业务包入口文件为空（0 字节）：${entryRel}（清单：godottsx.bundle.json，目录：${resolvedSourceDir}）。` +
+        "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+    );
+  }
+
+  const declaredModules = [];
+  const seenDeclared = new Set();
+  const addDeclared = (rawRel, fieldLabel) => {
+    const normRel = normalizeBundleManifestRelativePath(rawRel, fieldLabel);
+    if (isManagedGodotTsxSdkModule(normRel) || seenDeclared.has(normRel)) {
+      return;
+    }
+    seenDeclared.add(normRel);
+    declaredModules.push(normRel);
+  };
+
+  addDeclared(entryRel, "entry");
+
+  if (manifest.modules !== undefined) {
+    if (!Array.isArray(manifest.modules)) {
+      throw new Error(
+        `项目业务包清单 modules 字段必须为数组（godottsx.bundle.json）。` +
+          "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+      );
+    }
+    for (let i = 0; i < manifest.modules.length; i += 1) {
+      addDeclared(manifest.modules[i], `modules[${i}]`);
+    }
+  }
+
+  if (manifest.scripts !== undefined) {
+    if (!Array.isArray(manifest.scripts)) {
+      throw new Error(
+        `项目业务包清单 scripts 字段必须为数组（godottsx.bundle.json）。` +
+          "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+      );
+    }
+    for (let i = 0; i < manifest.scripts.length; i += 1) {
+      const scriptEntry = manifest.scripts[i];
+      if (scriptEntry && typeof scriptEntry.module === "string" && scriptEntry.module.trim()) {
+        addDeclared(scriptEntry.module, `scripts[${i}].module`);
+      }
+    }
+  }
+
+  const verifiedModules = [];
+  for (const relPath of declaredModules) {
+    const absPath = path.resolve(resolvedSourceDir, relPath);
+    assertInside(absPath, resolvedSourceDir);
+    if (!fs.existsSync(absPath) || !fs.statSync(absPath).isFile()) {
+      throw new Error(
+        `项目业务包缺少已声明的编译后业务模块：${relPath}（清单：godottsx.bundle.json，目录：${resolvedSourceDir}）。` +
+          "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+      );
+    }
+    if (fs.statSync(absPath).size <= 0) {
+      throw new Error(
+        `项目业务包中已声明的编译后业务模块为空（0 字节）：${relPath}（清单：godottsx.bundle.json，目录：${resolvedSourceDir}）。` +
+          "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+      );
+    }
+    verifiedModules.push(relPath);
+  }
+
+  const root = path.resolve((options && options.root) || path.resolve(__dirname, "..", ".."));
+  const tsLibPath = path.join(root, "node_modules", "typescript");
+  if (fs.existsSync(tsLibPath)) {
+    const ts = require(tsLibPath);
+    const queue = verifiedModules.filter((relPath) => /\.(?:js|cjs|mjs)$/i.test(relPath));
+    const scanned = new Set();
+    while (queue.length > 0) {
+      const callerRel = queue.shift();
+      if (scanned.has(callerRel)) {
+        continue;
+      }
+      scanned.add(callerRel);
+      const callerAbs = path.resolve(resolvedSourceDir, callerRel);
+      const sourceText = fs.readFileSync(callerAbs, "utf8");
+      const relativeSpecifiers = collectStaticRelativeModuleSpecifiers(ts, sourceText, callerRel);
+      for (const spec of relativeSpecifiers) {
+        const resolved = resolveStaticRelativeBundleTarget(resolvedSourceDir, callerRel, spec);
+        if (resolved.skippedManagedSdk) {
+          continue;
+        }
+        if (!resolved.found) {
+          throw new Error(
+            `项目业务包模块 ${callerRel} 引用的编译后业务模块缺失：${resolved.relPath}（引用：${spec}，目录：${resolvedSourceDir}）。` +
+              "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+          );
+        }
+        if (fs.statSync(resolved.absPath).size <= 0) {
+          throw new Error(
+            `项目业务包模块 ${callerRel} 引用的编译后业务模块为空（0 字节）：${resolved.relPath}（引用：${spec}，目录：${resolvedSourceDir}）。` +
+              "请重新构建项目 bundle（例如执行 godottsx bundle --release）。",
+          );
+        }
+        if (/\.(?:js|cjs|mjs)$/i.test(resolved.relPath) && !scanned.has(resolved.relPath)) {
+          queue.push(resolved.relPath);
+        }
+      }
+    }
+  }
+
+  return {
+    checked: true,
+    entry: entryRel,
+    modules: verifiedModules,
+  };
+}
+
 module.exports = {
+  assertCompiledBundleResourcesComplete,
   buildMiniGameJsResources,
   installGodotTSXGodotSdkModules,
   materializeSpeedOnlyGeneratedSource,
