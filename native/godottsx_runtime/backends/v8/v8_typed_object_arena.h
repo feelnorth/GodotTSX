@@ -439,6 +439,8 @@ struct V8DirectTypedPropertyData {
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
   GDExtensionMethodBindPtr fast_string_getter_mb = nullptr;
   GDExtensionMethodBindPtr fast_string_setter_mb = nullptr;
+  const void *fast_scalar_getter_ptrcall = nullptr;
+  const void *fast_scalar_setter_ptrcall = nullptr;
   uint8_t fast_string_plan_state = 0;
   bool fast_string_is_string_name = false;
 #endif

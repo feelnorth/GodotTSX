@@ -15112,6 +15112,29 @@ void execute_trusted_v8_direct_property_get(
           GodotTSXTypedScalarKind::NONE &&
       property_fast.property->scalar_getter != nullptr) {
     GodotTSXTypedScalarValue scalar_value;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    const void *const pre_resolved = property_fast.property->fast_scalar_getter_ptrcall;
+    if (V8_LIKELY(pre_resolved != nullptr && validated_receiver.engine_object_ptr != nullptr)) {
+      if (property_fast.property->scalar_kind == GodotTSXTypedScalarKind::BOOL) {
+        uint8_t raw_val = 0;
+        gdextension_interface::object_method_bind_ptrcall(
+            reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved)),
+            validated_receiver.engine_object_ptr, nullptr, &raw_val);
+        scalar_value.bool_value = raw_val != 0;
+      } else if (property_fast.property->scalar_kind == GodotTSXTypedScalarKind::INT) {
+        gdextension_interface::object_method_bind_ptrcall(
+            reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved)),
+            validated_receiver.engine_object_ptr, nullptr, &scalar_value.int_value);
+      } else {
+        gdextension_interface::object_method_bind_ptrcall(
+            reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved)),
+            validated_receiver.engine_object_ptr, nullptr, &scalar_value.float_value);
+      }
+#if GODOTTSX_ENABLE_TEST_PROBES
+      godottsx_note_v8_fast_ptrcall_success();
+#endif
+    } else
+#endif
     if (!property_fast.property->scalar_getter(
             validated_receiver.engine_object_ptr,
             scalar_value)) {
@@ -15347,6 +15370,31 @@ bool try_execute_trusted_v8_direct_property_set(
             "Typed Godot direct scalar property data is stale.");
         return true;
       }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+      const void *const pre_resolved = property_fast.property->fast_scalar_setter_ptrcall;
+      if (V8_LIKELY(pre_resolved != nullptr && validated_receiver.engine_object_ptr != nullptr)) {
+        if (property_fast.property->scalar_kind == GodotTSXTypedScalarKind::BOOL) {
+          const uint8_t encoded = scalar_value.bool_value ? 1u : 0u;
+          const void *pargs[] = {&encoded};
+          gdextension_interface::object_method_bind_ptrcall(
+              reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved)),
+              validated_receiver.engine_object_ptr, pargs, nullptr);
+        } else if (property_fast.property->scalar_kind == GodotTSXTypedScalarKind::INT) {
+          const void *pargs[] = {&scalar_value.int_value};
+          gdextension_interface::object_method_bind_ptrcall(
+              reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved)),
+              validated_receiver.engine_object_ptr, pargs, nullptr);
+        } else {
+          const void *pargs[] = {&scalar_value.float_value};
+          gdextension_interface::object_method_bind_ptrcall(
+              reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved)),
+              validated_receiver.engine_object_ptr, pargs, nullptr);
+        }
+#if GODOTTSX_ENABLE_TEST_PROBES
+        godottsx_note_v8_fast_ptrcall_success();
+#endif
+      } else
+#endif
       if (!property_fast.property->scalar_setter(
               validated_receiver.engine_object_ptr,
               scalar_value)) {
@@ -15818,7 +15866,8 @@ _FORCE_INLINE_ OutT execute_v8_generated_scalar_property_get(
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
     GodotTSXTypedScalarPropertyGetter scalar_getter,
-    OutT default_value) {
+    OutT default_value,
+    const void *pre_resolved_ptrcall) {
   if (V8_UNLIKELY(isolate == nullptr)) isolate = v8::Isolate::GetCurrent();
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
   if (V8_UNLIKELY(arena == nullptr ||
@@ -15843,6 +15892,31 @@ _FORCE_INLINE_ OutT execute_v8_generated_scalar_property_get(
 #if GODOTTSX_ENABLE_TEST_PROBES
       arena->note_fast_api_direct_receiver_resolved_for_test(false);
 #endif
+      if (V8_LIKELY(pre_resolved_ptrcall != nullptr)) {
+        if constexpr (ExpectedKind == GodotTSXTypedScalarKind::BOOL) {
+          uint8_t raw_result = 0;
+          gdextension_interface::object_method_bind_ptrcall(
+              reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+              fast_engine_ptr, nullptr, &raw_result);
+          fast_registry->note_generated_property_dispatch();
+#if GODOTTSX_ENABLE_TEST_PROBES
+          godottsx_note_v8_fast_ptrcall_success();
+          arena->note_fast_api_property_get_result(true);
+#endif
+          return raw_result != 0;
+        } else {
+          OutT raw_result = default_value;
+          gdextension_interface::object_method_bind_ptrcall(
+              reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+              fast_engine_ptr, nullptr, &raw_result);
+          fast_registry->note_generated_property_dispatch();
+#if GODOTTSX_ENABLE_TEST_PROBES
+          godottsx_note_v8_fast_ptrcall_success();
+          arena->note_fast_api_property_get_result(true);
+#endif
+          return raw_result;
+        }
+      }
       GodotTSXTypedScalarValue scalar_value;
       if (V8_UNLIKELY(!scalar_getter(fast_engine_ptr, scalar_value))) {
         report_v8_fast_api_property_error(
@@ -15896,6 +15970,32 @@ _FORCE_INLINE_ OutT execute_v8_generated_scalar_property_get(
 #endif
     return default_value;
   }
+  if (V8_LIKELY(pre_resolved_ptrcall != nullptr &&
+      validated_receiver.engine_object_ptr != nullptr)) {
+    if constexpr (ExpectedKind == GodotTSXTypedScalarKind::BOOL) {
+      uint8_t raw_result = 0;
+      gdextension_interface::object_method_bind_ptrcall(
+          reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+          validated_receiver.engine_object_ptr, nullptr, &raw_result);
+      validated_receiver.registry->note_generated_property_dispatch();
+#if GODOTTSX_ENABLE_TEST_PROBES
+      godottsx_note_v8_fast_ptrcall_success();
+      arena->note_fast_api_property_get_result(true);
+#endif
+      return raw_result != 0;
+    } else {
+      OutT raw_result = default_value;
+      gdextension_interface::object_method_bind_ptrcall(
+          reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+          validated_receiver.engine_object_ptr, nullptr, &raw_result);
+      validated_receiver.registry->note_generated_property_dispatch();
+#if GODOTTSX_ENABLE_TEST_PROBES
+      godottsx_note_v8_fast_ptrcall_success();
+      arena->note_fast_api_property_get_result(true);
+#endif
+      return raw_result;
+    }
+  }
   GodotTSXTypedScalarValue scalar_value;
   if (V8_UNLIKELY(!scalar_getter(
           validated_receiver.engine_object_ptr,
@@ -15927,7 +16027,8 @@ _FORCE_INLINE_ void execute_v8_generated_scalar_property_set(
     v8::Local<v8::Value> value,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertySetter scalar_setter) {
+    GodotTSXTypedScalarPropertySetter scalar_setter,
+    const void *pre_resolved_ptrcall) {
   if (V8_UNLIKELY(isolate == nullptr)) isolate = v8::Isolate::GetCurrent();
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
   if (V8_UNLIKELY(arena == nullptr ||
@@ -16069,6 +16170,31 @@ _FORCE_INLINE_ void execute_v8_generated_scalar_property_set(
 #if GODOTTSX_ENABLE_TEST_PROBES
       arena->note_fast_api_direct_receiver_resolved_for_test(false);
 #endif
+      if (V8_LIKELY(pre_resolved_ptrcall != nullptr)) {
+        if constexpr (ExpectedKind == GodotTSXTypedScalarKind::BOOL) {
+          const uint8_t encoded = scalar_value.bool_value ? 1u : 0u;
+          const void *arguments[] = {&encoded};
+          gdextension_interface::object_method_bind_ptrcall(
+              reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+              fast_engine_ptr, arguments, nullptr);
+        } else if constexpr (ExpectedKind == GodotTSXTypedScalarKind::INT) {
+          const void *arguments[] = {&scalar_value.int_value};
+          gdextension_interface::object_method_bind_ptrcall(
+              reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+              fast_engine_ptr, arguments, nullptr);
+        } else {
+          const void *arguments[] = {&scalar_value.float_value};
+          gdextension_interface::object_method_bind_ptrcall(
+              reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+              fast_engine_ptr, arguments, nullptr);
+        }
+        fast_registry->note_generated_property_dispatch();
+#if GODOTTSX_ENABLE_TEST_PROBES
+        godottsx_note_v8_fast_ptrcall_success();
+        arena->note_fast_api_property_set_result(!isolate->HasPendingException());
+#endif
+        return;
+      }
       if (V8_UNLIKELY(!scalar_setter(fast_engine_ptr, scalar_value))) {
         report_v8_fast_api_property_error(
             isolate, receiver, "JSB_TYPE_MISMATCH",
@@ -16115,6 +16241,32 @@ _FORCE_INLINE_ void execute_v8_generated_scalar_property_set(
 #endif
     return;
   }
+  if (V8_LIKELY(pre_resolved_ptrcall != nullptr &&
+      validated_receiver.engine_object_ptr != nullptr)) {
+    if constexpr (ExpectedKind == GodotTSXTypedScalarKind::BOOL) {
+      const uint8_t encoded = scalar_value.bool_value ? 1u : 0u;
+      const void *arguments[] = {&encoded};
+      gdextension_interface::object_method_bind_ptrcall(
+          reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+          validated_receiver.engine_object_ptr, arguments, nullptr);
+    } else if constexpr (ExpectedKind == GodotTSXTypedScalarKind::INT) {
+      const void *arguments[] = {&scalar_value.int_value};
+      gdextension_interface::object_method_bind_ptrcall(
+          reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+          validated_receiver.engine_object_ptr, arguments, nullptr);
+    } else {
+      const void *arguments[] = {&scalar_value.float_value};
+      gdextension_interface::object_method_bind_ptrcall(
+          reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
+          validated_receiver.engine_object_ptr, arguments, nullptr);
+    }
+    validated_receiver.registry->note_generated_property_dispatch();
+#if GODOTTSX_ENABLE_TEST_PROBES
+    godottsx_note_v8_fast_ptrcall_success();
+    arena->note_fast_api_property_set_result(!isolate->HasPendingException());
+#endif
+    return;
+  }
   if (V8_UNLIKELY(!scalar_setter(
           validated_receiver.engine_object_ptr,
           scalar_value))) {
@@ -16154,15 +16306,27 @@ void v8_fast_c_functions_for_direct_property(
   }
   bool has_getter = false;
   bool has_setter = false;
+  const void *pre_resolved_getter_ptrcall = nullptr;
+  const void *pre_resolved_setter_ptrcall = nullptr;
   if (!generated_v8_fast_scalar_property(
           prop.declaring_class_id,
           prop.property_id,
           out_getter_storage,
           out_setter_storage,
           has_getter,
-          has_setter)) {
+          has_setter,
+          &pre_resolved_getter_ptrcall,
+          &pre_resolved_setter_ptrcall)) {
     return;
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  if (pre_resolved_getter_ptrcall != nullptr) {
+    dispatch->properties[0]->fast_scalar_getter_ptrcall = pre_resolved_getter_ptrcall;
+  }
+  if (pre_resolved_setter_ptrcall != nullptr) {
+    dispatch->properties[0]->fast_scalar_setter_ptrcall = pre_resolved_setter_ptrcall;
+  }
+#endif
   if (prop.scalar_getter != nullptr && has_getter) {
     out_getter_c_function = &out_getter_storage;
   }
@@ -18161,27 +18325,30 @@ bool dispatch_v8_generated_scalar_bool_property_get(
     v8::Local<v8::Object> receiver,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertyGetter scalar_getter) {
+    GodotTSXTypedScalarPropertyGetter scalar_getter,
+    const void *pre_resolved_ptrcall) {
   return execute_v8_generated_scalar_property_get<bool, GodotTSXTypedScalarKind::BOOL>(
-      receiver, isolate, declaring_class_id, scalar_getter, false);
+      receiver, isolate, declaring_class_id, scalar_getter, false, pre_resolved_ptrcall);
 }
 
 int64_t dispatch_v8_generated_scalar_int_property_get(
     v8::Local<v8::Object> receiver,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertyGetter scalar_getter) {
+    GodotTSXTypedScalarPropertyGetter scalar_getter,
+    const void *pre_resolved_ptrcall) {
   return execute_v8_generated_scalar_property_get<int64_t, GodotTSXTypedScalarKind::INT>(
-      receiver, isolate, declaring_class_id, scalar_getter, 0);
+      receiver, isolate, declaring_class_id, scalar_getter, 0, pre_resolved_ptrcall);
 }
 
 double dispatch_v8_generated_scalar_float_property_get(
     v8::Local<v8::Object> receiver,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertyGetter scalar_getter) {
+    GodotTSXTypedScalarPropertyGetter scalar_getter,
+    const void *pre_resolved_ptrcall) {
   return execute_v8_generated_scalar_property_get<double, GodotTSXTypedScalarKind::FLOAT>(
-      receiver, isolate, declaring_class_id, scalar_getter, 0.0);
+      receiver, isolate, declaring_class_id, scalar_getter, 0.0, pre_resolved_ptrcall);
 }
 
 void dispatch_v8_generated_scalar_bool_property_set(
@@ -18189,9 +18356,10 @@ void dispatch_v8_generated_scalar_bool_property_set(
     v8::Local<v8::Value> value,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertySetter scalar_setter) {
+    GodotTSXTypedScalarPropertySetter scalar_setter,
+    const void *pre_resolved_ptrcall) {
   execute_v8_generated_scalar_property_set<GodotTSXTypedScalarKind::BOOL>(
-      receiver, value, isolate, declaring_class_id, scalar_setter);
+      receiver, value, isolate, declaring_class_id, scalar_setter, pre_resolved_ptrcall);
 }
 
 void dispatch_v8_generated_scalar_int_property_set(
@@ -18199,9 +18367,10 @@ void dispatch_v8_generated_scalar_int_property_set(
     v8::Local<v8::Value> value,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertySetter scalar_setter) {
+    GodotTSXTypedScalarPropertySetter scalar_setter,
+    const void *pre_resolved_ptrcall) {
   execute_v8_generated_scalar_property_set<GodotTSXTypedScalarKind::INT>(
-      receiver, value, isolate, declaring_class_id, scalar_setter);
+      receiver, value, isolate, declaring_class_id, scalar_setter, pre_resolved_ptrcall);
 }
 
 void dispatch_v8_generated_scalar_float_property_set(
@@ -18209,9 +18378,10 @@ void dispatch_v8_generated_scalar_float_property_set(
     v8::Local<v8::Value> value,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertySetter scalar_setter) {
+    GodotTSXTypedScalarPropertySetter scalar_setter,
+    const void *pre_resolved_ptrcall) {
   execute_v8_generated_scalar_property_set<GodotTSXTypedScalarKind::FLOAT>(
-      receiver, value, isolate, declaring_class_id, scalar_setter);
+      receiver, value, isolate, declaring_class_id, scalar_setter, pre_resolved_ptrcall);
 }
 
 #if defined(_MSC_VER)

@@ -22,7 +22,9 @@ bool generated_v8_fast_scalar_property(
     v8::CFunction &out_getter_storage,
     v8::CFunction &out_setter_storage,
     bool &out_has_getter,
-    bool &out_has_setter);
+    bool &out_has_setter,
+    const void **out_getter_ptrcall = nullptr,
+    const void **out_setter_ptrcall = nullptr);
 v8::FunctionCallback generated_v8_specialized_method_callback(
     uint32_t declaring_class_id,
     uint32_t method_id);

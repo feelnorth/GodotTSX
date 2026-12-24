@@ -7995,6 +7995,7 @@ function v8FastPropertySetterSymbol(cls, property, kindTag) {
 
 function collectV8FastScalarProperties(
   classes,
+  singletonNames,
   exposedClassNames,
   slowPathMembers,
   typedPathMembers,
@@ -8020,6 +8021,57 @@ function collectV8FastScalarProperties(
       const hasFastGetter = kindTag !== "int" || isV8FastSafeIntScalarPropertyGetter(cls, property);
       const hasFastSetter = !isReadonlyProperty(property);
       if (!hasFastGetter && !hasFastSetter) continue;
+      const getterWrapperSymbol = hasFastGetter ? v8FastPropertyGetterSymbol(cls, property, kindTag) : null;
+      const setterWrapperSymbol = hasFastSetter ? v8FastPropertySetterSymbol(cls, property, kindTag) : null;
+      let getterPtrcallMethodName = null;
+      let getterPtrcallMethodHash = 0;
+      let getterPtrcallVar = null;
+      if (hasFastGetter && propertyAccessorIndexExpression(cls, property, "get") === null) {
+        const getterHostAccessor = engineTypedPropertyAccessorMetadata(
+          cls,
+          property,
+          "get",
+          singletonNames,
+          exposedClassNames,
+        );
+        if (
+          getterHostAccessor !== null &&
+          Number.isInteger(getterHostAccessor.method.hash) &&
+          getterHostAccessor.method.hash > 0 &&
+          getArguments(getterHostAccessor.method).length === 0 &&
+          getterHostAccessor.metadata.arguments.length === 0 &&
+          getterHostAccessor.metadata.returnValue.kind === kindTag
+        ) {
+          getterPtrcallMethodName = getterHostAccessor.method.name;
+          getterPtrcallMethodHash = getterHostAccessor.method.hash;
+          getterPtrcallVar = `${getterWrapperSymbol}_ptrcall`;
+        }
+      }
+      let setterPtrcallMethodName = null;
+      let setterPtrcallMethodHash = 0;
+      let setterPtrcallVar = null;
+      if (hasFastSetter && propertyAccessorIndexExpression(cls, property, "set") === null) {
+        const setterHostAccessor = engineTypedPropertyAccessorMetadata(
+          cls,
+          property,
+          "set",
+          singletonNames,
+          exposedClassNames,
+        );
+        if (
+          setterHostAccessor !== null &&
+          Number.isInteger(setterHostAccessor.method.hash) &&
+          setterHostAccessor.method.hash > 0 &&
+          getArguments(setterHostAccessor.method).length === 1 &&
+          setterHostAccessor.metadata.arguments.length === 1 &&
+          setterHostAccessor.metadata.returnValue.kind === "void" &&
+          setterHostAccessor.metadata.arguments[0].kind === kindTag
+        ) {
+          setterPtrcallMethodName = setterHostAccessor.method.name;
+          setterPtrcallMethodHash = setterHostAccessor.method.hash;
+          setterPtrcallVar = `${setterWrapperSymbol}_ptrcall`;
+        }
+      }
       entries.push({
         cls,
         property,
@@ -8028,8 +8080,14 @@ function collectV8FastScalarProperties(
         fastReturnType,
         hasFastGetter,
         hasFastSetter,
-        getterWrapperSymbol: hasFastGetter ? v8FastPropertyGetterSymbol(cls, property, kindTag) : null,
-        setterWrapperSymbol: hasFastSetter ? v8FastPropertySetterSymbol(cls, property, kindTag) : null,
+        getterWrapperSymbol,
+        setterWrapperSymbol,
+        getterPtrcallMethodName,
+        getterPtrcallMethodHash,
+        getterPtrcallVar,
+        setterPtrcallMethodName,
+        setterPtrcallMethodHash,
+        setterPtrcallVar,
         scalarGetterSymbol: cppScalarPropertyGetSymbol(cls.name, property.name),
         scalarSetterSymbol: cppScalarPropertySetSymbol(cls.name, property.name),
       });
@@ -8173,7 +8231,9 @@ function emitV8FastBindingsHeader() {
     "    v8::CFunction &out_getter_storage,",
     "    v8::CFunction &out_setter_storage,",
     "    bool &out_has_getter,",
-    "    bool &out_has_setter);",
+    "    bool &out_has_setter,",
+    "    const void **out_getter_ptrcall = nullptr,",
+    "    const void **out_setter_ptrcall = nullptr);",
     "v8::FunctionCallback generated_v8_specialized_method_callback(",
     "    uint32_t declaring_class_id,",
     "    uint32_t method_id);",
@@ -8729,10 +8789,20 @@ function emitV8FastBindingsCpp(
   const safeIntPropertyGetters = collectV8FastSafeIntPropertyGetterKeys(classes);
   const fastScalarProperties = collectV8FastScalarProperties(
     classes,
+    singletonNames,
     exposedClassNames,
     slowPathMembers,
     typedPathMembers,
   );
+  for (const propEntry of fastScalarProperties) {
+    if (propEntry.getterPtrcallVar !== null) {
+      lines.push(`const void *${propEntry.getterPtrcallVar} = nullptr;`);
+    }
+    if (propEntry.setterPtrcallVar !== null) {
+      lines.push(`const void *${propEntry.setterPtrcallVar} = nullptr;`);
+    }
+  }
+  lines.push("");
   lines.push("#if defined(_MSC_VER)");
   lines.push('#pragma code_seg(push, ".text$zp")');
   lines.push("#endif");
@@ -8753,7 +8823,8 @@ function emitV8FastBindingsCpp(
       lines.push("      receiver,");
       lines.push("      options.isolate,");
       lines.push(`      ${classMacro},`);
-      lines.push(`      ${propEntry.scalarGetterSymbol});`);
+      lines.push(`      ${propEntry.scalarGetterSymbol},`);
+      lines.push(`      ${propEntry.getterPtrcallVar !== null ? propEntry.getterPtrcallVar : "nullptr"});`);
       lines.push("}");
       lines.push("");
     }
@@ -8768,7 +8839,8 @@ function emitV8FastBindingsCpp(
       lines.push("      value,");
       lines.push("      options.isolate,");
       lines.push(`      ${classMacro},`);
-      lines.push(`      ${propEntry.scalarSetterSymbol});`);
+      lines.push(`      ${propEntry.scalarSetterSymbol},`);
+      lines.push(`      ${propEntry.setterPtrcallVar !== null ? propEntry.setterPtrcallVar : "nullptr"});`);
       lines.push("}");
       lines.push("");
     }
@@ -8782,6 +8854,13 @@ function emitV8FastBindingsCpp(
   lines.push("  uint8_t kind;");
   lines.push("  const void *getter_address;");
   lines.push("  const void *setter_address;");
+  lines.push("  const char *class_name;");
+  lines.push("  const char *getter_method_name;");
+  lines.push("  uint32_t getter_method_hash;");
+  lines.push("  const void **getter_ptrcall_slot;");
+  lines.push("  const char *setter_method_name;");
+  lines.push("  uint32_t setter_method_hash;");
+  lines.push("  const void **setter_ptrcall_slot;");
   lines.push("};");
   lines.push("");
   lines.push("const V8FastScalarPropertyEntry kV8FastScalarPropertyEntries[] = {");
@@ -8792,12 +8871,24 @@ function emitV8FastBindingsCpp(
     const setterAddr = propEntry.hasFastSetter
       ? `reinterpret_cast<const void *>(&${propEntry.setterWrapperSymbol})`
       : "nullptr";
+    const getterMethodLiteral = propEntry.getterPtrcallMethodName !== null
+      ? JSON.stringify(propEntry.getterPtrcallMethodName)
+      : "nullptr";
+    const getterSlotExpr = propEntry.getterPtrcallVar !== null
+      ? `&${propEntry.getterPtrcallVar}`
+      : "nullptr";
+    const setterMethodLiteral = propEntry.setterPtrcallMethodName !== null
+      ? JSON.stringify(propEntry.setterPtrcallMethodName)
+      : "nullptr";
+    const setterSlotExpr = propEntry.setterPtrcallVar !== null
+      ? `&${propEntry.setterPtrcallVar}`
+      : "nullptr";
     lines.push(
-      `  { (uint64_t(JSB_CLASS_${cppSymbol(propEntry.cls.name)}) << 32) | uint64_t(${propEntry.property.propertyId}u), ${propEntry.kindCode}u, ${getterAddr}, ${setterAddr} },`,
+      `  { (uint64_t(JSB_CLASS_${cppSymbol(propEntry.cls.name)}) << 32) | uint64_t(${propEntry.property.propertyId}u), ${propEntry.kindCode}u, ${getterAddr}, ${setterAddr}, ${JSON.stringify(propEntry.cls.name)}, ${getterMethodLiteral}, uint32_t(${propEntry.getterPtrcallMethodHash}u), ${getterSlotExpr}, ${setterMethodLiteral}, uint32_t(${propEntry.setterPtrcallMethodHash}u), ${setterSlotExpr} },`,
     );
   }
   if (fastScalarProperties.length === 0) {
-    lines.push("  { 0ull, 0u, nullptr, nullptr },");
+    lines.push("  { 0ull, 0u, nullptr, nullptr, nullptr, nullptr, 0u, nullptr, nullptr, 0u, nullptr },");
   }
   lines.push("};");
   lines.push("");
@@ -8821,9 +8912,13 @@ function emitV8FastBindingsCpp(
   lines.push("    v8::CFunction &out_getter_storage,");
   lines.push("    v8::CFunction &out_setter_storage,");
   lines.push("    bool &out_has_getter,");
-  lines.push("    bool &out_has_setter) {");
+  lines.push("    bool &out_has_setter,");
+  lines.push("    const void **out_getter_ptrcall,");
+  lines.push("    const void **out_setter_ptrcall) {");
   lines.push("  out_has_getter = false;");
   lines.push("  out_has_setter = false;");
+  lines.push("  if (out_getter_ptrcall != nullptr) *out_getter_ptrcall = nullptr;");
+  lines.push("  if (out_setter_ptrcall != nullptr) *out_setter_ptrcall = nullptr;");
   if (fastScalarProperties.length === 0) {
     lines.push("  (void)declaring_class_id;");
     lines.push("  (void)property_id;");
@@ -8842,6 +8937,26 @@ function emitV8FastBindingsCpp(
     lines.push("  }");
     lines.push("  if (low >= count || kV8FastScalarPropertyEntries[low].key != key) return false;");
     lines.push("  const V8FastScalarPropertyEntry &entry = kV8FastScalarPropertyEntries[low];");
+    lines.push("  if (entry.getter_ptrcall_slot != nullptr && entry.getter_method_name != nullptr) {");
+    lines.push("    if (*entry.getter_ptrcall_slot == nullptr) {");
+    lines.push("      const GodotTSXEngineTypedSignatureV1 get_sig = entry.kind == 1u");
+    lines.push("          ? GODOTTSX_ENGINE_TYPED_SIGNATURE_BOOL_RETURN");
+    lines.push("          : (entry.kind == 2u ? GODOTTSX_ENGINE_TYPED_SIGNATURE_INT_RETURN : GODOTTSX_ENGINE_TYPED_SIGNATURE_FLOAT_RETURN);");
+    lines.push("      *entry.getter_ptrcall_slot = godottsx_pre_resolve_v8_fast_ptrcall_target(");
+    lines.push("          entry.class_name, entry.getter_method_name, entry.getter_method_hash, get_sig);");
+    lines.push("    }");
+    lines.push("    if (out_getter_ptrcall != nullptr) *out_getter_ptrcall = *entry.getter_ptrcall_slot;");
+    lines.push("  }");
+    lines.push("  if (entry.setter_ptrcall_slot != nullptr && entry.setter_method_name != nullptr) {");
+    lines.push("    if (*entry.setter_ptrcall_slot == nullptr) {");
+    lines.push("      const GodotTSXEngineTypedSignatureV1 set_sig = entry.kind == 1u");
+    lines.push("          ? GODOTTSX_ENGINE_TYPED_SIGNATURE_BOOL_ARG_VOID");
+    lines.push("          : (entry.kind == 2u ? GODOTTSX_ENGINE_TYPED_SIGNATURE_INT_ARG_VOID : GODOTTSX_ENGINE_TYPED_SIGNATURE_FLOAT_ARG_VOID);");
+    lines.push("      *entry.setter_ptrcall_slot = godottsx_pre_resolve_v8_fast_ptrcall_target(");
+    lines.push("          entry.class_name, entry.setter_method_name, entry.setter_method_hash, set_sig);");
+    lines.push("    }");
+    lines.push("    if (out_setter_ptrcall != nullptr) *out_setter_ptrcall = *entry.setter_ptrcall_slot;");
+    lines.push("  }");
     lines.push("  static const v8::CFunctionInfo *const kBoolGetInfo = v8::CFunction::Make(jsb_v8_fast_prop_typeinfo_bool_get).GetTypeInfo();");
     lines.push("  static const v8::CFunctionInfo *const kIntGetInfo = v8::CFunction::Make(jsb_v8_fast_prop_typeinfo_int_get).GetTypeInfo();");
     lines.push("  static const v8::CFunctionInfo *const kFloatGetInfo = v8::CFunction::Make(jsb_v8_fast_prop_typeinfo_float_get).GetTypeInfo();");

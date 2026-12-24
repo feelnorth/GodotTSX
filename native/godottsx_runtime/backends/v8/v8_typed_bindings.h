@@ -201,35 +201,41 @@ bool dispatch_v8_generated_scalar_bool_property_get(
     v8::Local<v8::Object> receiver,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertyGetter scalar_getter);
+    GodotTSXTypedScalarPropertyGetter scalar_getter,
+    const void *pre_resolved_ptrcall = nullptr);
 int64_t dispatch_v8_generated_scalar_int_property_get(
     v8::Local<v8::Object> receiver,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertyGetter scalar_getter);
+    GodotTSXTypedScalarPropertyGetter scalar_getter,
+    const void *pre_resolved_ptrcall = nullptr);
 double dispatch_v8_generated_scalar_float_property_get(
     v8::Local<v8::Object> receiver,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertyGetter scalar_getter);
+    GodotTSXTypedScalarPropertyGetter scalar_getter,
+    const void *pre_resolved_ptrcall = nullptr);
 void dispatch_v8_generated_scalar_bool_property_set(
     v8::Local<v8::Object> receiver,
     v8::Local<v8::Value> value,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertySetter scalar_setter);
+    GodotTSXTypedScalarPropertySetter scalar_setter,
+    const void *pre_resolved_ptrcall = nullptr);
 void dispatch_v8_generated_scalar_int_property_set(
     v8::Local<v8::Object> receiver,
     v8::Local<v8::Value> value,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertySetter scalar_setter);
+    GodotTSXTypedScalarPropertySetter scalar_setter,
+    const void *pre_resolved_ptrcall = nullptr);
 void dispatch_v8_generated_scalar_float_property_set(
     v8::Local<v8::Object> receiver,
     v8::Local<v8::Value> value,
     v8::Isolate *isolate,
     uint32_t declaring_class_id,
-    GodotTSXTypedScalarPropertySetter scalar_setter);
+    GodotTSXTypedScalarPropertySetter scalar_setter,
+    const void *pre_resolved_ptrcall = nullptr);
 
 V8ScalarConversionStatus try_v8_scalar_value_to_godot_variant(
     v8::Isolate *isolate,
