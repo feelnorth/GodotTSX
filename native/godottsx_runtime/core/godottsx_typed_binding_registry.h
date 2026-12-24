@@ -40,9 +40,11 @@ struct GodotTSXValidatedObject {
   Object *native_ptr = nullptr;
   uint32_t class_id = 0;
   bool resolved = false;
+  uint8_t reserved_padding_[3] = {};
   GodotTSXEngineObjectV1 engine_object_ptr = nullptr;
   Object **native_ptr_slot = nullptr;
 };
+static_assert(sizeof(GodotTSXValidatedObject) == 32);
 
 GodotTSXEngineObjectV1 godottsx_validated_engine_object(
     const GodotTSXValidatedObject &object);

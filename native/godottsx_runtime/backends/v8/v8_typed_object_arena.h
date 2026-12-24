@@ -2258,6 +2258,116 @@ _FORCE_INLINE_ bool V8TypedObjectArena::resolve_trusted_record_pointer_after_cal
   return true;
 }
 #endif
+struct V8ActiveObjectCallParticipantEntry {
+  const V8TypedObjectArena *arena;
+  const V8TypedObjectRecord *record;
+};
+
+static constexpr size_t kMaxActiveObjectCallParticipants = 256;
+
+struct V8ActiveObjectCallTlsState {
+  uint32_t active_scopes;
+  uint32_t participant_count;
+  V8ActiveObjectCallParticipantEntry participants[kMaxActiveObjectCallParticipants];
+};
+
+extern thread_local V8ActiveObjectCallTlsState g_v8_active_object_call_tls;
+
+_FORCE_INLINE_ bool V8TypedObjectArena::has_any_active_object_calls_fast() noexcept {
+  return g_v8_active_object_call_tls.active_scopes != 0u;
+}
+
+// Compact inline 2-record active-call pin for hot single-Object method paths.
+// Mirrors ScopedV8ActiveObjectCallPin(arena, first, second) semantics exactly
+// without zero-initializing the 18-slot inline array or jumping into cold code.
+class ScopedV8ActiveObjectCallPairPin final {
+ public:
+  _FORCE_INLINE_ ScopedV8ActiveObjectCallPairPin(
+      V8TypedObjectArena *arena,
+      V8TypedObjectRecord *first,
+      V8TypedObjectRecord *second) noexcept {
+    if (V8_UNLIKELY(arena == nullptr)) return;
+    V8ActiveObjectCallTlsState &tls = g_v8_active_object_call_tls;
+    uint32_t stack_count = tls.participant_count;
+    uint8_t pushed = 0;
+    if (V8_LIKELY(first != nullptr &&
+                  first->active_object_call_pin_count != UINT16_MAX)) {
+      first->active_object_call_pin_count += 1;
+      first_ = first;
+      if (V8_LIKELY(stack_count < kMaxActiveObjectCallParticipants)) {
+        tls.participants[stack_count] = {arena, first};
+      }
+      stack_count += 1;
+      pushed += 1;
+    }
+    if (V8_LIKELY(second != nullptr &&
+                  second->active_object_call_pin_count != UINT16_MAX)) {
+      second->active_object_call_pin_count += 1;
+      second_ = second;
+      if (V8_LIKELY(stack_count < kMaxActiveObjectCallParticipants)) {
+        tls.participants[stack_count] = {arena, second};
+      }
+      stack_count += 1;
+      pushed += 1;
+    }
+    if (V8_LIKELY(pushed != 0u)) {
+      arena_ = arena;
+      pushed_ = pushed;
+      tls.participant_count = stack_count;
+      tls.active_scopes += 1u;
+    }
+  }
+  ScopedV8ActiveObjectCallPairPin(const ScopedV8ActiveObjectCallPairPin &) = delete;
+  ScopedV8ActiveObjectCallPairPin &operator=(
+      const ScopedV8ActiveObjectCallPairPin &) = delete;
+  _FORCE_INLINE_ ~ScopedV8ActiveObjectCallPairPin() noexcept {
+    reset();
+  }
+
+  _FORCE_INLINE_ void reset() noexcept {
+    if (V8_UNLIKELY(pushed_ == 0u)) return;
+    V8ActiveObjectCallTlsState &tls = g_v8_active_object_call_tls;
+    const uint32_t pushed = pushed_;
+    pushed_ = 0u;
+    if (V8_LIKELY(pushed <= tls.participant_count)) {
+      tls.participant_count -= pushed;
+    } else {
+      tls.participant_count = 0u;
+    }
+    if (V8_LIKELY(tls.active_scopes != 0u)) {
+      tls.active_scopes -= 1u;
+    }
+    V8TypedObjectArena *const arena = arena_;
+    V8TypedObjectRecord *const second = second_;
+    V8TypedObjectRecord *const first = first_;
+    arena_ = nullptr;
+    second_ = nullptr;
+    first_ = nullptr;
+    if (V8_LIKELY(second != nullptr && second->active_object_call_pin_count != 0u)) {
+      second->active_object_call_pin_count -= 1;
+      if (V8_UNLIKELY(second->active_object_call_pin_count == 0u &&
+                      second->finalization_complete &&
+                      second->recycle_requested && arena != nullptr)) {
+        arena->complete_deferred_recycle_after_active_object_call(second);
+      }
+    }
+    if (V8_LIKELY(first != nullptr && first->active_object_call_pin_count != 0u)) {
+      first->active_object_call_pin_count -= 1;
+      if (V8_UNLIKELY(first->active_object_call_pin_count == 0u &&
+                      first->finalization_complete &&
+                      first->recycle_requested && arena != nullptr)) {
+        arena->complete_deferred_recycle_after_active_object_call(first);
+      }
+    }
+  }
+
+ private:
+  V8TypedObjectArena *arena_ = nullptr;
+  V8TypedObjectRecord *first_ = nullptr;
+  V8TypedObjectRecord *second_ = nullptr;
+  uint8_t pushed_ = 0u;
+};
+
 class ScopedV8ActiveObjectCallPin final {
  public:
   ScopedV8ActiveObjectCallPin() = default;

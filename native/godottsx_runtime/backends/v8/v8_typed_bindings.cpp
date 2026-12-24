@@ -13961,7 +13961,7 @@ void v8_required_object_native_method_call(const v8::FunctionCallbackInfo<v8::Va
                 "Typed Godot direct Object method metadata is stale.");
             return;
           }
-          ScopedV8ActiveObjectCallPin active_call_pin(
+          ScopedV8ActiveObjectCallPairPin active_call_pin(
               arena, receiver_token.candidate, argument_token.candidate);
           if (!invoke_v8_required_object_native_signature_unfused<Kinds...>(
                   *method_data.native_plan,
@@ -14072,7 +14072,7 @@ void v8_required_object_native_method_call(const v8::FunctionCallbackInfo<v8::Va
                   "Typed Godot direct Object method metadata is stale.");
               return;
             }
-            ScopedV8ActiveObjectCallPin active_call_pin(
+            ScopedV8ActiveObjectCallPairPin active_call_pin(
                 arena, receiver_token.candidate, argument_token.candidate);
             if (!invoke_v8_required_object_native_signature_supplied_unfused<Kinds...>(
                     *method_data.native_plan,
@@ -18231,7 +18231,131 @@ _NO_INLINE_ void report_v8_fast_api_method_rejection(
   }
 }
 
+_FORCE_INLINE_ bool execute_v8_generated_required_object_method_body(
+    v8::Isolate *isolate,
+    V8TypedObjectArena *arena,
+    v8::Local<v8::Object> receiver,
+    v8::Local<v8::Value> object_argument,
+    GodotTSXTypedDirectObjectMethodThunk direct_thunk,
+    V8RequiredObjectPostCallStatePolicy post_call_policy,
+    const V8TypedReceiverTokenSnapshot &receiver_token,
+    const V8TypedReceiverTokenSnapshot &argument_token,
+    const ValidatedV8TypedReceiver &validated_receiver,
+    const GodotTSXValidatedObjectCall &validated_call,
+    bool receiver_turn_pinned
+#if GODOTTSX_NATIVE_CALL_SPEED
+    , V8TypedCallbackAddressProof *address_proof,
+    V8FusedPostCallContext *fused_context
+#endif
+    ) {
+  bool dispatched = direct_thunk(validated_call);
+  if (V8_UNLIKELY(!dispatched)) {
+    report_v8_fast_api_method_rejection(
+        isolate, receiver, object_argument,
+        V8FastApiRejectionKind::TYPE_MISMATCH,
+        "Typed Godot Object argument class is incompatible.");
+    return false;
+  }
+  bool state_projected = false;
+#if GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED
+  if (post_call_policy ==
+          V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION &&
+      arena == receiver_token.arena) {
+    if (arena->strong_non_ref_wrapper_policy_enabled()) {
+      state_projected = arena->accept_strong_non_ref_object_after_native_call(
+          argument_token,
+          argument_token.candidate,
+          address_proof,
+          1);
+    }
+    if (!state_projected
+#if !GODOTTSX_ENABLE_TEST_PROBES
+        && argument_token.candidate->ownership ==
+            V8TypedObjectOwnership::JS_OWNED_OBJECT
+#endif
+        ) {
+      state_projected = arena->project_js_owned_node_state_from_native_after_validated_call(
+          argument_token,
+          argument_token.candidate,
+          address_proof,
+          1,
+          &receiver_token);
+    }
+  }
+#else
+  (void)post_call_policy;
+#endif
+  const bool post_call_converged = state_projected ||
+      refresh_v8_typed_node_tokens_after_native_call<false, true>(
+          receiver_token,
+          &argument_token,
+          1
+#if GODOTTSX_NATIVE_CALL_SPEED
+          , nullptr, false, fused_context, receiver_turn_pinned, address_proof
+#endif
+          );
+  if (V8_UNLIKELY(!post_call_converged)) {
+    report_v8_fast_api_method_rejection(
+        isolate, receiver, object_argument,
+        V8FastApiRejectionKind::OBJECT_DISPOSED,
+        "Typed Godot Node binding state did not converge after Fast API dispatch.");
+    return false;
+  }
+#if GODOTTSX_ENABLE_TEST_PROBES
+  validated_receiver.registry->note_v8_direct_required_object_dispatch();
+#endif
+  validated_receiver.registry->note_generated_method_dispatch();
+  validated_receiver.registry->note_v8_method_plan_dispatch();
+  return true;
+}
+
+#if GODOTTSX_NATIVE_CALL_SPEED
+_NO_INLINE_ bool dispatch_v8_generated_required_object_method_fused_cold(
+    v8::Isolate *isolate,
+    V8TypedObjectArena *arena,
+    v8::Local<v8::Object> receiver,
+    v8::Local<v8::Value> object_argument,
+    GodotTSXTypedDirectObjectMethodThunk direct_thunk,
+    V8RequiredObjectPostCallStatePolicy post_call_policy,
+    const V8TypedReceiverTokenSnapshot &receiver_token,
+    const V8TypedReceiverTokenSnapshot &argument_token,
+    const ValidatedV8TypedReceiver &validated_receiver,
+    const GodotTSXValidatedObjectCall &validated_call,
+    bool receiver_turn_pinned,
+    V8TypedCallbackAddressProof *address_proof) {
+  bool dispatched = false;
+  dispatch_v8_method_post_call_strategy(
+      arena,
+      {&argument_token,
+          nullptr,
+          1,
+          post_call_policy ==
+              V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION},
+      [&](ScopedV8FusedPostCallContext *fused_scope) {
+        dispatched = execute_v8_generated_required_object_method_body(
+            isolate,
+            arena,
+            receiver,
+            object_argument,
+            direct_thunk,
+            post_call_policy,
+            receiver_token,
+            argument_token,
+            validated_receiver,
+            validated_call,
+            receiver_turn_pinned,
+            address_proof,
+            fused_scope != nullptr ? fused_scope->context() : nullptr);
+      });
+  return dispatched;
+}
+#endif
+
 } // namespace
+
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zp")
+#endif
 
 void dispatch_v8_generated_required_object_method(
     v8::Local<v8::Object> receiver,
@@ -18248,8 +18372,8 @@ void dispatch_v8_generated_required_object_method(
     if (arena != nullptr) arena->note_fast_api_method_result(dispatched);
 #endif
   };
-  if (isolate == nullptr || arena == nullptr || direct_thunk == nullptr ||
-      declaring_class_id == 0 || receiver.IsEmpty()) {
+  if (V8_UNLIKELY(isolate == nullptr || arena == nullptr || direct_thunk == nullptr ||
+      declaring_class_id == 0 || receiver.IsEmpty())) {
     report_v8_fast_api_method_rejection(
         isolate, receiver, object_argument,
         V8FastApiRejectionKind::INVALID_RECEIVER, "method call");
@@ -18258,7 +18382,7 @@ void dispatch_v8_generated_required_object_method(
   }
 
   V8TypedReceiverTokenSnapshot receiver_token;
-  if (!snapshot_v8_typed_object_receiver(arena, receiver, receiver_token)) {
+  if (V8_UNLIKELY(!snapshot_v8_typed_object_receiver(arena, receiver, receiver_token))) {
     report_v8_fast_api_method_rejection(
         isolate, receiver, object_argument,
         V8FastApiRejectionKind::INVALID_RECEIVER, "method call");
@@ -18266,11 +18390,11 @@ void dispatch_v8_generated_required_object_method(
     return;
   }
   V8TypedReceiverTokenSnapshot argument_token;
-  if (object_argument.IsEmpty() || !object_argument->IsObject() ||
+  if (V8_UNLIKELY(object_argument.IsEmpty() || !object_argument->IsObject() ||
       !snapshot_v8_typed_object_receiver(
           arena,
           object_argument.As<v8::Object>(),
-          argument_token)) {
+          argument_token))) {
     ValidatedV8TypedReceiver recv_only;
     if (!decode_v8_typed_object_receiver(receiver_token, recv_only) ||
         recv_only.registry == nullptr) {
@@ -18325,10 +18449,10 @@ void dispatch_v8_generated_required_object_method(
     finish();
     return;
   }
-  if (
+  if (V8_UNLIKELY(
       !validated_receiver.registry->is_typed_class_compatible(
           validated_receiver.class_id,
-          declaring_class_id)) {
+          declaring_class_id))) {
     report_v8_fast_api_method_rejection(
         isolate, receiver, object_argument,
         V8FastApiRejectionKind::METHOD_NOT_BOUND,
@@ -18336,84 +18460,60 @@ void dispatch_v8_generated_required_object_method(
     finish();
     return;
   }
-  ScopedV8ActiveObjectCallPin active_call_pin(
+  ScopedV8ActiveObjectCallPairPin active_call_pin(
       arena, receiver_token.candidate, argument_token.candidate);
 #if GODOTTSX_NATIVE_CALL_SPEED
   receiver_turn_pinned = false;
-  dispatch_v8_method_post_call_strategy(
-      arena,
-      {&argument_token,
-          nullptr,
-          1,
-          post_call_policy ==
-              V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION},
-      [&](ScopedV8FusedPostCallContext *fused_scope) {
-#endif
-  dispatched = direct_thunk(validated_call);
-  if (!dispatched) {
-    report_v8_fast_api_method_rejection(
-        isolate, receiver, object_argument,
-        V8FastApiRejectionKind::TYPE_MISMATCH,
-        "Typed Godot Object argument class is incompatible.");
-    finish();
-    return;
-  }
-  bool state_projected = false;
-#if GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED
-  if (post_call_policy ==
-          V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION &&
-      arena == receiver_token.arena) {
-    if (arena->strong_non_ref_wrapper_policy_enabled()) {
-      state_projected = arena->accept_strong_non_ref_object_after_native_call(
-          argument_token,
-          argument_token.candidate,
-          &address_proof,
-          1);
-    }
-    if (!state_projected
-#if !GODOTTSX_ENABLE_TEST_PROBES
-        && argument_token.candidate->ownership ==
-            V8TypedObjectOwnership::JS_OWNED_OBJECT
-#endif
-        ) {
-      state_projected = arena->project_js_owned_node_state_from_native_after_validated_call(
-          argument_token,
-          argument_token.candidate,
-          &address_proof,
-          1,
-          &receiver_token);
-    }
+  if (V8_LIKELY(arena->js_turn_journal_active())) {
+    dispatched = execute_v8_generated_required_object_method_body(
+        isolate,
+        arena,
+        receiver,
+        object_argument,
+        direct_thunk,
+        post_call_policy,
+        receiver_token,
+        argument_token,
+        validated_receiver,
+        validated_call,
+        receiver_turn_pinned,
+        &address_proof,
+        nullptr);
+  } else {
+    dispatched = dispatch_v8_generated_required_object_method_fused_cold(
+        isolate,
+        arena,
+        receiver,
+        object_argument,
+        direct_thunk,
+        post_call_policy,
+        receiver_token,
+        argument_token,
+        validated_receiver,
+        validated_call,
+        receiver_turn_pinned,
+        &address_proof);
   }
 #else
-  (void)post_call_policy;
+  dispatched = execute_v8_generated_required_object_method_body(
+      isolate,
+      arena,
+      receiver,
+      object_argument,
+      direct_thunk,
+      post_call_policy,
+      receiver_token,
+      argument_token,
+      validated_receiver,
+      validated_call,
+      receiver_turn_pinned);
 #endif
-  if (!state_projected &&
-      !refresh_v8_typed_node_tokens_after_native_call<false, true>(
-          receiver_token,
-          &argument_token,
-          1
-#if GODOTTSX_NATIVE_CALL_SPEED
-          , nullptr, false, fused_scope != nullptr ? fused_scope->context() : nullptr, receiver_turn_pinned, &address_proof
-#endif
-          )) {
-    dispatched = false;
-    report_v8_fast_api_method_rejection(
-        isolate, receiver, object_argument,
-        V8FastApiRejectionKind::OBJECT_DISPOSED,
-        "Typed Godot Node binding state did not converge after Fast API dispatch.");
-    finish();
-    return;
-  }
-#if GODOTTSX_ENABLE_TEST_PROBES
-  validated_receiver.registry->note_v8_direct_required_object_dispatch();
-#endif
-  validated_receiver.registry->note_generated_method_dispatch();
-  validated_receiver.registry->note_v8_method_plan_dispatch();
   finish();
-#if GODOTTSX_NATIVE_CALL_SPEED
-      });
-#endif
 }
+
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
 
 bool dispatch_v8_generated_zero_arg_bool_method(
     v8::Local<v8::Object> receiver,

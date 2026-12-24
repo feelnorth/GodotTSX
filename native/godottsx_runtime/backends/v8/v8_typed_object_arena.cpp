@@ -8462,28 +8462,11 @@ bool destroy_v8_typed_object_arena(V8TypedObjectArena *arena) {
   return true;
 }
 
-namespace {
-
-struct V8ActiveObjectCallParticipantEntry {
-  const V8TypedObjectArena *arena = nullptr;
-  const V8TypedObjectRecord *record = nullptr;
-};
-
-constexpr size_t kMaxActiveObjectCallParticipants = 256;
-thread_local uint32_t g_any_active_object_call_scopes = 0u;
-thread_local V8ActiveObjectCallParticipantEntry
-    g_active_object_call_participants[kMaxActiveObjectCallParticipants] = {};
-thread_local uint32_t g_active_object_call_participant_count = 0;
-
-} // namespace
-
-bool V8TypedObjectArena::has_any_active_object_calls_fast() noexcept {
-  return g_any_active_object_call_scopes != 0u;
-}
+thread_local V8ActiveObjectCallTlsState g_v8_active_object_call_tls = {};
 
 #if GODOTTSX_ENABLE_TEST_PROBES
 uint32_t V8TypedObjectArena::active_object_call_scope_count_for_test() noexcept {
-  return g_any_active_object_call_scopes;
+  return g_v8_active_object_call_tls.active_scopes;
 }
 #endif
 
@@ -8495,7 +8478,7 @@ _NO_INLINE_ bool V8TypedObjectArena::is_record_busy_in_active_object_call(
     const V8TypedObjectRecord *record) const noexcept {
   if (record == nullptr) return false;
   if (record->active_object_call_pin_count != 0u) return true;
-  const uint32_t active_count = g_active_object_call_participant_count;
+  const uint32_t active_count = g_v8_active_object_call_tls.participant_count;
   if (active_count == 0u || !record->node_compatible) return false;
   if (active_count > kMaxActiveObjectCallParticipants) return true;
 #if GODOTTSX_PUBLIC_GDEXTENSION
@@ -8504,7 +8487,7 @@ _NO_INLINE_ bool V8TypedObjectArena::is_record_busy_in_active_object_call(
   if (candidate_engine_ptr == nullptr) return false;
   for (uint32_t i = active_count; i > 0; --i) {
     const V8ActiveObjectCallParticipantEntry &entry =
-        g_active_object_call_participants[i - 1];
+        g_v8_active_object_call_tls.participants[i - 1];
     const V8TypedObjectRecord *const participant = entry.record;
     if (entry.arena != this || participant == nullptr ||
         !participant->active || participant->disposal_in_progress ||
@@ -8524,7 +8507,7 @@ _NO_INLINE_ bool V8TypedObjectArena::is_record_busy_in_active_object_call(
   if (candidate_node == nullptr) return false;
   for (uint32_t i = active_count; i > 0; --i) {
     const V8ActiveObjectCallParticipantEntry &entry =
-        g_active_object_call_participants[i - 1];
+        g_v8_active_object_call_tls.participants[i - 1];
     const V8TypedObjectRecord *const participant = entry.record;
     if (entry.arena != this || participant == nullptr ||
         !participant->active || participant->disposal_in_progress ||
@@ -8587,6 +8570,10 @@ _NO_INLINE_ void V8TypedObjectArena::complete_deferred_recycle_after_active_obje
   }
 }
 
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+
 void ScopedV8ActiveObjectCallPin::pin_pair(
     V8TypedObjectArena *arena,
     V8TypedObjectRecord *first,
@@ -8602,6 +8589,7 @@ void ScopedV8ActiveObjectCallPin::pin_many(
   reset();
   if (arena == nullptr || records == nullptr || count == 0) return;
   arena_ = arena;
+  V8ActiveObjectCallTlsState &tls = g_v8_active_object_call_tls;
   const size_t limit = count < kInlineCapacity ? count : kInlineCapacity;
   for (size_t i = 0; i < limit; ++i) {
     V8TypedObjectRecord *rec = records[i];
@@ -8610,16 +8598,16 @@ void ScopedV8ActiveObjectCallPin::pin_many(
     }
     rec->active_object_call_pin_count += 1;
     pinned_records_[pinned_count_++] = rec;
-    if (g_active_object_call_participant_count < kMaxActiveObjectCallParticipants) {
-      g_active_object_call_participants[g_active_object_call_participant_count] = {
+    if (tls.participant_count < kMaxActiveObjectCallParticipants) {
+      tls.participants[tls.participant_count] = {
           arena,
           rec};
     }
-    g_active_object_call_participant_count += 1;
+    tls.participant_count += 1;
     thread_stack_pushed_ += 1;
   }
   if (pinned_count_ != 0u) {
-    g_any_active_object_call_scopes += 1u;
+    tls.active_scopes += 1u;
   } else {
     arena_ = nullptr;
   }
@@ -8631,14 +8619,15 @@ void ScopedV8ActiveObjectCallPin::reset() noexcept {
     thread_stack_pushed_ = 0u;
     return;
   }
-  if (thread_stack_pushed_ <= g_active_object_call_participant_count) {
-    g_active_object_call_participant_count -= thread_stack_pushed_;
+  V8ActiveObjectCallTlsState &tls = g_v8_active_object_call_tls;
+  if (thread_stack_pushed_ <= tls.participant_count) {
+    tls.participant_count -= thread_stack_pushed_;
   } else {
-    g_active_object_call_participant_count = 0u;
+    tls.participant_count = 0u;
   }
   thread_stack_pushed_ = 0u;
-  if (g_any_active_object_call_scopes != 0u) {
-    g_any_active_object_call_scopes -= 1u;
+  if (tls.active_scopes != 0u) {
+    tls.active_scopes -= 1u;
   }
   V8TypedObjectArena *const arena = arena_;
   const uint32_t count = pinned_count_;
@@ -8656,10 +8645,6 @@ void ScopedV8ActiveObjectCallPin::reset() noexcept {
     }
   }
 }
-
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
 
 } // namespace godot
 
