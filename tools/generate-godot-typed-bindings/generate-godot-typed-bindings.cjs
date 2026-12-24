@@ -9649,10 +9649,15 @@ function emitReport(classes, exposure, metadata, generatedCpp, generatedV8FastCp
         generatedV8FastMultiScalarMethods.filter(
           ({ returnKind }) => returnKind === "float",
         ).length,
-      generatedV8FastMethodEntries: countGeneratedOccurrences(
-        generatedV8FastCpp,
-        "v8::CFunction::Make(",
-      ),
+      generatedV8FastMethodEntries:
+        countGeneratedOccurrences(
+          generatedV8FastCpp,
+          "v8::CFunction::Make(",
+        ) -
+        countGeneratedOccurrences(
+          generatedV8FastCpp,
+          "v8::CFunction::Make(jsb_v8_fast_prop_typeinfo_",
+        ),
       generatedEngineTypedHostCacheSites: countGeneratedOccurrences(
         generatedCpp,
         "static const bool engine_host_available = godottsx_engine_typed_host() != nullptr;",
