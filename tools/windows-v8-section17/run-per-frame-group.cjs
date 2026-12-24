@@ -75,10 +75,10 @@ const FRAME_CELLS = Object.freeze(
   ),
 );
 
-const WARMUP_VALID_FRAMES = 60;
+const WARMUP_VALID_FRAMES = 360; // 30 chunks (390 engine frames), applied uniformly to all arms so .NET 8 TieredCompilation and V8 TurboFan reach steady state before measured chunk 1
 const MEASURED_VALID_FRAMES = 180;
 const CHUNK_VALID_FRAMES = 12; // + 1 discarded lead-in frame = 13 engine frames per chunk (< 1s for full 4-process rotation)
-const WARMUP_CHUNKS = WARMUP_VALID_FRAMES / CHUNK_VALID_FRAMES; // 5
+const WARMUP_CHUNKS = WARMUP_VALID_FRAMES / CHUNK_VALID_FRAMES; // 30
 const MEASURED_CHUNKS = MEASURED_VALID_FRAMES / CHUNK_VALID_FRAMES; // 15
 const FORMAL_GROUP_COUNT = 5;
 
