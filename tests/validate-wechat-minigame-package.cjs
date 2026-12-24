@@ -140,8 +140,6 @@ async function main() {
     "godottsx_minigame_js_resources/entry.mjs.js",
     "godottsx_minigame_js_resources/godottsx.minigame-resources.json",
     "godottsx_minigame_js_resources/godot-script-slots.json",
-    "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeController.ts",
-    "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeBody.ts",
     "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/godottsx.bundle.json",
   ];
   requiredFiles.push("godot/game.js", "godottsx_minigame_js_resources/game.js");
@@ -180,6 +178,8 @@ async function main() {
   for (const file of requiredFiles) {
     assertFile(file);
   }
+  assertMissing("godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeController.ts");
+  assertMissing("godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeBody.ts");
   if (isStaticSingleWasmPackage) {
     assertMissing("godot/index.side.wasm");
     assertMissing("godot/godottsx_runtime.wasm");
