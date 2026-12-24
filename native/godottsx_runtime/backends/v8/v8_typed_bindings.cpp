@@ -22842,6 +22842,228 @@ Dictionary run_v8_typed_object_arena_probe(
   report["nodeExternalAttachRefresh"] = node_external_attach_refresh;
   report["nodeParentNativeDestroyConverged"] =
       node_parent_native_destroy_converged;
+  bool active_object_call_scope_tls_isolation = false;
+  {
+    struct TlsProbeShared {
+      V8TypedObjectArena *arena = nullptr;
+      V8TypedObjectRecord *main_rec = nullptr;
+      V8TypedObjectRecord *worker_rec = nullptr;
+      std::mutex mu;
+      std::condition_variable cv;
+      int stage = 0;
+      bool worker_js_ran = false;
+      bool worker_ok = false;
+      bool main_js_ran = false;
+      bool main_cb_ok = false;
+    };
+    V8TypedObjectRecord main_rec;
+    V8TypedObjectRecord worker_rec;
+    TlsProbeShared shared;
+    shared.arena = target_arena;
+    shared.main_rec = &main_rec;
+    shared.worker_rec = &worker_rec;
+
+    auto worker_object_call = [](const v8::FunctionCallbackInfo<v8::Value> &info) {
+      auto *ctx_shared = static_cast<TlsProbeShared *>(
+          info.Data().As<v8::External>()->Value());
+      v8::Isolate *iso = info.GetIsolate();
+      v8::Local<v8::Context> ctx = iso->GetCurrentContext();
+      bool ok =
+          V8TypedObjectArena::active_object_call_scope_count_for_test() == 0u &&
+          !V8TypedObjectArena::has_any_active_object_calls_fast();
+      {
+        ScopedV8ActiveObjectCallPin worker_pin(
+            ctx_shared->arena, ctx_shared->worker_rec, nullptr);
+        ok = ok &&
+            V8TypedObjectArena::active_object_call_scope_count_for_test() == 1u &&
+            V8TypedObjectArena::has_any_active_object_calls_fast();
+        if (info.Length() >= 1 && info[0]->IsFunction()) {
+          v8::Local<v8::Value> cb_res;
+          ok = ok &&
+              info[0].As<v8::Function>()
+                  ->Call(ctx, info.This(), 0, nullptr)
+                  .ToLocal(&cb_res) &&
+              cb_res->IsTrue();
+        } else {
+          ok = false;
+        }
+        {
+          std::unique_lock<std::mutex> lock(ctx_shared->mu);
+          ctx_shared->stage = 1;
+          ctx_shared->cv.notify_all();
+          ctx_shared->cv.wait(lock, [&]() { return ctx_shared->stage >= 2; });
+        }
+        // Main thread JS now holds its own active object call; worker TLS must stay 1.
+        ok = ok &&
+            V8TypedObjectArena::active_object_call_scope_count_for_test() == 1u &&
+            V8TypedObjectArena::has_any_active_object_calls_fast();
+      }
+      ok = ok &&
+          V8TypedObjectArena::active_object_call_scope_count_for_test() == 0u &&
+          !V8TypedObjectArena::has_any_active_object_calls_fast();
+      info.GetReturnValue().Set(ok);
+    };
+
+    auto main_object_call = [](const v8::FunctionCallbackInfo<v8::Value> &info) {
+      auto *ctx_shared = static_cast<TlsProbeShared *>(
+          info.Data().As<v8::External>()->Value());
+      v8::Isolate *iso = info.GetIsolate();
+      v8::Local<v8::Context> ctx = iso->GetCurrentContext();
+      bool ok =
+          V8TypedObjectArena::active_object_call_scope_count_for_test() == 0u &&
+          !V8TypedObjectArena::has_any_active_object_calls_fast();
+      {
+        ScopedV8ActiveObjectCallPin main_pin(
+            ctx_shared->arena, ctx_shared->main_rec, nullptr);
+        ok = ok &&
+            V8TypedObjectArena::active_object_call_scope_count_for_test() == 1u &&
+            V8TypedObjectArena::has_any_active_object_calls_fast();
+        if (info.Length() >= 1 && info[0]->IsFunction()) {
+          v8::Local<v8::Value> cb_res;
+          ok = ok &&
+              info[0].As<v8::Function>()
+                  ->Call(ctx, info.This(), 0, nullptr)
+                  .ToLocal(&cb_res) &&
+              cb_res->IsTrue();
+        } else {
+          ok = false;
+        }
+        {
+          std::unique_lock<std::mutex> lock(ctx_shared->mu);
+          ctx_shared->stage = 2;
+          ctx_shared->cv.notify_all();
+          ctx_shared->cv.wait(lock, [&]() { return ctx_shared->stage >= 3; });
+        }
+        // Worker thread JS finished and dropped its TLS count to 0; main TLS must remain 1.
+        ok = ok &&
+            V8TypedObjectArena::active_object_call_scope_count_for_test() == 1u &&
+            V8TypedObjectArena::has_any_active_object_calls_fast();
+      }
+      ok = ok &&
+          V8TypedObjectArena::active_object_call_scope_count_for_test() == 0u &&
+          !V8TypedObjectArena::has_any_active_object_calls_fast();
+      ctx_shared->main_js_ran = true;
+      ctx_shared->main_cb_ok = ok;
+      info.GetReturnValue().Set(ok);
+    };
+
+    bool main_ok =
+        V8TypedObjectArena::active_object_call_scope_count_for_test() == 0u &&
+        !V8TypedObjectArena::has_any_active_object_calls_fast();
+    std::thread worker([&]() {
+      bool ok = false;
+      std::unique_ptr<v8::ArrayBuffer::Allocator> alloc(
+          v8::ArrayBuffer::Allocator::NewDefaultAllocator());
+      v8::Isolate::CreateParams create_params;
+      create_params.array_buffer_allocator = alloc.get();
+      v8::Isolate *worker_iso = v8::Isolate::New(create_params);
+      if (worker_iso != nullptr) {
+        {
+          v8::Isolate::Scope iso_scope(worker_iso);
+          v8::HandleScope hs(worker_iso);
+          v8::Local<v8::Context> worker_ctx = v8::Context::New(worker_iso);
+          v8::Context::Scope ctx_scope(worker_ctx);
+          v8::Local<v8::Object> worker_obj = v8::Object::New(worker_iso);
+          v8::Local<v8::Function> fn;
+          if (v8::Function::New(
+                  worker_ctx,
+                  worker_object_call,
+                  v8::External::New(worker_iso, &shared))
+                  .ToLocal(&fn) &&
+              worker_obj
+                  ->Set(worker_ctx, make_v8_ascii_string(worker_iso, "invoke"), fn)
+                  .FromMaybe(false) &&
+              worker_ctx->Global()
+                  ->Set(
+                      worker_ctx,
+                      make_v8_ascii_string(worker_iso, "__tlsWorkerObj"),
+                      worker_obj)
+                  .FromMaybe(false)) {
+            v8::Local<v8::String> src = make_v8_ascii_string(
+                worker_iso,
+                "__tlsWorkerObj.invoke(function () { return this === __tlsWorkerObj; });");
+            v8::Local<v8::Script> script;
+            v8::Local<v8::Value> res;
+            if (v8::Script::Compile(worker_ctx, src).ToLocal(&script) &&
+                script->Run(worker_ctx).ToLocal(&res)) {
+              ok = res->IsTrue();
+              shared.worker_js_ran = true;
+            }
+          }
+        }
+        worker_iso->Dispose();
+      }
+      {
+        std::unique_lock<std::mutex> lock(shared.mu);
+        shared.worker_ok = ok;
+        if (shared.stage < 1) shared.stage = 1;
+        shared.stage = 3;
+        shared.cv.notify_all();
+      }
+    });
+    {
+      std::unique_lock<std::mutex> lock(shared.mu);
+      shared.cv.wait(lock, [&]() { return shared.stage >= 1; });
+    }
+    // Worker thread JS currently holds an active pin; main thread's TLS count must remain 0.
+    main_ok = main_ok &&
+        V8TypedObjectArena::active_object_call_scope_count_for_test() == 0u &&
+        !V8TypedObjectArena::has_any_active_object_calls_fast();
+    {
+      v8::Isolate *main_iso = static_cast<v8::Isolate *>(target_isolate);
+      v8::Isolate::Scope iso_scope(main_iso);
+      v8::HandleScope hs(main_iso);
+      v8::Local<v8::Context> main_ctx =
+          static_cast<v8::Global<v8::Context> *>(target_context)->Get(main_iso);
+      v8::Context::Scope ctx_scope(main_ctx);
+      v8::Local<v8::Object> main_obj = v8::Object::New(main_iso);
+      v8::Local<v8::Function> fn;
+      bool main_script_ok = false;
+      if (v8::Function::New(
+              main_ctx,
+              main_object_call,
+              v8::External::New(main_iso, &shared))
+              .ToLocal(&fn) &&
+          main_obj
+              ->Set(main_ctx, make_v8_ascii_string(main_iso, "invoke"), fn)
+              .FromMaybe(false) &&
+          main_ctx->Global()
+              ->Set(
+                  main_ctx,
+                  make_v8_ascii_string(main_iso, "__tlsMainObj"),
+                  main_obj)
+              .FromMaybe(false)) {
+        v8::Local<v8::String> src = make_v8_ascii_string(
+            main_iso,
+            "__tlsMainObj.invoke(function () { return this === __tlsMainObj; });");
+        v8::Local<v8::Script> script;
+        v8::Local<v8::Value> res;
+        if (v8::Script::Compile(main_ctx, src).ToLocal(&script) &&
+            script->Run(main_ctx).ToLocal(&res)) {
+          main_script_ok = res->IsTrue();
+        }
+        (void)main_ctx->Global()->Delete(
+            main_ctx, make_v8_ascii_string(main_iso, "__tlsMainObj"));
+      }
+      if (!main_script_ok) {
+        std::unique_lock<std::mutex> lock(shared.mu);
+        if (shared.stage < 2) {
+          shared.stage = 2;
+          shared.cv.notify_all();
+        }
+      }
+      main_ok = main_ok && main_script_ok && shared.main_js_ran && shared.main_cb_ok;
+    }
+    worker.join();
+    main_ok = main_ok &&
+        V8TypedObjectArena::active_object_call_scope_count_for_test() == 0u &&
+        !V8TypedObjectArena::has_any_active_object_calls_fast() &&
+        main_rec.active_object_call_pin_count == 0u &&
+        worker_rec.active_object_call_pin_count == 0u;
+    active_object_call_scope_tls_isolation =
+        main_ok && shared.worker_js_ran && shared.worker_ok;
+  }
+  report["activeObjectCallScopeTlsIsolation"] = active_object_call_scope_tls_isolation;
   report["before"] = before;
   report["after"] = after;
   return report;

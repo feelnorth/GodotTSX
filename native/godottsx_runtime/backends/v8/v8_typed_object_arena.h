@@ -1164,6 +1164,7 @@ public:
   void complete_deferred_recycle_after_active_object_call(
       V8TypedObjectRecord *record) noexcept;
 #if GODOTTSX_ENABLE_TEST_PROBES
+  static uint32_t active_object_call_scope_count_for_test() noexcept;
   void note_teardown_failure_stage(const char *stage);
   const String &teardown_failure_stage_for_test() const {
     return teardown_failure_stage;

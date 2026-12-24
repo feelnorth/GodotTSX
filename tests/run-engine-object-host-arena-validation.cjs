@@ -439,6 +439,7 @@ func _validate_report(report: Dictionary, label: String) -> void:
     "nodeDetachedGcDestroyed",
     "nodeExternalAttachRefresh",
     "nodeParentNativeDestroyConverged",
+    "activeObjectCallScopeTlsIsolation",
   ]:
     if report.get(key, false) != true:
       failures.append("%s.%s" % [label, key])

@@ -8470,7 +8470,7 @@ struct V8ActiveObjectCallParticipantEntry {
 };
 
 constexpr size_t kMaxActiveObjectCallParticipants = 256;
-std::atomic<uint32_t> g_any_active_object_call_scopes{0};
+thread_local uint32_t g_any_active_object_call_scopes = 0u;
 thread_local V8ActiveObjectCallParticipantEntry
     g_active_object_call_participants[kMaxActiveObjectCallParticipants] = {};
 thread_local uint32_t g_active_object_call_participant_count = 0;
@@ -8478,8 +8478,14 @@ thread_local uint32_t g_active_object_call_participant_count = 0;
 } // namespace
 
 bool V8TypedObjectArena::has_any_active_object_calls_fast() noexcept {
-  return g_any_active_object_call_scopes.load(std::memory_order_relaxed) != 0u;
+  return g_any_active_object_call_scopes != 0u;
 }
+
+#if GODOTTSX_ENABLE_TEST_PROBES
+uint32_t V8TypedObjectArena::active_object_call_scope_count_for_test() noexcept {
+  return g_any_active_object_call_scopes;
+}
+#endif
 
 #if defined(_MSC_VER)
 #pragma code_seg(push, ".text$zz")
@@ -8613,7 +8619,7 @@ void ScopedV8ActiveObjectCallPin::pin_many(
     thread_stack_pushed_ += 1;
   }
   if (pinned_count_ != 0u) {
-    g_any_active_object_call_scopes.fetch_add(1u, std::memory_order_relaxed);
+    g_any_active_object_call_scopes += 1u;
   } else {
     arena_ = nullptr;
   }
@@ -8631,7 +8637,9 @@ void ScopedV8ActiveObjectCallPin::reset() noexcept {
     g_active_object_call_participant_count = 0u;
   }
   thread_stack_pushed_ = 0u;
-  g_any_active_object_call_scopes.fetch_sub(1u, std::memory_order_relaxed);
+  if (g_any_active_object_call_scopes != 0u) {
+    g_any_active_object_call_scopes -= 1u;
+  }
   V8TypedObjectArena *const arena = arena_;
   const uint32_t count = pinned_count_;
   arena_ = nullptr;
