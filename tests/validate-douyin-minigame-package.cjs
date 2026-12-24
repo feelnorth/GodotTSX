@@ -104,14 +104,23 @@ for (const fileName of [
   "godottsx_minigame_js_resources/godottsx/godot.js",
   "godottsx_minigame_js_resources/node_modules/godottsx/godot.js",
   "godottsx_minigame_js_resources/godot-script-slots.json",
+  "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/godottsx.bundle.json",
+]) {
+  assert.ok(fs.existsSync(path.join(packageDir, fileName)), `${fileName} should exist in Douyin package.`);
+}
+
+for (const omittedCopy of [
   "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeController.ts",
   "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeBody.ts",
-  "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/godottsx.bundle.json",
   "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/ProbeController.js",
   "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/ProbeBody.js",
   "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/godottsx/godot.js",
 ]) {
-  assert.ok(fs.existsSync(path.join(packageDir, fileName)), `${fileName} should exist in Douyin package.`);
+  assert.equal(
+    fs.existsSync(path.join(packageDir, omittedCopy)),
+    false,
+    `Douyin package must omit script-slot source copy: ${omittedCopy}`,
+  );
 }
 
 const gameJson = JSON.parse(fs.readFileSync(path.join(packageDir, "game.json"), "utf8"));

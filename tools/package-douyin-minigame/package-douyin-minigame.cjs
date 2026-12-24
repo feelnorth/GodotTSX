@@ -192,6 +192,7 @@ function main() {
     scenePaths: miniGameProjectConfig.scriptSlotScenes,
     commercial: true,
     commercialRequiredScripts: miniGameProjectConfig.commercialRequiredScripts,
+    omitJavaScriptCopies: true,
   });
   const scriptSlotResources = augmentScriptSlotResourcesFromBundleManifest(
     godotProjectRoot,

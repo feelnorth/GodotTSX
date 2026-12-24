@@ -222,6 +222,7 @@ function packageDomesticMiniGame(options = {}) {
     scenePaths: miniGameProjectConfig.scriptSlotScenes,
     commercial: true,
     commercialRequiredScripts: miniGameProjectConfig.commercialRequiredScripts,
+    omitJavaScriptCopies: true,
   });
 
   const subpackages = [
