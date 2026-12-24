@@ -1,11 +1,4 @@
 "use strict";
-/**
- * 全平台（Windows / Android V8 原生 + 国内 13 大小游戏与快游戏双核 WASM 虚拟机）零侵入商业全量热更新 SDK
- *
- * 业务侧只需在启动页调用一次 `HotUpdate.checkAndUpdate({ manifestUrl, onProgress })`，
- * 即可完成远端版本检查、A/B 双槽位断点安全下载、SHA-256 + 256 位密钥 AEAD 完整性校验、
- * 分离式 `vendor.jse` + `logic.jse`（或增量 `.pck`）原子激活及连续崩溃自动回滚。
- */
 globalThis.Object.defineProperty(exports, "__esModule", { value: true });
 exports.HotUpdate = exports.HotUpdateManager = void 0;
 exports.resolveMiniGameHostApi = resolveMiniGameHostApi;
@@ -94,7 +87,6 @@ function toUint8View(payload) {
     }
     return null;
 }
-// 纯 TypeScript 零原生依赖 SHA-256（兼容 V8 / JSC / 鸿蒙 JSVM / 全部 13 大国内小游戏容器）
 const SHA256_K = new Uint32Array([
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -195,7 +187,6 @@ function createMiniGameOrMemoryStorageAdapter(explicitRoot) {
                     return;
                 }
                 catch {
-                    // 创建缺失目录
                 }
             }
             if (typeof fsMgr.mkdirSync === "function") {
@@ -207,7 +198,6 @@ function createMiniGameOrMemoryStorageAdapter(explicitRoot) {
                         fsMgr.mkdirSync(dirPath);
                     }
                     catch {
-                        // 忽略已存在目录
                     }
                 }
             }
@@ -254,7 +244,6 @@ function createMiniGameOrMemoryStorageAdapter(explicitRoot) {
                 const idx = full.lastIndexOf("/");
                 if (idx > 0)
                     ensureDir(full.slice(0, idx));
-                // 先写 .tmp 临时文件再原子重命名（若宿主不支持 renameSync 则直接覆盖写入），防止断电/杀进程写残 state.json
                 const tmp = `${full}.tmp`;
                 if (typeof fsMgr.renameSync === "function") {
                     try {
@@ -263,7 +252,6 @@ function createMiniGameOrMemoryStorageAdapter(explicitRoot) {
                         return;
                     }
                     catch {
-                        // 回退直接写入
                     }
                 }
                 fsMgr.writeFileSync(full, text, "utf8");
@@ -290,7 +278,6 @@ function createMiniGameOrMemoryStorageAdapter(explicitRoot) {
             },
         };
     }
-    // Fallback in-memory storage adapter for headless / unit environments
     const mem = new Map();
     return {
         exists(relPath) {
@@ -346,7 +333,6 @@ function createDefaultFetchBytes(explicitRoot) {
                                         fsMgr.unlinkSync(tmpPath);
                                     }
                                     catch {
-                                        // ignore
                                     }
                                 }
                                 else if (typeof fsMgr.unlink === "function") {
@@ -354,7 +340,6 @@ function createDefaultFetchBytes(explicitRoot) {
                                         fsMgr.unlink({ filePath: tmpPath });
                                     }
                                     catch {
-                                        // ignore
                                     }
                                 }
                             };
@@ -509,9 +494,6 @@ class HotUpdateManager {
     getState() {
         return parseStateJson(this.storage.readText("state.json"));
     }
-    /**
-     * 启动前防变砖守卫：若上一热更槽位连续启动崩溃达到阈值，自动切回 `fallbackSlot` 或母包。
-     */
     beginBootAttempt() {
         const st = this.getState();
         if (!st.activeSlot)
@@ -536,9 +518,6 @@ class HotUpdateManager {
         this.storage.writeText("state.json", JSON.stringify(next, null, 2));
         return next;
     }
-    /**
-     * 首屏稳定运行后调用（原生端在 3 帧后自动触发），将连续失败计数清零。
-     */
     markBootHealthy() {
         const st = this.getState();
         if (st.bootFailCount !== 0) {
@@ -612,7 +591,6 @@ class HotUpdateManager {
             hasPck = true;
         }
         if (remote.logicUrl) {
-            // Split Vendor (`node_modules`) + Logic incremental mode!
             if (remote.vendorUrl) {
                 const canReuseVendor = Boolean(remote.vendorContentId) &&
                     remote.vendorContentId === st.cachedVendorContentId &&

@@ -136,7 +136,10 @@ function buildMiniGameJsResources(options = {}) {
       mode = "tsc";
     }
 
-    const resources = copyJavaScriptResources(root, compiledDir, outputDir, options);
+    const resources = copyJavaScriptResources(root, compiledDir, outputDir, {
+      ...options,
+      sourceMode: mode,
+    });
     const aotWasmSummary = maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options);
     installCommonJsPackageBoundary(outputDir);
     const slimContext = installGodotTSXGodotSdkModules(root, outputDir, resources, {
@@ -280,6 +283,7 @@ function runInProcessTypeScriptCompile(root, sourceDir, buildDir, tsconfigPath) 
       outDir: buildDir,
       rootDir: sourceDir,
       noEmit: false,
+      removeComments: true,
     },
     tsconfigPath,
   );
@@ -308,7 +312,7 @@ function runTsc(root, sourceDir, buildDir, tsconfigPath) {
     runInProcessTypeScriptCompile(root, sourceDir, buildDir, tsconfigPath);
     return;
   }
-  const result = runFirstAvailableTsc(root, ["-p", tsconfigPath, "--outDir", buildDir, "--rootDir", sourceDir]);
+  const result = runFirstAvailableTsc(root, ["-p", tsconfigPath, "--outDir", buildDir, "--rootDir", sourceDir, "--removeComments"]);
   if (result.stdout) {
     process.stdout.write(result.stdout);
   }
@@ -451,6 +455,21 @@ function rewriteMiniGameGodotTsxSpecifiers(ts, sourceText, targetRelative) {
   return output;
 }
 
+function stripJavaScriptComments(ts, sourceText, fileName = "module.js") {
+  if (typeof sourceText !== "string" || (!sourceText.includes("//") && !sourceText.includes("/*"))) {
+    return sourceText;
+  }
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.JS,
+  );
+  const printer = ts.createPrinter({ removeComments: true });
+  return printer.printFile(sourceFile);
+}
+
 function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
   const resources = [];
   let cachedTs = null;
@@ -461,6 +480,7 @@ function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
     return cachedTs;
   };
   const scalarizeVectors = Boolean(options && options.scalarizeVectors === true);
+  const stripCopiedComments = options && options.sourceMode === "copy" && options.removeComments !== false;
   for (const filePath of walkFiles(sourceDir)) {
     const ext = path.extname(filePath).toLowerCase();
     if (![".js", ".mjs", ".cjs"].includes(ext)) {
@@ -487,22 +507,27 @@ function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
       });
       rawJs = lowered.transformed ? lowered.code : rawJs;
     }
-    const maybeNeedsSpecifierRewrite =
-      rawJs !== null
-        ? rawJs.includes("godottsx")
-        : true;
-    if (maybeNeedsSpecifierRewrite) {
-      const sourceText = rawJs !== null ? rawJs : fs.readFileSync(filePath, "utf8");
+    if (stripCopiedComments) {
+      const textBeforeStrip = rawJs !== null ? rawJs : fs.readFileSync(filePath, "utf8");
+      if (textBeforeStrip.includes("//") || textBeforeStrip.includes("/*")) {
+        rawJs = stripJavaScriptComments(loadTs(), textBeforeStrip, targetRelative);
+      }
+    }
+    if (rawJs !== null) {
+      const finalText = rawJs.includes("godottsx")
+        ? rewriteMiniGameGodotTsxSpecifiers(loadTs(), rawJs, targetRelative)
+        : rawJs;
+      fs.writeFileSync(target, finalText, "utf8");
+    } else {
+      const sourceText = fs.readFileSync(filePath, "utf8");
       const rewritten = sourceText.includes("godottsx")
         ? rewriteMiniGameGodotTsxSpecifiers(loadTs(), sourceText, targetRelative)
         : sourceText;
-      if (rawJs !== null || rewritten !== sourceText) {
+      if (rewritten !== sourceText) {
         fs.writeFileSync(target, rewritten, "utf8");
       } else {
         fs.copyFileSync(filePath, target);
       }
-    } else {
-      fs.copyFileSync(filePath, target);
     }
     resources.push(targetRelative);
   }
@@ -682,7 +707,7 @@ function transpileSdkResource(root, outputDir, resources, ts, sourceRelative, ou
     compilerOptions: {
       target: options.slimContext ? ts.ScriptTarget.ES2019 : ts.ScriptTarget.ES2020,
       module: ts.ModuleKind.CommonJS,
-      removeComments: Boolean(options.slimContext),
+      removeComments: true,
       sourceMap: false,
       inlineSourceMap: false,
       esModuleInterop: false,

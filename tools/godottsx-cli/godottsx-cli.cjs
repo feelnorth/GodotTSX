@@ -315,12 +315,21 @@ function getRepoSdkFingerprint(bindingProfile) {
   return parts.join("|");
 }
 
+function stripJsCommentsWithTs(ts, sourceText, fileName) {
+  if (typeof sourceText !== "string" || (!sourceText.includes("//") && !sourceText.includes("/*"))) {
+    return sourceText;
+  }
+  const sf = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  return ts.createPrinter({ removeComments: true }).printFile(sf);
+}
+
 function syncCommonJsSdkInto(targetSdkParentDir, bindingProfile, options = {}) {
   if (bindingProfile !== "compact" && bindingProfile !== "speed") {
     throw new Error(`不支持的 SDK 绑定档位：${bindingProfile}`);
   }
+  const removeComments = Boolean(options.removeComments);
   const stampPath = options.stampPath || "";
-  const fingerprint = getRepoSdkFingerprint(bindingProfile);
+  const fingerprint = `${getRepoSdkFingerprint(bindingProfile)}|rc=${removeComments ? 1 : 0}`;
   if (stampPath && fs.existsSync(stampPath)) {
     try {
       const stamp = JSON.parse(fs.readFileSync(stampPath, "utf8"));
@@ -349,12 +358,20 @@ function syncCommonJsSdkInto(targetSdkParentDir, bindingProfile, options = {}) {
         throw new Error(`独立工具链缺少预编译 ${bindingProfile} SDK 模块：${mod}（预期路径：${src}）`);
       }
     }
+    const tsForStrip = removeComments ? resolveTypeScriptCompiler(repoRoot) : null;
     if (!sameResolvedPath(prebuiltSdkRoot, targetSdkParentDir)) {
       for (const mod of requiredModules) {
         const src = path.join(prebuiltSdkRoot, mod);
         const dst = path.join(targetSdkParentDir, mod);
         if (sameResolvedPath(src, dst)) continue;
         fs.mkdirSync(path.dirname(dst), { recursive: true });
+        if (tsForStrip && mod.endsWith(".js")) {
+          const raw = fs.readFileSync(src, "utf8");
+          if (raw.includes("//") || raw.includes("/*")) {
+            fs.writeFileSync(dst, stripJsCommentsWithTs(tsForStrip, raw, mod), "utf8");
+            continue;
+          }
+        }
         fs.copyFileSync(src, dst);
       }
     }
@@ -370,7 +387,7 @@ function syncCommonJsSdkInto(targetSdkParentDir, bindingProfile, options = {}) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-cli-sdk-"));
   try {
     const { buildCurrentCommonJsSdk } = loadToolModule("../package-godot-addon/sdk-commonjs-builder.cjs", "源码 SDK 转译");
-    buildCurrentCommonJsSdk(repoRoot, tmpDir, bindingProfile, { modules: [...SDK_MODULES] });
+    buildCurrentCommonJsSdk(repoRoot, tmpDir, bindingProfile, { modules: [...SDK_MODULES], removeComments });
     for (const mod of [...SDK_MODULES, "godottsx/godot.js"]) {
       const src = path.join(tmpDir, mod);
       const dst = path.join(targetSdkParentDir, mod);
@@ -1489,6 +1506,8 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
   const mapFileName = path.basename(outJsPath) + ".map";
   const relSourceFromOut = path.relative(path.dirname(outJsPath), absTsPath).replace(/\\/g, "/");
 
+  const removeComments =
+    extraOptions.removeComments !== undefined ? Boolean(extraOptions.removeComments) : !sourcemap;
   let jsCode = "";
   let mapObj = null;
 
@@ -1497,6 +1516,7 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
       loader: "ts",
       format: "cjs",
       target: "es2022",
+      legalComments: removeComments ? "none" : "inline",
       sourcemap: sourcemap ? "external" : false,
       sourcesContent: sourcemap,
       sourcefile: relSourceFromOut,
@@ -1508,6 +1528,9 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
       },
     });
     jsCode = res.code;
+    if (removeComments && (jsCode.includes("//") || jsCode.includes("/*"))) {
+      jsCode = stripJsCommentsWithTs(tsCompilerRef(), jsCode, path.basename(outJsPath));
+    }
     if (sourcemap && res.map) {
       mapObj = JSON.parse(res.map);
     }
@@ -1519,6 +1542,7 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
         module: ts.ModuleKind.CommonJS,
         experimentalDecorators: true,
         useDefineForClassFields: false,
+        removeComments,
         sourceMap: sourcemap,
         inlineSources: sourcemap,
       },
@@ -1576,7 +1600,10 @@ async function runBundleOnce(projectDir, flags) {
   }
 
   const sdkStampPath = path.join(bundleDir, ".sdk-stamp.json");
-  syncCommonJsSdkInto(bundleDir, bindingProfile, { stampPath: isRelease ? "" : sdkStampPath });
+  syncCommonJsSdkInto(bundleDir, bindingProfile, {
+    stampPath: isRelease ? "" : sdkStampPath,
+    removeComments: isRelease,
+  });
 
   const sdkModules = SDK_MODULES.slice();
   if (fs.existsSync(path.join(bundleDir, "godottsx/godot.js")) && !sdkModules.includes("godottsx/godot.js")) {
@@ -1910,6 +1937,7 @@ async function runBundleOnce(projectDir, flags) {
       const outMod = path.join(bundleDir, modRel);
       transpileSingleTsFileToCommonJs(file.absPath, outMod, srcText, sourcemap, null, getTs, {
         scalarizeVectors: enableReleaseVectorScalarize,
+        removeComments: isRelease || !sourcemap,
       });
       extraModules.push(modRel);
     }

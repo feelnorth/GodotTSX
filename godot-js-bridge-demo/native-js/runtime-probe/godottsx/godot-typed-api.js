@@ -14,8 +14,12 @@ exports.normalizeTypedSignalVector3 = normalizeTypedSignalVector3;
 exports.normalizeTypedSignalColor = normalizeTypedSignalColor;
 exports.wrapTypedGodotObject = wrapTypedGodotObject;
 exports.registerTypedSignalCallback = registerTypedSignalCallback;
+exports.getTypedSignalCallback = getTypedSignalCallback;
 exports.unregisterTypedSignalCallback = unregisterTypedSignalCallback;
 exports.dispatchTypedSignalCallback = dispatchTypedSignalCallback;
+exports.dispatchTypedSignalCallbackDirect0 = dispatchTypedSignalCallbackDirect0;
+exports.dispatchTypedSignalCallbackDirect1 = dispatchTypedSignalCallbackDirect1;
+exports.dispatchTypedSignalCallbackDirect = dispatchTypedSignalCallbackDirect;
 exports.callSpeedSingleton0 = callSpeedSingleton0;
 exports.tryFastSingletonBoolInt1 = tryFastSingletonBoolInt1;
 exports.callSpeedSingleton1 = callSpeedSingleton1;
@@ -40,7 +44,9 @@ function isGlobalDirectNativeObjectModeEnabled() {
 }
 function constructTypedGodotObject(ctor, nativeObject, classId) {
     if (isGlobalDirectNativeObjectModeEnabled() &&
-        isDirectNativeTypedGodotObject(nativeObject)) {
+        isDirectNativeTypedGodotObject(nativeObject) &&
+        (Object.prototype.hasOwnProperty.call(ctor, "typedClassId") ||
+            nativeObject instanceof ctor)) {
         return nativeObject;
     }
     return (0, godot_typed_internal_js_1.materializeTypedObject)(ctor, nativeObject, classId ?? ctor.typedClassId);
@@ -851,6 +857,22 @@ function wrapTypedSignalCallback(callback, argumentNormalizers) {
     if (!argumentNormalizers?.some((normalizer) => typeof normalizer === "function")) {
         return callback;
     }
+    if (argumentNormalizers.length === 1) {
+        const n0 = argumentNormalizers[0];
+        if (typeof n0 === "function") {
+            return function normalizedSignal1(a0) {
+                if (arguments.length === 1) {
+                    return callback(n0(a0));
+                }
+                const normalizedArgs = new Array(arguments.length);
+                for (let i = 0; i < arguments.length; i += 1) {
+                    const arg = arguments[i];
+                    normalizedArgs[i] = i === 0 ? n0(arg) : arg;
+                }
+                return callback(...normalizedArgs);
+            };
+        }
+    }
     return (...args) => {
         const normalizedArgs = args.map((arg, index) => {
             const normalizer = argumentNormalizers[index];
@@ -869,8 +891,22 @@ function registerTypedSignalCallback(callback, argumentNormalizers) {
     });
     return callbackId;
 }
+function notifyTypedSignalCallbackRemoved(callbackId) {
+    const onRemoved = globalThis
+        .__godottsxOnSdkSignalCallbackRemoved;
+    if (typeof onRemoved === "function") {
+        onRemoved(callbackId);
+    }
+}
+function getTypedSignalCallback(callbackId) {
+    return typedSignalCallbacks.get(callbackId)?.callback;
+}
 function unregisterTypedSignalCallback(callbackId) {
-    return typedSignalCallbacks.delete(callbackId);
+    const deleted = typedSignalCallbacks.delete(callbackId);
+    if (deleted) {
+        notifyTypedSignalCallbackRemoved(callbackId);
+    }
+    return deleted;
 }
 function dispatchTypedSignalCallback(payload) {
     const callbackId = typeof payload.callbackId === "string" ? payload.callbackId : "";
@@ -880,6 +916,38 @@ function dispatchTypedSignalCallback(payload) {
     }
     const args = Array.isArray(payload.args) ? payload.args : [];
     registered.callback(...args);
+    return true;
+}
+function dispatchTypedSignalCallbackDirect0(callbackId) {
+    const registered = typedSignalCallbacks.get(callbackId);
+    if (!registered) {
+        return false;
+    }
+    registered.callback();
+    return true;
+}
+function dispatchTypedSignalCallbackDirect1(callbackId, arg0) {
+    const registered = typedSignalCallbacks.get(callbackId);
+    if (!registered) {
+        return false;
+    }
+    registered.callback(arg0);
+    return true;
+}
+function dispatchTypedSignalCallbackDirect(callbackId, args) {
+    const registered = typedSignalCallbacks.get(callbackId);
+    if (!registered) {
+        return false;
+    }
+    if (args.length === 0) {
+        registered.callback();
+    }
+    else if (args.length === 1) {
+        registered.callback(args[0]);
+    }
+    else {
+        registered.callback(...args);
+    }
     return true;
 }
 function toTypedSignalCallbackId(callback, target, signalId, argumentNormalizers) {
@@ -935,8 +1003,10 @@ function deactivateStableTypedSignalCallback(callback, target, signalId) {
         ?.entriesByTarget
         .get(target)
         ?.get(typedSignalCallbackIdentity(signalId));
-    if (entry)
+    if (entry) {
         typedSignalCallbacks.delete(entry.callbackId);
+        notifyTypedSignalCallbackRemoved(entry.callbackId);
+    }
 }
 function isStableTypedSignalCallbackActive(callback, target, signalId) {
     const entry = stableTypedSignalCallbackRecords
@@ -950,8 +1020,10 @@ function releaseTypedSignalCallbacksForTarget(target) {
     const registration = stableTypedSignalCallbackEntriesByTarget.get(target);
     if (!registration)
         return;
-    for (const entry of registration.entries)
+    for (const entry of registration.entries) {
         typedSignalCallbacks.delete(entry.callbackId);
+        notifyTypedSignalCallbackRemoved(entry.callbackId);
+    }
     registration.entries.clear();
     stableTypedSignalCallbackEntriesByTarget.delete(target);
 }
@@ -976,7 +1048,6 @@ function readOwnDataProperty(target, property) {
         }
     }
     catch {
-        // Proxies can reject descriptor inspection. Treat that branch as opaque.
     }
     return { found: false };
 }
@@ -1102,13 +1173,17 @@ class TypedGodotObject {
         return this.nativeObject.__godottsxCallById(methodId, ...typedArgs);
     }
     getDirectNativeObject() {
-        return this.nativeObject;
+        return this.nativeObject === this
+            ? undefined
+            : this.nativeObject;
     }
     callDirectTypedMethod(methodName, methodId, args = []) {
         const typedArgs = args.map(normalizeTypedArgument);
-        const direct = this.nativeObject[methodName];
-        if (typeof direct === "function") {
-            return direct.apply(this.nativeObject, typedArgs);
+        if (this.nativeObject !== this) {
+            const direct = this.nativeObject[methodName];
+            if (typeof direct === "function") {
+                return direct.apply(this.nativeObject, typedArgs);
+            }
         }
         return this.nativeObject.__godottsxCallById(methodId, ...typedArgs);
     }
@@ -1119,7 +1194,9 @@ class TypedGodotObject {
         throw new Error("JSB_METHOD_NOT_BOUND: native typed property getter is not installed.");
     }
     getDirectTypedProperty(propertyName, propertyId) {
-        if (this.nativeObject && propertyName in this.nativeObject) {
+        if (this.nativeObject &&
+            this.nativeObject !== this &&
+            propertyName in this.nativeObject) {
             return this.nativeObject[propertyName];
         }
         return this.getTypedProperty(propertyId);
@@ -1133,7 +1210,9 @@ class TypedGodotObject {
     }
     setDirectTypedProperty(propertyName, propertyId, value) {
         const typedValue = normalizeTypedArgument(value);
-        if (this.nativeObject && propertyName in this.nativeObject) {
+        if (this.nativeObject &&
+            this.nativeObject !== this &&
+            propertyName in this.nativeObject) {
             this.nativeObject[propertyName] = typedValue;
             return undefined;
         }
@@ -1168,7 +1247,9 @@ class TypedGodotObject {
         }
     }
     wrapTypedObject(ctor, value) {
-        (0, godot_runtime_context_js_1.setGodotRuntimeBridge)(this.bridge);
+        if (this.bridge) {
+            (0, godot_runtime_context_js_1.setGodotRuntimeBridge)(this.bridge);
+        }
         return wrapTypedGodotObject(ctor, value);
     }
     isTypedSignalConnectedById(signalId, callback, argumentNormalizers) {
@@ -1199,10 +1280,15 @@ class TypedGodotObject {
         return this.nativeObject;
     }
     free() {
-        if (this.nativeObject.free) {
+        const target = this.nativeObject;
+        const isDirectSelf = target === this;
+        const nativeFree = isDirectSelf
+            ? this.nativeObject.__godottsxNativeFree
+            : this.nativeObject.free;
+        if (nativeFree) {
             let disposalCommitted = false;
             try {
-                this.nativeObject.free();
+                nativeFree.call(target);
                 disposalCommitted = true;
             }
             catch (error) {
@@ -1211,7 +1297,7 @@ class TypedGodotObject {
             }
             finally {
                 if (disposalCommitted) {
-                    releaseTypedSignalCallbacksForTarget(this.nativeObject);
+                    releaseTypedSignalCallbacksForTarget(target);
                 }
             }
             return;
@@ -1859,7 +1945,9 @@ class GodotTypedApi {
         return nativeObject;
     }
     wrapObjectSlow(ctor, value) {
-        if (this.isDirectNative && value !== null && typeof value === "object") {
+        const canReturnDirect = this.isDirectNative &&
+            (objectHasOwn(ctor, "typedClassId") || value instanceof ctor);
+        if (canReturnDirect && value !== null && typeof value === "object") {
             const proto = getObjectProto(value);
             if (proto !== null) {
                 const ok = typeof value.call === "function" &&
@@ -1886,6 +1974,7 @@ class GodotTypedApi {
         }
         let proto;
         if (!this.isDirectNative ||
+            !objectHasOwn(ctor, "typedClassId") ||
             value === null ||
             typeof value !== "object" ||
             (proto = getObjectProto(value)) === null ||

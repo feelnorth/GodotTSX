@@ -2,8 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProbeController = void 0;
 const godot_1 = require("godottsx/godot");
-// 运行时验证工程使用的 TS 行为：启动时生成一个刚体；鼠标左键或触屏按下再松开时发射它，
-// 然后重新生成。每一步都通过 recordEvent 写入运行时控制台，供各平台的验证脚本检查。
 const mouseButtonLeft = 1;
 const bodyScenePath = "res://scenes/runtime_probe/probe_body.tscn";
 const pressTimeMaxMs = 1000;

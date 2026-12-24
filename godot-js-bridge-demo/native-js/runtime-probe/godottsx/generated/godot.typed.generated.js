@@ -58,7 +58,7 @@ class __GodotObject extends godot_typed_api_js_1.TypedGodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Object;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Object");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Object) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -492,7 +492,7 @@ class RefCounted extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RefCounted;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RefCounted");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RefCounted) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -542,7 +542,7 @@ class Resource extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Resource;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Resource");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Resource) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -906,7 +906,7 @@ class AnimationNode extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNode;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNode");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNode) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -1213,7 +1213,7 @@ class AnimationRootNode extends AnimationNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationRootNode;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationRootNode");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationRootNode) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -1231,7 +1231,7 @@ class Node extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Node;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Node");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Node) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -2838,7 +2838,7 @@ class AnimationMixer extends Node {
             throw new Error("Godot class AnimationMixer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationMixer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -3547,7 +3547,7 @@ class AnimationTree extends AnimationMixer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationTree;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationTree");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationTree) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -3738,7 +3738,7 @@ class Tweener extends RefCounted {
             throw new Error("Godot class Tweener is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Tweener) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -3768,7 +3768,7 @@ class SubtweenTweener extends Tweener {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SubtweenTweener;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SubtweenTweener");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SubtweenTweener) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -3794,7 +3794,7 @@ class MethodTweener extends Tweener {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MethodTweener;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MethodTweener");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MethodTweener) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -3836,7 +3836,7 @@ class CallbackTweener extends Tweener {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CallbackTweener;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CallbackTweener");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CallbackTweener) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -3862,7 +3862,7 @@ class IntervalTweener extends Tweener {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.IntervalTweener;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "IntervalTweener");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === IntervalTweener) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -3880,7 +3880,7 @@ class PropertyTweener extends Tweener {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PropertyTweener;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PropertyTweener");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PropertyTweener) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -3954,7 +3954,7 @@ class Tween extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Tween;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Tween");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Tween) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -4206,7 +4206,7 @@ class CanvasItem extends Node {
             throw new Error("Godot class CanvasItem is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CanvasItem) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -5490,7 +5490,7 @@ class Control extends CanvasItem {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Control;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Control");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Control) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -8527,7 +8527,7 @@ class Container extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Container;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Container");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Container) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -8597,7 +8597,7 @@ class FoldableContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FoldableContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FoldableContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FoldableContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -9039,7 +9039,7 @@ class FoldableGroup extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FoldableGroup;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FoldableGroup");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FoldableGroup) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -9132,7 +9132,7 @@ class GraphEdit extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GraphEdit;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GraphEdit");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GraphEdit) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -10689,7 +10689,7 @@ class GraphElement extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GraphElement;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GraphElement");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GraphElement) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -11043,7 +11043,7 @@ class GraphFrame extends GraphElement {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GraphFrame;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GraphFrame");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GraphFrame) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -11363,7 +11363,7 @@ class SplitContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SplitContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SplitContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SplitContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -11946,7 +11946,7 @@ class VSplitContainer extends SplitContainer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VSplitContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VSplitContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VSplitContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -11964,7 +11964,7 @@ class HSplitContainer extends SplitContainer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HSplitContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HSplitContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HSplitContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -11982,7 +11982,7 @@ class SubViewportContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SubViewportContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SubViewportContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SubViewportContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -12149,7 +12149,7 @@ class CharFXTransform extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CharFXTransform;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CharFXTransform");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CharFXTransform) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -12777,7 +12777,7 @@ class RichTextEffect extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RichTextEffect;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RichTextEffect");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RichTextEffect) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -12803,7 +12803,7 @@ class BaseButton extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BaseButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BaseButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BaseButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -13364,7 +13364,7 @@ class Button extends BaseButton {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Button;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Button");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Button) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -14005,7 +14005,7 @@ class ColorPickerButton extends Button {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ColorPickerButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ColorPickerButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ColorPickerButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -14204,7 +14204,7 @@ class BoxContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BoxContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BoxContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BoxContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -14324,7 +14324,7 @@ class VBoxContainer extends BoxContainer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VBoxContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VBoxContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VBoxContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -14342,7 +14342,7 @@ class ColorPicker extends VBoxContainer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ColorPicker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ColorPicker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ColorPicker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -15000,7 +15000,7 @@ class Range extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Range;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Range");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Range) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -15542,7 +15542,7 @@ class SpinBox extends Range {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SpinBox;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SpinBox");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpinBox) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -15953,7 +15953,7 @@ class MenuButton extends Button {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MenuButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MenuButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MenuButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -16103,7 +16103,7 @@ class MenuBar extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MenuBar;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MenuBar");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MenuBar) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -16504,7 +16504,7 @@ class SyntaxHighlighter extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SyntaxHighlighter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SyntaxHighlighter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SyntaxHighlighter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -16582,7 +16582,7 @@ class CodeHighlighter extends SyntaxHighlighter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CodeHighlighter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CodeHighlighter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CodeHighlighter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -17050,7 +17050,7 @@ class Viewport extends Node {
             throw new Error("Godot class Viewport is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Viewport) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -19685,7 +19685,7 @@ class Window extends Viewport {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Window;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Window");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Window) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -22092,7 +22092,7 @@ class AcceptDialog extends Window {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AcceptDialog;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AcceptDialog");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AcceptDialog) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -22419,7 +22419,7 @@ class ConfirmationDialog extends AcceptDialog {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ConfirmationDialog;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ConfirmationDialog");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ConfirmationDialog) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -22492,7 +22492,7 @@ class VideoStream extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VideoStream;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VideoStream");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VideoStream) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -22565,7 +22565,7 @@ class VideoStreamPlayer extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VideoStreamPlayer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VideoStreamPlayer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VideoStreamPlayer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -23209,7 +23209,7 @@ class LineEdit extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LineEdit;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LineEdit");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LineEdit) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -25160,7 +25160,7 @@ class TextureProgressBar extends Range {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextureProgressBar;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextureProgressBar");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextureProgressBar) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -25879,7 +25879,7 @@ class MarginContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MarginContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MarginContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MarginContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -25897,7 +25897,7 @@ class FlowContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FlowContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FlowContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FlowContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -26111,7 +26111,7 @@ class VFlowContainer extends FlowContainer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VFlowContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VFlowContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VFlowContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -26129,7 +26129,7 @@ class HFlowContainer extends FlowContainer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HFlowContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HFlowContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HFlowContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -26147,7 +26147,7 @@ class PanelContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PanelContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PanelContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PanelContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -26165,7 +26165,7 @@ class ScrollContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ScrollContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ScrollContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ScrollContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -26743,7 +26743,7 @@ class CenterContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CenterContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CenterContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CenterContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -26808,7 +26808,7 @@ class GridContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GridContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GridContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GridContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -26873,7 +26873,7 @@ class HBoxContainer extends BoxContainer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HBoxContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HBoxContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HBoxContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -26891,7 +26891,7 @@ class TextureButton extends BaseButton {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextureButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextureButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextureButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -27382,7 +27382,7 @@ class Separator extends Control {
             throw new Error("Godot class Separator is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Separator) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -27400,7 +27400,7 @@ class VSeparator extends Separator {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VSeparator;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VSeparator");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VSeparator) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -27418,7 +27418,7 @@ class HSeparator extends Separator {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HSeparator;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HSeparator");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HSeparator) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -27436,7 +27436,7 @@ class TabBar extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TabBar;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TabBar");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TabBar) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -28437,7 +28437,7 @@ class TabContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TabContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TabContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TabContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -29292,7 +29292,7 @@ class AspectRatioContainer extends Container {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AspectRatioContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AspectRatioContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AspectRatioContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -29498,7 +29498,7 @@ class ReferenceRect extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ReferenceRect;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ReferenceRect");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ReferenceRect) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -29657,7 +29657,7 @@ class NinePatchRect extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NinePatchRect;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NinePatchRect");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NinePatchRect) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -30059,7 +30059,7 @@ class ColorRect extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ColorRect;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ColorRect");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ColorRect) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -30124,7 +30124,7 @@ class TextureRect extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextureRect;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextureRect");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextureRect) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -30377,7 +30377,7 @@ class Panel extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Panel;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Panel");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Panel) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -30395,7 +30395,7 @@ class LinkButton extends BaseButton {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LinkButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LinkButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LinkButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -30835,7 +30835,7 @@ class CheckButton extends Button {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CheckButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CheckButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CheckButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -30853,7 +30853,7 @@ class CheckBox extends Button {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CheckBox;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CheckBox");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CheckBox) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -30871,7 +30871,7 @@ class Popup extends Window {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Popup;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Popup");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Popup) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -30901,7 +30901,7 @@ class PopupPanel extends Popup {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PopupPanel;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PopupPanel");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PopupPanel) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -30922,7 +30922,7 @@ class Slider extends Range {
             throw new Error("Godot class Slider is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Slider) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -31193,7 +31193,7 @@ class VSlider extends Slider {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VSlider;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VSlider");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VSlider) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -31211,7 +31211,7 @@ class HSlider extends Slider {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HSlider;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HSlider");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HSlider) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -31229,7 +31229,7 @@ class ProgressBar extends Range {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ProgressBar;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ProgressBar");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ProgressBar) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -31438,7 +31438,7 @@ class ScrollBar extends Range {
             throw new Error("Godot class ScrollBar is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ScrollBar) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -31515,7 +31515,7 @@ class VScrollBar extends ScrollBar {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VScrollBar;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VScrollBar");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VScrollBar) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -31533,7 +31533,7 @@ class HScrollBar extends ScrollBar {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HScrollBar;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HScrollBar");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HScrollBar) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -31551,7 +31551,7 @@ class LabelSettings extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LabelSettings;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LabelSettings");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LabelSettings) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -32272,7 +32272,7 @@ class Label extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Label;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Label");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Label) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -33362,7 +33362,7 @@ class ButtonGroup extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ButtonGroup;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ButtonGroup");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ButtonGroup) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -33455,7 +33455,7 @@ class StatusIndicator extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StatusIndicator;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StatusIndicator");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StatusIndicator) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -33681,7 +33681,7 @@ class Theme extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Theme;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Theme");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Theme) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -34372,7 +34372,7 @@ class ResourcePreloader extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ResourcePreloader;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ResourcePreloader");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ResourcePreloader) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -34471,7 +34471,7 @@ class CanvasLayer extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CanvasLayer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CanvasLayer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CanvasLayer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -34958,7 +34958,7 @@ class Timer extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Timer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Timer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Timer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -35321,7 +35321,7 @@ class MultiplayerAPI extends RefCounted {
             throw new Error("Godot class MultiplayerAPI is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MultiplayerAPI) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -35503,7 +35503,7 @@ class MultiplayerAPIExtension extends MultiplayerAPI {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MultiplayerAPIExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MultiplayerAPIExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MultiplayerAPIExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -35597,7 +35597,7 @@ class PacketPeer extends RefCounted {
             throw new Error("Godot class PacketPeer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PacketPeer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -35713,7 +35713,7 @@ class MultiplayerPeer extends PacketPeer {
             throw new Error("Godot class MultiplayerPeer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MultiplayerPeer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -35982,7 +35982,7 @@ class MultiplayerPeerExtension extends MultiplayerPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MultiplayerPeerExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MultiplayerPeerExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MultiplayerPeerExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -36191,7 +36191,7 @@ class CompositorEffect extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CompositorEffect;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CompositorEffect");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CompositorEffect) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -36547,7 +36547,7 @@ class Texture extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Texture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Texture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Texture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -36565,7 +36565,7 @@ class Texture2D extends Texture {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Texture2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Texture2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Texture2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -36717,7 +36717,7 @@ class ViewportTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ViewportTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ViewportTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ViewportTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -36782,7 +36782,7 @@ class SubViewport extends Viewport {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SubViewport;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SubViewport");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SubViewport) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -37035,7 +37035,7 @@ class World2D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.World2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "World2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === World2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -37141,7 +37141,7 @@ class World3D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.World3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "World3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === World3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -37388,7 +37388,7 @@ class SkeletonModification2D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModification2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModification2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModification2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -37577,7 +37577,7 @@ class SkeletonModification2DFABRIK extends SkeletonModification2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModification2DFABRIK;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModification2DFABRIK");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModification2DFABRIK) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -37757,7 +37757,7 @@ class SkeletonModification2DCCDIK extends SkeletonModification2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModification2DCCDIK;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModification2DCCDIK");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModification2DCCDIK) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -38035,7 +38035,7 @@ class SkeletonModification2DLookAt extends SkeletonModification2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModification2DLookAt;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModification2DLookAt");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModification2DLookAt) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -38279,7 +38279,7 @@ class SkeletonModificationStack2D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModificationStack2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModificationStack2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModificationStack2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -38516,7 +38516,7 @@ class Node2D extends CanvasItem {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Node2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Node2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Node2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -39163,7 +39163,7 @@ class ParallaxLayer extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ParallaxLayer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ParallaxLayer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ParallaxLayer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -39322,7 +39322,7 @@ class ParallaxBackground extends CanvasLayer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ParallaxBackground;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ParallaxBackground");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ParallaxBackground) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -39622,7 +39622,7 @@ class RemoteTransform2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RemoteTransform2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RemoteTransform2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RemoteTransform2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -39884,7 +39884,7 @@ class Parallax2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Parallax2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Parallax2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Parallax2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -40372,7 +40372,7 @@ class TileData extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TileData;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TileData");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TileData) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -41194,7 +41194,7 @@ class TileSetSource extends Resource {
             throw new Error("Godot class TileSetSource is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TileSetSource) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -41260,7 +41260,7 @@ class TouchScreenButton extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TouchScreenButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TouchScreenButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TouchScreenButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -41730,7 +41730,7 @@ class Joint2D extends Node2D {
             throw new Error("Godot class Joint2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Joint2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -41944,7 +41944,7 @@ class DampedSpringJoint2D extends Joint2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.DampedSpringJoint2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "DampedSpringJoint2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === DampedSpringJoint2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -42150,7 +42150,7 @@ class GrooveJoint2D extends Joint2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GrooveJoint2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GrooveJoint2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GrooveJoint2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -42262,7 +42262,7 @@ class PinJoint2D extends Joint2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PinJoint2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PinJoint2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PinJoint2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -42562,7 +42562,7 @@ class AudioListener2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioListener2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioListener2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioListener2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -42606,7 +42606,7 @@ class Camera2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Camera2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Camera2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Camera2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -43906,7 +43906,7 @@ class CanvasModulate extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CanvasModulate;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CanvasModulate");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CanvasModulate) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -43971,7 +43971,7 @@ class BackBufferCopy extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BackBufferCopy;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BackBufferCopy");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BackBufferCopy) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -44083,7 +44083,7 @@ class OccluderPolygon2D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OccluderPolygon2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OccluderPolygon2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OccluderPolygon2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -44241,7 +44241,7 @@ class LightOccluder2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LightOccluder2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LightOccluder2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LightOccluder2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -44403,7 +44403,7 @@ class Light2D extends Node2D {
             throw new Error("Godot class Light2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Light2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -45143,7 +45143,7 @@ class DirectionalLight2D extends Light2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.DirectionalLight2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "DirectionalLight2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === DirectionalLight2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -45223,7 +45223,7 @@ class PointLight2D extends Light2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PointLight2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PointLight2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PointLight2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -45397,7 +45397,7 @@ class Bone2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Bone2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Bone2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Bone2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -45538,7 +45538,7 @@ class Skeleton2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Skeleton2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Skeleton2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Skeleton2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -45635,7 +45635,7 @@ class Polygon2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Polygon2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Polygon2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Polygon2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -46451,7 +46451,7 @@ class VisibleOnScreenNotifier2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisibleOnScreenNotifier2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisibleOnScreenNotifier2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisibleOnScreenNotifier2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -46589,7 +46589,7 @@ class VisibleOnScreenEnabler2D extends VisibleOnScreenNotifier2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisibleOnScreenEnabler2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisibleOnScreenEnabler2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisibleOnScreenEnabler2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -46701,7 +46701,7 @@ class ShapeCast2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ShapeCast2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ShapeCast2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ShapeCast2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -47307,7 +47307,7 @@ class RayCast2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RayCast2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RayCast2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RayCast2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -47773,7 +47773,7 @@ class CollisionPolygon2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CollisionPolygon2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CollisionPolygon2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CollisionPolygon2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -48025,7 +48025,7 @@ class CollisionShape2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CollisionShape2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CollisionShape2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CollisionShape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -48281,7 +48281,7 @@ class CollisionObject2D extends Node2D {
             throw new Error("Godot class CollisionObject2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CollisionObject2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -48817,7 +48817,7 @@ class Area2D extends CollisionObject2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Area2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Area2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Area2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -49642,7 +49642,7 @@ class KinematicCollision2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.KinematicCollision2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "KinematicCollision2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === KinematicCollision2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -49767,7 +49767,7 @@ class PhysicsBody2D extends CollisionObject2D {
             throw new Error("Godot class PhysicsBody2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsBody2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -49835,7 +49835,7 @@ class CharacterBody2D extends PhysicsBody2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CharacterBody2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CharacterBody2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CharacterBody2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -50703,7 +50703,7 @@ class StaticBody2D extends PhysicsBody2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StaticBody2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StaticBody2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StaticBody2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -50862,7 +50862,7 @@ class AnimatableBody2D extends StaticBody2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimatableBody2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimatableBody2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimatableBody2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -50927,7 +50927,7 @@ class MultiMeshInstance2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MultiMeshInstance2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MultiMeshInstance2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MultiMeshInstance2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -51051,7 +51051,7 @@ class MeshInstance2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MeshInstance2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MeshInstance2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MeshInstance2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -51175,7 +51175,7 @@ class Marker2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Marker2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Marker2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Marker2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -51240,7 +51240,7 @@ class Sprite2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Sprite2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Sprite2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Sprite2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -51856,7 +51856,7 @@ class GPUParticles2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GPUParticles2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GPUParticles2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticles2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -53152,7 +53152,7 @@ class CPUParticles2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CPUParticles2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CPUParticles2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CPUParticles2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -55905,7 +55905,7 @@ class CanvasGroup extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CanvasGroup;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CanvasGroup");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CanvasGroup) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -56064,7 +56064,7 @@ class Material extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Material;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Material");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Material) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -56225,7 +56225,7 @@ class CanvasItemMaterial extends Material {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CanvasItemMaterial;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CanvasItemMaterial");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CanvasItemMaterial) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -56525,7 +56525,7 @@ class CanvasTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CanvasTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CanvasTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CanvasTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -56872,7 +56872,7 @@ class ShaderMaterial extends Material {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ShaderMaterial;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ShaderMaterial");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ShaderMaterial) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -56957,7 +56957,7 @@ class VisualShaderNode extends Resource {
             throw new Error("Godot class VisualShaderNode is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNode) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57188,7 +57188,7 @@ class VisualShaderNodeParticleEmit extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleEmit;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleEmit");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleEmit) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57253,7 +57253,7 @@ class VisualShaderNodeParticleAccelerator extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleAccelerator;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleAccelerator");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleAccelerator) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57318,7 +57318,7 @@ class VisualShaderNodeParticleRandomness extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleRandomness;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleRandomness");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleRandomness) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57383,7 +57383,7 @@ class VisualShaderNodeParticleConeVelocity extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleConeVelocity;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleConeVelocity");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleConeVelocity) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57401,7 +57401,7 @@ class VisualShaderNodeParticleMultiplyByAxisAngle extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleMultiplyByAxisAngle;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleMultiplyByAxisAngle");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleMultiplyByAxisAngle) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57469,7 +57469,7 @@ class VisualShaderNodeParticleEmitter extends VisualShaderNode {
             throw new Error("Godot class VisualShaderNodeParticleEmitter is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleEmitter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57534,7 +57534,7 @@ class VisualShaderNodeParticleMeshEmitter extends VisualShaderNodeParticleEmitte
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleMeshEmitter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleMeshEmitter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleMeshEmitter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57693,7 +57693,7 @@ class VisualShaderNodeParticleRingEmitter extends VisualShaderNodeParticleEmitte
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleRingEmitter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleRingEmitter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleRingEmitter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57711,7 +57711,7 @@ class VisualShaderNodeParticleBoxEmitter extends VisualShaderNodeParticleEmitter
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleBoxEmitter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleBoxEmitter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleBoxEmitter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57729,7 +57729,7 @@ class VisualShaderNodeParticleSphereEmitter extends VisualShaderNodeParticleEmit
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleSphereEmitter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleSphereEmitter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleSphereEmitter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57750,7 +57750,7 @@ class VisualShaderNodeOutput extends VisualShaderNode {
             throw new Error("Godot class VisualShaderNodeOutput is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeOutput) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57768,7 +57768,7 @@ class VisualShaderNodeParticleOutput extends VisualShaderNodeOutput {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParticleOutput;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParticleOutput");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParticleOutput) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57786,7 +57786,7 @@ class VisualShaderNodeSDFRaymarch extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeSDFRaymarch;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeSDFRaymarch");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeSDFRaymarch) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57804,7 +57804,7 @@ class VisualShaderNodeTextureSDFNormal extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTextureSDFNormal;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTextureSDFNormal");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTextureSDFNormal) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57822,7 +57822,7 @@ class VisualShaderNodeTextureSDF extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTextureSDF;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTextureSDF");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTextureSDF) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57840,7 +57840,7 @@ class VisualShaderNodeScreenUVToSDF extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeScreenUVToSDF;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeScreenUVToSDF");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeScreenUVToSDF) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57858,7 +57858,7 @@ class VisualShaderNodeSDFToScreenUV extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeSDFToScreenUV;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeSDFToScreenUV");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeSDFToScreenUV) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57876,7 +57876,7 @@ class VisualShaderNodeReroute extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeReroute;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeReroute");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeReroute) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -57935,7 +57935,7 @@ class VisualShaderNodeVarying extends VisualShaderNode {
             throw new Error("Godot class VisualShaderNodeVarying is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVarying) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58047,7 +58047,7 @@ class VisualShaderNodeVaryingGetter extends VisualShaderNodeVarying {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVaryingGetter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVaryingGetter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVaryingGetter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58065,7 +58065,7 @@ class VisualShaderNodeVaryingSetter extends VisualShaderNodeVarying {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVaryingSetter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVaryingSetter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVaryingSetter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58083,7 +58083,7 @@ class VisualShaderNodeRotationByAxis extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeRotationByAxis;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeRotationByAxis");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeRotationByAxis) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58101,7 +58101,7 @@ class VisualShaderNodeRemap extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeRemap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeRemap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeRemap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58166,7 +58166,7 @@ class VisualShaderNodeRandomRange extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeRandomRange;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeRandomRange");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeRandomRange) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58184,7 +58184,7 @@ class VisualShaderNodeProximityFade extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeProximityFade;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeProximityFade");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeProximityFade) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58202,7 +58202,7 @@ class VisualShaderNodeDistanceFade extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeDistanceFade;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeDistanceFade");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeDistanceFade) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58220,7 +58220,7 @@ class VisualShaderNodeBillboard extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeBillboard;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeBillboard");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeBillboard) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58332,7 +58332,7 @@ class VisualShaderNodeMultiplyAdd extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeMultiplyAdd;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeMultiplyAdd");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeMultiplyAdd) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58397,7 +58397,7 @@ class VisualShaderNodeCompare extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeCompare;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeCompare");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeCompare) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58556,7 +58556,7 @@ class VisualShaderNodeIs extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeIs;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeIs");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeIs) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58624,7 +58624,7 @@ class VisualShaderNodeResizableBase extends VisualShaderNode {
             throw new Error("Godot class VisualShaderNodeResizableBase is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeResizableBase) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58692,7 +58692,7 @@ class VisualShaderNodeGroupBase extends VisualShaderNodeResizableBase {
             throw new Error("Godot class VisualShaderNodeGroupBase is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeGroupBase) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58890,7 +58890,7 @@ class VisualShaderNodeExpression extends VisualShaderNodeGroupBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeExpression;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeExpression");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeExpression) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58955,7 +58955,7 @@ class VisualShaderNodeGlobalExpression extends VisualShaderNodeExpression {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeGlobalExpression;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeGlobalExpression");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeGlobalExpression) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58973,7 +58973,7 @@ class VisualShaderNodeFresnel extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeFresnel;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeFresnel");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeFresnel) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -58991,7 +58991,7 @@ class VisualShaderNodeSwitch extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeSwitch;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeSwitch");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeSwitch) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59056,7 +59056,7 @@ class VisualShaderNodeIf extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeIf;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeIf");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeIf) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59074,7 +59074,7 @@ class VisualShaderNodeScreenNormalWorldSpace extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeScreenNormalWorldSpace;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeScreenNormalWorldSpace");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeScreenNormalWorldSpace) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59092,7 +59092,7 @@ class VisualShaderNodeWorldPositionFromDepth extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeWorldPositionFromDepth;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeWorldPositionFromDepth");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeWorldPositionFromDepth) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59110,7 +59110,7 @@ class VisualShaderNodeLinearSceneDepth extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeLinearSceneDepth;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeLinearSceneDepth");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeLinearSceneDepth) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59131,7 +59131,7 @@ class VisualShaderNodeParameter extends VisualShaderNode {
             throw new Error("Godot class VisualShaderNodeParameter is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59293,7 +59293,7 @@ class VisualShaderNodeTextureParameter extends VisualShaderNodeParameter {
             throw new Error("Godot class VisualShaderNodeTextureParameter is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTextureParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59546,7 +59546,7 @@ class VisualShaderNodeCubemapParameter extends VisualShaderNodeTextureParameter 
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeCubemapParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeCubemapParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeCubemapParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59564,7 +59564,7 @@ class VisualShaderNodeTexture3DParameter extends VisualShaderNodeTextureParamete
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTexture3DParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTexture3DParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTexture3DParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59582,7 +59582,7 @@ class VisualShaderNodeTexture2DArrayParameter extends VisualShaderNodeTexturePar
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTexture2DArrayParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTexture2DArrayParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTexture2DArrayParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59600,7 +59600,7 @@ class VisualShaderNodeTextureParameterTriplanar extends VisualShaderNodeTextureP
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTextureParameterTriplanar;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTextureParameterTriplanar");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTextureParameterTriplanar) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59618,7 +59618,7 @@ class VisualShaderNodeTexture2DParameter extends VisualShaderNodeTextureParamete
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTexture2DParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTexture2DParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTexture2DParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59636,7 +59636,7 @@ class VisualShaderNodeTransformParameter extends VisualShaderNodeParameter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTransformParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTransformParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTransformParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59748,7 +59748,7 @@ class VisualShaderNodeVec4Parameter extends VisualShaderNodeParameter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVec4Parameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVec4Parameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVec4Parameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59860,7 +59860,7 @@ class VisualShaderNodeVec3Parameter extends VisualShaderNodeParameter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVec3Parameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVec3Parameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVec3Parameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -59972,7 +59972,7 @@ class VisualShaderNodeVec2Parameter extends VisualShaderNodeParameter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVec2Parameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVec2Parameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVec2Parameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -60084,7 +60084,7 @@ class VisualShaderNodeColorParameter extends VisualShaderNodeParameter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeColorParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeColorParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeColorParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -60196,7 +60196,7 @@ class VisualShaderNodeBooleanParameter extends VisualShaderNodeParameter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeBooleanParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeBooleanParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeBooleanParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -60308,7 +60308,7 @@ class VisualShaderNodeUIntParameter extends VisualShaderNodeParameter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeUIntParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeUIntParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeUIntParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -60420,7 +60420,7 @@ class VisualShaderNodeIntParameter extends VisualShaderNodeParameter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeIntParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeIntParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeIntParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -60766,7 +60766,7 @@ class VisualShaderNodeFloatParameter extends VisualShaderNodeParameter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeFloatParameter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeFloatParameter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeFloatParameter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61066,7 +61066,7 @@ class VisualShaderNodeParameterRef extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeParameterRef;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeParameterRef");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeParameterRef) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61161,7 +61161,7 @@ class VisualShaderNodeCubemap extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeCubemap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeCubemap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeCubemap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61323,7 +61323,7 @@ class VisualShaderNodeSample3D extends VisualShaderNode {
             throw new Error("Godot class VisualShaderNodeSample3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeSample3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61388,7 +61388,7 @@ class VisualShaderNodeTexture3D extends VisualShaderNodeSample3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTexture3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTexture3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTexture3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61453,7 +61453,7 @@ class VisualShaderNodeTexture2DArray extends VisualShaderNodeSample3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTexture2DArray;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTexture2DArray");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTexture2DArray) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61518,7 +61518,7 @@ class CurveXYZTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CurveXYZTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CurveXYZTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CurveXYZTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61709,7 +61709,7 @@ class VisualShaderNodeCurveXYZTexture extends VisualShaderNodeResizableBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeCurveXYZTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeCurveXYZTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeCurveXYZTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61774,7 +61774,7 @@ class CurveTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CurveTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CurveTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CurveTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61918,7 +61918,7 @@ class VisualShaderNodeCurveTexture extends VisualShaderNodeResizableBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeCurveTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeCurveTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeCurveTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -61983,7 +61983,7 @@ class VisualShaderNodeTexture extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62142,7 +62142,7 @@ class VisualShaderNodeTransformDecompose extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTransformDecompose;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTransformDecompose");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTransformDecompose) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62163,7 +62163,7 @@ class VisualShaderNodeVectorBase extends VisualShaderNode {
             throw new Error("Godot class VisualShaderNodeVectorBase is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVectorBase) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62228,7 +62228,7 @@ class VisualShaderNodeVectorDecompose extends VisualShaderNodeVectorBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVectorDecompose;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVectorDecompose");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVectorDecompose) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62246,7 +62246,7 @@ class VisualShaderNodeTransformCompose extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTransformCompose;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTransformCompose");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTransformCompose) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62264,7 +62264,7 @@ class VisualShaderNodeVectorCompose extends VisualShaderNodeVectorBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVectorCompose;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVectorCompose");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVectorCompose) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62282,7 +62282,7 @@ class VisualShaderNodeMix extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeMix;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeMix");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeMix) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62347,7 +62347,7 @@ class VisualShaderNodeVectorRefract extends VisualShaderNodeVectorBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVectorRefract;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVectorRefract");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVectorRefract) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62365,7 +62365,7 @@ class VisualShaderNodeVectorDistance extends VisualShaderNodeVectorBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVectorDistance;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVectorDistance");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVectorDistance) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62383,7 +62383,7 @@ class VisualShaderNodeStep extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeStep;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeStep");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeStep) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62448,7 +62448,7 @@ class VisualShaderNodeSmoothStep extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeSmoothStep;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeSmoothStep");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeSmoothStep) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62513,7 +62513,7 @@ class VisualShaderNodeOuterProduct extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeOuterProduct;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeOuterProduct");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeOuterProduct) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62531,7 +62531,7 @@ class VisualShaderNodeFaceForward extends VisualShaderNodeVectorBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeFaceForward;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeFaceForward");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeFaceForward) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62549,7 +62549,7 @@ class VisualShaderNodeClamp extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeClamp;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeClamp");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeClamp) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62614,7 +62614,7 @@ class VisualShaderNodeDerivativeFunc extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeDerivativeFunc;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeDerivativeFunc");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeDerivativeFunc) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62773,7 +62773,7 @@ class VisualShaderNodeDeterminant extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeDeterminant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeDeterminant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeDeterminant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62791,7 +62791,7 @@ class VisualShaderNodeVectorLen extends VisualShaderNodeVectorBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVectorLen;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVectorLen");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVectorLen) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62809,7 +62809,7 @@ class VisualShaderNodeDotProduct extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeDotProduct;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeDotProduct");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeDotProduct) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62827,7 +62827,7 @@ class VisualShaderNodeUVPolarCoord extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeUVPolarCoord;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeUVPolarCoord");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeUVPolarCoord) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62845,7 +62845,7 @@ class VisualShaderNodeUVFunc extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeUVFunc;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeUVFunc");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeUVFunc) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62910,7 +62910,7 @@ class VisualShaderNodeTransformFunc extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTransformFunc;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTransformFunc");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTransformFunc) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -62975,7 +62975,7 @@ class VisualShaderNodeColorFunc extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeColorFunc;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeColorFunc");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeColorFunc) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63040,7 +63040,7 @@ class VisualShaderNodeVectorFunc extends VisualShaderNodeVectorBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVectorFunc;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVectorFunc");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVectorFunc) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63105,7 +63105,7 @@ class VisualShaderNodeUIntFunc extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeUIntFunc;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeUIntFunc");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeUIntFunc) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63170,7 +63170,7 @@ class VisualShaderNodeIntFunc extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeIntFunc;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeIntFunc");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeIntFunc) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63235,7 +63235,7 @@ class VisualShaderNodeFloatFunc extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeFloatFunc;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeFloatFunc");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeFloatFunc) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63300,7 +63300,7 @@ class VisualShaderNodeTransformVecMult extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTransformVecMult;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTransformVecMult");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTransformVecMult) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63365,7 +63365,7 @@ class VisualShaderNodeTransformOp extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTransformOp;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTransformOp");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTransformOp) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63430,7 +63430,7 @@ class VisualShaderNodeColorOp extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeColorOp;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeColorOp");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeColorOp) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63495,7 +63495,7 @@ class VisualShaderNodeVectorOp extends VisualShaderNodeVectorBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVectorOp;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVectorOp");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVectorOp) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63560,7 +63560,7 @@ class VisualShaderNodeUIntOp extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeUIntOp;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeUIntOp");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeUIntOp) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63625,7 +63625,7 @@ class VisualShaderNodeIntOp extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeIntOp;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeIntOp");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeIntOp) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63690,7 +63690,7 @@ class VisualShaderNodeFloatOp extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeFloatOp;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeFloatOp");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeFloatOp) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63758,7 +63758,7 @@ class VisualShaderNodeConstant extends VisualShaderNode {
             throw new Error("Godot class VisualShaderNodeConstant is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeConstant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63776,7 +63776,7 @@ class VisualShaderNodeTransformConstant extends VisualShaderNodeConstant {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeTransformConstant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeTransformConstant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeTransformConstant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63841,7 +63841,7 @@ class VisualShaderNodeVec4Constant extends VisualShaderNodeConstant {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVec4Constant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVec4Constant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVec4Constant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -63936,7 +63936,7 @@ class VisualShaderNodeVec3Constant extends VisualShaderNodeConstant {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVec3Constant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVec3Constant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVec3Constant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64001,7 +64001,7 @@ class VisualShaderNodeVec2Constant extends VisualShaderNodeConstant {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeVec2Constant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeVec2Constant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeVec2Constant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64066,7 +64066,7 @@ class VisualShaderNodeColorConstant extends VisualShaderNodeConstant {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeColorConstant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeColorConstant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeColorConstant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64131,7 +64131,7 @@ class VisualShaderNodeBooleanConstant extends VisualShaderNodeConstant {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeBooleanConstant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeBooleanConstant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeBooleanConstant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64196,7 +64196,7 @@ class VisualShaderNodeUIntConstant extends VisualShaderNodeConstant {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeUIntConstant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeUIntConstant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeUIntConstant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64261,7 +64261,7 @@ class VisualShaderNodeIntConstant extends VisualShaderNodeConstant {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeIntConstant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeIntConstant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeIntConstant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64326,7 +64326,7 @@ class VisualShaderNodeFloatConstant extends VisualShaderNodeConstant {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeFloatConstant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeFloatConstant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeFloatConstant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64391,7 +64391,7 @@ class VisualShaderNodeFrame extends VisualShaderNodeResizableBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeFrame;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeFrame");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeFrame) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64661,7 +64661,7 @@ class VisualShaderNodeComment extends VisualShaderNodeFrame {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeComment;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeComment");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeComment) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64726,7 +64726,7 @@ class VisualShaderNodeInput extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeInput;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeInput");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeInput) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -64811,7 +64811,7 @@ class VisualShaderNodeCustom extends VisualShaderNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShaderNodeCustom;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShaderNodeCustom");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShaderNodeCustom) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -65065,7 +65065,7 @@ class ShaderInclude extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ShaderInclude;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ShaderInclude");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ShaderInclude) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -65130,7 +65130,7 @@ class Shader extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Shader;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Shader");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Shader) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -65237,7 +65237,7 @@ class VisualShader extends Shader {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualShader;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualShader");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualShader) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -65473,7 +65473,7 @@ class Node3D extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Node3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Node3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Node3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -66625,7 +66625,7 @@ class NavigationLink3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationLink3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationLink3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationLink3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -67048,7 +67048,7 @@ class NavigationObstacle3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationObstacle3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationObstacle3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationObstacle3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -67530,7 +67530,7 @@ class NavigationAgent3D extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationAgent3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationAgent3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationAgent3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -69306,7 +69306,7 @@ class NavigationMesh extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -70596,7 +70596,7 @@ class NavigationRegion3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationRegion3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationRegion3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationRegion3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -70989,7 +70989,7 @@ class NavigationMeshSourceGeometryData3D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationMeshSourceGeometryData3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationMeshSourceGeometryData3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationMeshSourceGeometryData3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -71232,7 +71232,7 @@ class Joint3D extends Node3D {
             throw new Error("Godot class Joint3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Joint3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -71446,7 +71446,7 @@ class Generic6DOFJoint3D extends Joint3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Generic6DOFJoint3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Generic6DOFJoint3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Generic6DOFJoint3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -71566,7 +71566,7 @@ class ConeTwistJoint3D extends Joint3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ConeTwistJoint3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ConeTwistJoint3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ConeTwistJoint3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -71751,7 +71751,7 @@ class SliderJoint3D extends Joint3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SliderJoint3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SliderJoint3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SliderJoint3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -71786,7 +71786,7 @@ class HingeJoint3D extends Joint3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HingeJoint3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HingeJoint3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HingeJoint3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -71838,7 +71838,7 @@ class PinJoint3D extends Joint3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PinJoint3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PinJoint3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PinJoint3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -71873,7 +71873,7 @@ class RemoteTransform3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RemoteTransform3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RemoteTransform3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RemoteTransform3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -72135,7 +72135,7 @@ class FogMaterial extends Material {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FogMaterial;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FogMaterial");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FogMaterial) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -72435,7 +72435,7 @@ class VisualInstance3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisualInstance3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisualInstance3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisualInstance3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -72652,7 +72652,7 @@ class FogVolume extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FogVolume;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FogVolume");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FogVolume) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -72811,7 +72811,7 @@ class WorldEnvironment extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WorldEnvironment;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WorldEnvironment");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WorldEnvironment) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -72970,7 +72970,7 @@ class VisibleOnScreenNotifier3D extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisibleOnScreenNotifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisibleOnScreenNotifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisibleOnScreenNotifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -73046,7 +73046,7 @@ class VisibleOnScreenEnabler3D extends VisibleOnScreenNotifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VisibleOnScreenEnabler3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VisibleOnScreenEnabler3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VisibleOnScreenEnabler3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -73158,7 +73158,7 @@ class PathFollow3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PathFollow3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PathFollow3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PathFollow3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -73602,7 +73602,7 @@ class Path3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Path3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Path3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Path3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -73732,7 +73732,7 @@ class MultiMesh extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MultiMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MultiMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MultiMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -74394,7 +74394,7 @@ class GeometryInstance3D extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GeometryInstance3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GeometryInstance3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GeometryInstance3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -75181,7 +75181,7 @@ class MultiMeshInstance3D extends GeometryInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MultiMeshInstance3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MultiMeshInstance3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MultiMeshInstance3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -75246,7 +75246,7 @@ class ShapeCast3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ShapeCast3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ShapeCast3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ShapeCast3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -75908,7 +75908,7 @@ class RayCast3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RayCast3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RayCast3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RayCast3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -76523,7 +76523,7 @@ class CollisionPolygon3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CollisionPolygon3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CollisionPolygon3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CollisionPolygon3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -76822,7 +76822,7 @@ class CollisionShape3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CollisionShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CollisionShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CollisionShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -77049,7 +77049,7 @@ class CollisionObject3D extends Node3D {
             throw new Error("Godot class CollisionObject3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CollisionObject3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -77568,7 +77568,7 @@ class Area3D extends CollisionObject3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Area3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Area3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Area3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -78722,7 +78722,7 @@ class VehicleWheel3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VehicleWheel3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VehicleWheel3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VehicleWheel3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -79449,7 +79449,7 @@ class PhysicsBody3D extends CollisionObject3D {
             throw new Error("Godot class PhysicsBody3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsBody3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -79714,7 +79714,7 @@ class RigidBody3D extends PhysicsBody3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RigidBody3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RigidBody3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RigidBody3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -80972,7 +80972,7 @@ class VehicleBody3D extends RigidBody3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VehicleBody3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VehicleBody3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VehicleBody3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -81131,7 +81131,7 @@ class SkeletonModifier3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -81299,7 +81299,7 @@ class SkeletonIK3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonIK3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonIK3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonIK3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -81821,7 +81821,7 @@ class LookAtModifier3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LookAtModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LookAtModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LookAtModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -83273,7 +83273,7 @@ class BoneAttachment3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BoneAttachment3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BoneAttachment3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BoneAttachment3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -83543,7 +83543,7 @@ class MeshInstance3D extends GeometryInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MeshInstance3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MeshInstance3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MeshInstance3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -83828,7 +83828,7 @@ class SoftBody3D extends MeshInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SoftBody3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SoftBody3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SoftBody3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -84539,7 +84539,7 @@ class PhysicalBoneSimulator3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicalBoneSimulator3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicalBoneSimulator3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicalBoneSimulator3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -84600,7 +84600,7 @@ class SpringArm3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SpringArm3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SpringArm3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpringArm3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -84840,7 +84840,7 @@ class CharacterBody3D extends PhysicsBody3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CharacterBody3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CharacterBody3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CharacterBody3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -85716,7 +85716,7 @@ class KinematicCollision3D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.KinematicCollision3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "KinematicCollision3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === KinematicCollision3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -85846,7 +85846,7 @@ class StaticBody3D extends PhysicsBody3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StaticBody3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StaticBody3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StaticBody3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -86005,7 +86005,7 @@ class AnimatableBody3D extends StaticBody3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimatableBody3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimatableBody3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimatableBody3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -86070,7 +86070,7 @@ class PhysicsMaterial extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsMaterial;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsMaterial");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsMaterial) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -86276,7 +86276,7 @@ class XRFaceModifier3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRFaceModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRFaceModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRFaceModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -86388,7 +86388,7 @@ class XRHandModifier3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRHandModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRHandModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRHandModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -86500,7 +86500,7 @@ class XRBodyModifier3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRBodyModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRBodyModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRBodyModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -86659,7 +86659,7 @@ class XROrigin3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XROrigin3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XROrigin3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XROrigin3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -86771,7 +86771,7 @@ class XRNode3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRNode3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRNode3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRNode3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -86975,7 +86975,7 @@ class XRAnchor3D extends XRNode3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRAnchor3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRAnchor3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRAnchor3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -87009,7 +87009,7 @@ class XRController3D extends XRNode3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRController3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRController3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRController3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -87103,7 +87103,7 @@ class Camera3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Camera3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Camera3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Camera3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -87984,7 +87984,7 @@ class XRCamera3D extends Camera3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRCamera3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRCamera3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRCamera3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -88002,7 +88002,7 @@ class BoneTwistDisperser3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BoneTwistDisperser3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BoneTwistDisperser3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BoneTwistDisperser3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -88367,7 +88367,7 @@ class LimitAngularVelocityModifier3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LimitAngularVelocityModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LimitAngularVelocityModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LimitAngularVelocityModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -88629,7 +88629,7 @@ class IKModifier3D extends SkeletonModifier3D {
             throw new Error("Godot class IKModifier3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === IKModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -88732,7 +88732,7 @@ class ChainIK3D extends IKModifier3D {
             throw new Error("Godot class ChainIK3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ChainIK3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -88896,7 +88896,7 @@ class IterateIK3D extends ChainIK3D {
             throw new Error("Godot class IterateIK3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === IterateIK3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -89236,7 +89236,7 @@ class JacobianIK3D extends IterateIK3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JacobianIK3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "JacobianIK3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JacobianIK3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -89254,7 +89254,7 @@ class CCDIK3D extends IterateIK3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CCDIK3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CCDIK3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CCDIK3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -89272,7 +89272,7 @@ class FABRIK3D extends IterateIK3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FABRIK3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FABRIK3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FABRIK3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -89290,7 +89290,7 @@ class SplineIK3D extends ChainIK3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SplineIK3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SplineIK3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SplineIK3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -89391,7 +89391,7 @@ class TwoBoneIK3D extends IKModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TwoBoneIK3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TwoBoneIK3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TwoBoneIK3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -89662,7 +89662,7 @@ class BoneConstraint3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BoneConstraint3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BoneConstraint3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BoneConstraint3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -89825,7 +89825,7 @@ class AimModifier3D extends BoneConstraint3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AimModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AimModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AimModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -89943,7 +89943,7 @@ class ConvertTransformModifier3D extends BoneConstraint3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ConvertTransformModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ConvertTransformModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ConvertTransformModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -90146,7 +90146,7 @@ class CopyTransformModifier3D extends BoneConstraint3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CopyTransformModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CopyTransformModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CopyTransformModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -90417,7 +90417,7 @@ class SpringBoneCollision3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SpringBoneCollision3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SpringBoneCollision3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpringBoneCollision3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -90631,7 +90631,7 @@ class SpringBoneCollisionPlane3D extends SpringBoneCollision3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SpringBoneCollisionPlane3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SpringBoneCollisionPlane3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpringBoneCollisionPlane3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -90649,7 +90649,7 @@ class SpringBoneCollisionCapsule3D extends SpringBoneCollision3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SpringBoneCollisionCapsule3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SpringBoneCollisionCapsule3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpringBoneCollisionCapsule3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -90855,7 +90855,7 @@ class SpringBoneCollisionSphere3D extends SpringBoneCollision3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SpringBoneCollisionSphere3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SpringBoneCollisionSphere3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpringBoneCollisionSphere3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -90967,7 +90967,7 @@ class SpringBoneSimulator3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SpringBoneSimulator3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SpringBoneSimulator3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpringBoneSimulator3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -91781,7 +91781,7 @@ class JointLimitation3D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JointLimitation3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "JointLimitation3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JointLimitation3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -91799,7 +91799,7 @@ class JointLimitationCone3D extends JointLimitation3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JointLimitationCone3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "JointLimitationCone3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JointLimitationCone3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -91864,7 +91864,7 @@ class SkeletonProfile extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonProfile;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonProfile");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonProfile) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -92260,7 +92260,7 @@ class RetargetModifier3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RetargetModifier3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RetargetModifier3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RetargetModifier3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -92470,7 +92470,7 @@ class ModifierBoneTarget3D extends SkeletonModifier3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ModifierBoneTarget3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ModifierBoneTarget3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ModifierBoneTarget3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -92582,7 +92582,7 @@ class RootMotionView extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RootMotionView;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RootMotionView");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RootMotionView) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -92835,7 +92835,7 @@ class Marker3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Marker3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Marker3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Marker3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -92900,7 +92900,7 @@ class Gradient extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Gradient;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Gradient");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Gradient) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -93181,7 +93181,7 @@ class CPUParticles3D extends GeometryInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CPUParticles3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CPUParticles3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CPUParticles3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -96287,7 +96287,7 @@ class GPUParticlesAttractor3D extends VisualInstance3D {
             throw new Error("Godot class GPUParticlesAttractor3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticlesAttractor3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -96493,7 +96493,7 @@ class GPUParticlesAttractorVectorField3D extends GPUParticlesAttractor3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GPUParticlesAttractorVectorField3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GPUParticlesAttractorVectorField3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticlesAttractorVectorField3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -96605,7 +96605,7 @@ class GPUParticlesAttractorSphere3D extends GPUParticlesAttractor3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GPUParticlesAttractorSphere3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GPUParticlesAttractorSphere3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticlesAttractorSphere3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -96670,7 +96670,7 @@ class GPUParticlesAttractorBox3D extends GPUParticlesAttractor3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GPUParticlesAttractorBox3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GPUParticlesAttractorBox3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticlesAttractorBox3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -96738,7 +96738,7 @@ class GPUParticlesCollision3D extends VisualInstance3D {
             throw new Error("Godot class GPUParticlesCollision3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticlesCollision3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -96803,7 +96803,7 @@ class GPUParticlesCollisionHeightField3D extends GPUParticlesCollision3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GPUParticlesCollisionHeightField3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GPUParticlesCollisionHeightField3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticlesCollisionHeightField3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -97073,7 +97073,7 @@ class Texture3D extends Texture {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Texture3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Texture3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Texture3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -97195,7 +97195,7 @@ class GPUParticlesCollisionSDF3D extends GPUParticlesCollision3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GPUParticlesCollisionSDF3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GPUParticlesCollisionSDF3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticlesCollisionSDF3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -97465,7 +97465,7 @@ class GPUParticlesCollisionSphere3D extends GPUParticlesCollision3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GPUParticlesCollisionSphere3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GPUParticlesCollisionSphere3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticlesCollisionSphere3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -97530,7 +97530,7 @@ class GPUParticlesCollisionBox3D extends GPUParticlesCollision3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GPUParticlesCollisionBox3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GPUParticlesCollisionBox3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticlesCollisionBox3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -97595,7 +97595,7 @@ class GPUParticles3D extends GeometryInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GPUParticles3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GPUParticles3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GPUParticles3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -99031,7 +99031,7 @@ class Lightmapper extends RefCounted {
             throw new Error("Godot class Lightmapper is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Lightmapper) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -99049,7 +99049,7 @@ class LightmapProbe extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LightmapProbe;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LightmapProbe");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LightmapProbe) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -99067,7 +99067,7 @@ class TextureLayered extends Texture {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextureLayered;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextureLayered");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextureLayered) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -99197,7 +99197,7 @@ class LightmapGIData extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LightmapGIData;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LightmapGIData");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LightmapGIData) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -99525,7 +99525,7 @@ class Sky extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Sky;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Sky");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Sky) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -99684,7 +99684,7 @@ class LightmapGI extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LightmapGI;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LightmapGI");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LightmapGI) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -100736,7 +100736,7 @@ class VoxelGIData extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VoxelGIData;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VoxelGIData");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VoxelGIData) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -101139,7 +101139,7 @@ class VoxelGI extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VoxelGI;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VoxelGI");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VoxelGI) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -101363,7 +101363,7 @@ class Decal extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Decal;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Decal");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Decal) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -102035,7 +102035,7 @@ class ReflectionProbe extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ReflectionProbe;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ReflectionProbe");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ReflectionProbe) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -102761,7 +102761,7 @@ class Light3D extends VisualInstance3D {
             throw new Error("Godot class Light3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Light3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -103852,7 +103852,7 @@ class SpotLight3D extends Light3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SpotLight3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SpotLight3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpotLight3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -103990,7 +103990,7 @@ class OmniLight3D extends Light3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OmniLight3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OmniLight3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OmniLight3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -104115,7 +104115,7 @@ class DirectionalLight3D extends Light3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.DirectionalLight3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "DirectionalLight3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === DirectionalLight3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -104454,7 +104454,7 @@ class Label3D extends GeometryInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Label3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Label3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Label3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -105982,7 +105982,7 @@ class SpriteBase3D extends GeometryInstance3D {
             throw new Error("Godot class SpriteBase3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpriteBase3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -106888,7 +106888,7 @@ class Sprite3D extends SpriteBase3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Sprite3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Sprite3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Sprite3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -107256,7 +107256,7 @@ class Occluder3D extends Resource {
             throw new Error("Godot class Occluder3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Occluder3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -107290,7 +107290,7 @@ class PolygonOccluder3D extends Occluder3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PolygonOccluder3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PolygonOccluder3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PolygonOccluder3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -107354,7 +107354,7 @@ class SphereOccluder3D extends Occluder3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SphereOccluder3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SphereOccluder3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SphereOccluder3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -107419,7 +107419,7 @@ class BoxOccluder3D extends Occluder3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BoxOccluder3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BoxOccluder3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BoxOccluder3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -107484,7 +107484,7 @@ class QuadOccluder3D extends Occluder3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.QuadOccluder3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "QuadOccluder3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === QuadOccluder3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -107549,7 +107549,7 @@ class ArrayOccluder3D extends Occluder3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ArrayOccluder3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ArrayOccluder3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ArrayOccluder3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -107637,7 +107637,7 @@ class OccluderInstance3D extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OccluderInstance3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OccluderInstance3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OccluderInstance3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -107813,7 +107813,7 @@ class Mesh extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Mesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Mesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Mesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -108089,7 +108089,7 @@ class AudioListener3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioListener3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioListener3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioListener3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -108188,7 +108188,7 @@ class Compositor extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Compositor;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Compositor");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Compositor) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -108252,7 +108252,7 @@ class Environment extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Environment;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Environment");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Environment) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -112658,7 +112658,7 @@ class ImporterMeshInstance3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ImporterMeshInstance3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ImporterMeshInstance3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ImporterMeshInstance3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113149,7 +113149,7 @@ class SkinReference extends RefCounted {
             throw new Error("Godot class SkinReference is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkinReference) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113183,7 +113183,7 @@ class Skin extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Skin;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Skin");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Skin) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113299,7 +113299,7 @@ class Node3DGizmo extends RefCounted {
             throw new Error("Godot class Node3DGizmo is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Node3DGizmo) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113317,7 +113317,7 @@ class ShaderGlobalsOverride extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ShaderGlobalsOverride;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ShaderGlobalsOverride");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ShaderGlobalsOverride) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113335,7 +113335,7 @@ class AnimationNodeSync extends AnimationNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeSync;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeSync");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeSync) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113400,7 +113400,7 @@ class AnimationNodeTransition extends AnimationNodeSync {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeTransition;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeTransition");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeTransition) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113642,7 +113642,7 @@ class AnimationNodeTimeSeek extends AnimationNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeTimeSeek;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeTimeSeek");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeTimeSeek) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113707,7 +113707,7 @@ class AnimationNodeTimeScale extends AnimationNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeTimeScale;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeTimeScale");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeTimeScale) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113725,7 +113725,7 @@ class AnimationNodeSub2 extends AnimationNodeSync {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeSub2;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeSub2");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeSub2) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113743,7 +113743,7 @@ class AnimationNodeBlend3 extends AnimationNodeSync {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeBlend3;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeBlend3");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeBlend3) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113761,7 +113761,7 @@ class AnimationNodeBlend2 extends AnimationNodeSync {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeBlend2;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeBlend2");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeBlend2) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113779,7 +113779,7 @@ class AnimationNodeAdd3 extends AnimationNodeSync {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeAdd3;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeAdd3");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeAdd3) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113797,7 +113797,7 @@ class AnimationNodeAdd2 extends AnimationNodeSync {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeAdd2;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeAdd2");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeAdd2) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -113815,7 +113815,7 @@ class AnimationNodeAnimation extends AnimationRootNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeAnimation;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeAnimation");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeAnimation) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -114209,7 +114209,7 @@ class AnimationNodeOneShot extends AnimationNodeSync {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeOneShot;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeOneShot");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeOneShot) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -114697,7 +114697,7 @@ class AnimationNodeOutput extends AnimationNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeOutput;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeOutput");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeOutput) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -114715,7 +114715,7 @@ class AnimationNodeStateMachineTransition extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeStateMachineTransition;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeStateMachineTransition");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeStateMachineTransition) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -115168,7 +115168,7 @@ class AnimationNodeExtension extends AnimationNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -115200,7 +115200,7 @@ class GLTFPhysicsShape extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFPhysicsShape;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFPhysicsShape");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFPhysicsShape) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -115583,7 +115583,7 @@ class GLTFPhysicsBody extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFPhysicsBody;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFPhysicsBody");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFPhysicsBody) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -116002,7 +116002,7 @@ class GLTFMesh extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -116223,7 +116223,7 @@ class GLTFLight extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFLight;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFLight");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFLight) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -116565,7 +116565,7 @@ class GLTFCamera extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFCamera;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFCamera");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFCamera) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -116843,7 +116843,7 @@ class GLTFBufferView extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFBufferView;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFBufferView");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFBufferView) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -117165,7 +117165,7 @@ class GLTFAnimation extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFAnimation;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFAnimation");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFAnimation) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -117294,7 +117294,7 @@ class GLTFAccessor extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFAccessor;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFAccessor");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFAccessor) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -118029,7 +118029,7 @@ class GLTFObjectModelProperty extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFObjectModelProperty;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFObjectModelProperty");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFObjectModelProperty) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -118378,7 +118378,7 @@ class GLTFTexture extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -118490,7 +118490,7 @@ class GLTFNode extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFNode;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFNode");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFNode) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -119199,7 +119199,7 @@ class GLTFDocumentExtension extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFDocumentExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFDocumentExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFDocumentExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -119408,7 +119408,7 @@ class GLTFDocumentExtensionConvertImporterMesh extends GLTFDocumentExtension {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFDocumentExtensionConvertImporterMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFDocumentExtensionConvertImporterMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFDocumentExtensionConvertImporterMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -119426,7 +119426,7 @@ class GLTFState extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFState;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFState");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFState) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -120956,7 +120956,7 @@ class FBXState extends GLTFState {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FBXState;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FBXState");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FBXState) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -121021,7 +121021,7 @@ class GLTFDocument extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFDocument;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFDocument");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFDocument) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -121384,7 +121384,7 @@ class FBXDocument extends GLTFDocument {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FBXDocument;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FBXDocument");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FBXDocument) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -121405,7 +121405,7 @@ class ENetPacketPeer extends PacketPeer {
             throw new Error("Godot class ENetPacketPeer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ENetPacketPeer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -121559,7 +121559,7 @@ class OggPacketSequence extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OggPacketSequence;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OggPacketSequence");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OggPacketSequence) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -121724,7 +121724,7 @@ class AudioStream extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStream;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStream");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStream) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -121882,7 +121882,7 @@ class AudioStreamOggVorbis extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamOggVorbis;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamOggVorbis");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamOggVorbis) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -122212,7 +122212,7 @@ class CSGShape3D extends GeometryInstance3D {
             throw new Error("Godot class CSGShape3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CSGShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -122628,7 +122628,7 @@ class CSGPrimitive3D extends CSGShape3D {
             throw new Error("Godot class CSGPrimitive3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CSGPrimitive3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -122693,7 +122693,7 @@ class CSGTorus3D extends CSGPrimitive3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CSGTorus3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CSGTorus3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CSGTorus3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -122993,7 +122993,7 @@ class CSGSphere3D extends CSGPrimitive3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CSGSphere3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CSGSphere3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CSGSphere3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -123246,7 +123246,7 @@ class CSGPolygon3D extends CSGPrimitive3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CSGPolygon3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CSGPolygon3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CSGPolygon3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -124062,7 +124062,7 @@ class CSGMesh3D extends CSGPrimitive3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CSGMesh3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CSGMesh3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CSGMesh3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -124174,7 +124174,7 @@ class CSGCylinder3D extends CSGPrimitive3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CSGCylinder3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CSGCylinder3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CSGCylinder3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -124474,7 +124474,7 @@ class CSGCombiner3D extends CSGShape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CSGCombiner3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CSGCombiner3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CSGCombiner3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -124492,7 +124492,7 @@ class CSGBox3D extends CSGPrimitive3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CSGBox3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CSGBox3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CSGBox3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -124607,7 +124607,7 @@ class Noise extends Resource {
             throw new Error("Godot class Noise is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Noise) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -124697,7 +124697,7 @@ class FastNoiseLite extends Noise {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FastNoiseLite;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FastNoiseLite");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FastNoiseLite) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -125705,7 +125705,7 @@ class SceneTreeTimer extends RefCounted {
             throw new Error("Godot class SceneTreeTimer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SceneTreeTimer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -125782,7 +125782,7 @@ class PackedScene extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PackedScene;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PackedScene");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PackedScene) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -125835,7 +125835,7 @@ class SceneState extends RefCounted {
             throw new Error("Godot class SceneState is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SceneState) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -126037,7 +126037,7 @@ class PolygonPathFinder extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PolygonPathFinder;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PolygonPathFinder");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PolygonPathFinder) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -126150,7 +126150,7 @@ class NavigationLink2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationLink2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationLink2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationLink2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -126573,7 +126573,7 @@ class NavigationObstacle2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationObstacle2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationObstacle2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationObstacle2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -126961,7 +126961,7 @@ class NavigationAgent2D extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationAgent2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationAgent2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationAgent2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -128596,7 +128596,7 @@ class NavigationRegion2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationRegion2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationRegion2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationRegion2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -128989,7 +128989,7 @@ class NavigationPolygon extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationPolygon;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationPolygon");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationPolygon) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -129717,7 +129717,7 @@ class NavigationMeshSourceGeometryData2D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationMeshSourceGeometryData2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationMeshSourceGeometryData2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationMeshSourceGeometryData2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -129959,7 +129959,7 @@ class Shape2D extends Resource {
             throw new Error("Godot class Shape2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Shape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -130073,7 +130073,7 @@ class ConcavePolygonShape2D extends Shape2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ConcavePolygonShape2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ConcavePolygonShape2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ConcavePolygonShape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -130137,7 +130137,7 @@ class ConvexPolygonShape2D extends Shape2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ConvexPolygonShape2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ConvexPolygonShape2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ConvexPolygonShape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -130209,7 +130209,7 @@ class CapsuleShape2D extends Shape2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CapsuleShape2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CapsuleShape2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CapsuleShape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -130368,7 +130368,7 @@ class RectangleShape2D extends Shape2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RectangleShape2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RectangleShape2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RectangleShape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -130433,7 +130433,7 @@ class CircleShape2D extends Shape2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CircleShape2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CircleShape2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CircleShape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -130498,7 +130498,7 @@ class SeparationRayShape2D extends Shape2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SeparationRayShape2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SeparationRayShape2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SeparationRayShape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -130610,7 +130610,7 @@ class SegmentShape2D extends Shape2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SegmentShape2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SegmentShape2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SegmentShape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -130722,7 +130722,7 @@ class WorldBoundaryShape2D extends Shape2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WorldBoundaryShape2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WorldBoundaryShape2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WorldBoundaryShape2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -130834,7 +130834,7 @@ class PathFollow2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PathFollow2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PathFollow2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PathFollow2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -131181,7 +131181,7 @@ class Path2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Path2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Path2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Path2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -131246,7 +131246,7 @@ class AudioStreamPlayer2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamPlayer2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamPlayer2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlayer2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -131985,7 +131985,7 @@ class AudioStreamPolyphonic extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamPolyphonic;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamPolyphonic");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPolyphonic) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -132050,7 +132050,7 @@ class AudioStreamWAV extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamWAV;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamWAV");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamWAV) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -132455,7 +132455,7 @@ class AudioStreamPlayer extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamPlayer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamPlayer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlayer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -133053,7 +133053,7 @@ class BoneMap extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BoneMap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BoneMap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BoneMap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -133161,7 +133161,7 @@ class SkeletonProfileHumanoid extends SkeletonProfile {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonProfileHumanoid;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonProfileHumanoid");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonProfileHumanoid) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -133179,7 +133179,7 @@ class StyleBox extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StyleBox;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StyleBox");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StyleBox) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -133425,7 +133425,7 @@ class StyleBoxLine extends StyleBox {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StyleBoxLine;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StyleBoxLine");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StyleBoxLine) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -133678,7 +133678,7 @@ class StyleBoxFlat extends StyleBox {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StyleBoxFlat;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StyleBoxFlat");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StyleBoxFlat) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -134659,7 +134659,7 @@ class StyleBoxTexture extends StyleBox {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StyleBoxTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StyleBoxTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StyleBoxTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -135251,7 +135251,7 @@ class StyleBoxEmpty extends StyleBox {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StyleBoxEmpty;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StyleBoxEmpty");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StyleBoxEmpty) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -135269,7 +135269,7 @@ class ColorPalette extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ColorPalette;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ColorPalette");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ColorPalette) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -135336,7 +135336,7 @@ class Font extends Resource {
             throw new Error("Godot class Font is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Font) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -135661,7 +135661,7 @@ class SystemFont extends Font {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SystemFont;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SystemFont");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SystemFont) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -136447,7 +136447,7 @@ class FontVariation extends Font {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FontVariation;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FontVariation");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FontVariation) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -136906,7 +136906,7 @@ class FontFile extends Font {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FontFile;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FontFile");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FontFile) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -138457,7 +138457,7 @@ class AnimationLibrary extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationLibrary;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationLibrary");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationLibrary) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -138563,7 +138563,7 @@ class Texture3DRD extends Texture3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Texture3DRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Texture3DRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Texture3DRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -138631,7 +138631,7 @@ class TextureLayeredRD extends TextureLayered {
             throw new Error("Godot class TextureLayeredRD is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextureLayeredRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -138696,7 +138696,7 @@ class TextureCubemapArrayRD extends TextureLayeredRD {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextureCubemapArrayRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextureCubemapArrayRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextureCubemapArrayRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -138714,7 +138714,7 @@ class TextureCubemapRD extends TextureLayeredRD {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextureCubemapRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextureCubemapRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextureCubemapRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -138732,7 +138732,7 @@ class Texture2DArrayRD extends TextureLayeredRD {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Texture2DArrayRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Texture2DArrayRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Texture2DArrayRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -138750,7 +138750,7 @@ class Texture2DRD extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Texture2DRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Texture2DRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Texture2DRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -138815,7 +138815,7 @@ class AnimatedTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimatedTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimatedTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimatedTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139102,7 +139102,7 @@ class DPITexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.DPITexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "DPITexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === DPITexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139303,7 +139303,7 @@ class PlaceholderTextureLayered extends TextureLayered {
             throw new Error("Godot class PlaceholderTextureLayered is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PlaceholderTextureLayered) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139400,7 +139400,7 @@ class PlaceholderCubemapArray extends PlaceholderTextureLayered {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PlaceholderCubemapArray;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PlaceholderCubemapArray");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PlaceholderCubemapArray) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139418,7 +139418,7 @@ class PlaceholderCubemap extends PlaceholderTextureLayered {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PlaceholderCubemap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PlaceholderCubemap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PlaceholderCubemap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139436,7 +139436,7 @@ class PlaceholderTexture2DArray extends PlaceholderTextureLayered {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PlaceholderTexture2DArray;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PlaceholderTexture2DArray");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PlaceholderTexture2DArray) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139454,7 +139454,7 @@ class PlaceholderTexture3D extends Texture3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PlaceholderTexture3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PlaceholderTexture3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PlaceholderTexture3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139519,7 +139519,7 @@ class PlaceholderTexture2D extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PlaceholderTexture2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PlaceholderTexture2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PlaceholderTexture2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139572,7 +139572,7 @@ class CompressedTextureLayered extends TextureLayered {
             throw new Error("Godot class CompressedTextureLayered is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CompressedTextureLayered) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139636,7 +139636,7 @@ class CompressedTexture2DArray extends CompressedTextureLayered {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CompressedTexture2DArray;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CompressedTexture2DArray");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CompressedTexture2DArray) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139654,7 +139654,7 @@ class CompressedCubemapArray extends CompressedTextureLayered {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CompressedCubemapArray;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CompressedCubemapArray");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CompressedCubemapArray) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139672,7 +139672,7 @@ class CompressedCubemap extends CompressedTextureLayered {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CompressedCubemap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CompressedCubemap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CompressedCubemap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139693,7 +139693,7 @@ class ImageTextureLayered extends TextureLayered {
             throw new Error("Godot class ImageTextureLayered is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ImageTextureLayered) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139728,7 +139728,7 @@ class Texture2DArray extends ImageTextureLayered {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Texture2DArray;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Texture2DArray");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Texture2DArray) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139754,7 +139754,7 @@ class CubemapArray extends ImageTextureLayered {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CubemapArray;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CubemapArray");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CubemapArray) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139780,7 +139780,7 @@ class Cubemap extends ImageTextureLayered {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Cubemap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Cubemap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Cubemap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139806,7 +139806,7 @@ class CompressedTexture3D extends Texture3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CompressedTexture3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CompressedTexture3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CompressedTexture3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139870,7 +139870,7 @@ class ImageTexture3D extends Texture3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ImageTexture3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ImageTexture3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ImageTexture3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139904,7 +139904,7 @@ class ExternalTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ExternalTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ExternalTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ExternalTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -139971,7 +139971,7 @@ class CameraTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CameraTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CameraTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CameraTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -140130,7 +140130,7 @@ class GradientTexture2D extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GradientTexture2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GradientTexture2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GradientTexture2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -140494,7 +140494,7 @@ class MeshTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MeshTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MeshTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MeshTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -140653,7 +140653,7 @@ class AtlasTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AtlasTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AtlasTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AtlasTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -140859,7 +140859,7 @@ class ImageTexture extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ImageTexture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ImageTexture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ImageTexture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -140938,7 +140938,7 @@ class CompressedTexture2D extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CompressedTexture2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CompressedTexture2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CompressedTexture2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -141002,7 +141002,7 @@ class CameraAttributes extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CameraAttributes;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CameraAttributes");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CameraAttributes) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -141255,7 +141255,7 @@ class CameraAttributesPractical extends CameraAttributes {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CameraAttributesPractical;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CameraAttributesPractical");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CameraAttributesPractical) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -141696,7 +141696,7 @@ class CameraAttributesPhysical extends CameraAttributes {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CameraAttributesPhysical;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CameraAttributesPhysical");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CameraAttributesPhysical) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -142101,7 +142101,7 @@ class Shape3D extends Resource {
             throw new Error("Godot class Shape3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Shape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -142221,7 +142221,7 @@ class ConcavePolygonShape3D extends Shape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ConcavePolygonShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ConcavePolygonShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ConcavePolygonShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -142332,7 +142332,7 @@ class ConvexPolygonShape3D extends Shape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ConvexPolygonShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ConvexPolygonShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ConvexPolygonShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -142396,7 +142396,7 @@ class WorldBoundaryShape3D extends Shape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WorldBoundaryShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WorldBoundaryShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WorldBoundaryShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -142461,7 +142461,7 @@ class HeightMapShape3D extends Shape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HeightMapShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HeightMapShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HeightMapShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -142644,7 +142644,7 @@ class CylinderShape3D extends Shape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CylinderShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CylinderShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CylinderShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -142756,7 +142756,7 @@ class CapsuleShape3D extends Shape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CapsuleShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CapsuleShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CapsuleShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -142915,7 +142915,7 @@ class BoxShape3D extends Shape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BoxShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BoxShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BoxShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -142980,7 +142980,7 @@ class SphereShape3D extends Shape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SphereShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SphereShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SphereShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -143045,7 +143045,7 @@ class SeparationRayShape3D extends Shape3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SeparationRayShape3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SeparationRayShape3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SeparationRayShape3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -143157,7 +143157,7 @@ class MeshLibrary extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MeshLibrary;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MeshLibrary");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MeshLibrary) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -143378,7 +143378,7 @@ class PhysicalSkyMaterial extends Material {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicalSkyMaterial;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicalSkyMaterial");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicalSkyMaterial) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -143913,7 +143913,7 @@ class PanoramaSkyMaterial extends Material {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PanoramaSkyMaterial;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PanoramaSkyMaterial");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PanoramaSkyMaterial) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -144072,7 +144072,7 @@ class ProceduralSkyMaterial extends Material {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ProceduralSkyMaterial;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ProceduralSkyMaterial");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ProceduralSkyMaterial) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -144751,7 +144751,7 @@ class BaseMaterial3D extends Material {
             throw new Error("Godot class BaseMaterial3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BaseMaterial3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -150008,7 +150008,7 @@ class ORMMaterial3D extends BaseMaterial3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ORMMaterial3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ORMMaterial3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ORMMaterial3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -150026,7 +150026,7 @@ class StandardMaterial3D extends BaseMaterial3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StandardMaterial3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StandardMaterial3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StandardMaterial3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -150044,7 +150044,7 @@ class PrimitiveMesh extends Mesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PrimitiveMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PrimitiveMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PrimitiveMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -150322,7 +150322,7 @@ class PointMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PointMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PointMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PointMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -150340,7 +150340,7 @@ class RibbonTrailMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RibbonTrailMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RibbonTrailMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RibbonTrailMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -150640,7 +150640,7 @@ class TubeTrailMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TubeTrailMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TubeTrailMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TubeTrailMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -151034,7 +151034,7 @@ class TorusMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TorusMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TorusMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TorusMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -151240,7 +151240,7 @@ class TextMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -152103,7 +152103,7 @@ class SphereMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SphereMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SphereMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SphereMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -152356,7 +152356,7 @@ class PlaneMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PlaneMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PlaneMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PlaneMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -152609,7 +152609,7 @@ class QuadMesh extends PlaneMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.QuadMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "QuadMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === QuadMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -152627,7 +152627,7 @@ class PrismMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PrismMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PrismMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PrismMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -152880,7 +152880,7 @@ class CylinderMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CylinderMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CylinderMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CylinderMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -153227,7 +153227,7 @@ class CapsuleMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CapsuleMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CapsuleMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CapsuleMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -153433,7 +153433,7 @@ class BoxMesh extends PrimitiveMesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BoxMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BoxMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BoxMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -153639,7 +153639,7 @@ class AudioStreamPlayer3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamPlayer3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamPlayer3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlayer3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -154754,7 +154754,7 @@ class MeshDataTool extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MeshDataTool;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MeshDataTool");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MeshDataTool) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -155087,7 +155087,7 @@ class PlaceholderMesh extends Mesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PlaceholderMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PlaceholderMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PlaceholderMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -155137,7 +155137,7 @@ class MeshConvexDecompositionSettings extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MeshConvexDecompositionSettings;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MeshConvexDecompositionSettings");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MeshConvexDecompositionSettings) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -155766,7 +155766,7 @@ class GradientTexture1D extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GradientTexture1D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GradientTexture1D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GradientTexture1D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -155910,7 +155910,7 @@ class ParticleProcessMaterial extends Material {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ParticleProcessMaterial;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ParticleProcessMaterial");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ParticleProcessMaterial) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -160146,7 +160146,7 @@ class SkeletonModification2DPhysicalBones extends SkeletonModification2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModification2DPhysicalBones;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModification2DPhysicalBones");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModification2DPhysicalBones) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -160253,7 +160253,7 @@ class SkeletonModification2DJiggle extends SkeletonModification2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModification2DJiggle;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModification2DJiggle");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModification2DJiggle) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -160770,7 +160770,7 @@ class RigidBody2D extends PhysicsBody2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RigidBody2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RigidBody2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RigidBody2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -162020,7 +162020,7 @@ class PhysicalBone2D extends RigidBody2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicalBone2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicalBone2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicalBone2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -162289,7 +162289,7 @@ class SkeletonModification2DStackHolder extends SkeletonModification2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModification2DStackHolder;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModification2DStackHolder");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModification2DStackHolder) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -162324,7 +162324,7 @@ class SkeletonModification2DTwoBoneIK extends SkeletonModification2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SkeletonModification2DTwoBoneIK;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SkeletonModification2DTwoBoneIK");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SkeletonModification2DTwoBoneIK) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -162601,7 +162601,7 @@ class JavaScriptObject extends RefCounted {
             throw new Error("Godot class JavaScriptObject is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JavaScriptObject) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -162619,7 +162619,7 @@ class JavaObject extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JavaObject;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "JavaObject");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JavaObject) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -162653,7 +162653,7 @@ class JavaClass extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JavaClass;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "JavaClass");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JavaClass) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -162703,7 +162703,7 @@ class JNISingleton extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JNISingleton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "JNISingleton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JNISingleton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -162732,7 +162732,7 @@ class JavaClassWrapper extends __GodotObject {
             throw new Error("Godot class JavaClassWrapper is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JavaClassWrapper) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -162759,7 +162759,7 @@ class XRInterface extends RefCounted {
             throw new Error("Godot class XRInterface is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRInterface) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -163141,7 +163141,7 @@ class WebXRInterface extends XRInterface {
             throw new Error("Godot class WebXRInterface is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WebXRInterface) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -163558,7 +163558,7 @@ class WebRTCDataChannel extends PacketPeer {
             throw new Error("Godot class WebRTCDataChannel is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WebRTCDataChannel) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -163720,7 +163720,7 @@ class WebRTCDataChannelExtension extends WebRTCDataChannel {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WebRTCDataChannelExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WebRTCDataChannelExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WebRTCDataChannelExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -163884,7 +163884,7 @@ class WebRTCPeerConnection extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WebRTCPeerConnection;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WebRTCPeerConnection");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WebRTCPeerConnection) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164024,7 +164024,7 @@ class WebRTCPeerConnectionExtension extends WebRTCPeerConnection {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WebRTCPeerConnectionExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WebRTCPeerConnectionExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WebRTCPeerConnectionExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164137,7 +164137,7 @@ class AudioStreamPlayback extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamPlayback;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamPlayback");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlayback) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164316,7 +164316,7 @@ class AudioStreamPlaybackResampled extends AudioStreamPlayback {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamPlaybackResampled;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamPlaybackResampled");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlaybackResampled) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164359,7 +164359,7 @@ class AudioStreamPlaybackOggVorbis extends AudioStreamPlaybackResampled {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamPlaybackOggVorbis;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamPlaybackOggVorbis");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlaybackOggVorbis) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164377,7 +164377,7 @@ class VideoStreamTheora extends VideoStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VideoStreamTheora;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VideoStreamTheora");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VideoStreamTheora) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164395,7 +164395,7 @@ class RegExMatch extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RegExMatch;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RegExMatch");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RegExMatch) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164511,7 +164511,7 @@ class OpenXRExtensionWrapper extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRExtensionWrapper;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRExtensionWrapper");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRExtensionWrapper) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164921,7 +164921,7 @@ class OpenXRSpatialMarkerTrackingCapability extends OpenXRExtensionWrapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialMarkerTrackingCapability;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialMarkerTrackingCapability");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialMarkerTrackingCapability) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164971,7 +164971,7 @@ class OpenXRSpatialPlaneTrackingCapability extends OpenXRExtensionWrapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialPlaneTrackingCapability;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialPlaneTrackingCapability");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialPlaneTrackingCapability) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -164997,7 +164997,7 @@ class OpenXRSpatialAnchorCapability extends OpenXRExtensionWrapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialAnchorCapability;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialAnchorCapability");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialAnchorCapability) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165097,7 +165097,7 @@ class OpenXRSpatialComponentData extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentData;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentData");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentData) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165149,7 +165149,7 @@ class OpenXRSpatialComponentPersistenceList extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentPersistenceList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentPersistenceList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentPersistenceList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165183,7 +165183,7 @@ class OpenXRSpatialComponentAnchorList extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentAnchorList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentAnchorList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentAnchorList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165209,7 +165209,7 @@ class OpenXRSpatialQueryResultData extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialQueryResultData;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialQueryResultData");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialQueryResultData) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165251,7 +165251,7 @@ class OpenXRSpatialComponentMarkerList extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentMarkerList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentMarkerList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentMarkerList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165293,7 +165293,7 @@ class OpenXRSpatialComponentPlaneSemanticLabelList extends OpenXRSpatialComponen
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentPlaneSemanticLabelList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentPlaneSemanticLabelList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentPlaneSemanticLabelList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165319,7 +165319,7 @@ class OpenXRSpatialComponentPolygon2DList extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentPolygon2DList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentPolygon2DList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentPolygon2DList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165353,7 +165353,7 @@ class OpenXRSpatialComponentPlaneAlignmentList extends OpenXRSpatialComponentDat
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentPlaneAlignmentList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentPlaneAlignmentList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentPlaneAlignmentList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165379,7 +165379,7 @@ class OpenXRSpatialComponentMesh3DList extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentMesh3DList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentMesh3DList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentMesh3DList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165413,7 +165413,7 @@ class OpenXRSpatialComponentMesh2DList extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentMesh2DList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentMesh2DList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentMesh2DList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165455,7 +165455,7 @@ class OpenXRSpatialComponentParentList extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentParentList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentParentList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentParentList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165481,7 +165481,7 @@ class OpenXRSpatialComponentBounded3DList extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentBounded3DList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentBounded3DList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentBounded3DList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165515,7 +165515,7 @@ class OpenXRSpatialComponentBounded2DList extends OpenXRSpatialComponentData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialComponentBounded2DList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialComponentBounded2DList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialComponentBounded2DList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165549,7 +165549,7 @@ class OpenXRSpatialCapabilityConfigurationBaseHeader extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialCapabilityConfigurationBaseHeader;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialCapabilityConfigurationBaseHeader");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialCapabilityConfigurationBaseHeader) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165591,7 +165591,7 @@ class OpenXRSpatialCapabilityConfigurationPlaneTracking extends OpenXRSpatialCap
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialCapabilityConfigurationPlaneTracking;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialCapabilityConfigurationPlaneTracking");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialCapabilityConfigurationPlaneTracking) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165641,7 +165641,7 @@ class OpenXRStructureBase extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRStructureBase;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRStructureBase");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRStructureBase) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165722,7 +165722,7 @@ class OpenXRSpatialContextPersistenceConfig extends OpenXRStructureBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialContextPersistenceConfig;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialContextPersistenceConfig");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialContextPersistenceConfig) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165758,7 +165758,7 @@ class OpenXRSpatialCapabilityConfigurationAprilTag extends OpenXRSpatialCapabili
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialCapabilityConfigurationAprilTag;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialCapabilityConfigurationAprilTag");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialCapabilityConfigurationAprilTag) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165831,7 +165831,7 @@ class OpenXRSpatialCapabilityConfigurationAruco extends OpenXRSpatialCapabilityC
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialCapabilityConfigurationAruco;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialCapabilityConfigurationAruco");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialCapabilityConfigurationAruco) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165904,7 +165904,7 @@ class OpenXRSpatialCapabilityConfigurationMicroQrCode extends OpenXRSpatialCapab
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialCapabilityConfigurationMicroQrCode;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialCapabilityConfigurationMicroQrCode");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialCapabilityConfigurationMicroQrCode) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165930,7 +165930,7 @@ class OpenXRSpatialCapabilityConfigurationQrCode extends OpenXRSpatialCapability
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialCapabilityConfigurationQrCode;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialCapabilityConfigurationQrCode");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialCapabilityConfigurationQrCode) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165956,7 +165956,7 @@ class OpenXRSpatialCapabilityConfigurationAnchor extends OpenXRSpatialCapability
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialCapabilityConfigurationAnchor;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialCapabilityConfigurationAnchor");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialCapabilityConfigurationAnchor) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -165985,7 +165985,7 @@ class XRTracker extends RefCounted {
             throw new Error("Godot class XRTracker is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -166144,7 +166144,7 @@ class XRPositionalTracker extends XRTracker {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRPositionalTracker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRPositionalTracker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRPositionalTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -166355,7 +166355,7 @@ class OpenXRSpatialEntityTracker extends XRPositionalTracker {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialEntityTracker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialEntityTracker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialEntityTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -166479,7 +166479,7 @@ class OpenXRMarkerTracker extends OpenXRSpatialEntityTracker {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRMarkerTracker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRMarkerTracker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRMarkerTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -166655,7 +166655,7 @@ class OpenXRPlaneTracker extends OpenXRSpatialEntityTracker {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRPlaneTracker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRPlaneTracker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRPlaneTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -166867,7 +166867,7 @@ class OpenXRAnchorTracker extends OpenXRSpatialEntityTracker {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRAnchorTracker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRAnchorTracker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRAnchorTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -166952,7 +166952,7 @@ class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRSpatialEntityExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRSpatialEntityExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRSpatialEntityExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -167197,7 +167197,7 @@ class OpenXRRenderModelManager extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRRenderModelManager;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRRenderModelManager");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRRenderModelManager) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -167327,7 +167327,7 @@ class OpenXRRenderModel extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRRenderModel;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRRenderModel");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRRenderModel) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -167412,7 +167412,7 @@ class OpenXRVisibilityMask extends VisualInstance3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRVisibilityMask;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRVisibilityMask");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRVisibilityMask) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -167430,7 +167430,7 @@ class OpenXRHand extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRHand;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRHand");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRHand) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -167686,7 +167686,7 @@ class OpenXRCompositionLayer extends Node3D {
             throw new Error("Godot class OpenXRCompositionLayer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRCompositionLayer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -168574,7 +168574,7 @@ class OpenXRCompositionLayerQuad extends OpenXRCompositionLayer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRCompositionLayerQuad;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRCompositionLayerQuad");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRCompositionLayerQuad) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -168639,7 +168639,7 @@ class OpenXRCompositionLayerCylinder extends OpenXRCompositionLayer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRCompositionLayerCylinder;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRCompositionLayerCylinder");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRCompositionLayerCylinder) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -168845,7 +168845,7 @@ class OpenXRCompositionLayerEquirect extends OpenXRCompositionLayer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRCompositionLayerEquirect;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRCompositionLayerEquirect");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRCompositionLayerEquirect) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -169101,7 +169101,7 @@ class OpenXRHapticBase extends Resource {
             throw new Error("Godot class OpenXRHapticBase is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRHapticBase) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -169119,7 +169119,7 @@ class OpenXRHapticVibration extends OpenXRHapticBase {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRHapticVibration;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRHapticVibration");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRHapticVibration) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -169281,7 +169281,7 @@ class OpenXRBindingModifier extends Resource {
             throw new Error("Godot class OpenXRBindingModifier is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRBindingModifier) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -169315,7 +169315,7 @@ class OpenXRIPBindingModifier extends OpenXRBindingModifier {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRIPBindingModifier;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRIPBindingModifier");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRIPBindingModifier) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -169333,7 +169333,7 @@ class OpenXRDpadBindingModifier extends OpenXRIPBindingModifier {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRDpadBindingModifier;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRDpadBindingModifier");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRDpadBindingModifier) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -169774,7 +169774,7 @@ class OpenXRActionBindingModifier extends OpenXRBindingModifier {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRActionBindingModifier;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRActionBindingModifier");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRActionBindingModifier) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -169792,7 +169792,7 @@ class OpenXRAnalogThresholdModifier extends OpenXRActionBindingModifier {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRAnalogThresholdModifier;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRAnalogThresholdModifier");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRAnalogThresholdModifier) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -169998,7 +169998,7 @@ class OpenXRIPBinding extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRIPBinding;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRIPBinding");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRIPBinding) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -170252,7 +170252,7 @@ class OpenXRInteractionProfileMetadata extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRInteractionProfileMetadata;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRInteractionProfileMetadata");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRInteractionProfileMetadata) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -170315,7 +170315,7 @@ class OpenXRInteractionProfile extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRInteractionProfile;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRInteractionProfile");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRInteractionProfile) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -170504,7 +170504,7 @@ class OpenXRActionMap extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRActionMap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRActionMap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRActionMap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -170707,7 +170707,7 @@ class OpenXRActionSet extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRActionSet;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRActionSet");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRActionSet) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -170891,7 +170891,7 @@ class OpenXRAction extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRAction;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRAction");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRAction) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -171049,7 +171049,7 @@ class OpenXRInterface extends XRInterface {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRInterface;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRInterface");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRInterface) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -171585,7 +171585,7 @@ class OggPacketSequencePlayback extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OggPacketSequencePlayback;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OggPacketSequencePlayback");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OggPacketSequencePlayback) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -171603,7 +171603,7 @@ class NoiseTexture2D extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NoiseTexture2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NoiseTexture2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NoiseTexture2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -172155,7 +172155,7 @@ class NoiseTexture3D extends Texture3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NoiseTexture3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NoiseTexture3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NoiseTexture3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -172551,7 +172551,7 @@ class OfflineMultiplayerPeer extends MultiplayerPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OfflineMultiplayerPeer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OfflineMultiplayerPeer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OfflineMultiplayerPeer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -172569,7 +172569,7 @@ class MultiplayerSynchronizer extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MultiplayerSynchronizer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MultiplayerSynchronizer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MultiplayerSynchronizer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -172937,7 +172937,7 @@ class MultiplayerSpawner extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MultiplayerSpawner;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MultiplayerSpawner");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MultiplayerSpawner) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -173156,7 +173156,7 @@ class AudioStreamMP3 extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamMP3;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamMP3");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamMP3) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -173443,7 +173443,7 @@ class MobileVRInterface extends XRInterface {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MobileVRInterface;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MobileVRInterface");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MobileVRInterface) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -173931,7 +173931,7 @@ class LightmapperRD extends Lightmapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LightmapperRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "LightmapperRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === LightmapperRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -173949,7 +173949,7 @@ class JSONRPC extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JSONRPC;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "JSONRPC");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JSONRPC) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -174027,7 +174027,7 @@ class AudioStreamPlaybackSynchronized extends AudioStreamPlayback {
             throw new Error("Godot class AudioStreamPlaybackSynchronized is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlaybackSynchronized) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -174045,7 +174045,7 @@ class AudioStreamSynchronized extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamSynchronized;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamSynchronized");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamSynchronized) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -174147,7 +174147,7 @@ class AudioStreamPlaybackInteractive extends AudioStreamPlayback {
             throw new Error("Godot class AudioStreamPlaybackInteractive is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlaybackInteractive) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -174191,7 +174191,7 @@ class AudioStreamInteractive extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamInteractive;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamInteractive");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamInteractive) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -174464,7 +174464,7 @@ class AudioStreamPlaybackPlaylist extends AudioStreamPlayback {
             throw new Error("Godot class AudioStreamPlaybackPlaylist is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlaybackPlaylist) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -174482,7 +174482,7 @@ class AudioStreamPlaylist extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamPlaylist;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamPlaylist");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlaylist) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -176633,7 +176633,7 @@ class GLTFTextureSampler extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFTextureSampler;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFTextureSampler");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFTextureSampler) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -176839,7 +176839,7 @@ class GLTFSpecGloss extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFSpecGloss;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFSpecGloss");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFSpecGloss) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -177092,7 +177092,7 @@ class GLTFSkin extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFSkin;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFSkin");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFSkin) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -177573,7 +177573,7 @@ class GLTFSkeleton extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GLTFSkeleton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GLTFSkeleton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GLTFSkeleton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -177799,7 +177799,7 @@ class PlaceholderMaterial extends Material {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PlaceholderMaterial;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PlaceholderMaterial");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PlaceholderMaterial) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -177820,7 +177820,7 @@ class InstancePlaceholder extends Node {
             throw new Error("Godot class InstancePlaceholder is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InstancePlaceholder) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -177862,7 +177862,7 @@ class MissingNode extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MissingNode;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MissingNode");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MissingNode) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -178071,7 +178071,7 @@ class ThemeDB extends __GodotObject {
             throw new Error("Godot class ThemeDB is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ThemeDB) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -178290,7 +178290,7 @@ class TextServer extends RefCounted {
             throw new Error("Godot class TextServer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -180264,7 +180264,7 @@ class TextServerExtension extends TextServer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextServerExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextServerExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextServerExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -182283,7 +182283,7 @@ class TextServerAdvanced extends TextServerExtension {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextServerAdvanced;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextServerAdvanced");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextServerAdvanced) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -182304,7 +182304,7 @@ class Script extends Resource {
             throw new Error("Godot class Script is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Script) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -182497,7 +182497,7 @@ class GDScript extends Script {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GDScript;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GDScript");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GDScript) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -182526,7 +182526,7 @@ class XRServer extends __GodotObject {
             throw new Error("Godot class XRServer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -182772,7 +182772,7 @@ class XRInterfaceExtension extends XRInterface {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRInterfaceExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRInterfaceExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRInterfaceExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -183094,7 +183094,7 @@ class XRHandTracker extends XRPositionalTracker {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRHandTracker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRHandTracker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRHandTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -183291,7 +183291,7 @@ class XRFaceTracker extends XRTracker {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRFaceTracker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRFaceTracker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRFaceTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -183372,7 +183372,7 @@ class XRControllerTracker extends XRPositionalTracker {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRControllerTracker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRControllerTracker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRControllerTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -183390,7 +183390,7 @@ class XRBodyTracker extends XRPositionalTracker {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRBodyTracker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRBodyTracker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRBodyTracker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -183536,7 +183536,7 @@ class XRPose extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRPose;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRPose");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRPose) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -183844,7 +183844,7 @@ class XRVRS extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRVRS;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XRVRS");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XRVRS) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -184011,7 +184011,7 @@ class PhysicsTestMotionResult3D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsTestMotionResult3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsTestMotionResult3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsTestMotionResult3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -184141,7 +184141,7 @@ class PhysicsTestMotionParameters3D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsTestMotionParameters3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsTestMotionParameters3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsTestMotionParameters3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -184533,7 +184533,7 @@ class PhysicsShapeQueryParameters3D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsShapeQueryParameters3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsShapeQueryParameters3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsShapeQueryParameters3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -184973,7 +184973,7 @@ class PhysicsPointQueryParameters3D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsPointQueryParameters3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsPointQueryParameters3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsPointQueryParameters3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -185228,7 +185228,7 @@ class PhysicsDirectSpaceState3D extends __GodotObject {
             throw new Error("Godot class PhysicsDirectSpaceState3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsDirectSpaceState3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -185294,7 +185294,7 @@ class PhysicsDirectSpaceState3DExtension extends PhysicsDirectSpaceState3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsDirectSpaceState3DExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsDirectSpaceState3DExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsDirectSpaceState3DExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -185379,7 +185379,7 @@ class PhysicsDirectBodyState3D extends __GodotObject {
             throw new Error("Godot class PhysicsDirectBodyState3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsDirectBodyState3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -186135,7 +186135,7 @@ class PhysicsDirectBodyState3DExtension extends PhysicsDirectBodyState3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsDirectBodyState3DExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsDirectBodyState3DExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsDirectBodyState3DExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -186571,7 +186571,7 @@ class PhysicsServer3DRenderingServerHandler extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsServer3DRenderingServerHandler;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsServer3DRenderingServerHandler");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsServer3DRenderingServerHandler) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -186646,7 +186646,7 @@ class PhysicsServer3D extends __GodotObject {
             throw new Error("Godot class PhysicsServer3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsServer3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -187189,7 +187189,7 @@ class PhysicsServer3DExtension extends PhysicsServer3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsServer3DExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsServer3DExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsServer3DExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -188885,7 +188885,7 @@ class NavigationPathQueryResult3D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationPathQueryResult3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationPathQueryResult3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationPathQueryResult3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -189143,7 +189143,7 @@ class NavigationPathQueryParameters3D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationPathQueryParameters3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationPathQueryParameters3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationPathQueryParameters3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -189864,7 +189864,7 @@ class PhysicsTestMotionResult2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsTestMotionResult2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsTestMotionResult2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsTestMotionResult2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -189986,7 +189986,7 @@ class PhysicsTestMotionParameters2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsTestMotionParameters2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsTestMotionParameters2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsTestMotionParameters2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -190331,7 +190331,7 @@ class PhysicsShapeQueryParameters2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsShapeQueryParameters2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsShapeQueryParameters2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsShapeQueryParameters2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -190771,7 +190771,7 @@ class PhysicsPointQueryParameters2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsPointQueryParameters2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsPointQueryParameters2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsPointQueryParameters2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -191073,7 +191073,7 @@ class PhysicsDirectSpaceState2D extends __GodotObject {
             throw new Error("Godot class PhysicsDirectSpaceState2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsDirectSpaceState2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -191139,7 +191139,7 @@ class PhysicsDirectSpaceState2DExtension extends PhysicsDirectSpaceState2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsDirectSpaceState2DExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsDirectSpaceState2DExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsDirectSpaceState2DExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -191216,7 +191216,7 @@ class PhysicsDirectBodyState2D extends __GodotObject {
             throw new Error("Godot class PhysicsDirectBodyState2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsDirectBodyState2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -191928,7 +191928,7 @@ class PhysicsDirectBodyState2DExtension extends PhysicsDirectBodyState2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsDirectBodyState2DExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsDirectBodyState2DExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsDirectBodyState2DExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -192351,7 +192351,7 @@ class PhysicsServer2D extends __GodotObject {
             throw new Error("Godot class PhysicsServer2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsServer2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -192726,7 +192726,7 @@ class PhysicsServer2DExtension extends PhysicsServer2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsServer2DExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsServer2DExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsServer2DExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -193941,7 +193941,7 @@ class NavigationPathQueryResult2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationPathQueryResult2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationPathQueryResult2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationPathQueryResult2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -194199,7 +194199,7 @@ class NavigationPathQueryParameters2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationPathQueryParameters2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "NavigationPathQueryParameters2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationPathQueryParameters2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -194920,7 +194920,7 @@ class MovieWriter extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MovieWriter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MovieWriter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MovieWriter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -194990,7 +194990,7 @@ class CameraFeed extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CameraFeed;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CameraFeed");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CameraFeed) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -195261,7 +195261,7 @@ class UniformSetCacheRD extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.UniformSetCacheRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "UniformSetCacheRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === UniformSetCacheRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -195282,7 +195282,7 @@ class FramebufferCacheRD extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FramebufferCacheRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FramebufferCacheRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FramebufferCacheRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -195306,7 +195306,7 @@ class RenderSceneBuffers extends RefCounted {
             throw new Error("Godot class RenderSceneBuffers is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderSceneBuffers) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -195333,7 +195333,7 @@ class RenderSceneBuffersRD extends RenderSceneBuffers {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderSceneBuffersRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RenderSceneBuffersRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderSceneBuffersRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -195568,7 +195568,7 @@ class RenderSceneBuffersExtension extends RenderSceneBuffers {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderSceneBuffersExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RenderSceneBuffersExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderSceneBuffersExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -195631,7 +195631,7 @@ class RenderSceneBuffersConfiguration extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderSceneBuffersConfiguration;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RenderSceneBuffersConfiguration");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderSceneBuffersConfiguration) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -196122,7 +196122,7 @@ class RenderSceneData extends __GodotObject {
             throw new Error("Godot class RenderSceneData is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderSceneData) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -196188,7 +196188,7 @@ class RenderSceneDataRD extends RenderSceneData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderSceneDataRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RenderSceneDataRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderSceneDataRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -196206,7 +196206,7 @@ class RenderSceneDataExtension extends RenderSceneData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderSceneDataExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RenderSceneDataExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderSceneDataExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -196275,7 +196275,7 @@ class RenderData extends __GodotObject {
             throw new Error("Godot class RenderData is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderData) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -196325,7 +196325,7 @@ class RenderDataRD extends RenderData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderDataRD;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RenderDataRD");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderDataRD) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -196343,7 +196343,7 @@ class RenderDataExtension extends RenderData {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderDataExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RenderDataExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderDataExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -196393,7 +196393,7 @@ class RDShaderSPIRV extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDShaderSPIRV;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDShaderSPIRV");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDShaderSPIRV) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -196744,7 +196744,7 @@ class RDShaderSource extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDShaderSource;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDShaderSource");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDShaderSource) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -196976,7 +196976,7 @@ class RDPipelineColorBlendState extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDPipelineColorBlendState;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDPipelineColorBlendState");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDPipelineColorBlendState) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -197181,7 +197181,7 @@ class RDPipelineColorBlendStateAttachment extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDPipelineColorBlendStateAttachment;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDPipelineColorBlendStateAttachment");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDPipelineColorBlendStateAttachment) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -197725,7 +197725,7 @@ class RDPipelineDepthStencilState extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDPipelineDepthStencilState;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDPipelineDepthStencilState");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDPipelineDepthStencilState) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -198730,7 +198730,7 @@ class RDPipelineMultisampleState extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDPipelineMultisampleState;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDPipelineMultisampleState");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDPipelineMultisampleState) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -199029,7 +199029,7 @@ class RDPipelineRasterizationState extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDPipelineRasterizationState;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDPipelineRasterizationState");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDPipelineRasterizationState) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -199564,7 +199564,7 @@ class RDUniform extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDUniform;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDUniform");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDUniform) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -199702,7 +199702,7 @@ class RDVertexAttribute extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDVertexAttribute;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDVertexAttribute");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDVertexAttribute) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -200002,7 +200002,7 @@ class RDSamplerState extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDSamplerState;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDSamplerState");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDSamplerState) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -200725,7 +200725,7 @@ class RDFramebufferPass extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDFramebufferPass;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDFramebufferPass");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDFramebufferPass) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -200974,7 +200974,7 @@ class RDAttachmentFormat extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDAttachmentFormat;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDAttachmentFormat");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDAttachmentFormat) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -201133,7 +201133,7 @@ class RDTextureView extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDTextureView;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDTextureView");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDTextureView) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -201386,7 +201386,7 @@ class RDTextureFormat extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDTextureFormat;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDTextureFormat");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDTextureFormat) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -201939,7 +201939,7 @@ class ShaderIncludeDB extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ShaderIncludeDB;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ShaderIncludeDB");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ShaderIncludeDB) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -201966,7 +201966,7 @@ class AudioEffect extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffect;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffect");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffect) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -201992,7 +201992,7 @@ class AudioEffectLimiter extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectLimiter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectLimiter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectLimiter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -202198,7 +202198,7 @@ class AudioEffectCapture extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectCapture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectCapture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectCapture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -202320,7 +202320,7 @@ class AudioEffectSpectrumAnalyzer extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectSpectrumAnalyzer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectSpectrumAnalyzer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectSpectrumAnalyzer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -202479,7 +202479,7 @@ class AudioEffectRecord extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectRecord;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectRecord");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectRecord) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -202569,7 +202569,7 @@ class AudioEffectPhaser extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectPhaser;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectPhaser");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectPhaser) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -202822,7 +202822,7 @@ class AudioEffectPitchShift extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectPitchShift;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectPitchShift");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectPitchShift) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -202981,7 +202981,7 @@ class AudioEffectHardLimiter extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectHardLimiter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectHardLimiter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectHardLimiter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -203140,7 +203140,7 @@ class AudioEffectCompressor extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectCompressor;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectCompressor");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectCompressor) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -203487,7 +203487,7 @@ class AudioEffectDelay extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectDelay;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectDelay");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectDelay) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -204116,7 +204116,7 @@ class AudioEffectChorus extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectChorus;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectChorus");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectChorus) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -204377,7 +204377,7 @@ class AudioEffectPanner extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectPanner;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectPanner");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectPanner) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -204442,7 +204442,7 @@ class AudioEffectStereoEnhance extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectStereoEnhance;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectStereoEnhance");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectStereoEnhance) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -204601,7 +204601,7 @@ class AudioEffectDistortion extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectDistortion;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectDistortion");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectDistortion) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -204854,7 +204854,7 @@ class AudioEffectEQ extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectEQ;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectEQ");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectEQ) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -204897,7 +204897,7 @@ class AudioEffectEQ21 extends AudioEffectEQ {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectEQ21;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectEQ21");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectEQ21) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -204915,7 +204915,7 @@ class AudioEffectEQ10 extends AudioEffectEQ {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectEQ10;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectEQ10");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectEQ10) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -204933,7 +204933,7 @@ class AudioEffectEQ6 extends AudioEffectEQ {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectEQ6;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectEQ6");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectEQ6) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -204951,7 +204951,7 @@ class AudioEffectFilter extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectFilter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectFilter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectFilter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205157,7 +205157,7 @@ class AudioEffectHighShelfFilter extends AudioEffectFilter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectHighShelfFilter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectHighShelfFilter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectHighShelfFilter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205175,7 +205175,7 @@ class AudioEffectLowShelfFilter extends AudioEffectFilter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectLowShelfFilter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectLowShelfFilter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectLowShelfFilter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205193,7 +205193,7 @@ class AudioEffectBandLimitFilter extends AudioEffectFilter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectBandLimitFilter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectBandLimitFilter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectBandLimitFilter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205211,7 +205211,7 @@ class AudioEffectNotchFilter extends AudioEffectFilter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectNotchFilter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectNotchFilter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectNotchFilter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205229,7 +205229,7 @@ class AudioEffectBandPassFilter extends AudioEffectFilter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectBandPassFilter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectBandPassFilter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectBandPassFilter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205247,7 +205247,7 @@ class AudioEffectHighPassFilter extends AudioEffectFilter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectHighPassFilter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectHighPassFilter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectHighPassFilter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205265,7 +205265,7 @@ class AudioEffectLowPassFilter extends AudioEffectFilter {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectLowPassFilter;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectLowPassFilter");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectLowPassFilter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205283,7 +205283,7 @@ class AudioEffectReverb extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectReverb;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectReverb");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectReverb) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205677,7 +205677,7 @@ class AudioEffectAmplify extends AudioEffect {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectAmplify;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectAmplify");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectAmplify) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205792,7 +205792,7 @@ class AudioStreamGeneratorPlayback extends AudioStreamPlaybackResampled {
             throw new Error("Godot class AudioStreamGeneratorPlayback is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamGeneratorPlayback) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -205859,7 +205859,7 @@ class AudioStreamGenerator extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamGenerator;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamGenerator");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamGenerator) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206018,7 +206018,7 @@ class AudioBusLayout extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioBusLayout;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioBusLayout");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioBusLayout) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206036,7 +206036,7 @@ class AudioEffectInstance extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioEffectInstance;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioEffectInstance");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectInstance) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206071,7 +206071,7 @@ class AudioSamplePlayback extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioSamplePlayback;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioSamplePlayback");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioSamplePlayback) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206089,7 +206089,7 @@ class AudioSample extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioSample;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioSample");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioSample) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206107,7 +206107,7 @@ class AudioStreamMicrophone extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamMicrophone;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamMicrophone");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamMicrophone) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206125,7 +206125,7 @@ class RDPipelineSpecializationConstant extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDPipelineSpecializationConstant;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDPipelineSpecializationConstant");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDPipelineSpecializationConstant) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206240,7 +206240,7 @@ class CameraServer extends __GodotObject {
             throw new Error("Godot class CameraServer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CameraServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206336,7 +206336,7 @@ class NavigationServer3DManager extends __GodotObject {
             throw new Error("Godot class NavigationServer3DManager is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationServer3DManager) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206363,7 +206363,7 @@ class NavigationServer2DManager extends __GodotObject {
             throw new Error("Godot class NavigationServer2DManager is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationServer2DManager) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206390,7 +206390,7 @@ class PhysicsServer2DManager extends __GodotObject {
             throw new Error("Godot class PhysicsServer2DManager is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsServer2DManager) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206417,7 +206417,7 @@ class PhysicsServer3DManager extends __GodotObject {
             throw new Error("Godot class PhysicsServer3DManager is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsServer3DManager) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206441,7 +206441,7 @@ class TextServerDummy extends TextServerExtension {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextServerDummy;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextServerDummy");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextServerDummy) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206462,7 +206462,7 @@ class TextServerManager extends __GodotObject {
             throw new Error("Godot class TextServerManager is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextServerManager) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206522,7 +206522,7 @@ class OpenXRAndroidThreadSettingsExtension extends OpenXRExtensionWrapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRAndroidThreadSettingsExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRAndroidThreadSettingsExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRAndroidThreadSettingsExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206548,7 +206548,7 @@ class OpenXRRenderModelExtension extends OpenXRExtensionWrapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRRenderModelExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRRenderModelExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRRenderModelExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206695,7 +206695,7 @@ class OpenXRFutureExtension extends OpenXRExtensionWrapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRFutureExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRFutureExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRFutureExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206738,7 +206738,7 @@ class OpenXRFrameSynthesisExtension extends OpenXRExtensionWrapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRFrameSynthesisExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRFrameSynthesisExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRFrameSynthesisExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206870,7 +206870,7 @@ class OpenXRFutureResult extends RefCounted {
             throw new Error("Godot class OpenXRFutureResult is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRFutureResult) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206942,7 +206942,7 @@ class OpenXRExtensionWrapperExtension extends OpenXRExtensionWrapper {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRExtensionWrapperExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRExtensionWrapperExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRExtensionWrapperExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -206963,7 +206963,7 @@ class Marshalls extends __GodotObject {
             throw new Error("Godot class Marshalls is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Marshalls) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -207002,7 +207002,7 @@ class ClassDB extends __GodotObject {
             throw new Error("Godot class ClassDB is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ClassDB) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -207113,7 +207113,7 @@ class Engine extends __GodotObject {
             throw new Error("Godot class Engine is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Engine) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -207464,7 +207464,7 @@ class ZIPReader extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ZIPReader;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ZIPReader");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ZIPReader) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -207530,7 +207530,7 @@ class ZIPPacker extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ZIPPacker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ZIPPacker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ZIPPacker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -207635,7 +207635,7 @@ class WebSocketPeer extends PacketPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WebSocketPeer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WebSocketPeer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WebSocketPeer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -208064,7 +208064,7 @@ class WebSocketMultiplayerPeer extends MultiplayerPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WebSocketMultiplayerPeer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WebSocketMultiplayerPeer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WebSocketMultiplayerPeer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -208402,7 +208402,7 @@ class WebRTCMultiplayerPeer extends MultiplayerPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WebRTCMultiplayerPeer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WebRTCMultiplayerPeer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WebRTCMultiplayerPeer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -208485,7 +208485,7 @@ class VideoStreamPlayback extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.VideoStreamPlayback;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "VideoStreamPlayback");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === VideoStreamPlayback) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -208621,7 +208621,7 @@ class UPNPDevice extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.UPNPDevice;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "UPNPDevice");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === UPNPDevice) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -208953,7 +208953,7 @@ class UPNP extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.UPNP;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "UPNP");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === UPNP) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -209207,7 +209207,7 @@ class TreeItem extends __GodotObject {
             throw new Error("Godot class TreeItem is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TreeItem) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -210371,7 +210371,7 @@ class Tree extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Tree;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Tree");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Tree) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -211566,7 +211566,7 @@ class TranslationServer extends __GodotObject {
             throw new Error("Godot class TranslationServer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TranslationServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -211716,7 +211716,7 @@ class TileSetScenesCollectionSource extends TileSetSource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TileSetScenesCollectionSource;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TileSetScenesCollectionSource");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TileSetScenesCollectionSource) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -211826,7 +211826,7 @@ class TileSetAtlasSource extends TileSetSource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TileSetAtlasSource;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TileSetAtlasSource");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TileSetAtlasSource) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -212339,7 +212339,7 @@ class TileSet extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TileSet;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TileSet");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TileSet) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -213266,7 +213266,7 @@ class TileMapPattern extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TileMapPattern;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TileMapPattern");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TileMapPattern) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -213367,7 +213367,7 @@ class TileMapLayer extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TileMapLayer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TileMapLayer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TileMapLayer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -214278,7 +214278,7 @@ class TileMap extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TileMap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TileMap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TileMap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -214995,7 +214995,7 @@ class TextParagraph extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextParagraph;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextParagraph");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextParagraph) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -215920,7 +215920,7 @@ class TextLine extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextLine;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextLine");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextLine) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -216532,7 +216532,7 @@ class TextEdit extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextEdit;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TextEdit");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TextEdit) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -220162,7 +220162,7 @@ class SurfaceTool extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SurfaceTool;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SurfaceTool");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SurfaceTool) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -220466,7 +220466,7 @@ class SpriteFrames extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SpriteFrames;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SpriteFrames");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SpriteFrames) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -220669,7 +220669,7 @@ class Skeleton3D extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Skeleton3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Skeleton3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Skeleton3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -221324,7 +221324,7 @@ class MainLoop extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MainLoop;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MainLoop");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MainLoop) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -221388,7 +221388,7 @@ class SceneTree extends MainLoop {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SceneTree;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SceneTree");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SceneTree) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -222176,7 +222176,7 @@ class SceneReplicationConfig extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SceneReplicationConfig;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SceneReplicationConfig");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SceneReplicationConfig) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -222304,7 +222304,7 @@ class SceneMultiplayer extends MultiplayerAPI {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.SceneMultiplayer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "SceneMultiplayer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SceneMultiplayer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -222772,7 +222772,7 @@ class RichTextLabel extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RichTextLabel;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RichTextLabel");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RichTextLabel) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -224902,7 +224902,7 @@ class ResourceSaver extends __GodotObject {
             throw new Error("Godot class ResourceSaver is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ResourceSaver) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -224941,7 +224941,7 @@ class ResourceLoader extends __GodotObject {
             throw new Error("Godot class ResourceLoader is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ResourceLoader) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -225004,7 +225004,7 @@ class RenderingServer extends __GodotObject {
             throw new Error("Godot class RenderingServer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderingServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -226651,7 +226651,7 @@ class RenderingDevice extends __GodotObject {
             throw new Error("Godot class RenderingDevice is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RenderingDevice) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -227640,7 +227640,7 @@ class RegEx extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RegEx;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RegEx");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RegEx) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -227734,7 +227734,7 @@ class RDShaderFile extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDShaderFile;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RDShaderFile");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RDShaderFile) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -227827,7 +227827,7 @@ class ProjectSettings extends __GodotObject {
             throw new Error("Godot class ProjectSettings is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ProjectSettings) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -227920,7 +227920,7 @@ class PortableCompressedTexture2D extends Texture2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PortableCompressedTexture2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PortableCompressedTexture2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PortableCompressedTexture2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -228072,7 +228072,7 @@ class PopupMenu extends Popup {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PopupMenu;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PopupMenu");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PopupMenu) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -229219,7 +229219,7 @@ class PhysicsRayQueryParameters3D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsRayQueryParameters3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsRayQueryParameters3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsRayQueryParameters3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -229618,7 +229618,7 @@ class PhysicsRayQueryParameters2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsRayQueryParameters2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicsRayQueryParameters2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicsRayQueryParameters2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -229970,7 +229970,7 @@ class PhysicalBone3D extends PhysicsBody3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicalBone3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PhysicalBone3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PhysicalBone3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -230794,7 +230794,7 @@ class __GodotPerformance extends __GodotObject {
             throw new Error("Godot class Performance is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Performance) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -230835,7 +230835,7 @@ class OptionButton extends Button {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OptionButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OptionButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OptionButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -231297,7 +231297,7 @@ class OpenXRAPIExtension extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRAPIExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OpenXRAPIExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OpenXRAPIExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -231709,7 +231709,7 @@ class OS extends __GodotObject {
             throw new Error("Godot class OS is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OS) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -232069,7 +232069,7 @@ class NavigationServer3D extends __GodotObject {
             throw new Error("Godot class NavigationServer3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationServer3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -232576,7 +232576,7 @@ class NavigationServer2D extends __GodotObject {
             throw new Error("Godot class NavigationServer2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationServer2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -233032,7 +233032,7 @@ class NavigationMeshGenerator extends __GodotObject {
             throw new Error("Godot class NavigationMeshGenerator is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NavigationMeshGenerator) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -233065,7 +233065,7 @@ class NativeMenu extends __GodotObject {
             throw new Error("Godot class NativeMenu is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === NativeMenu) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -233287,7 +233287,7 @@ class Line2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Line2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Line2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Line2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -234017,7 +234017,7 @@ class JavaScriptBridge extends __GodotObject {
             throw new Error("Godot class JavaScriptBridge is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JavaScriptBridge) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -234077,7 +234077,7 @@ class ItemList extends Control {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ItemList;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ItemList");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ItemList) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -235388,7 +235388,7 @@ class InputMap extends __GodotObject {
             throw new Error("Godot class InputMap is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputMap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -235451,7 +235451,7 @@ class Input extends __GodotObject {
             throw new Error("Godot class Input is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Input) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -235775,7 +235775,7 @@ class ImporterMesh extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ImporterMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ImporterMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ImporterMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -235986,7 +235986,7 @@ class ImmediateMesh extends Mesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ImmediateMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ImmediateMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ImmediateMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -236097,7 +236097,7 @@ class IP extends __GodotObject {
             throw new Error("Godot class IP is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === IP) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -236145,7 +236145,7 @@ class HTTPRequest extends Node {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HTTPRequest;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HTTPRequest");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HTTPRequest) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -236580,7 +236580,7 @@ class GridMap extends Node3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GridMap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GridMap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GridMap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -237372,7 +237372,7 @@ class GraphNode extends GraphElement {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GraphNode;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GraphNode");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GraphNode) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -237863,7 +237863,7 @@ class Geometry3D extends __GodotObject {
             throw new Error("Godot class Geometry3D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Geometry3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -237929,7 +237929,7 @@ class Geometry2D extends __GodotObject {
             throw new Error("Godot class Geometry2D is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Geometry2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -238019,7 +238019,7 @@ class FileDialog extends ConfirmationDialog {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.FileDialog;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "FileDialog");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FileDialog) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -239118,7 +239118,7 @@ class Expression extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Expression;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Expression");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Expression) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -239171,7 +239171,7 @@ class EngineDebugger extends __GodotObject {
             throw new Error("Godot class EngineDebugger is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === EngineDebugger) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -239258,7 +239258,7 @@ class ENetMultiplayerPeer extends MultiplayerPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ENetMultiplayerPeer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ENetMultiplayerPeer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ENetMultiplayerPeer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -239347,7 +239347,7 @@ class ENetConnection extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ENetConnection;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ENetConnection");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ENetConnection) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -239518,7 +239518,7 @@ class DisplayServer extends __GodotObject {
             throw new Error("Godot class DisplayServer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === DisplayServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -240343,7 +240343,7 @@ class Curve3D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Curve3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Curve3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Curve3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -240748,7 +240748,7 @@ class Curve2D extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Curve2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Curve2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Curve2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -241018,7 +241018,7 @@ class Curve extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Curve;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Curve");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Curve) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -241505,7 +241505,7 @@ class CodeEdit extends TextEdit {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CodeEdit;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CodeEdit");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CodeEdit) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -243204,7 +243204,7 @@ class BitMap extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.BitMap;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "BitMap");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === BitMap) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -243363,7 +243363,7 @@ class AudioStreamRandomizer extends AudioStream {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamRandomizer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AudioStreamRandomizer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamRandomizer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -243680,7 +243680,7 @@ class AudioStreamPlaybackPolyphonic extends AudioStreamPlayback {
             throw new Error("Godot class AudioStreamPlaybackPolyphonic is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioStreamPlaybackPolyphonic) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -243744,7 +243744,7 @@ class AudioServer extends __GodotObject {
             throw new Error("Godot class AudioServer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -244074,7 +244074,7 @@ class AudioEffectSpectrumAnalyzerInstance extends AudioEffectInstance {
             throw new Error("Godot class AudioEffectSpectrumAnalyzerInstance is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AudioEffectSpectrumAnalyzerInstance) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -244100,7 +244100,7 @@ class ArrayMesh extends Mesh {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ArrayMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ArrayMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ArrayMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -244426,7 +244426,7 @@ class AnimationPlayer extends AnimationMixer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationPlayer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationPlayer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationPlayer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -245258,7 +245258,7 @@ class AnimationNodeStateMachinePlayback extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeStateMachinePlayback;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeStateMachinePlayback");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeStateMachinePlayback) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -245410,7 +245410,7 @@ class AnimationNodeStateMachine extends AnimationRootNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeStateMachine;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeStateMachine");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeStateMachine) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -245738,7 +245738,7 @@ class AnimationNodeBlendTree extends AnimationRootNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeBlendTree;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeBlendTree");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeBlendTree) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -245901,7 +245901,7 @@ class AnimationNodeBlendSpace2D extends AnimationRootNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeBlendSpace2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeBlendSpace2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeBlendSpace2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -246431,7 +246431,7 @@ class AnimationNodeBlendSpace1D extends AnimationRootNode {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationNodeBlendSpace1D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimationNodeBlendSpace1D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimationNodeBlendSpace1D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -246791,7 +246791,7 @@ class Animation extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Animation;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Animation");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Animation) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -247627,7 +247627,7 @@ class AnimatedSprite3D extends SpriteBase3D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimatedSprite3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimatedSprite3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimatedSprite3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248024,7 +248024,7 @@ class AnimatedSprite2D extends Node2D {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimatedSprite2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AnimatedSprite2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AnimatedSprite2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248609,7 +248609,7 @@ class EngineProfiler extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.EngineProfiler;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "EngineProfiler");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === EngineProfiler) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248655,7 +248655,7 @@ class ResourceUID extends __GodotObject {
             throw new Error("Godot class ResourceUID is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ResourceUID) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248712,7 +248712,7 @@ class GDExtensionManager extends __GodotObject {
             throw new Error("Godot class GDExtensionManager is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GDExtensionManager) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248778,7 +248778,7 @@ class GodotInstance extends __GodotObject {
             throw new Error("Godot class GodotInstance is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GodotInstance) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248856,7 +248856,7 @@ class GDExtension extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GDExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "GDExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === GDExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248893,7 +248893,7 @@ class ResourceImporter extends RefCounted {
             throw new Error("Godot class ResourceImporter is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ResourceImporter) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248922,7 +248922,7 @@ class ImageFormatLoader extends RefCounted {
             throw new Error("Godot class ImageFormatLoader is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ImageFormatLoader) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248940,7 +248940,7 @@ class ImageFormatLoaderExtension extends ImageFormatLoader {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ImageFormatLoaderExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ImageFormatLoaderExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ImageFormatLoaderExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -248995,7 +248995,7 @@ class PackedDataContainerRef extends RefCounted {
             throw new Error("Godot class PackedDataContainerRef is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PackedDataContainerRef) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -249021,7 +249021,7 @@ class PackedDataContainer extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PackedDataContainer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PackedDataContainer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PackedDataContainer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -249055,7 +249055,7 @@ class RandomNumberGenerator extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RandomNumberGenerator;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "RandomNumberGenerator");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === RandomNumberGenerator) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -249224,7 +249224,7 @@ class EncodedObjectAsID extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.EncodedObjectAsID;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "EncodedObjectAsID");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === EncodedObjectAsID) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -249289,7 +249289,7 @@ class AStarGrid2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AStarGrid2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AStarGrid2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AStarGrid2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -249872,7 +249872,7 @@ class AStar2D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AStar2D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AStar2D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AStar2D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -250154,7 +250154,7 @@ class AStar3D extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AStar3D;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AStar3D");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AStar3D) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -250436,7 +250436,7 @@ class PCKPacker extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PCKPacker;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PCKPacker");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PCKPacker) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -250486,7 +250486,7 @@ class ConfigFile extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ConfigFile;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ConfigFile");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ConfigFile) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -250644,7 +250644,7 @@ class __GodotJSON extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JSON;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "JSON");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === JSON) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -250752,7 +250752,7 @@ class XMLParser extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XMLParser;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "XMLParser");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === XMLParser) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -250907,7 +250907,7 @@ class Logger extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Logger;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Logger");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Logger) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -250942,7 +250942,7 @@ class Semaphore extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Semaphore;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Semaphore");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Semaphore) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -250986,7 +250986,7 @@ class Mutex extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Mutex;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Mutex");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Mutex) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -251030,7 +251030,7 @@ class Thread extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Thread;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Thread");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Thread) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -251097,7 +251097,7 @@ class DirAccess extends RefCounted {
             throw new Error("Godot class DirAccess is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === DirAccess) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -251444,7 +251444,7 @@ class FileAccess extends RefCounted {
             throw new Error("Godot class FileAccess is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === FileAccess) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -251914,7 +251914,7 @@ class TriangleMesh extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TriangleMesh;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TriangleMesh");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TriangleMesh) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -251964,7 +251964,7 @@ class UndoRedo extends __GodotObject {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.UndoRedo;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "UndoRedo");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === UndoRedo) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -252220,7 +252220,7 @@ class Translation extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Translation;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Translation");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Translation) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -252444,7 +252444,7 @@ class OptimizedTranslation extends Translation {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OptimizedTranslation;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "OptimizedTranslation");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === OptimizedTranslation) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -252471,7 +252471,7 @@ class TranslationDomain extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TranslationDomain;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TranslationDomain");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TranslationDomain) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253067,7 +253067,7 @@ class DTLSServer extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.DTLSServer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "DTLSServer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === DTLSServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253101,7 +253101,7 @@ class PacketPeerDTLS extends PacketPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PacketPeerDTLS;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PacketPeerDTLS");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PacketPeerDTLS) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253156,7 +253156,7 @@ class StreamPeer extends RefCounted {
             throw new Error("Godot class StreamPeer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StreamPeer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253499,7 +253499,7 @@ class StreamPeerTLS extends StreamPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StreamPeerTLS;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StreamPeerTLS");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StreamPeerTLS) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253567,7 +253567,7 @@ class __GodotCrypto extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Crypto;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Crypto");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Crypto) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253656,7 +253656,7 @@ class HMACContext extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HMACContext;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HMACContext");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HMACContext) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253701,7 +253701,7 @@ class TLSOptions extends RefCounted {
             throw new Error("Godot class TLSOptions is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TLSOptions) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253776,7 +253776,7 @@ class __GodotCryptoKey extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CryptoKey;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "CryptoKey");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === CryptoKey) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253833,7 +253833,7 @@ class X509Certificate extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.X509Certificate;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "X509Certificate");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === X509Certificate) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253883,7 +253883,7 @@ class AESContext extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AESContext;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "AESContext");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === AESContext) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253934,7 +253934,7 @@ class HashingContext extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HashingContext;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HashingContext");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HashingContext) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -253976,7 +253976,7 @@ class HTTPClient extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HTTPClient;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "HTTPClient");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === HTTPClient) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254269,7 +254269,7 @@ class WorkerThreadPool extends __GodotObject {
             throw new Error("Godot class WorkerThreadPool is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WorkerThreadPool) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254314,7 +254314,7 @@ class UDPServer extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.UDPServer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "UDPServer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === UDPServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254436,7 +254436,7 @@ class PacketPeerUDP extends PacketPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PacketPeerUDP;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PacketPeerUDP");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PacketPeerUDP) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254560,7 +254560,7 @@ class PacketPeerStream extends PacketPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PacketPeerStream;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PacketPeerStream");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PacketPeerStream) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254719,7 +254719,7 @@ class PacketPeerExtension extends PacketPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PacketPeerExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "PacketPeerExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === PacketPeerExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254772,7 +254772,7 @@ class SocketServer extends RefCounted {
             throw new Error("Godot class SocketServer is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === SocketServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254823,7 +254823,7 @@ class UDSServer extends SocketServer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.UDSServer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "UDSServer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === UDSServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254860,7 +254860,7 @@ class StreamPeerSocket extends StreamPeer {
             throw new Error("Godot class StreamPeerSocket is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StreamPeerSocket) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254903,7 +254903,7 @@ class StreamPeerUDS extends StreamPeerSocket {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StreamPeerUDS;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StreamPeerUDS");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StreamPeerUDS) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254945,7 +254945,7 @@ class TCPServer extends SocketServer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TCPServer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "TCPServer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === TCPServer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -254987,7 +254987,7 @@ class StreamPeerTCP extends StreamPeerSocket {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StreamPeerTCP;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StreamPeerTCP");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StreamPeerTCP) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -255054,7 +255054,7 @@ class StreamPeerGZIP extends StreamPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StreamPeerGZIP;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StreamPeerGZIP");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StreamPeerGZIP) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -255105,7 +255105,7 @@ class StreamPeerBuffer extends StreamPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StreamPeerBuffer;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StreamPeerBuffer");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StreamPeerBuffer) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -255220,7 +255220,7 @@ class StreamPeerExtension extends StreamPeer {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StreamPeerExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "StreamPeerExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === StreamPeerExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -255281,7 +255281,7 @@ class InputEvent extends Resource {
             throw new Error("Godot class InputEvent is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEvent) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -255450,7 +255450,7 @@ class InputEventMIDI extends InputEvent {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventMIDI;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventMIDI");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventMIDI) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -255847,7 +255847,7 @@ class InputEventFromWindow extends InputEvent {
             throw new Error("Godot class InputEventFromWindow is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventFromWindow) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -255915,7 +255915,7 @@ class InputEventWithModifiers extends InputEventFromWindow {
             throw new Error("Godot class InputEventWithModifiers is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventWithModifiers) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -256187,7 +256187,7 @@ class InputEventGesture extends InputEventWithModifiers {
             throw new Error("Godot class InputEventGesture is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventGesture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -256252,7 +256252,7 @@ class InputEventPanGesture extends InputEventGesture {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventPanGesture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventPanGesture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventPanGesture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -256317,7 +256317,7 @@ class InputEventMagnifyGesture extends InputEventGesture {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventMagnifyGesture;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventMagnifyGesture");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventMagnifyGesture) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -256382,7 +256382,7 @@ class InputEventAction extends InputEvent {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventAction;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventAction");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventAction) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -256580,7 +256580,7 @@ class InputEventScreenTouch extends InputEventFromWindow {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventScreenTouch;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventScreenTouch");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventScreenTouch) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -256817,7 +256817,7 @@ class InputEventScreenDrag extends InputEventFromWindow {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventScreenDrag;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventScreenDrag");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventScreenDrag) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -257258,7 +257258,7 @@ class InputEventJoypadMotion extends InputEvent {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventJoypadMotion;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventJoypadMotion");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventJoypadMotion) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -257370,7 +257370,7 @@ class InputEventJoypadButton extends InputEvent {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventJoypadButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventJoypadButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventJoypadButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -257524,7 +257524,7 @@ class InputEventMouse extends InputEventWithModifiers {
             throw new Error("Godot class InputEventMouse is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventMouse) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -257683,7 +257683,7 @@ class InputEventMouseMotion extends InputEventMouse {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventMouseMotion;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventMouseMotion");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventMouseMotion) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -258030,7 +258030,7 @@ class InputEventMouseButton extends InputEventMouse {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventMouseButton;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventMouseButton");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventMouseButton) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -258267,7 +258267,7 @@ class InputEventShortcut extends InputEvent {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventShortcut;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventShortcut");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventShortcut) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -258332,7 +258332,7 @@ class InputEventKey extends InputEventWithModifiers {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputEventKey;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "InputEventKey");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === InputEventKey) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -258719,7 +258719,7 @@ class Shortcut extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Shortcut;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Shortcut");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Shortcut) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -258807,7 +258807,7 @@ class Image extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Image;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "Image");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Image) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -259472,7 +259472,7 @@ class MissingResource extends Resource {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MissingResource;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "MissingResource");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === MissingResource) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -259587,7 +259587,7 @@ class ScriptLanguage extends __GodotObject {
             throw new Error("Godot class ScriptLanguage is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ScriptLanguage) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -259605,7 +259605,7 @@ class ScriptLanguageExtension extends ScriptLanguage {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ScriptLanguageExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ScriptLanguageExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ScriptLanguageExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -260116,7 +260116,7 @@ class ScriptExtension extends Script {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ScriptExtension;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ScriptExtension");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ScriptExtension) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -260433,7 +260433,7 @@ class ScriptBacktrace extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ScriptBacktrace;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ScriptBacktrace");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ScriptBacktrace) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -260579,7 +260579,7 @@ class ResourceFormatSaver extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ResourceFormatSaver;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ResourceFormatSaver");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ResourceFormatSaver) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -260637,7 +260637,7 @@ class ResourceFormatLoader extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ResourceFormatLoader;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "ResourceFormatLoader");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === ResourceFormatLoader) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -260746,7 +260746,7 @@ class Time extends __GodotObject {
             throw new Error("Godot class Time is not constructible; use an engine-returned object instead.");
         }
         const resolvedNativeObject = materialization.nativeObject;
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === Time) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }
@@ -260827,7 +260827,7 @@ class __GodotWeakRef extends RefCounted {
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
         const classId = materialization?.classId ?? godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WeakRef;
         const resolvedNativeObject = materialization?.nativeObject ?? bridge.constructObject(classId, "WeakRef");
-        if (bridge.directNativeObjectInstances === true) {
+        if (bridge.directNativeObjectInstances === true && new.target === WeakRef) {
             (0, godot_typed_internal_js_1.finishTypedObjectMaterialization)(new.target);
             return resolvedNativeObject;
         }

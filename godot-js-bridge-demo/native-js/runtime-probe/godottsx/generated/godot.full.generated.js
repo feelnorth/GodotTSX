@@ -7307,910 +7307,684 @@ class GodotUtilityFunctions {
 }
 exports.GodotUtilityFunctions = GodotUtilityFunctions;
 class GodotString {
-    // @generated-builtin-facade String.casecmp_to
     static casecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.casecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade String.nocasecmp_to
     static nocasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.nocasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade String.naturalcasecmp_to
     static naturalcasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.naturalcasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade String.naturalnocasecmp_to
     static naturalnocasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.naturalnocasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade String.filecasecmp_to
     static filecasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.filecasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade String.filenocasecmp_to
     static filenocasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.filenocasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade String.length
     static length2(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.length"], value, []);
     }
-    // @generated-builtin-facade String.substr
     static substr(value, from, len) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.substr"], value, [from, len].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.get_slice
     static getSlice(value, delimiter, slice) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.get_slice"], value, [delimiter, slice]);
     }
-    // @generated-builtin-facade String.get_slicec
     static getSlicec(value, delimiter, slice) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.get_slicec"], value, [delimiter, slice]);
     }
-    // @generated-builtin-facade String.get_slice_count
     static getSliceCount(value, delimiter) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.get_slice_count"], value, [delimiter]);
     }
-    // @generated-builtin-facade String.find
     static find(value, what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.find"], value, [what, from].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.findn
     static findn(value, what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.findn"], value, [what, from].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.count
     static count(value, what, from, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.count"], value, [what, from, to].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.countn
     static countn(value, what, from, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.countn"], value, [what, from, to].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.rfind
     static rfind(value, what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.rfind"], value, [what, from].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.rfindn
     static rfindn(value, what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.rfindn"], value, [what, from].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.match
     static match(value, expr) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.match"], value, [expr]);
     }
-    // @generated-builtin-facade String.matchn
     static matchn(value, expr) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.matchn"], value, [expr]);
     }
-    // @generated-builtin-facade String.begins_with
     static beginsWith(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.begins_with"], value, [text]);
     }
-    // @generated-builtin-facade String.ends_with
     static endsWith(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.ends_with"], value, [text]);
     }
-    // @generated-builtin-facade String.is_subsequence_of
     static isSubsequenceOf(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_subsequence_of"], value, [text]);
     }
-    // @generated-builtin-facade String.is_subsequence_ofn
     static isSubsequenceOfn(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_subsequence_ofn"], value, [text]);
     }
-    // @generated-builtin-facade String.bigrams
     static bigrams(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.bigrams"], value, []);
     }
-    // @generated-builtin-facade String.similarity
     static similarity(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.similarity"], value, [text]);
     }
-    // @generated-builtin-facade String.format
     static format(value, values, placeholder) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.format"], value, [values, placeholder].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.replace
     static replace(value, what, forwhat) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.replace"], value, [what, forwhat]);
     }
-    // @generated-builtin-facade String.replacen
     static replacen(value, what, forwhat) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.replacen"], value, [what, forwhat]);
     }
-    // @generated-builtin-facade String.replace_char
     static replaceChar(value, key, with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.replace_char"], value, [key, with_]);
     }
-    // @generated-builtin-facade String.replace_chars
     static replaceChars(value, keys, with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.replace_chars"], value, [keys, with_]);
     }
-    // @generated-builtin-facade String.remove_char
     static removeChar(value, what) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.remove_char"], value, [what]);
     }
-    // @generated-builtin-facade String.remove_chars
     static removeChars(value, chars) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.remove_chars"], value, [chars]);
     }
-    // @generated-builtin-facade String.repeat
     static repeat(value, count) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.repeat"], value, [count]);
     }
-    // @generated-builtin-facade String.reverse
     static reverse(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.reverse"], value, []);
     }
-    // @generated-builtin-facade String.insert
     static insert(value, position, what) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.insert"], value, [position, what]);
     }
-    // @generated-builtin-facade String.erase
     static erase(value, position, chars) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.erase"], value, [position, chars].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.capitalize
     static capitalize(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.capitalize"], value, []);
     }
-    // @generated-builtin-facade String.to_camel_case
     static toCamelCase(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_camel_case"], value, []);
     }
-    // @generated-builtin-facade String.to_pascal_case
     static toPascalCase(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_pascal_case"], value, []);
     }
-    // @generated-builtin-facade String.to_snake_case
     static toSnakeCase(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_snake_case"], value, []);
     }
-    // @generated-builtin-facade String.to_kebab_case
     static toKebabCase(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_kebab_case"], value, []);
     }
-    // @generated-builtin-facade String.split
     static split(value, delimiter, allowEmpty, maxsplit) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.split"], value, [delimiter, allowEmpty, maxsplit].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.rsplit
     static rsplit(value, delimiter, allowEmpty, maxsplit) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.rsplit"], value, [delimiter, allowEmpty, maxsplit].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.split_floats
     static splitFloats(value, delimiter, allowEmpty) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.split_floats"], value, [delimiter, allowEmpty].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.join
     static join(value, parts) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.join"], value, [parts]);
     }
-    // @generated-builtin-facade String.to_upper
     static toUpper(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_upper"], value, []);
     }
-    // @generated-builtin-facade String.to_lower
     static toLower(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_lower"], value, []);
     }
-    // @generated-builtin-facade String.left
     static left(value, length) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.left"], value, [length]);
     }
-    // @generated-builtin-facade String.right
     static right(value, length) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.right"], value, [length]);
     }
-    // @generated-builtin-facade String.strip_edges
     static stripEdges(value, left, right) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.strip_edges"], value, [left, right].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.strip_escapes
     static stripEscapes(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.strip_escapes"], value, []);
     }
-    // @generated-builtin-facade String.lstrip
     static lstrip(value, chars) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.lstrip"], value, [chars]);
     }
-    // @generated-builtin-facade String.rstrip
     static rstrip(value, chars) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.rstrip"], value, [chars]);
     }
-    // @generated-builtin-facade String.get_extension
     static getExtension(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.get_extension"], value, []);
     }
-    // @generated-builtin-facade String.get_basename
     static getBasename(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.get_basename"], value, []);
     }
-    // @generated-builtin-facade String.path_join
     static pathJoin(value, path) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.path_join"], value, [path]);
     }
-    // @generated-builtin-facade String.unicode_at
     static unicodeAt(value, at) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.unicode_at"], value, [at]);
     }
-    // @generated-builtin-facade String.indent
     static indent(value, prefix) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.indent"], value, [prefix]);
     }
-    // @generated-builtin-facade String.dedent
     static dedent(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.dedent"], value, []);
     }
-    // @generated-builtin-facade String.hash
     static hash(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.hash"], value, []);
     }
-    // @generated-builtin-facade String.md5_text
     static md5Text(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.md5_text"], value, []);
     }
-    // @generated-builtin-facade String.sha1_text
     static sha1Text(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.sha1_text"], value, []);
     }
-    // @generated-builtin-facade String.sha256_text
     static sha256Text(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.sha256_text"], value, []);
     }
-    // @generated-builtin-facade String.md5_buffer
     static md5Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.md5_buffer"], value, []);
     }
-    // @generated-builtin-facade String.sha1_buffer
     static sha1Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.sha1_buffer"], value, []);
     }
-    // @generated-builtin-facade String.sha256_buffer
     static sha256Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.sha256_buffer"], value, []);
     }
-    // @generated-builtin-facade String.is_empty
     static isEmpty(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_empty"], value, []);
     }
-    // @generated-builtin-facade String.contains
     static contains(value, what) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.contains"], value, [what]);
     }
-    // @generated-builtin-facade String.containsn
     static containsn(value, what) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.containsn"], value, [what]);
     }
-    // @generated-builtin-facade String.is_absolute_path
     static isAbsolutePath(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_absolute_path"], value, []);
     }
-    // @generated-builtin-facade String.is_relative_path
     static isRelativePath(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_relative_path"], value, []);
     }
-    // @generated-builtin-facade String.simplify_path
     static simplifyPath(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.simplify_path"], value, []);
     }
-    // @generated-builtin-facade String.get_base_dir
     static getBaseDir(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.get_base_dir"], value, []);
     }
-    // @generated-builtin-facade String.get_file
     static getFile(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.get_file"], value, []);
     }
-    // @generated-builtin-facade String.xml_escape
     static xmlEscape(value, escapeQuotes) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.xml_escape"], value, [escapeQuotes].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.xml_unescape
     static xmlUnescape(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.xml_unescape"], value, []);
     }
-    // @generated-builtin-facade String.uri_encode
     static uriEncode(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.uri_encode"], value, []);
     }
-    // @generated-builtin-facade String.uri_decode
     static uriDecode(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.uri_decode"], value, []);
     }
-    // @generated-builtin-facade String.uri_file_decode
     static uriFileDecode(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.uri_file_decode"], value, []);
     }
-    // @generated-builtin-facade String.c_escape
     static cEscape(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.c_escape"], value, []);
     }
-    // @generated-builtin-facade String.c_unescape
     static cUnescape(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.c_unescape"], value, []);
     }
-    // @generated-builtin-facade String.json_escape
     static jsonEscape(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.json_escape"], value, []);
     }
-    // @generated-builtin-facade String.validate_node_name
     static validateNodeName(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.validate_node_name"], value, []);
     }
-    // @generated-builtin-facade String.validate_filename
     static validateFilename(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.validate_filename"], value, []);
     }
-    // @generated-builtin-facade String.is_valid_ascii_identifier
     static isValidAsciiIdentifier(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_valid_ascii_identifier"], value, []);
     }
-    // @generated-builtin-facade String.is_valid_unicode_identifier
     static isValidUnicodeIdentifier(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_valid_unicode_identifier"], value, []);
     }
-    // @generated-builtin-facade String.is_valid_identifier
     static isValidIdentifier(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_valid_identifier"], value, []);
     }
-    // @generated-builtin-facade String.is_valid_int
     static isValidInt(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_valid_int"], value, []);
     }
-    // @generated-builtin-facade String.is_valid_float
     static isValidFloat(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_valid_float"], value, []);
     }
-    // @generated-builtin-facade String.is_valid_hex_number
     static isValidHexNumber(value, withPrefix) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_valid_hex_number"], value, [withPrefix].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.is_valid_html_color
     static isValidHtmlColor(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_valid_html_color"], value, []);
     }
-    // @generated-builtin-facade String.is_valid_ip_address
     static isValidIpAddress(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_valid_ip_address"], value, []);
     }
-    // @generated-builtin-facade String.is_valid_filename
     static isValidFilename(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.is_valid_filename"], value, []);
     }
-    // @generated-builtin-facade String.to_int
     static toInt(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_int"], value, []);
     }
-    // @generated-builtin-facade String.to_float
     static toFloat(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_float"], value, []);
     }
-    // @generated-builtin-facade String.hex_to_int
     static hexToInt(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.hex_to_int"], value, []);
     }
-    // @generated-builtin-facade String.bin_to_int
     static binToInt(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.bin_to_int"], value, []);
     }
-    // @generated-builtin-facade String.lpad
     static lpad(value, minLength, character) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.lpad"], value, [minLength, character].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.rpad
     static rpad(value, minLength, character) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.rpad"], value, [minLength, character].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.pad_decimals
     static padDecimals(value, digits) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.pad_decimals"], value, [digits]);
     }
-    // @generated-builtin-facade String.pad_zeros
     static padZeros(value, digits) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.pad_zeros"], value, [digits]);
     }
-    // @generated-builtin-facade String.trim_prefix
     static trimPrefix(value, prefix) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.trim_prefix"], value, [prefix]);
     }
-    // @generated-builtin-facade String.trim_suffix
     static trimSuffix(value, suffix) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.trim_suffix"], value, [suffix]);
     }
-    // @generated-builtin-facade String.to_ascii_buffer
     static toAsciiBuffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_ascii_buffer"], value, []);
     }
-    // @generated-builtin-facade String.to_utf8_buffer
     static toUtf8Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_utf8_buffer"], value, []);
     }
-    // @generated-builtin-facade String.to_utf16_buffer
     static toUtf16Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_utf16_buffer"], value, []);
     }
-    // @generated-builtin-facade String.to_utf32_buffer
     static toUtf32Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_utf32_buffer"], value, []);
     }
-    // @generated-builtin-facade String.to_wchar_buffer
     static toWcharBuffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_wchar_buffer"], value, []);
     }
-    // @generated-builtin-facade String.to_multibyte_char_buffer
     static toMultibyteCharBuffer(value, encoding) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.to_multibyte_char_buffer"], value, [encoding].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade String.hex_decode
     static hexDecode(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.hex_decode"], value, []);
     }
-    // @generated-builtin-facade String.num_scientific
     static numScientific(number) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.num_scientific"], [number]);
     }
-    // @generated-builtin-facade String.num
     static num(number, decimals) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.num"], [number, decimals].slice(0, arguments.length));
     }
-    // @generated-builtin-facade String.num_int64
     static numInt64(number, base, capitalizeHex) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.num_int64"], [number, base, capitalizeHex].slice(0, arguments.length));
     }
-    // @generated-builtin-facade String.num_uint64
     static numUint64(number, base, capitalizeHex) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.num_uint64"], [number, base, capitalizeHex].slice(0, arguments.length));
     }
-    // @generated-builtin-facade String.chr
     static chr(code) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.chr"], [code]);
     }
-    // @generated-builtin-facade String.humanize_size
     static humanizeSize(size) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["String"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["String.humanize_size"], [size]);
     }
 }
 exports.GodotString = GodotString;
 class GodotStringName {
-    // @generated-builtin-facade StringName.casecmp_to
     static casecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.casecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade StringName.nocasecmp_to
     static nocasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.nocasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade StringName.naturalcasecmp_to
     static naturalcasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.naturalcasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade StringName.naturalnocasecmp_to
     static naturalnocasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.naturalnocasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade StringName.filecasecmp_to
     static filecasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.filecasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade StringName.filenocasecmp_to
     static filenocasecmpTo(value, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.filenocasecmp_to"], value, [to]);
     }
-    // @generated-builtin-facade StringName.length
     static length2(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.length"], value, []);
     }
-    // @generated-builtin-facade StringName.substr
     static substr(value, from, len) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.substr"], value, [from, len].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.get_slice
     static getSlice(value, delimiter, slice) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.get_slice"], value, [delimiter, slice]);
     }
-    // @generated-builtin-facade StringName.get_slicec
     static getSlicec(value, delimiter, slice) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.get_slicec"], value, [delimiter, slice]);
     }
-    // @generated-builtin-facade StringName.get_slice_count
     static getSliceCount(value, delimiter) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.get_slice_count"], value, [delimiter]);
     }
-    // @generated-builtin-facade StringName.find
     static find(value, what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.find"], value, [what, from].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.findn
     static findn(value, what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.findn"], value, [what, from].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.count
     static count(value, what, from, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.count"], value, [what, from, to].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.countn
     static countn(value, what, from, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.countn"], value, [what, from, to].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.rfind
     static rfind(value, what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.rfind"], value, [what, from].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.rfindn
     static rfindn(value, what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.rfindn"], value, [what, from].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.match
     static match(value, expr) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.match"], value, [expr]);
     }
-    // @generated-builtin-facade StringName.matchn
     static matchn(value, expr) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.matchn"], value, [expr]);
     }
-    // @generated-builtin-facade StringName.begins_with
     static beginsWith(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.begins_with"], value, [text]);
     }
-    // @generated-builtin-facade StringName.ends_with
     static endsWith(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.ends_with"], value, [text]);
     }
-    // @generated-builtin-facade StringName.is_subsequence_of
     static isSubsequenceOf(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_subsequence_of"], value, [text]);
     }
-    // @generated-builtin-facade StringName.is_subsequence_ofn
     static isSubsequenceOfn(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_subsequence_ofn"], value, [text]);
     }
-    // @generated-builtin-facade StringName.bigrams
     static bigrams(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.bigrams"], value, []);
     }
-    // @generated-builtin-facade StringName.similarity
     static similarity(value, text) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.similarity"], value, [text]);
     }
-    // @generated-builtin-facade StringName.format
     static format(value, values, placeholder) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.format"], value, [values, placeholder].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.replace
     static replace(value, what, forwhat) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.replace"], value, [what, forwhat]);
     }
-    // @generated-builtin-facade StringName.replacen
     static replacen(value, what, forwhat) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.replacen"], value, [what, forwhat]);
     }
-    // @generated-builtin-facade StringName.replace_char
     static replaceChar(value, key, with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.replace_char"], value, [key, with_]);
     }
-    // @generated-builtin-facade StringName.replace_chars
     static replaceChars(value, keys, with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.replace_chars"], value, [keys, with_]);
     }
-    // @generated-builtin-facade StringName.remove_char
     static removeChar(value, what) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.remove_char"], value, [what]);
     }
-    // @generated-builtin-facade StringName.remove_chars
     static removeChars(value, chars) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.remove_chars"], value, [chars]);
     }
-    // @generated-builtin-facade StringName.repeat
     static repeat(value, count) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.repeat"], value, [count]);
     }
-    // @generated-builtin-facade StringName.reverse
     static reverse(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.reverse"], value, []);
     }
-    // @generated-builtin-facade StringName.insert
     static insert(value, position, what) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.insert"], value, [position, what]);
     }
-    // @generated-builtin-facade StringName.erase
     static erase(value, position, chars) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.erase"], value, [position, chars].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.capitalize
     static capitalize(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.capitalize"], value, []);
     }
-    // @generated-builtin-facade StringName.to_camel_case
     static toCamelCase(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_camel_case"], value, []);
     }
-    // @generated-builtin-facade StringName.to_pascal_case
     static toPascalCase(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_pascal_case"], value, []);
     }
-    // @generated-builtin-facade StringName.to_snake_case
     static toSnakeCase(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_snake_case"], value, []);
     }
-    // @generated-builtin-facade StringName.to_kebab_case
     static toKebabCase(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_kebab_case"], value, []);
     }
-    // @generated-builtin-facade StringName.split
     static split(value, delimiter, allowEmpty, maxsplit) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.split"], value, [delimiter, allowEmpty, maxsplit].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.rsplit
     static rsplit(value, delimiter, allowEmpty, maxsplit) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.rsplit"], value, [delimiter, allowEmpty, maxsplit].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.split_floats
     static splitFloats(value, delimiter, allowEmpty) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.split_floats"], value, [delimiter, allowEmpty].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.join
     static join(value, parts) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.join"], value, [parts]);
     }
-    // @generated-builtin-facade StringName.to_upper
     static toUpper(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_upper"], value, []);
     }
-    // @generated-builtin-facade StringName.to_lower
     static toLower(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_lower"], value, []);
     }
-    // @generated-builtin-facade StringName.left
     static left(value, length) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.left"], value, [length]);
     }
-    // @generated-builtin-facade StringName.right
     static right(value, length) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.right"], value, [length]);
     }
-    // @generated-builtin-facade StringName.strip_edges
     static stripEdges(value, left, right) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.strip_edges"], value, [left, right].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.strip_escapes
     static stripEscapes(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.strip_escapes"], value, []);
     }
-    // @generated-builtin-facade StringName.lstrip
     static lstrip(value, chars) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.lstrip"], value, [chars]);
     }
-    // @generated-builtin-facade StringName.rstrip
     static rstrip(value, chars) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.rstrip"], value, [chars]);
     }
-    // @generated-builtin-facade StringName.get_extension
     static getExtension(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.get_extension"], value, []);
     }
-    // @generated-builtin-facade StringName.get_basename
     static getBasename(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.get_basename"], value, []);
     }
-    // @generated-builtin-facade StringName.path_join
     static pathJoin(value, path) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.path_join"], value, [path]);
     }
-    // @generated-builtin-facade StringName.unicode_at
     static unicodeAt(value, at) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.unicode_at"], value, [at]);
     }
-    // @generated-builtin-facade StringName.indent
     static indent(value, prefix) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.indent"], value, [prefix]);
     }
-    // @generated-builtin-facade StringName.dedent
     static dedent(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.dedent"], value, []);
     }
-    // @generated-builtin-facade StringName.md5_text
     static md5Text(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.md5_text"], value, []);
     }
-    // @generated-builtin-facade StringName.sha1_text
     static sha1Text(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.sha1_text"], value, []);
     }
-    // @generated-builtin-facade StringName.sha256_text
     static sha256Text(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.sha256_text"], value, []);
     }
-    // @generated-builtin-facade StringName.md5_buffer
     static md5Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.md5_buffer"], value, []);
     }
-    // @generated-builtin-facade StringName.sha1_buffer
     static sha1Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.sha1_buffer"], value, []);
     }
-    // @generated-builtin-facade StringName.sha256_buffer
     static sha256Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.sha256_buffer"], value, []);
     }
-    // @generated-builtin-facade StringName.is_empty
     static isEmpty(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_empty"], value, []);
     }
-    // @generated-builtin-facade StringName.contains
     static contains(value, what) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.contains"], value, [what]);
     }
-    // @generated-builtin-facade StringName.containsn
     static containsn(value, what) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.containsn"], value, [what]);
     }
-    // @generated-builtin-facade StringName.is_absolute_path
     static isAbsolutePath(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_absolute_path"], value, []);
     }
-    // @generated-builtin-facade StringName.is_relative_path
     static isRelativePath(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_relative_path"], value, []);
     }
-    // @generated-builtin-facade StringName.simplify_path
     static simplifyPath(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.simplify_path"], value, []);
     }
-    // @generated-builtin-facade StringName.get_base_dir
     static getBaseDir(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.get_base_dir"], value, []);
     }
-    // @generated-builtin-facade StringName.get_file
     static getFile(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.get_file"], value, []);
     }
-    // @generated-builtin-facade StringName.xml_escape
     static xmlEscape(value, escapeQuotes) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.xml_escape"], value, [escapeQuotes].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.xml_unescape
     static xmlUnescape(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.xml_unescape"], value, []);
     }
-    // @generated-builtin-facade StringName.uri_encode
     static uriEncode(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.uri_encode"], value, []);
     }
-    // @generated-builtin-facade StringName.uri_decode
     static uriDecode(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.uri_decode"], value, []);
     }
-    // @generated-builtin-facade StringName.uri_file_decode
     static uriFileDecode(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.uri_file_decode"], value, []);
     }
-    // @generated-builtin-facade StringName.c_escape
     static cEscape(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.c_escape"], value, []);
     }
-    // @generated-builtin-facade StringName.c_unescape
     static cUnescape(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.c_unescape"], value, []);
     }
-    // @generated-builtin-facade StringName.json_escape
     static jsonEscape(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.json_escape"], value, []);
     }
-    // @generated-builtin-facade StringName.validate_node_name
     static validateNodeName(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.validate_node_name"], value, []);
     }
-    // @generated-builtin-facade StringName.validate_filename
     static validateFilename(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.validate_filename"], value, []);
     }
-    // @generated-builtin-facade StringName.is_valid_ascii_identifier
     static isValidAsciiIdentifier(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_valid_ascii_identifier"], value, []);
     }
-    // @generated-builtin-facade StringName.is_valid_unicode_identifier
     static isValidUnicodeIdentifier(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_valid_unicode_identifier"], value, []);
     }
-    // @generated-builtin-facade StringName.is_valid_identifier
     static isValidIdentifier(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_valid_identifier"], value, []);
     }
-    // @generated-builtin-facade StringName.is_valid_int
     static isValidInt(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_valid_int"], value, []);
     }
-    // @generated-builtin-facade StringName.is_valid_float
     static isValidFloat(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_valid_float"], value, []);
     }
-    // @generated-builtin-facade StringName.is_valid_hex_number
     static isValidHexNumber(value, withPrefix) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_valid_hex_number"], value, [withPrefix].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.is_valid_html_color
     static isValidHtmlColor(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_valid_html_color"], value, []);
     }
-    // @generated-builtin-facade StringName.is_valid_ip_address
     static isValidIpAddress(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_valid_ip_address"], value, []);
     }
-    // @generated-builtin-facade StringName.is_valid_filename
     static isValidFilename(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.is_valid_filename"], value, []);
     }
-    // @generated-builtin-facade StringName.to_int
     static toInt(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_int"], value, []);
     }
-    // @generated-builtin-facade StringName.to_float
     static toFloat(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_float"], value, []);
     }
-    // @generated-builtin-facade StringName.hex_to_int
     static hexToInt(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.hex_to_int"], value, []);
     }
-    // @generated-builtin-facade StringName.bin_to_int
     static binToInt(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.bin_to_int"], value, []);
     }
-    // @generated-builtin-facade StringName.lpad
     static lpad(value, minLength, character) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.lpad"], value, [minLength, character].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.rpad
     static rpad(value, minLength, character) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.rpad"], value, [minLength, character].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.pad_decimals
     static padDecimals(value, digits) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.pad_decimals"], value, [digits]);
     }
-    // @generated-builtin-facade StringName.pad_zeros
     static padZeros(value, digits) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.pad_zeros"], value, [digits]);
     }
-    // @generated-builtin-facade StringName.trim_prefix
     static trimPrefix(value, prefix) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.trim_prefix"], value, [prefix]);
     }
-    // @generated-builtin-facade StringName.trim_suffix
     static trimSuffix(value, suffix) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.trim_suffix"], value, [suffix]);
     }
-    // @generated-builtin-facade StringName.to_ascii_buffer
     static toAsciiBuffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_ascii_buffer"], value, []);
     }
-    // @generated-builtin-facade StringName.to_utf8_buffer
     static toUtf8Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_utf8_buffer"], value, []);
     }
-    // @generated-builtin-facade StringName.to_utf16_buffer
     static toUtf16Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_utf16_buffer"], value, []);
     }
-    // @generated-builtin-facade StringName.to_utf32_buffer
     static toUtf32Buffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_utf32_buffer"], value, []);
     }
-    // @generated-builtin-facade StringName.to_wchar_buffer
     static toWcharBuffer(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_wchar_buffer"], value, []);
     }
-    // @generated-builtin-facade StringName.to_multibyte_char_buffer
     static toMultibyteCharBuffer(value, encoding) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.to_multibyte_char_buffer"], value, [encoding].slice(0, Math.max(0, arguments.length - 1)));
     }
-    // @generated-builtin-facade StringName.hex_decode
     static hexDecode(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.hex_decode"], value, []);
     }
-    // @generated-builtin-facade StringName.hash
     static hash(value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["StringName"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["StringName.hash"], value, []);
     }
@@ -8287,43 +8061,33 @@ function installGodotBuiltinMethodFacade(target, publicName, builtinKey, impleme
     });
 }
 function installGodotBuiltinMethodFacades() {
-    // @generated-builtin-facade Vector2.angle
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "angle", "Vector2.angle", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.angle"], this, []);
     });
-    // @generated-builtin-facade Vector2.angle_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "angleTo", "Vector2.angle_to", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.angle_to"], this, [to]);
     });
-    // @generated-builtin-facade Vector2.angle_to_point
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "angleToPoint", "Vector2.angle_to_point", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.angle_to_point"], this, [to]);
     });
-    // @generated-builtin-facade Vector2.direction_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "directionTo", "Vector2.direction_to", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.direction_to"], this, [to]);
     });
-    // @generated-builtin-facade Vector2.distance_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "distanceTo", "Vector2.distance_to", function (to) {
         return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y));
     });
-    // @generated-builtin-facade Vector2.distance_squared_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "distanceSquaredTo", "Vector2.distance_squared_to", function (to) {
         return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y));
     });
-    // @generated-builtin-facade Vector2.length
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "length", "Vector2.length", function () {
         return Math.sqrt(this.x * this.x + this.y * this.y);
     });
-    // @generated-builtin-facade Vector2.length_squared
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "lengthSquared", "Vector2.length_squared", function () {
         return (this.x * this.x + this.y * this.y);
     });
-    // @generated-builtin-facade Vector2.limit_length
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "limitLength", "Vector2.limit_length", function (length) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.limit_length"], this, [length].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Vector2.normalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "normalized", "Vector2.normalized", function () {
         const length = Math.sqrt(this.x * this.x + this.y * this.y);
         if (length === 0) {
@@ -8331,383 +8095,288 @@ function installGodotBuiltinMethodFacades() {
         }
         return new godot_typed_api_js_1.Vector2(this.x / length, this.y / length);
     });
-    // @generated-builtin-facade Vector2.is_normalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "isNormalized", "Vector2.is_normalized", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.is_normalized"], this, []);
     });
-    // @generated-builtin-facade Vector2.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "isEqualApprox", "Vector2.is_equal_approx", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.is_equal_approx"], this, [to]);
     });
-    // @generated-builtin-facade Vector2.is_zero_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "isZeroApprox", "Vector2.is_zero_approx", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.is_zero_approx"], this, []);
     });
-    // @generated-builtin-facade Vector2.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "isFinite", "Vector2.is_finite", function () {
         return (Number.isFinite(this.x) && Number.isFinite(this.y));
     });
-    // @generated-builtin-facade Vector2.posmod
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "posmod", "Vector2.posmod", function (mod) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.posmod"], this, [mod]);
     });
-    // @generated-builtin-facade Vector2.posmodv
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "posmodv", "Vector2.posmodv", function (modv) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.posmodv"], this, [modv]);
     });
-    // @generated-builtin-facade Vector2.project
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "project", "Vector2.project", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.project"], this, [b]);
     });
-    // @generated-builtin-facade Vector2.lerp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "lerp", "Vector2.lerp", function (to, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.lerp"], this, [to, weight]);
     });
-    // @generated-builtin-facade Vector2.slerp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "slerp", "Vector2.slerp", function (to, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.slerp"], this, [to, weight]);
     });
-    // @generated-builtin-facade Vector2.cubic_interpolate
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "cubicInterpolate", "Vector2.cubic_interpolate", function (b, preA, postB, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.cubic_interpolate"], this, [b, preA, postB, weight]);
     });
-    // @generated-builtin-facade Vector2.cubic_interpolate_in_time
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "cubicInterpolateInTime", "Vector2.cubic_interpolate_in_time", function (b, preA, postB, weight, bT, preAT, postBT) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.cubic_interpolate_in_time"], this, [b, preA, postB, weight, bT, preAT, postBT]);
     });
-    // @generated-builtin-facade Vector2.bezier_interpolate
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "bezierInterpolate", "Vector2.bezier_interpolate", function (control1, control2, end, t) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.bezier_interpolate"], this, [control1, control2, end, t]);
     });
-    // @generated-builtin-facade Vector2.bezier_derivative
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "bezierDerivative", "Vector2.bezier_derivative", function (control1, control2, end, t) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.bezier_derivative"], this, [control1, control2, end, t]);
     });
-    // @generated-builtin-facade Vector2.max_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "maxAxisIndex", "Vector2.max_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.max_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector2.min_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "minAxisIndex", "Vector2.min_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.min_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector2.move_toward
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "moveToward", "Vector2.move_toward", function (to, delta) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.move_toward"], this, [to, delta]);
     });
-    // @generated-builtin-facade Vector2.rotated
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "rotated", "Vector2.rotated", function (angle) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.rotated"], this, [angle]);
     });
-    // @generated-builtin-facade Vector2.orthogonal
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "orthogonal", "Vector2.orthogonal", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.orthogonal"], this, []);
     });
-    // @generated-builtin-facade Vector2.floor
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "floor", "Vector2.floor", function () {
         return new godot_typed_api_js_1.Vector2(Math.floor(this.x), Math.floor(this.y));
     });
-    // @generated-builtin-facade Vector2.ceil
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "ceil", "Vector2.ceil", function () {
         return new godot_typed_api_js_1.Vector2(Math.ceil(this.x), Math.ceil(this.y));
     });
-    // @generated-builtin-facade Vector2.round
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "round", "Vector2.round", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.round"], this, []);
     });
-    // @generated-builtin-facade Vector2.aspect
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "aspect", "Vector2.aspect", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.aspect"], this, []);
     });
-    // @generated-builtin-facade Vector2.dot
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "dot", "Vector2.dot", function (with_) {
         return (this.x * with_.x + this.y * with_.y);
     });
-    // @generated-builtin-facade Vector2.slide
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "slide", "Vector2.slide", function (n) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.slide"], this, [n]);
     });
-    // @generated-builtin-facade Vector2.bounce
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "bounce", "Vector2.bounce", function (n) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.bounce"], this, [n]);
     });
-    // @generated-builtin-facade Vector2.reflect
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "reflect", "Vector2.reflect", function (line) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.reflect"], this, [line]);
     });
-    // @generated-builtin-facade Vector2.cross
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "cross", "Vector2.cross", function (with_) {
         return (this.x * with_.y - this.y * with_.x);
     });
-    // @generated-builtin-facade Vector2.abs
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "abs", "Vector2.abs", function () {
         return new godot_typed_api_js_1.Vector2(Math.abs(this.x), Math.abs(this.y));
     });
-    // @generated-builtin-facade Vector2.sign
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "sign", "Vector2.sign", function () {
         return new godot_typed_api_js_1.Vector2(Math.sign(this.x), Math.sign(this.y));
     });
-    // @generated-builtin-facade Vector2.clamp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "clamp", "Vector2.clamp", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.clamp"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector2.clampf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "clampf", "Vector2.clampf", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.clampf"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector2.snapped
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "snapped", "Vector2.snapped", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.snapped"], this, [step]);
     });
-    // @generated-builtin-facade Vector2.snappedf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "snappedf", "Vector2.snappedf", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.snappedf"], this, [step]);
     });
-    // @generated-builtin-facade Vector2.min
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "min", "Vector2.min", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.min"], this, [with_]);
     });
-    // @generated-builtin-facade Vector2.minf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "minf", "Vector2.minf", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.minf"], this, [with_]);
     });
-    // @generated-builtin-facade Vector2.max
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "max", "Vector2.max", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.max"], this, [with_]);
     });
-    // @generated-builtin-facade Vector2.maxf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2.prototype, "maxf", "Vector2.maxf", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.maxf"], this, [with_]);
     });
-    // @generated-builtin-facade Vector2.from_angle
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2, "fromAngle", "Vector2.from_angle", function (angle) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2.from_angle"], [angle]);
     });
-    // @generated-builtin-facade Vector2i.aspect
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "aspect", "Vector2i.aspect", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.aspect"], this, []);
     });
-    // @generated-builtin-facade Vector2i.max_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "maxAxisIndex", "Vector2i.max_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.max_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector2i.min_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "minAxisIndex", "Vector2i.min_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.min_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector2i.distance_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "distanceTo", "Vector2i.distance_to", function (to) {
         return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y));
     });
-    // @generated-builtin-facade Vector2i.distance_squared_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "distanceSquaredTo", "Vector2i.distance_squared_to", function (to) {
         return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y));
     });
-    // @generated-builtin-facade Vector2i.length
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "length", "Vector2i.length", function () {
         return Math.sqrt(this.x * this.x + this.y * this.y);
     });
-    // @generated-builtin-facade Vector2i.length_squared
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "lengthSquared", "Vector2i.length_squared", function () {
         return (this.x * this.x + this.y * this.y);
     });
-    // @generated-builtin-facade Vector2i.sign
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "sign", "Vector2i.sign", function () {
         return new godot_typed_api_js_1.Vector2i(Math.sign(this.x), Math.sign(this.y));
     });
-    // @generated-builtin-facade Vector2i.abs
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "abs", "Vector2i.abs", function () {
         return new godot_typed_api_js_1.Vector2i(Math.abs(this.x), Math.abs(this.y));
     });
-    // @generated-builtin-facade Vector2i.clamp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "clamp", "Vector2i.clamp", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.clamp"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector2i.clampi
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "clampi", "Vector2i.clampi", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.clampi"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector2i.snapped
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "snapped", "Vector2i.snapped", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.snapped"], this, [step]);
     });
-    // @generated-builtin-facade Vector2i.snappedi
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "snappedi", "Vector2i.snappedi", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.snappedi"], this, [step]);
     });
-    // @generated-builtin-facade Vector2i.min
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "min", "Vector2i.min", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.min"], this, [with_]);
     });
-    // @generated-builtin-facade Vector2i.mini
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "mini", "Vector2i.mini", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.mini"], this, [with_]);
     });
-    // @generated-builtin-facade Vector2i.max
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "max", "Vector2i.max", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.max"], this, [with_]);
     });
-    // @generated-builtin-facade Vector2i.maxi
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector2i.prototype, "maxi", "Vector2i.maxi", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector2i.maxi"], this, [with_]);
     });
-    // @generated-builtin-facade Rect2.get_center
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "getCenter", "Rect2.get_center", function () {
         return new godot_typed_api_js_1.Vector2(this.position.x + this.size.x / 2, this.position.y + this.size.y / 2);
     });
-    // @generated-builtin-facade Rect2.get_area
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "getArea", "Rect2.get_area", function () {
         return (this.size.x * this.size.y);
     });
-    // @generated-builtin-facade Rect2.has_area
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "hasArea", "Rect2.has_area", function () {
         return (this.size.x > 0 && this.size.y > 0);
     });
-    // @generated-builtin-facade Rect2.has_point
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "hasPoint", "Rect2.has_point", function (point) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.has_point"], this, [point]);
     });
-    // @generated-builtin-facade Rect2.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "isEqualApprox", "Rect2.is_equal_approx", function (rect) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.is_equal_approx"], this, [rect]);
     });
-    // @generated-builtin-facade Rect2.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "isFinite", "Rect2.is_finite", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.is_finite"], this, []);
     });
-    // @generated-builtin-facade Rect2.intersects
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "intersects", "Rect2.intersects", function (b, includeBorders) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.intersects"], this, [b, includeBorders].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Rect2.encloses
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "encloses", "Rect2.encloses", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.encloses"], this, [b]);
     });
-    // @generated-builtin-facade Rect2.intersection
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "intersection", "Rect2.intersection", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.intersection"], this, [b]);
     });
-    // @generated-builtin-facade Rect2.merge
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "merge", "Rect2.merge", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.merge"], this, [b]);
     });
-    // @generated-builtin-facade Rect2.expand
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "expand", "Rect2.expand", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.expand"], this, [to]);
     });
-    // @generated-builtin-facade Rect2.get_support
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "getSupport", "Rect2.get_support", function (direction) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.get_support"], this, [direction]);
     });
-    // @generated-builtin-facade Rect2.grow
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "grow", "Rect2.grow", function (amount) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.grow"], this, [amount]);
     });
-    // @generated-builtin-facade Rect2.grow_side
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "growSide", "Rect2.grow_side", function (side, amount) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.grow_side"], this, [side, amount]);
     });
-    // @generated-builtin-facade Rect2.grow_individual
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "growIndividual", "Rect2.grow_individual", function (left, top, right, bottom) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.grow_individual"], this, [left, top, right, bottom]);
     });
-    // @generated-builtin-facade Rect2.abs
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2.prototype, "abs", "Rect2.abs", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2.abs"], this, []);
     });
-    // @generated-builtin-facade Rect2i.get_center
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "getCenter", "Rect2i.get_center", function () {
         return new godot_typed_api_js_1.Vector2i(Math.trunc(this.position.x + this.size.x / 2), Math.trunc(this.position.y + this.size.y / 2));
     });
-    // @generated-builtin-facade Rect2i.get_area
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "getArea", "Rect2i.get_area", function () {
         return (this.size.x * this.size.y);
     });
-    // @generated-builtin-facade Rect2i.has_area
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "hasArea", "Rect2i.has_area", function () {
         return (this.size.x > 0 && this.size.y > 0);
     });
-    // @generated-builtin-facade Rect2i.has_point
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "hasPoint", "Rect2i.has_point", function (point) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.has_point"], this, [point]);
     });
-    // @generated-builtin-facade Rect2i.intersects
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "intersects", "Rect2i.intersects", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.intersects"], this, [b]);
     });
-    // @generated-builtin-facade Rect2i.encloses
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "encloses", "Rect2i.encloses", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.encloses"], this, [b]);
     });
-    // @generated-builtin-facade Rect2i.intersection
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "intersection", "Rect2i.intersection", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.intersection"], this, [b]);
     });
-    // @generated-builtin-facade Rect2i.merge
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "merge", "Rect2i.merge", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.merge"], this, [b]);
     });
-    // @generated-builtin-facade Rect2i.expand
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "expand", "Rect2i.expand", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.expand"], this, [to]);
     });
-    // @generated-builtin-facade Rect2i.grow
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "grow", "Rect2i.grow", function (amount) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.grow"], this, [amount]);
     });
-    // @generated-builtin-facade Rect2i.grow_side
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "growSide", "Rect2i.grow_side", function (side, amount) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.grow_side"], this, [side, amount]);
     });
-    // @generated-builtin-facade Rect2i.grow_individual
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "growIndividual", "Rect2i.grow_individual", function (left, top, right, bottom) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.grow_individual"], this, [left, top, right, bottom]);
     });
-    // @generated-builtin-facade Rect2i.abs
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Rect2i.prototype, "abs", "Rect2i.abs", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Rect2i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Rect2i.abs"], this, []);
     });
-    // @generated-builtin-facade Vector3.min_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "minAxisIndex", "Vector3.min_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.min_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector3.max_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "maxAxisIndex", "Vector3.max_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.max_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector3.angle_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "angleTo", "Vector3.angle_to", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.angle_to"], this, [to]);
     });
-    // @generated-builtin-facade Vector3.signed_angle_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "signedAngleTo", "Vector3.signed_angle_to", function (to, axis) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.signed_angle_to"], this, [to, axis]);
     });
-    // @generated-builtin-facade Vector3.direction_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "directionTo", "Vector3.direction_to", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.direction_to"], this, [to]);
     });
-    // @generated-builtin-facade Vector3.distance_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "distanceTo", "Vector3.distance_to", function (to) {
         return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z));
     });
-    // @generated-builtin-facade Vector3.distance_squared_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "distanceSquaredTo", "Vector3.distance_squared_to", function (to) {
         return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z));
     });
-    // @generated-builtin-facade Vector3.length
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "length", "Vector3.length", function () {
         return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
     });
-    // @generated-builtin-facade Vector3.length_squared
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "lengthSquared", "Vector3.length_squared", function () {
         return (this.x * this.x + this.y * this.y + this.z * this.z);
     });
-    // @generated-builtin-facade Vector3.limit_length
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "limitLength", "Vector3.limit_length", function (length) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.limit_length"], this, [length].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Vector3.normalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "normalized", "Vector3.normalized", function () {
         const length = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
         if (length === 0) {
@@ -8715,375 +8384,282 @@ function installGodotBuiltinMethodFacades() {
         }
         return new godot_typed_api_js_1.Vector3(this.x / length, this.y / length, this.z / length);
     });
-    // @generated-builtin-facade Vector3.is_normalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "isNormalized", "Vector3.is_normalized", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.is_normalized"], this, []);
     });
-    // @generated-builtin-facade Vector3.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "isEqualApprox", "Vector3.is_equal_approx", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.is_equal_approx"], this, [to]);
     });
-    // @generated-builtin-facade Vector3.is_zero_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "isZeroApprox", "Vector3.is_zero_approx", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.is_zero_approx"], this, []);
     });
-    // @generated-builtin-facade Vector3.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "isFinite", "Vector3.is_finite", function () {
         return (Number.isFinite(this.x) && Number.isFinite(this.y) && Number.isFinite(this.z));
     });
-    // @generated-builtin-facade Vector3.inverse
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "inverse", "Vector3.inverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.inverse"], this, []);
     });
-    // @generated-builtin-facade Vector3.clamp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "clamp", "Vector3.clamp", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.clamp"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector3.clampf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "clampf", "Vector3.clampf", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.clampf"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector3.snapped
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "snapped", "Vector3.snapped", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.snapped"], this, [step]);
     });
-    // @generated-builtin-facade Vector3.snappedf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "snappedf", "Vector3.snappedf", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.snappedf"], this, [step]);
     });
-    // @generated-builtin-facade Vector3.rotated
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "rotated", "Vector3.rotated", function (axis, angle) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.rotated"], this, [axis, angle]);
     });
-    // @generated-builtin-facade Vector3.lerp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "lerp", "Vector3.lerp", function (to, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.lerp"], this, [to, weight]);
     });
-    // @generated-builtin-facade Vector3.slerp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "slerp", "Vector3.slerp", function (to, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.slerp"], this, [to, weight]);
     });
-    // @generated-builtin-facade Vector3.cubic_interpolate
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "cubicInterpolate", "Vector3.cubic_interpolate", function (b, preA, postB, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.cubic_interpolate"], this, [b, preA, postB, weight]);
     });
-    // @generated-builtin-facade Vector3.cubic_interpolate_in_time
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "cubicInterpolateInTime", "Vector3.cubic_interpolate_in_time", function (b, preA, postB, weight, bT, preAT, postBT) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.cubic_interpolate_in_time"], this, [b, preA, postB, weight, bT, preAT, postBT]);
     });
-    // @generated-builtin-facade Vector3.bezier_interpolate
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "bezierInterpolate", "Vector3.bezier_interpolate", function (control1, control2, end, t) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.bezier_interpolate"], this, [control1, control2, end, t]);
     });
-    // @generated-builtin-facade Vector3.bezier_derivative
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "bezierDerivative", "Vector3.bezier_derivative", function (control1, control2, end, t) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.bezier_derivative"], this, [control1, control2, end, t]);
     });
-    // @generated-builtin-facade Vector3.move_toward
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "moveToward", "Vector3.move_toward", function (to, delta) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.move_toward"], this, [to, delta]);
     });
-    // @generated-builtin-facade Vector3.dot
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "dot", "Vector3.dot", function (with_) {
         return (this.x * with_.x + this.y * with_.y + this.z * with_.z);
     });
-    // @generated-builtin-facade Vector3.cross
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "cross", "Vector3.cross", function (with_) {
         return new godot_typed_api_js_1.Vector3(this.y * with_.z - this.z * with_.y, this.z * with_.x - this.x * with_.z, this.x * with_.y - this.y * with_.x);
     });
-    // @generated-builtin-facade Vector3.outer
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "outer", "Vector3.outer", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.outer"], this, [with_]);
     });
-    // @generated-builtin-facade Vector3.abs
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "abs", "Vector3.abs", function () {
         return new godot_typed_api_js_1.Vector3(Math.abs(this.x), Math.abs(this.y), Math.abs(this.z));
     });
-    // @generated-builtin-facade Vector3.floor
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "floor", "Vector3.floor", function () {
         return new godot_typed_api_js_1.Vector3(Math.floor(this.x), Math.floor(this.y), Math.floor(this.z));
     });
-    // @generated-builtin-facade Vector3.ceil
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "ceil", "Vector3.ceil", function () {
         return new godot_typed_api_js_1.Vector3(Math.ceil(this.x), Math.ceil(this.y), Math.ceil(this.z));
     });
-    // @generated-builtin-facade Vector3.round
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "round", "Vector3.round", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.round"], this, []);
     });
-    // @generated-builtin-facade Vector3.posmod
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "posmod", "Vector3.posmod", function (mod) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.posmod"], this, [mod]);
     });
-    // @generated-builtin-facade Vector3.posmodv
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "posmodv", "Vector3.posmodv", function (modv) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.posmodv"], this, [modv]);
     });
-    // @generated-builtin-facade Vector3.project
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "project", "Vector3.project", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.project"], this, [b]);
     });
-    // @generated-builtin-facade Vector3.slide
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "slide", "Vector3.slide", function (n) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.slide"], this, [n]);
     });
-    // @generated-builtin-facade Vector3.bounce
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "bounce", "Vector3.bounce", function (n) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.bounce"], this, [n]);
     });
-    // @generated-builtin-facade Vector3.reflect
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "reflect", "Vector3.reflect", function (n) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.reflect"], this, [n]);
     });
-    // @generated-builtin-facade Vector3.sign
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "sign", "Vector3.sign", function () {
         return new godot_typed_api_js_1.Vector3(Math.sign(this.x), Math.sign(this.y), Math.sign(this.z));
     });
-    // @generated-builtin-facade Vector3.octahedron_encode
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "octahedronEncode", "Vector3.octahedron_encode", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.octahedron_encode"], this, []);
     });
-    // @generated-builtin-facade Vector3.min
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "min", "Vector3.min", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.min"], this, [with_]);
     });
-    // @generated-builtin-facade Vector3.minf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "minf", "Vector3.minf", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.minf"], this, [with_]);
     });
-    // @generated-builtin-facade Vector3.max
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "max", "Vector3.max", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.max"], this, [with_]);
     });
-    // @generated-builtin-facade Vector3.maxf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3.prototype, "maxf", "Vector3.maxf", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.maxf"], this, [with_]);
     });
-    // @generated-builtin-facade Vector3.octahedron_decode
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3, "octahedronDecode", "Vector3.octahedron_decode", function (uv) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3.octahedron_decode"], [uv]);
     });
-    // @generated-builtin-facade Vector3i.min_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "minAxisIndex", "Vector3i.min_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.min_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector3i.max_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "maxAxisIndex", "Vector3i.max_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.max_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector3i.distance_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "distanceTo", "Vector3i.distance_to", function (to) {
         return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z));
     });
-    // @generated-builtin-facade Vector3i.distance_squared_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "distanceSquaredTo", "Vector3i.distance_squared_to", function (to) {
         return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z));
     });
-    // @generated-builtin-facade Vector3i.length
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "length", "Vector3i.length", function () {
         return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
     });
-    // @generated-builtin-facade Vector3i.length_squared
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "lengthSquared", "Vector3i.length_squared", function () {
         return (this.x * this.x + this.y * this.y + this.z * this.z);
     });
-    // @generated-builtin-facade Vector3i.sign
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "sign", "Vector3i.sign", function () {
         return new godot_typed_api_js_1.Vector3i(Math.sign(this.x), Math.sign(this.y), Math.sign(this.z));
     });
-    // @generated-builtin-facade Vector3i.abs
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "abs", "Vector3i.abs", function () {
         return new godot_typed_api_js_1.Vector3i(Math.abs(this.x), Math.abs(this.y), Math.abs(this.z));
     });
-    // @generated-builtin-facade Vector3i.clamp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "clamp", "Vector3i.clamp", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.clamp"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector3i.clampi
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "clampi", "Vector3i.clampi", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.clampi"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector3i.snapped
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "snapped", "Vector3i.snapped", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.snapped"], this, [step]);
     });
-    // @generated-builtin-facade Vector3i.snappedi
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "snappedi", "Vector3i.snappedi", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.snappedi"], this, [step]);
     });
-    // @generated-builtin-facade Vector3i.min
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "min", "Vector3i.min", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.min"], this, [with_]);
     });
-    // @generated-builtin-facade Vector3i.mini
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "mini", "Vector3i.mini", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.mini"], this, [with_]);
     });
-    // @generated-builtin-facade Vector3i.max
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "max", "Vector3i.max", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.max"], this, [with_]);
     });
-    // @generated-builtin-facade Vector3i.maxi
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector3i.prototype, "maxi", "Vector3i.maxi", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector3i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector3i.maxi"], this, [with_]);
     });
-    // @generated-builtin-facade Transform2D.inverse
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "inverse", "Transform2D.inverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.inverse"], this, []);
     });
-    // @generated-builtin-facade Transform2D.affine_inverse
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "affineInverse", "Transform2D.affine_inverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.affine_inverse"], this, []);
     });
-    // @generated-builtin-facade Transform2D.get_rotation
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "getRotation", "Transform2D.get_rotation", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.get_rotation"], this, []);
     });
-    // @generated-builtin-facade Transform2D.get_origin
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "getOrigin", "Transform2D.get_origin", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.get_origin"], this, []);
     });
-    // @generated-builtin-facade Transform2D.get_scale
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "getScale", "Transform2D.get_scale", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.get_scale"], this, []);
     });
-    // @generated-builtin-facade Transform2D.get_skew
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "getSkew", "Transform2D.get_skew", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.get_skew"], this, []);
     });
-    // @generated-builtin-facade Transform2D.orthonormalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "orthonormalized", "Transform2D.orthonormalized", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.orthonormalized"], this, []);
     });
-    // @generated-builtin-facade Transform2D.rotated
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "rotated", "Transform2D.rotated", function (angle) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.rotated"], this, [angle]);
     });
-    // @generated-builtin-facade Transform2D.rotated_local
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "rotatedLocal", "Transform2D.rotated_local", function (angle) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.rotated_local"], this, [angle]);
     });
-    // @generated-builtin-facade Transform2D.scaled
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "scaled", "Transform2D.scaled", function (scale) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.scaled"], this, [scale]);
     });
-    // @generated-builtin-facade Transform2D.scaled_local
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "scaledLocal", "Transform2D.scaled_local", function (scale) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.scaled_local"], this, [scale]);
     });
-    // @generated-builtin-facade Transform2D.translated
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "translated", "Transform2D.translated", function (offset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.translated"], this, [offset]);
     });
-    // @generated-builtin-facade Transform2D.translated_local
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "translatedLocal", "Transform2D.translated_local", function (offset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.translated_local"], this, [offset]);
     });
-    // @generated-builtin-facade Transform2D.determinant
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "determinant", "Transform2D.determinant", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.determinant"], this, []);
     });
-    // @generated-builtin-facade Transform2D.basis_xform
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "basisXform", "Transform2D.basis_xform", function (v) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.basis_xform"], this, [v]);
     });
-    // @generated-builtin-facade Transform2D.basis_xform_inv
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "basisXformInv", "Transform2D.basis_xform_inv", function (v) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.basis_xform_inv"], this, [v]);
     });
-    // @generated-builtin-facade Transform2D.interpolate_with
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "interpolateWith", "Transform2D.interpolate_with", function (xform, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.interpolate_with"], this, [xform, weight]);
     });
-    // @generated-builtin-facade Transform2D.is_conformal
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "isConformal", "Transform2D.is_conformal", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.is_conformal"], this, []);
     });
-    // @generated-builtin-facade Transform2D.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "isEqualApprox", "Transform2D.is_equal_approx", function (xform) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.is_equal_approx"], this, [xform]);
     });
-    // @generated-builtin-facade Transform2D.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "isFinite", "Transform2D.is_finite", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.is_finite"], this, []);
     });
-    // @generated-builtin-facade Transform2D.looking_at
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform2D.prototype, "lookingAt", "Transform2D.looking_at", function (target) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform2D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform2D.looking_at"], this, [target].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Vector4.min_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "minAxisIndex", "Vector4.min_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.min_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector4.max_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "maxAxisIndex", "Vector4.max_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.max_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector4.length
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "length", "Vector4.length", function () {
         return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
     });
-    // @generated-builtin-facade Vector4.length_squared
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "lengthSquared", "Vector4.length_squared", function () {
         return (this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
     });
-    // @generated-builtin-facade Vector4.abs
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "abs", "Vector4.abs", function () {
         return new godot_typed_api_js_1.Vector4(Math.abs(this.x), Math.abs(this.y), Math.abs(this.z), Math.abs(this.w));
     });
-    // @generated-builtin-facade Vector4.sign
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "sign", "Vector4.sign", function () {
         return new godot_typed_api_js_1.Vector4(Math.sign(this.x), Math.sign(this.y), Math.sign(this.z), Math.sign(this.w));
     });
-    // @generated-builtin-facade Vector4.floor
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "floor", "Vector4.floor", function () {
         return new godot_typed_api_js_1.Vector4(Math.floor(this.x), Math.floor(this.y), Math.floor(this.z), Math.floor(this.w));
     });
-    // @generated-builtin-facade Vector4.ceil
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "ceil", "Vector4.ceil", function () {
         return new godot_typed_api_js_1.Vector4(Math.ceil(this.x), Math.ceil(this.y), Math.ceil(this.z), Math.ceil(this.w));
     });
-    // @generated-builtin-facade Vector4.round
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "round", "Vector4.round", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.round"], this, []);
     });
-    // @generated-builtin-facade Vector4.lerp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "lerp", "Vector4.lerp", function (to, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.lerp"], this, [to, weight]);
     });
-    // @generated-builtin-facade Vector4.cubic_interpolate
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "cubicInterpolate", "Vector4.cubic_interpolate", function (b, preA, postB, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.cubic_interpolate"], this, [b, preA, postB, weight]);
     });
-    // @generated-builtin-facade Vector4.cubic_interpolate_in_time
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "cubicInterpolateInTime", "Vector4.cubic_interpolate_in_time", function (b, preA, postB, weight, bT, preAT, postBT) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.cubic_interpolate_in_time"], this, [b, preA, postB, weight, bT, preAT, postBT]);
     });
-    // @generated-builtin-facade Vector4.posmod
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "posmod", "Vector4.posmod", function (mod) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.posmod"], this, [mod]);
     });
-    // @generated-builtin-facade Vector4.posmodv
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "posmodv", "Vector4.posmodv", function (modv) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.posmodv"], this, [modv]);
     });
-    // @generated-builtin-facade Vector4.snapped
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "snapped", "Vector4.snapped", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.snapped"], this, [step]);
     });
-    // @generated-builtin-facade Vector4.snappedf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "snappedf", "Vector4.snappedf", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.snappedf"], this, [step]);
     });
-    // @generated-builtin-facade Vector4.clamp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "clamp", "Vector4.clamp", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.clamp"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector4.clampf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "clampf", "Vector4.clampf", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.clampf"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector4.normalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "normalized", "Vector4.normalized", function () {
         const length = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
         if (length === 0) {
@@ -9091,739 +8667,555 @@ function installGodotBuiltinMethodFacades() {
         }
         return new godot_typed_api_js_1.Vector4(this.x / length, this.y / length, this.z / length, this.w / length);
     });
-    // @generated-builtin-facade Vector4.is_normalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "isNormalized", "Vector4.is_normalized", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.is_normalized"], this, []);
     });
-    // @generated-builtin-facade Vector4.direction_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "directionTo", "Vector4.direction_to", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.direction_to"], this, [to]);
     });
-    // @generated-builtin-facade Vector4.distance_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "distanceTo", "Vector4.distance_to", function (to) {
         return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z) + (this.w - to.w) * (this.w - to.w));
     });
-    // @generated-builtin-facade Vector4.distance_squared_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "distanceSquaredTo", "Vector4.distance_squared_to", function (to) {
         return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z) + (this.w - to.w) * (this.w - to.w));
     });
-    // @generated-builtin-facade Vector4.dot
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "dot", "Vector4.dot", function (with_) {
         return (this.x * with_.x + this.y * with_.y + this.z * with_.z + this.w * with_.w);
     });
-    // @generated-builtin-facade Vector4.inverse
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "inverse", "Vector4.inverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.inverse"], this, []);
     });
-    // @generated-builtin-facade Vector4.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "isEqualApprox", "Vector4.is_equal_approx", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.is_equal_approx"], this, [to]);
     });
-    // @generated-builtin-facade Vector4.is_zero_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "isZeroApprox", "Vector4.is_zero_approx", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.is_zero_approx"], this, []);
     });
-    // @generated-builtin-facade Vector4.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "isFinite", "Vector4.is_finite", function () {
         return (Number.isFinite(this.x) && Number.isFinite(this.y) && Number.isFinite(this.z) && Number.isFinite(this.w));
     });
-    // @generated-builtin-facade Vector4.min
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "min", "Vector4.min", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.min"], this, [with_]);
     });
-    // @generated-builtin-facade Vector4.minf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "minf", "Vector4.minf", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.minf"], this, [with_]);
     });
-    // @generated-builtin-facade Vector4.max
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "max", "Vector4.max", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.max"], this, [with_]);
     });
-    // @generated-builtin-facade Vector4.maxf
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4.prototype, "maxf", "Vector4.maxf", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4.maxf"], this, [with_]);
     });
-    // @generated-builtin-facade Vector4i.min_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "minAxisIndex", "Vector4i.min_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.min_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector4i.max_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "maxAxisIndex", "Vector4i.max_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.max_axis_index"], this, []);
     });
-    // @generated-builtin-facade Vector4i.length
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "length", "Vector4i.length", function () {
         return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
     });
-    // @generated-builtin-facade Vector4i.length_squared
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "lengthSquared", "Vector4i.length_squared", function () {
         return (this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
     });
-    // @generated-builtin-facade Vector4i.sign
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "sign", "Vector4i.sign", function () {
         return new godot_typed_api_js_1.Vector4i(Math.sign(this.x), Math.sign(this.y), Math.sign(this.z), Math.sign(this.w));
     });
-    // @generated-builtin-facade Vector4i.abs
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "abs", "Vector4i.abs", function () {
         return new godot_typed_api_js_1.Vector4i(Math.abs(this.x), Math.abs(this.y), Math.abs(this.z), Math.abs(this.w));
     });
-    // @generated-builtin-facade Vector4i.clamp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "clamp", "Vector4i.clamp", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.clamp"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector4i.clampi
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "clampi", "Vector4i.clampi", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.clampi"], this, [min, max]);
     });
-    // @generated-builtin-facade Vector4i.snapped
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "snapped", "Vector4i.snapped", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.snapped"], this, [step]);
     });
-    // @generated-builtin-facade Vector4i.snappedi
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "snappedi", "Vector4i.snappedi", function (step) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.snappedi"], this, [step]);
     });
-    // @generated-builtin-facade Vector4i.min
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "min", "Vector4i.min", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.min"], this, [with_]);
     });
-    // @generated-builtin-facade Vector4i.mini
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "mini", "Vector4i.mini", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.mini"], this, [with_]);
     });
-    // @generated-builtin-facade Vector4i.max
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "max", "Vector4i.max", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.max"], this, [with_]);
     });
-    // @generated-builtin-facade Vector4i.maxi
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "maxi", "Vector4i.maxi", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Vector4i"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Vector4i.maxi"], this, [with_]);
     });
-    // @generated-builtin-facade Vector4i.distance_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "distanceTo", "Vector4i.distance_to", function (to) {
         return Math.sqrt((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z) + (this.w - to.w) * (this.w - to.w));
     });
-    // @generated-builtin-facade Vector4i.distance_squared_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Vector4i.prototype, "distanceSquaredTo", "Vector4i.distance_squared_to", function (to) {
         return ((this.x - to.x) * (this.x - to.x) + (this.y - to.y) * (this.y - to.y) + (this.z - to.z) * (this.z - to.z) + (this.w - to.w) * (this.w - to.w));
     });
-    // @generated-builtin-facade Plane.normalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "normalized", "Plane.normalized", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.normalized"], this, []);
     });
-    // @generated-builtin-facade Plane.get_center
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "getCenter", "Plane.get_center", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.get_center"], this, []);
     });
-    // @generated-builtin-facade Plane.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "isEqualApprox", "Plane.is_equal_approx", function (toPlane) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.is_equal_approx"], this, [toPlane]);
     });
-    // @generated-builtin-facade Plane.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "isFinite", "Plane.is_finite", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.is_finite"], this, []);
     });
-    // @generated-builtin-facade Plane.is_point_over
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "isPointOver", "Plane.is_point_over", function (point) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.is_point_over"], this, [point]);
     });
-    // @generated-builtin-facade Plane.distance_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "distanceTo", "Plane.distance_to", function (point) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.distance_to"], this, [point]);
     });
-    // @generated-builtin-facade Plane.has_point
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "hasPoint", "Plane.has_point", function (point, tolerance) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.has_point"], this, [point, tolerance].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Plane.project
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "project", "Plane.project", function (point) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.project"], this, [point]);
     });
-    // @generated-builtin-facade Plane.intersect_3
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "intersect3", "Plane.intersect_3", function (b, c) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.intersect_3"], this, [b, c]);
     });
-    // @generated-builtin-facade Plane.intersects_ray
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "intersectsRay", "Plane.intersects_ray", function (from, dir) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.intersects_ray"], this, [from, dir]);
     });
-    // @generated-builtin-facade Plane.intersects_segment
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Plane.prototype, "intersectsSegment", "Plane.intersects_segment", function (from, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Plane"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Plane.intersects_segment"], this, [from, to]);
     });
-    // @generated-builtin-facade Quaternion.length
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "length", "Quaternion.length", function () {
         return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
     });
-    // @generated-builtin-facade Quaternion.length_squared
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "lengthSquared", "Quaternion.length_squared", function () {
         return (this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
     });
-    // @generated-builtin-facade Quaternion.normalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "normalized", "Quaternion.normalized", function () {
         const length = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
         return new godot_typed_api_js_1.Quaternion(this.x / length, this.y / length, this.z / length, this.w / length);
     });
-    // @generated-builtin-facade Quaternion.is_normalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "isNormalized", "Quaternion.is_normalized", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.is_normalized"], this, []);
     });
-    // @generated-builtin-facade Quaternion.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "isEqualApprox", "Quaternion.is_equal_approx", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.is_equal_approx"], this, [to]);
     });
-    // @generated-builtin-facade Quaternion.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "isFinite", "Quaternion.is_finite", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.is_finite"], this, []);
     });
-    // @generated-builtin-facade Quaternion.inverse
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "inverse", "Quaternion.inverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.inverse"], this, []);
     });
-    // @generated-builtin-facade Quaternion.log
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "log", "Quaternion.log", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.log"], this, []);
     });
-    // @generated-builtin-facade Quaternion.exp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "exp", "Quaternion.exp", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.exp"], this, []);
     });
-    // @generated-builtin-facade Quaternion.angle_to
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "angleTo", "Quaternion.angle_to", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.angle_to"], this, [to]);
     });
-    // @generated-builtin-facade Quaternion.dot
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "dot", "Quaternion.dot", function (with_) {
         return (this.x * with_.x + this.y * with_.y + this.z * with_.z + this.w * with_.w);
     });
-    // @generated-builtin-facade Quaternion.slerp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "slerp", "Quaternion.slerp", function (to, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.slerp"], this, [to, weight]);
     });
-    // @generated-builtin-facade Quaternion.slerpni
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "slerpni", "Quaternion.slerpni", function (to, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.slerpni"], this, [to, weight]);
     });
-    // @generated-builtin-facade Quaternion.spherical_cubic_interpolate
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "sphericalCubicInterpolate", "Quaternion.spherical_cubic_interpolate", function (b, preA, postB, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.spherical_cubic_interpolate"], this, [b, preA, postB, weight]);
     });
-    // @generated-builtin-facade Quaternion.spherical_cubic_interpolate_in_time
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "sphericalCubicInterpolateInTime", "Quaternion.spherical_cubic_interpolate_in_time", function (b, preA, postB, weight, bT, preAT, postBT) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.spherical_cubic_interpolate_in_time"], this, [b, preA, postB, weight, bT, preAT, postBT]);
     });
-    // @generated-builtin-facade Quaternion.get_euler
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "getEuler", "Quaternion.get_euler", function (order) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.get_euler"], this, [order].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Quaternion.from_euler
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion, "fromEuler", "Quaternion.from_euler", function (euler) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.from_euler"], [euler]);
     });
-    // @generated-builtin-facade Quaternion.get_axis
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "getAxis", "Quaternion.get_axis", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.get_axis"], this, []);
     });
-    // @generated-builtin-facade Quaternion.get_angle
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Quaternion.prototype, "getAngle", "Quaternion.get_angle", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Quaternion"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Quaternion.get_angle"], this, []);
     });
-    // @generated-builtin-facade AABB.abs
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "abs", "AABB.abs", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.abs"], this, []);
     });
-    // @generated-builtin-facade AABB.get_center
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getCenter", "AABB.get_center", function () {
         return new godot_typed_api_js_1.Vector3(this.position.x + this.size.x / 2, this.position.y + this.size.y / 2, this.position.z + this.size.z / 2);
     });
-    // @generated-builtin-facade AABB.get_volume
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getVolume", "AABB.get_volume", function () {
         return (this.size.x * this.size.y * this.size.z);
     });
-    // @generated-builtin-facade AABB.has_volume
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "hasVolume", "AABB.has_volume", function () {
         return (this.size.x > 0 && this.size.y > 0 && this.size.z > 0);
     });
-    // @generated-builtin-facade AABB.has_surface
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "hasSurface", "AABB.has_surface", function () {
         return ((this.size.x > 0 && this.size.y > 0) ||
             (this.size.x > 0 && this.size.z > 0) ||
             (this.size.y > 0 && this.size.z > 0));
     });
-    // @generated-builtin-facade AABB.has_point
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "hasPoint", "AABB.has_point", function (point) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.has_point"], this, [point]);
     });
-    // @generated-builtin-facade AABB.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "isEqualApprox", "AABB.is_equal_approx", function (aabb) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.is_equal_approx"], this, [aabb]);
     });
-    // @generated-builtin-facade AABB.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "isFinite", "AABB.is_finite", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.is_finite"], this, []);
     });
-    // @generated-builtin-facade AABB.intersects
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "intersects", "AABB.intersects", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects"], this, [with_]);
     });
-    // @generated-builtin-facade AABB.encloses
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "encloses", "AABB.encloses", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.encloses"], this, [with_]);
     });
-    // @generated-builtin-facade AABB.intersects_plane
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "intersectsPlane", "AABB.intersects_plane", function (plane) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects_plane"], this, [plane]);
     });
-    // @generated-builtin-facade AABB.intersection
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "intersection", "AABB.intersection", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersection"], this, [with_]);
     });
-    // @generated-builtin-facade AABB.merge
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "merge", "AABB.merge", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.merge"], this, [with_]);
     });
-    // @generated-builtin-facade AABB.expand
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "expand", "AABB.expand", function (toPoint) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.expand"], this, [toPoint]);
     });
-    // @generated-builtin-facade AABB.grow
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "grow", "AABB.grow", function (by) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.grow"], this, [by]);
     });
-    // @generated-builtin-facade AABB.get_support
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getSupport", "AABB.get_support", function (direction) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_support"], this, [direction]);
     });
-    // @generated-builtin-facade AABB.get_longest_axis
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getLongestAxis", "AABB.get_longest_axis", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_longest_axis"], this, []);
     });
-    // @generated-builtin-facade AABB.get_longest_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getLongestAxisIndex", "AABB.get_longest_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_longest_axis_index"], this, []);
     });
-    // @generated-builtin-facade AABB.get_longest_axis_size
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getLongestAxisSize", "AABB.get_longest_axis_size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_longest_axis_size"], this, []);
     });
-    // @generated-builtin-facade AABB.get_shortest_axis
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getShortestAxis", "AABB.get_shortest_axis", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_shortest_axis"], this, []);
     });
-    // @generated-builtin-facade AABB.get_shortest_axis_index
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getShortestAxisIndex", "AABB.get_shortest_axis_index", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_shortest_axis_index"], this, []);
     });
-    // @generated-builtin-facade AABB.get_shortest_axis_size
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getShortestAxisSize", "AABB.get_shortest_axis_size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_shortest_axis_size"], this, []);
     });
-    // @generated-builtin-facade AABB.get_endpoint
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "getEndpoint", "AABB.get_endpoint", function (idx) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.get_endpoint"], this, [idx]);
     });
-    // @generated-builtin-facade AABB.intersects_segment
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "intersectsSegment", "AABB.intersects_segment", function (from, to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects_segment"], this, [from, to]);
     });
-    // @generated-builtin-facade AABB.intersects_ray
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.AABB.prototype, "intersectsRay", "AABB.intersects_ray", function (from, dir) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["AABB"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["AABB.intersects_ray"], this, [from, dir]);
     });
-    // @generated-builtin-facade Basis.inverse
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "inverse", "Basis.inverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.inverse"], this, []);
     });
-    // @generated-builtin-facade Basis.transposed
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "transposed", "Basis.transposed", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.transposed"], this, []);
     });
-    // @generated-builtin-facade Basis.orthonormalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "orthonormalized", "Basis.orthonormalized", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.orthonormalized"], this, []);
     });
-    // @generated-builtin-facade Basis.determinant
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "determinant", "Basis.determinant", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.determinant"], this, []);
     });
-    // @generated-builtin-facade Basis.rotated
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "rotated", "Basis.rotated", function (axis, angle) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.rotated"], this, [axis, angle]);
     });
-    // @generated-builtin-facade Basis.scaled
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "scaled", "Basis.scaled", function (scale) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.scaled"], this, [scale]);
     });
-    // @generated-builtin-facade Basis.scaled_local
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "scaledLocal", "Basis.scaled_local", function (scale) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.scaled_local"], this, [scale]);
     });
-    // @generated-builtin-facade Basis.get_scale
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "getScale", "Basis.get_scale", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.get_scale"], this, []);
     });
-    // @generated-builtin-facade Basis.get_euler
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "getEuler", "Basis.get_euler", function (order) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.get_euler"], this, [order].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Basis.tdotx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "tdotx", "Basis.tdotx", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.tdotx"], this, [with_]);
     });
-    // @generated-builtin-facade Basis.tdoty
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "tdoty", "Basis.tdoty", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.tdoty"], this, [with_]);
     });
-    // @generated-builtin-facade Basis.tdotz
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "tdotz", "Basis.tdotz", function (with_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.tdotz"], this, [with_]);
     });
-    // @generated-builtin-facade Basis.slerp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "slerp", "Basis.slerp", function (to, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.slerp"], this, [to, weight]);
     });
-    // @generated-builtin-facade Basis.is_conformal
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "isConformal", "Basis.is_conformal", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.is_conformal"], this, []);
     });
-    // @generated-builtin-facade Basis.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "isEqualApprox", "Basis.is_equal_approx", function (b) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.is_equal_approx"], this, [b]);
     });
-    // @generated-builtin-facade Basis.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "isFinite", "Basis.is_finite", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.is_finite"], this, []);
     });
-    // @generated-builtin-facade Basis.get_rotation_quaternion
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis.prototype, "getRotationQuaternion", "Basis.get_rotation_quaternion", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.get_rotation_quaternion"], this, []);
     });
-    // @generated-builtin-facade Basis.looking_at
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis, "lookingAt", "Basis.looking_at", function (target, up, useModelFront) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.looking_at"], [target, up, useModelFront].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Basis.from_scale
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis, "fromScale", "Basis.from_scale", function (scale) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.from_scale"], [scale]);
     });
-    // @generated-builtin-facade Basis.from_euler
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Basis, "fromEuler", "Basis.from_euler", function (euler, order) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Basis"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Basis.from_euler"], [euler, order].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Transform3D.inverse
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "inverse", "Transform3D.inverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.inverse"], this, []);
     });
-    // @generated-builtin-facade Transform3D.affine_inverse
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "affineInverse", "Transform3D.affine_inverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.affine_inverse"], this, []);
     });
-    // @generated-builtin-facade Transform3D.orthonormalized
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "orthonormalized", "Transform3D.orthonormalized", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.orthonormalized"], this, []);
     });
-    // @generated-builtin-facade Transform3D.rotated
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "rotated", "Transform3D.rotated", function (axis, angle) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.rotated"], this, [axis, angle]);
     });
-    // @generated-builtin-facade Transform3D.rotated_local
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "rotatedLocal", "Transform3D.rotated_local", function (axis, angle) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.rotated_local"], this, [axis, angle]);
     });
-    // @generated-builtin-facade Transform3D.scaled
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "scaled", "Transform3D.scaled", function (scale) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.scaled"], this, [scale]);
     });
-    // @generated-builtin-facade Transform3D.scaled_local
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "scaledLocal", "Transform3D.scaled_local", function (scale) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.scaled_local"], this, [scale]);
     });
-    // @generated-builtin-facade Transform3D.translated
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "translated", "Transform3D.translated", function (offset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.translated"], this, [offset]);
     });
-    // @generated-builtin-facade Transform3D.translated_local
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "translatedLocal", "Transform3D.translated_local", function (offset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.translated_local"], this, [offset]);
     });
-    // @generated-builtin-facade Transform3D.looking_at
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "lookingAt", "Transform3D.looking_at", function (target, up, useModelFront) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.looking_at"], this, [target, up, useModelFront].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Transform3D.interpolate_with
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "interpolateWith", "Transform3D.interpolate_with", function (xform, weight) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.interpolate_with"], this, [xform, weight]);
     });
-    // @generated-builtin-facade Transform3D.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "isEqualApprox", "Transform3D.is_equal_approx", function (xform) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.is_equal_approx"], this, [xform]);
     });
-    // @generated-builtin-facade Transform3D.is_finite
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Transform3D.prototype, "isFinite", "Transform3D.is_finite", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Transform3D"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Transform3D.is_finite"], this, []);
     });
-    // @generated-builtin-facade Projection.create_depth_correction
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createDepthCorrection", "Projection.create_depth_correction", function (flipY) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_depth_correction"], [flipY]);
     });
-    // @generated-builtin-facade Projection.create_light_atlas_rect
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createLightAtlasRect", "Projection.create_light_atlas_rect", function (rect) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_light_atlas_rect"], [rect]);
     });
-    // @generated-builtin-facade Projection.create_perspective
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createPerspective", "Projection.create_perspective", function (fovy, aspect, zNear, zFar, flipFov) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_perspective"], [fovy, aspect, zNear, zFar, flipFov].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Projection.create_perspective_hmd
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createPerspectiveHmd", "Projection.create_perspective_hmd", function (fovy, aspect, zNear, zFar, flipFov, eye, intraocularDist, convergenceDist) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_perspective_hmd"], [fovy, aspect, zNear, zFar, flipFov, eye, intraocularDist, convergenceDist]);
     });
-    // @generated-builtin-facade Projection.create_for_hmd
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createForHmd", "Projection.create_for_hmd", function (eye, aspect, intraocularDist, displayWidth, displayToLens, oversample, zNear, zFar) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_for_hmd"], [eye, aspect, intraocularDist, displayWidth, displayToLens, oversample, zNear, zFar]);
     });
-    // @generated-builtin-facade Projection.create_orthogonal
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createOrthogonal", "Projection.create_orthogonal", function (left, right, bottom, top, zNear, zFar) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_orthogonal"], [left, right, bottom, top, zNear, zFar]);
     });
-    // @generated-builtin-facade Projection.create_orthogonal_aspect
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createOrthogonalAspect", "Projection.create_orthogonal_aspect", function (size, aspect, zNear, zFar, flipFov) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_orthogonal_aspect"], [size, aspect, zNear, zFar, flipFov].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Projection.create_frustum
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createFrustum", "Projection.create_frustum", function (left, right, bottom, top, zNear, zFar) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_frustum"], [left, right, bottom, top, zNear, zFar]);
     });
-    // @generated-builtin-facade Projection.create_frustum_aspect
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createFrustumAspect", "Projection.create_frustum_aspect", function (size, aspect, offset, zNear, zFar, flipFov) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_frustum_aspect"], [size, aspect, offset, zNear, zFar, flipFov].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Projection.create_fit_aabb
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "createFitAabb", "Projection.create_fit_aabb", function (aabb) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.create_fit_aabb"], [aabb]);
     });
-    // @generated-builtin-facade Projection.determinant
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "determinant", "Projection.determinant", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.determinant"], this, []);
     });
-    // @generated-builtin-facade Projection.perspective_znear_adjusted
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "perspectiveZnearAdjusted", "Projection.perspective_znear_adjusted", function (newZnear) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.perspective_znear_adjusted"], this, [newZnear]);
     });
-    // @generated-builtin-facade Projection.get_projection_plane
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "getProjectionPlane", "Projection.get_projection_plane", function (plane) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_projection_plane"], this, [plane]);
     });
-    // @generated-builtin-facade Projection.flipped_y
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "flippedY", "Projection.flipped_y", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.flipped_y"], this, []);
     });
-    // @generated-builtin-facade Projection.jitter_offseted
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "jitterOffseted", "Projection.jitter_offseted", function (offset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.jitter_offseted"], this, [offset]);
     });
-    // @generated-builtin-facade Projection.get_fovy
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection, "getFovy", "Projection.get_fovy", function (fovx, aspect) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_fovy"], [fovx, aspect]);
     });
-    // @generated-builtin-facade Projection.get_z_far
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "getZFar", "Projection.get_z_far", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_z_far"], this, []);
     });
-    // @generated-builtin-facade Projection.get_z_near
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "getZNear", "Projection.get_z_near", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_z_near"], this, []);
     });
-    // @generated-builtin-facade Projection.get_aspect
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "getAspect", "Projection.get_aspect", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_aspect"], this, []);
     });
-    // @generated-builtin-facade Projection.get_fov
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "getFov", "Projection.get_fov", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_fov"], this, []);
     });
-    // @generated-builtin-facade Projection.is_orthogonal
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "isOrthogonal", "Projection.is_orthogonal", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.is_orthogonal"], this, []);
     });
-    // @generated-builtin-facade Projection.get_viewport_half_extents
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "getViewportHalfExtents", "Projection.get_viewport_half_extents", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_viewport_half_extents"], this, []);
     });
-    // @generated-builtin-facade Projection.get_far_plane_half_extents
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "getFarPlaneHalfExtents", "Projection.get_far_plane_half_extents", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_far_plane_half_extents"], this, []);
     });
-    // @generated-builtin-facade Projection.inverse
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "inverse", "Projection.inverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.inverse"], this, []);
     });
-    // @generated-builtin-facade Projection.get_pixels_per_meter
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "getPixelsPerMeter", "Projection.get_pixels_per_meter", function (forPixelWidth) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_pixels_per_meter"], this, [forPixelWidth]);
     });
-    // @generated-builtin-facade Projection.get_lod_multiplier
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Projection.prototype, "getLodMultiplier", "Projection.get_lod_multiplier", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Projection"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Projection.get_lod_multiplier"], this, []);
     });
-    // @generated-builtin-facade Color.to_argb32
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "toArgb32", "Color.to_argb32", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_argb32"], this, []);
     });
-    // @generated-builtin-facade Color.to_abgr32
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "toAbgr32", "Color.to_abgr32", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_abgr32"], this, []);
     });
-    // @generated-builtin-facade Color.to_rgba32
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "toRgba32", "Color.to_rgba32", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_rgba32"], this, []);
     });
-    // @generated-builtin-facade Color.to_argb64
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "toArgb64", "Color.to_argb64", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_argb64"], this, []);
     });
-    // @generated-builtin-facade Color.to_abgr64
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "toAbgr64", "Color.to_abgr64", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_abgr64"], this, []);
     });
-    // @generated-builtin-facade Color.to_rgba64
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "toRgba64", "Color.to_rgba64", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_rgba64"], this, []);
     });
-    // @generated-builtin-facade Color.to_html
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "toHtml", "Color.to_html", function (withAlpha) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.to_html"], this, [withAlpha].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Color.clamp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "clamp", "Color.clamp", function (min, max) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.clamp"], this, [min, max].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Color.inverted
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "inverted", "Color.inverted", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.inverted"], this, []);
     });
-    // @generated-builtin-facade Color.lerp
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "lerp", "Color.lerp", function (to, weight) {
         return new godot_typed_api_js_1.Color(this.r + (to.r - this.r) * weight, this.g + (to.g - this.g) * weight, this.b + (to.b - this.b) * weight, this.a + (to.a - this.a) * weight);
     });
-    // @generated-builtin-facade Color.lightened
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "lightened", "Color.lightened", function (amount) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.lightened"], this, [amount]);
     });
-    // @generated-builtin-facade Color.darkened
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "darkened", "Color.darkened", function (amount) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.darkened"], this, [amount]);
     });
-    // @generated-builtin-facade Color.blend
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "blend", "Color.blend", function (over) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.blend"], this, [over]);
     });
-    // @generated-builtin-facade Color.get_luminance
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "getLuminance", "Color.get_luminance", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.get_luminance"], this, []);
     });
-    // @generated-builtin-facade Color.srgb_to_linear
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "srgbToLinear", "Color.srgb_to_linear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.srgb_to_linear"], this, []);
     });
-    // @generated-builtin-facade Color.linear_to_srgb
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "linearToSrgb", "Color.linear_to_srgb", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.linear_to_srgb"], this, []);
     });
-    // @generated-builtin-facade Color.is_equal_approx
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color.prototype, "isEqualApprox", "Color.is_equal_approx", function (to) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.is_equal_approx"], this, [to]);
     });
-    // @generated-builtin-facade Color.hex
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color, "hex", "Color.hex", function (hex) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.hex"], [hex]);
     });
-    // @generated-builtin-facade Color.hex64
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color, "hex64", "Color.hex64", function (hex) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.hex64"], [hex]);
     });
-    // @generated-builtin-facade Color.html
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color, "html", "Color.html", function (rgba) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.html"], [rgba]);
     });
-    // @generated-builtin-facade Color.html_is_valid
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color, "htmlIsValid", "Color.html_is_valid", function (color) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.html_is_valid"], [color]);
     });
-    // @generated-builtin-facade Color.from_string
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color, "fromString", "Color.from_string", function (str, default_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.from_string"], [str, default_]);
     });
-    // @generated-builtin-facade Color.from_hsv
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color, "fromHsv", "Color.from_hsv", function (h, s, v, alpha) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.from_hsv"], [h, s, v, alpha].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Color.from_ok_hsl
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color, "fromOkHsl", "Color.from_ok_hsl", function (h, s, l, alpha) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.from_ok_hsl"], [h, s, l, alpha].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Color.from_rgbe9995
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color, "fromRgbe9995", "Color.from_rgbe9995", function (rgbe) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.from_rgbe9995"], [rgbe]);
     });
-    // @generated-builtin-facade Color.from_rgba8
     installGodotBuiltinMethodFacade(godot_typed_api_js_1.Color, "fromRgba8", "Color.from_rgba8", function (r8, g8, b8, a8) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Color"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Color.from_rgba8"], [r8, g8, b8, a8].slice(0, arguments.length));
     });
-    // @generated-builtin-facade NodePath.is_absolute
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "isAbsolute", "NodePath.is_absolute", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.is_absolute"], this, []);
     });
-    // @generated-builtin-facade NodePath.get_name_count
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "getNameCount", "NodePath.get_name_count", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.get_name_count"], this, []);
     });
-    // @generated-builtin-facade NodePath.get_name
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "getName", "NodePath.get_name", function (idx) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.get_name"], this, [idx]);
     });
-    // @generated-builtin-facade NodePath.get_subname_count
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "getSubnameCount", "NodePath.get_subname_count", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.get_subname_count"], this, []);
     });
-    // @generated-builtin-facade NodePath.hash
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "hash", "NodePath.hash", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.hash"], this, []);
     });
-    // @generated-builtin-facade NodePath.get_subname
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "getSubname", "NodePath.get_subname", function (idx) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.get_subname"], this, [idx]);
     });
-    // @generated-builtin-facade NodePath.get_concatenated_names
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "getConcatenatedNames", "NodePath.get_concatenated_names", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.get_concatenated_names"], this, []);
     });
-    // @generated-builtin-facade NodePath.get_concatenated_subnames
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "getConcatenatedSubnames", "NodePath.get_concatenated_subnames", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.get_concatenated_subnames"], this, []);
     });
-    // @generated-builtin-facade NodePath.slice
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "slice", "NodePath.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade NodePath.get_as_property_path
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "getAsPropertyPath", "NodePath.get_as_property_path", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.get_as_property_path"], this, []);
     });
-    // @generated-builtin-facade NodePath.is_empty
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.NodePathVariant.prototype, "isEmpty", "NodePath.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["NodePath"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["NodePath.is_empty"], this, []);
     });
-    // @generated-builtin-facade RID.is_valid
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.RidVariant.prototype, "isValid", "RID.is_valid", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["RID"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["RID.is_valid"], this, []);
     });
-    // @generated-builtin-facade RID.get_id
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.RidVariant.prototype, "getId", "RID.get_id", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["RID"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["RID.get_id"], this, []);
     });
-    // @generated-builtin-facade Callable.create
-    // @generated-callable-function-factory Callable.create(Function)
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant, "create", "Callable.create", function (variant, method) {
         if (typeof variant === "function" && method === undefined) {
             const factory = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().createCallableFromFunction;
@@ -9834,1618 +9226,1176 @@ function installGodotBuiltinMethodFacades() {
         }
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.create"], method === undefined ? [variant] : [variant, method]);
     });
-    // @generated-builtin-facade Callable.callv
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "callv", "Callable.callv", function (arguments_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.callv"], this, [arguments_]);
     });
-    // @generated-builtin-facade Callable.is_null
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "isNull", "Callable.is_null", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.is_null"], this, []);
     });
-    // @generated-builtin-facade Callable.is_custom
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "isCustom", "Callable.is_custom", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.is_custom"], this, []);
     });
-    // @generated-builtin-facade Callable.is_standard
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "isStandard", "Callable.is_standard", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.is_standard"], this, []);
     });
-    // @generated-builtin-facade Callable.is_valid
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "isValid", "Callable.is_valid", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.is_valid"], this, []);
     });
-    // @generated-builtin-facade Callable.get_object
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "getObject", "Callable.get_object", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.get_object"], this, []);
     });
-    // @generated-builtin-facade Callable.get_object_id
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "getObjectId", "Callable.get_object_id", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.get_object_id"], this, []);
     });
-    // @generated-builtin-facade Callable.get_method
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "getMethod", "Callable.get_method", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.get_method"], this, []);
     });
-    // @generated-builtin-facade Callable.get_argument_count
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "getArgumentCount", "Callable.get_argument_count", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.get_argument_count"], this, []);
     });
-    // @generated-builtin-facade Callable.get_bound_arguments_count
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "getBoundArgumentsCount", "Callable.get_bound_arguments_count", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.get_bound_arguments_count"], this, []);
     });
-    // @generated-builtin-facade Callable.get_bound_arguments
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "getBoundArguments", "Callable.get_bound_arguments", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.get_bound_arguments"], this, []);
     });
-    // @generated-builtin-facade Callable.get_unbound_arguments_count
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "getUnboundArgumentsCount", "Callable.get_unbound_arguments_count", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.get_unbound_arguments_count"], this, []);
     });
-    // @generated-builtin-facade Callable.hash
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "hash", "Callable.hash", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.hash"], this, []);
     });
-    // @generated-builtin-facade Callable.bindv
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "bindv", "Callable.bindv", function (arguments_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.bindv"], this, [arguments_]);
     });
-    // @generated-builtin-facade Callable.unbind
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "unbind", "Callable.unbind", function (argcount) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.unbind"], this, [argcount]);
     });
-    // @generated-builtin-facade Callable.call
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "call", "Callable.call", function (...varargs) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.call"], this, [...varargs]);
     });
-    // @generated-builtin-facade Callable.call_deferred
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "callDeferred", "Callable.call_deferred", function (...varargs) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.call_deferred"], this, [...varargs]);
     });
-    // @generated-builtin-facade Callable.rpc
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "rpc", "Callable.rpc", function (...varargs) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.rpc"], this, [...varargs]);
     });
-    // @generated-builtin-facade Callable.rpc_id
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "rpcId", "Callable.rpc_id", function (peerId, ...varargs) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.rpc_id"], this, [peerId, ...varargs]);
     });
-    // @generated-builtin-facade Callable.bind
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "bind", "Callable.bind", function (...varargs) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.bind"], this, [...varargs]);
     });
-    // @generated-builtin-facade Signal.is_null
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "isNull", "Signal.is_null", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.is_null"], this, []);
     });
-    // @generated-builtin-facade Signal.get_object
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "getObject", "Signal.get_object", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.get_object"], this, []);
     });
-    // @generated-builtin-facade Signal.get_object_id
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "getObjectId", "Signal.get_object_id", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.get_object_id"], this, []);
     });
-    // @generated-builtin-facade Signal.get_name
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "getName", "Signal.get_name", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.get_name"], this, []);
     });
-    // @generated-builtin-facade Signal.connect
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "connect", "Signal.connect", function (callable, flags) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.connect"], this, [callable, flags].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Signal.disconnect
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "disconnect", "Signal.disconnect", function (callable) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.disconnect"], this, [callable]);
     });
-    // @generated-builtin-facade Signal.is_connected
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "isConnected", "Signal.is_connected", function (callable) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.is_connected"], this, [callable]);
     });
-    // @generated-builtin-facade Signal.get_connections
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "getConnections", "Signal.get_connections", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.get_connections"], this, []);
     });
-    // @generated-builtin-facade Signal.has_connections
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "hasConnections", "Signal.has_connections", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.has_connections"], this, []);
     });
-    // @generated-builtin-facade Signal.emit
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.SignalVariant.prototype, "emit", "Signal.emit", function (...varargs) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Signal"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Signal.emit"], this, [...varargs]);
     });
-    // @generated-builtin-facade Dictionary.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "size", "Dictionary.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.size"], this, []);
     });
-    // @generated-builtin-facade Dictionary.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "isEmpty", "Dictionary.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.is_empty"], this, []);
     });
-    // @generated-builtin-facade Dictionary.clear
-    // @generated-native-builtin-facade-reuse Dictionary.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "clear", "Dictionary.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.clear"], this, []);
     });
-    // @generated-builtin-facade Dictionary.assign
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "assign", "Dictionary.assign", function (dictionary) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.assign"], this, [dictionary]);
     });
-    // @generated-builtin-facade Dictionary.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "sort", "Dictionary.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.sort"], this, []);
     });
-    // @generated-builtin-facade Dictionary.merge
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "merge", "Dictionary.merge", function (dictionary, overwrite) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.merge"], this, [dictionary, overwrite].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Dictionary.merged
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "merged", "Dictionary.merged", function (dictionary, overwrite) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.merged"], this, [dictionary, overwrite].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Dictionary.has
-    // @generated-native-builtin-facade-reuse Dictionary.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "has", "Dictionary.has", function (key) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.has"], this, [key]);
     });
-    // @generated-builtin-facade Dictionary.has_all
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "hasAll", "Dictionary.has_all", function (keys) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.has_all"], this, [keys]);
     });
-    // @generated-builtin-facade Dictionary.find_key
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "findKey", "Dictionary.find_key", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.find_key"], this, [value]);
     });
-    // @generated-builtin-facade Dictionary.erase
-    // @generated-native-builtin-facade-reuse Dictionary.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "erase", "Dictionary.erase", function (key) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.erase"], this, [key]);
     });
-    // @generated-builtin-facade Dictionary.hash
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "hash", "Dictionary.hash", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.hash"], this, []);
     });
-    // @generated-builtin-facade Dictionary.keys
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "keys", "Dictionary.keys", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.keys"], this, []);
     });
-    // @generated-builtin-facade Dictionary.values
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "values", "Dictionary.values", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.values"], this, []);
     });
-    // @generated-builtin-facade Dictionary.duplicate
-    // @generated-native-builtin-facade-reuse Dictionary.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "duplicate", "Dictionary.duplicate", function (deep) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.duplicate"], this, [deep].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Dictionary.duplicate_deep
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "duplicateDeep", "Dictionary.duplicate_deep", function (deepSubresourcesMode) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.duplicate_deep"], this, [deepSubresourcesMode].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Dictionary.get
-    // @generated-native-builtin-facade-reuse Dictionary.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "get", "Dictionary.get", function (key, default_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.get"], this, [key, default_].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Dictionary.get_or_add
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "getOrAdd", "Dictionary.get_or_add", function (key, default_) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.get_or_add"], this, [key, default_].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Dictionary.set
-    // @generated-native-builtin-facade-reuse Dictionary.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "set", "Dictionary.set", function (key, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.set"], this, [key, value]);
     });
-    // @generated-builtin-facade Dictionary.is_typed
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "isTyped", "Dictionary.is_typed", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.is_typed"], this, []);
     });
-    // @generated-builtin-facade Dictionary.is_typed_key
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "isTypedKey", "Dictionary.is_typed_key", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.is_typed_key"], this, []);
     });
-    // @generated-builtin-facade Dictionary.is_typed_value
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "isTypedValue", "Dictionary.is_typed_value", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.is_typed_value"], this, []);
     });
-    // @generated-builtin-facade Dictionary.is_same_typed
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "isSameTyped", "Dictionary.is_same_typed", function (dictionary) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.is_same_typed"], this, [dictionary]);
     });
-    // @generated-builtin-facade Dictionary.is_same_typed_key
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "isSameTypedKey", "Dictionary.is_same_typed_key", function (dictionary) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.is_same_typed_key"], this, [dictionary]);
     });
-    // @generated-builtin-facade Dictionary.is_same_typed_value
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "isSameTypedValue", "Dictionary.is_same_typed_value", function (dictionary) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.is_same_typed_value"], this, [dictionary]);
     });
-    // @generated-builtin-facade Dictionary.get_typed_key_builtin
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "getTypedKeyBuiltin", "Dictionary.get_typed_key_builtin", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.get_typed_key_builtin"], this, []);
     });
-    // @generated-builtin-facade Dictionary.get_typed_value_builtin
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "getTypedValueBuiltin", "Dictionary.get_typed_value_builtin", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.get_typed_value_builtin"], this, []);
     });
-    // @generated-builtin-facade Dictionary.get_typed_key_class_name
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "getTypedKeyClassName", "Dictionary.get_typed_key_class_name", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.get_typed_key_class_name"], this, []);
     });
-    // @generated-builtin-facade Dictionary.get_typed_value_class_name
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "getTypedValueClassName", "Dictionary.get_typed_value_class_name", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.get_typed_value_class_name"], this, []);
     });
-    // @generated-builtin-facade Dictionary.get_typed_key_script
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "getTypedKeyScript", "Dictionary.get_typed_key_script", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.get_typed_key_script"], this, []);
     });
-    // @generated-builtin-facade Dictionary.get_typed_value_script
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "getTypedValueScript", "Dictionary.get_typed_value_script", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.get_typed_value_script"], this, []);
     });
-    // @generated-builtin-facade Dictionary.make_read_only
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "makeReadOnly", "Dictionary.make_read_only", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.make_read_only"], this, []);
     });
-    // @generated-builtin-facade Dictionary.is_read_only
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "isReadOnly", "Dictionary.is_read_only", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.is_read_only"], this, []);
     });
-    // @generated-builtin-facade Dictionary.recursive_equal
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotDictionary.prototype, "recursiveEqual", "Dictionary.recursive_equal", function (dictionary, recursionCount) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Dictionary"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Dictionary.recursive_equal"], this, [dictionary, recursionCount]);
     });
-    // @generated-builtin-facade Array.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "size", "Array.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.size"], this, []);
     });
-    // @generated-builtin-facade Array.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "isEmpty", "Array.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.is_empty"], this, []);
     });
-    // @generated-builtin-facade Array.clear
-    // @generated-native-builtin-facade-reuse Array.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "clear", "Array.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.clear"], this, []);
     });
-    // @generated-builtin-facade Array.hash
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "hash", "Array.hash", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.hash"], this, []);
     });
-    // @generated-builtin-facade Array.assign
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "assign", "Array.assign", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.assign"], this, [array]);
     });
-    // @generated-builtin-facade Array.get
-    // @generated-native-builtin-facade-reuse Array.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "get", "Array.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.get"], this, [index]);
     });
-    // @generated-builtin-facade Array.set
-    // @generated-native-builtin-facade-reuse Array.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "set", "Array.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.set"], this, [index, value]);
     });
-    // @generated-builtin-facade Array.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "pushBack", "Array.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.push_back"], this, [value]);
     });
-    // @generated-builtin-facade Array.push_front
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "pushFront", "Array.push_front", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.push_front"], this, [value]);
     });
-    // @generated-builtin-facade Array.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "append", "Array.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.append"], this, [value]);
     });
-    // @generated-builtin-facade Array.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "appendArray", "Array.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.append_array"], this, [array]);
     });
-    // @generated-builtin-facade Array.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "resize", "Array.resize", function (size) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.resize"], this, [size]);
     });
-    // @generated-builtin-facade Array.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "insert", "Array.insert", function (position, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.insert"], this, [position, value]);
     });
-    // @generated-builtin-facade Array.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "removeAt", "Array.remove_at", function (position) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.remove_at"], this, [position]);
     });
-    // @generated-builtin-facade Array.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "fill", "Array.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.fill"], this, [value]);
     });
-    // @generated-builtin-facade Array.erase
-    // @generated-native-builtin-facade-reuse Array.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "erase", "Array.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.erase"], this, [value]);
     });
-    // @generated-builtin-facade Array.front
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "front", "Array.front", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.front"], this, []);
     });
-    // @generated-builtin-facade Array.back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "back", "Array.back", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.back"], this, []);
     });
-    // @generated-builtin-facade Array.pick_random
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "pickRandom", "Array.pick_random", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.pick_random"], this, []);
     });
-    // @generated-builtin-facade Array.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "find", "Array.find", function (what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.find"], this, [what, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.find_custom
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "findCustom", "Array.find_custom", function (method, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.find_custom"], this, [method, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "rfind", "Array.rfind", function (what, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.rfind"], this, [what, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.rfind_custom
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "rfindCustom", "Array.rfind_custom", function (method, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.rfind_custom"], this, [method, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "count", "Array.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.count"], this, [value]);
     });
-    // @generated-builtin-facade Array.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "has", "Array.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.has"], this, [value]);
     });
-    // @generated-builtin-facade Array.pop_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "popBack", "Array.pop_back", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.pop_back"], this, []);
     });
-    // @generated-builtin-facade Array.pop_front
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "popFront", "Array.pop_front", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.pop_front"], this, []);
     });
-    // @generated-builtin-facade Array.pop_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "popAt", "Array.pop_at", function (position) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.pop_at"], this, [position]);
     });
-    // @generated-builtin-facade Array.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "sort", "Array.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.sort"], this, []);
     });
-    // @generated-builtin-facade Array.sort_custom
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "sortCustom", "Array.sort_custom", function (func) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.sort_custom"], this, [func]);
     });
-    // @generated-builtin-facade Array.shuffle
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "shuffle", "Array.shuffle", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.shuffle"], this, []);
     });
-    // @generated-builtin-facade Array.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "bsearch", "Array.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.bsearch_custom
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "bsearchCustom", "Array.bsearch_custom", function (value, func, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.bsearch_custom"], this, [value, func, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "reverse", "Array.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.reverse"], this, []);
     });
-    // @generated-builtin-facade Array.duplicate
-    // @generated-native-builtin-facade-reuse Array.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "duplicate", "Array.duplicate", function (deep) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.duplicate"], this, [deep].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.duplicate_deep
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "duplicateDeep", "Array.duplicate_deep", function (deepSubresourcesMode) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.duplicate_deep"], this, [deepSubresourcesMode].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "slice", "Array.slice", function (begin, end, step, deep) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.slice"], this, [begin, end, step, deep].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.filter
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "filter", "Array.filter", function (method) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.filter"], this, [method]);
     });
-    // @generated-builtin-facade Array.map
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "map", "Array.map", function (method) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.map"], this, [method]);
     });
-    // @generated-builtin-facade Array.reduce
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "reduce", "Array.reduce", function (method, accum) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.reduce"], this, [method, accum].slice(0, arguments.length));
     });
-    // @generated-builtin-facade Array.any
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "any", "Array.any", function (method) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.any"], this, [method]);
     });
-    // @generated-builtin-facade Array.all
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "all", "Array.all", function (method) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.all"], this, [method]);
     });
-    // @generated-builtin-facade Array.max
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "max", "Array.max", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.max"], this, []);
     });
-    // @generated-builtin-facade Array.min
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "min", "Array.min", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.min"], this, []);
     });
-    // @generated-builtin-facade Array.is_typed
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "isTyped", "Array.is_typed", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.is_typed"], this, []);
     });
-    // @generated-builtin-facade Array.is_same_typed
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "isSameTyped", "Array.is_same_typed", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.is_same_typed"], this, [array]);
     });
-    // @generated-builtin-facade Array.get_typed_builtin
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "getTypedBuiltin", "Array.get_typed_builtin", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.get_typed_builtin"], this, []);
     });
-    // @generated-builtin-facade Array.get_typed_class_name
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "getTypedClassName", "Array.get_typed_class_name", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.get_typed_class_name"], this, []);
     });
-    // @generated-builtin-facade Array.get_typed_script
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "getTypedScript", "Array.get_typed_script", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.get_typed_script"], this, []);
     });
-    // @generated-builtin-facade Array.make_read_only
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "makeReadOnly", "Array.make_read_only", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.make_read_only"], this, []);
     });
-    // @generated-builtin-facade Array.is_read_only
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.GodotArray.prototype, "isReadOnly", "Array.is_read_only", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Array.is_read_only"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.get
-    // @generated-native-builtin-facade-reuse PackedByteArray.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "get", "PackedByteArray.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedByteArray.set
-    // @generated-native-builtin-facade-reuse PackedByteArray.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "set", "PackedByteArray.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedByteArray.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "size", "PackedByteArray.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.size"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "isEmpty", "PackedByteArray.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "pushBack", "PackedByteArray.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedByteArray.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "append", "PackedByteArray.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedByteArray.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "appendArray", "PackedByteArray.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedByteArray.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "removeAt", "PackedByteArray.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedByteArray.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "insert", "PackedByteArray.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedByteArray.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "fill", "PackedByteArray.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedByteArray.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "resize", "PackedByteArray.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedByteArray.clear
-    // @generated-native-builtin-facade-reuse PackedByteArray.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "clear", "PackedByteArray.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.clear"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "has", "PackedByteArray.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedByteArray.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "reverse", "PackedByteArray.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "slice", "PackedByteArray.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "sort", "PackedByteArray.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.sort"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "bsearch", "PackedByteArray.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.duplicate
-    // @generated-native-builtin-facade-reuse PackedByteArray.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "duplicate", "PackedByteArray.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "find", "PackedByteArray.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "rfind", "PackedByteArray.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "count", "PackedByteArray.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedByteArray.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "erase", "PackedByteArray.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.erase"], this, [value]);
     });
-    // @generated-builtin-facade PackedByteArray.get_string_from_ascii
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "getStringFromAscii", "PackedByteArray.get_string_from_ascii", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.get_string_from_ascii"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.get_string_from_utf8
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "getStringFromUtf8", "PackedByteArray.get_string_from_utf8", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.get_string_from_utf8"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.get_string_from_utf16
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "getStringFromUtf16", "PackedByteArray.get_string_from_utf16", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.get_string_from_utf16"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.get_string_from_utf32
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "getStringFromUtf32", "PackedByteArray.get_string_from_utf32", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.get_string_from_utf32"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.get_string_from_wchar
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "getStringFromWchar", "PackedByteArray.get_string_from_wchar", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.get_string_from_wchar"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.get_string_from_multibyte_char
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "getStringFromMultibyteChar", "PackedByteArray.get_string_from_multibyte_char", function (encoding) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.get_string_from_multibyte_char"], this, [encoding].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.hex_encode
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "hexEncode", "PackedByteArray.hex_encode", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.hex_encode"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.compress
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "compress", "PackedByteArray.compress", function (compressionMode) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.compress"], this, [compressionMode].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.decompress
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decompress", "PackedByteArray.decompress", function (bufferSize, compressionMode) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decompress"], this, [bufferSize, compressionMode].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.decompress_dynamic
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decompressDynamic", "PackedByteArray.decompress_dynamic", function (maxOutputSize, compressionMode) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decompress_dynamic"], this, [maxOutputSize, compressionMode].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.decode_u8
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeU8", "PackedByteArray.decode_u8", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_u8"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_s8
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeS8", "PackedByteArray.decode_s8", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_s8"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_u16
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeU16", "PackedByteArray.decode_u16", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_u16"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_s16
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeS16", "PackedByteArray.decode_s16", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_s16"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_u32
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeU32", "PackedByteArray.decode_u32", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_u32"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_s32
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeS32", "PackedByteArray.decode_s32", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_s32"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_u64
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeU64", "PackedByteArray.decode_u64", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_u64"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_s64
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeS64", "PackedByteArray.decode_s64", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_s64"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_half
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeHalf", "PackedByteArray.decode_half", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_half"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_float
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeFloat", "PackedByteArray.decode_float", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_float"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.decode_double
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeDouble", "PackedByteArray.decode_double", function (byteOffset) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_double"], this, [byteOffset]);
     });
-    // @generated-builtin-facade PackedByteArray.has_encoded_var
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "hasEncodedVar", "PackedByteArray.has_encoded_var", function (byteOffset, allowObjects) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.has_encoded_var"], this, [byteOffset, allowObjects].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.decode_var
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeVar", "PackedByteArray.decode_var", function (byteOffset, allowObjects) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_var"], this, [byteOffset, allowObjects].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.decode_var_size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "decodeVarSize", "PackedByteArray.decode_var_size", function (byteOffset, allowObjects) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.decode_var_size"], this, [byteOffset, allowObjects].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.to_int32_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "toInt32Array", "PackedByteArray.to_int32_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.to_int32_array"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.to_int64_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "toInt64Array", "PackedByteArray.to_int64_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.to_int64_array"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.to_float32_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "toFloat32Array", "PackedByteArray.to_float32_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.to_float32_array"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.to_float64_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "toFloat64Array", "PackedByteArray.to_float64_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.to_float64_array"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.to_vector2_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "toVector2Array", "PackedByteArray.to_vector2_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.to_vector2_array"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.to_vector3_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "toVector3Array", "PackedByteArray.to_vector3_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.to_vector3_array"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.to_vector4_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "toVector4Array", "PackedByteArray.to_vector4_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.to_vector4_array"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.to_color_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "toColorArray", "PackedByteArray.to_color_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.to_color_array"], this, []);
     });
-    // @generated-builtin-facade PackedByteArray.bswap16
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "bswap16", "PackedByteArray.bswap16", function (offset, count) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.bswap16"], this, [offset, count].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.bswap32
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "bswap32", "PackedByteArray.bswap32", function (offset, count) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.bswap32"], this, [offset, count].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.bswap64
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "bswap64", "PackedByteArray.bswap64", function (offset, count) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.bswap64"], this, [offset, count].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedByteArray.encode_u8
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeU8", "PackedByteArray.encode_u8", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_u8"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_s8
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeS8", "PackedByteArray.encode_s8", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_s8"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_u16
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeU16", "PackedByteArray.encode_u16", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_u16"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_s16
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeS16", "PackedByteArray.encode_s16", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_s16"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_u32
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeU32", "PackedByteArray.encode_u32", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_u32"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_s32
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeS32", "PackedByteArray.encode_s32", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_s32"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_u64
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeU64", "PackedByteArray.encode_u64", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_u64"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_s64
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeS64", "PackedByteArray.encode_s64", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_s64"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_half
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeHalf", "PackedByteArray.encode_half", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_half"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_float
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeFloat", "PackedByteArray.encode_float", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_float"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_double
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeDouble", "PackedByteArray.encode_double", function (byteOffset, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_double"], this, [byteOffset, value]);
     });
-    // @generated-builtin-facade PackedByteArray.encode_var
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedByteArray.prototype, "encodeVar", "PackedByteArray.encode_var", function (byteOffset, value, allowObjects) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedByteArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedByteArray.encode_var"], this, [byteOffset, value, allowObjects].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedInt32Array.get
-    // @generated-native-builtin-facade-reuse PackedInt32Array.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "get", "PackedInt32Array.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedInt32Array.set
-    // @generated-native-builtin-facade-reuse PackedInt32Array.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "set", "PackedInt32Array.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedInt32Array.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "size", "PackedInt32Array.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.size"], this, []);
     });
-    // @generated-builtin-facade PackedInt32Array.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "isEmpty", "PackedInt32Array.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedInt32Array.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "pushBack", "PackedInt32Array.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt32Array.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "append", "PackedInt32Array.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt32Array.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "appendArray", "PackedInt32Array.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedInt32Array.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "removeAt", "PackedInt32Array.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedInt32Array.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "insert", "PackedInt32Array.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedInt32Array.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "fill", "PackedInt32Array.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt32Array.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "resize", "PackedInt32Array.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedInt32Array.clear
-    // @generated-native-builtin-facade-reuse PackedInt32Array.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "clear", "PackedInt32Array.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.clear"], this, []);
     });
-    // @generated-builtin-facade PackedInt32Array.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "has", "PackedInt32Array.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt32Array.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "reverse", "PackedInt32Array.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedInt32Array.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "slice", "PackedInt32Array.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedInt32Array.to_byte_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "toByteArray", "PackedInt32Array.to_byte_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.to_byte_array"], this, []);
     });
-    // @generated-builtin-facade PackedInt32Array.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "sort", "PackedInt32Array.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.sort"], this, []);
     });
-    // @generated-builtin-facade PackedInt32Array.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "bsearch", "PackedInt32Array.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedInt32Array.duplicate
-    // @generated-native-builtin-facade-reuse PackedInt32Array.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "duplicate", "PackedInt32Array.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedInt32Array.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "find", "PackedInt32Array.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedInt32Array.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "rfind", "PackedInt32Array.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedInt32Array.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "count", "PackedInt32Array.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt32Array.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt32Array.prototype, "erase", "PackedInt32Array.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt32Array.erase"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt64Array.get
-    // @generated-native-builtin-facade-reuse PackedInt64Array.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "get", "PackedInt64Array.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedInt64Array.set
-    // @generated-native-builtin-facade-reuse PackedInt64Array.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "set", "PackedInt64Array.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedInt64Array.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "size", "PackedInt64Array.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.size"], this, []);
     });
-    // @generated-builtin-facade PackedInt64Array.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "isEmpty", "PackedInt64Array.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedInt64Array.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "pushBack", "PackedInt64Array.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt64Array.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "append", "PackedInt64Array.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt64Array.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "appendArray", "PackedInt64Array.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedInt64Array.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "removeAt", "PackedInt64Array.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedInt64Array.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "insert", "PackedInt64Array.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedInt64Array.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "fill", "PackedInt64Array.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt64Array.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "resize", "PackedInt64Array.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedInt64Array.clear
-    // @generated-native-builtin-facade-reuse PackedInt64Array.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "clear", "PackedInt64Array.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.clear"], this, []);
     });
-    // @generated-builtin-facade PackedInt64Array.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "has", "PackedInt64Array.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt64Array.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "reverse", "PackedInt64Array.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedInt64Array.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "slice", "PackedInt64Array.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedInt64Array.to_byte_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "toByteArray", "PackedInt64Array.to_byte_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.to_byte_array"], this, []);
     });
-    // @generated-builtin-facade PackedInt64Array.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "sort", "PackedInt64Array.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.sort"], this, []);
     });
-    // @generated-builtin-facade PackedInt64Array.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "bsearch", "PackedInt64Array.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedInt64Array.duplicate
-    // @generated-native-builtin-facade-reuse PackedInt64Array.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "duplicate", "PackedInt64Array.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedInt64Array.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "find", "PackedInt64Array.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedInt64Array.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "rfind", "PackedInt64Array.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedInt64Array.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "count", "PackedInt64Array.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedInt64Array.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedInt64Array.prototype, "erase", "PackedInt64Array.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedInt64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedInt64Array.erase"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat32Array.get
-    // @generated-native-builtin-facade-reuse PackedFloat32Array.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "get", "PackedFloat32Array.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedFloat32Array.set
-    // @generated-native-builtin-facade-reuse PackedFloat32Array.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "set", "PackedFloat32Array.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedFloat32Array.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "size", "PackedFloat32Array.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.size"], this, []);
     });
-    // @generated-builtin-facade PackedFloat32Array.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "isEmpty", "PackedFloat32Array.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedFloat32Array.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "pushBack", "PackedFloat32Array.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat32Array.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "append", "PackedFloat32Array.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat32Array.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "appendArray", "PackedFloat32Array.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedFloat32Array.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "removeAt", "PackedFloat32Array.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedFloat32Array.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "insert", "PackedFloat32Array.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedFloat32Array.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "fill", "PackedFloat32Array.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat32Array.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "resize", "PackedFloat32Array.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedFloat32Array.clear
-    // @generated-native-builtin-facade-reuse PackedFloat32Array.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "clear", "PackedFloat32Array.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.clear"], this, []);
     });
-    // @generated-builtin-facade PackedFloat32Array.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "has", "PackedFloat32Array.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat32Array.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "reverse", "PackedFloat32Array.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedFloat32Array.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "slice", "PackedFloat32Array.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedFloat32Array.to_byte_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "toByteArray", "PackedFloat32Array.to_byte_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.to_byte_array"], this, []);
     });
-    // @generated-builtin-facade PackedFloat32Array.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "sort", "PackedFloat32Array.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.sort"], this, []);
     });
-    // @generated-builtin-facade PackedFloat32Array.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "bsearch", "PackedFloat32Array.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedFloat32Array.duplicate
-    // @generated-native-builtin-facade-reuse PackedFloat32Array.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "duplicate", "PackedFloat32Array.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedFloat32Array.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "find", "PackedFloat32Array.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedFloat32Array.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "rfind", "PackedFloat32Array.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedFloat32Array.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "count", "PackedFloat32Array.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat32Array.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat32Array.prototype, "erase", "PackedFloat32Array.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat32Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat32Array.erase"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat64Array.get
-    // @generated-native-builtin-facade-reuse PackedFloat64Array.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "get", "PackedFloat64Array.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedFloat64Array.set
-    // @generated-native-builtin-facade-reuse PackedFloat64Array.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "set", "PackedFloat64Array.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedFloat64Array.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "size", "PackedFloat64Array.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.size"], this, []);
     });
-    // @generated-builtin-facade PackedFloat64Array.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "isEmpty", "PackedFloat64Array.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedFloat64Array.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "pushBack", "PackedFloat64Array.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat64Array.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "append", "PackedFloat64Array.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat64Array.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "appendArray", "PackedFloat64Array.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedFloat64Array.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "removeAt", "PackedFloat64Array.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedFloat64Array.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "insert", "PackedFloat64Array.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedFloat64Array.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "fill", "PackedFloat64Array.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat64Array.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "resize", "PackedFloat64Array.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedFloat64Array.clear
-    // @generated-native-builtin-facade-reuse PackedFloat64Array.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "clear", "PackedFloat64Array.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.clear"], this, []);
     });
-    // @generated-builtin-facade PackedFloat64Array.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "has", "PackedFloat64Array.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat64Array.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "reverse", "PackedFloat64Array.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedFloat64Array.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "slice", "PackedFloat64Array.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedFloat64Array.to_byte_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "toByteArray", "PackedFloat64Array.to_byte_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.to_byte_array"], this, []);
     });
-    // @generated-builtin-facade PackedFloat64Array.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "sort", "PackedFloat64Array.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.sort"], this, []);
     });
-    // @generated-builtin-facade PackedFloat64Array.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "bsearch", "PackedFloat64Array.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedFloat64Array.duplicate
-    // @generated-native-builtin-facade-reuse PackedFloat64Array.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "duplicate", "PackedFloat64Array.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedFloat64Array.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "find", "PackedFloat64Array.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedFloat64Array.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "rfind", "PackedFloat64Array.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedFloat64Array.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "count", "PackedFloat64Array.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedFloat64Array.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedFloat64Array.prototype, "erase", "PackedFloat64Array.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedFloat64Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedFloat64Array.erase"], this, [value]);
     });
-    // @generated-builtin-facade PackedStringArray.get
-    // @generated-native-builtin-facade-reuse PackedStringArray.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "get", "PackedStringArray.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedStringArray.set
-    // @generated-native-builtin-facade-reuse PackedStringArray.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "set", "PackedStringArray.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedStringArray.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "size", "PackedStringArray.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.size"], this, []);
     });
-    // @generated-builtin-facade PackedStringArray.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "isEmpty", "PackedStringArray.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedStringArray.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "pushBack", "PackedStringArray.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedStringArray.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "append", "PackedStringArray.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedStringArray.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "appendArray", "PackedStringArray.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedStringArray.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "removeAt", "PackedStringArray.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedStringArray.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "insert", "PackedStringArray.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedStringArray.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "fill", "PackedStringArray.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedStringArray.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "resize", "PackedStringArray.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedStringArray.clear
-    // @generated-native-builtin-facade-reuse PackedStringArray.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "clear", "PackedStringArray.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.clear"], this, []);
     });
-    // @generated-builtin-facade PackedStringArray.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "has", "PackedStringArray.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedStringArray.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "reverse", "PackedStringArray.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedStringArray.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "slice", "PackedStringArray.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedStringArray.to_byte_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "toByteArray", "PackedStringArray.to_byte_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.to_byte_array"], this, []);
     });
-    // @generated-builtin-facade PackedStringArray.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "sort", "PackedStringArray.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.sort"], this, []);
     });
-    // @generated-builtin-facade PackedStringArray.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "bsearch", "PackedStringArray.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedStringArray.duplicate
-    // @generated-native-builtin-facade-reuse PackedStringArray.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "duplicate", "PackedStringArray.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedStringArray.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "find", "PackedStringArray.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedStringArray.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "rfind", "PackedStringArray.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedStringArray.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "count", "PackedStringArray.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedStringArray.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedStringArray.prototype, "erase", "PackedStringArray.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedStringArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedStringArray.erase"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector2Array.get
-    // @generated-native-builtin-facade-reuse PackedVector2Array.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "get", "PackedVector2Array.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedVector2Array.set
-    // @generated-native-builtin-facade-reuse PackedVector2Array.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "set", "PackedVector2Array.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedVector2Array.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "size", "PackedVector2Array.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.size"], this, []);
     });
-    // @generated-builtin-facade PackedVector2Array.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "isEmpty", "PackedVector2Array.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedVector2Array.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "pushBack", "PackedVector2Array.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector2Array.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "append", "PackedVector2Array.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector2Array.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "appendArray", "PackedVector2Array.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedVector2Array.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "removeAt", "PackedVector2Array.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedVector2Array.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "insert", "PackedVector2Array.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedVector2Array.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "fill", "PackedVector2Array.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector2Array.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "resize", "PackedVector2Array.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedVector2Array.clear
-    // @generated-native-builtin-facade-reuse PackedVector2Array.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "clear", "PackedVector2Array.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.clear"], this, []);
     });
-    // @generated-builtin-facade PackedVector2Array.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "has", "PackedVector2Array.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector2Array.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "reverse", "PackedVector2Array.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedVector2Array.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "slice", "PackedVector2Array.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector2Array.to_byte_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "toByteArray", "PackedVector2Array.to_byte_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.to_byte_array"], this, []);
     });
-    // @generated-builtin-facade PackedVector2Array.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "sort", "PackedVector2Array.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.sort"], this, []);
     });
-    // @generated-builtin-facade PackedVector2Array.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "bsearch", "PackedVector2Array.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector2Array.duplicate
-    // @generated-native-builtin-facade-reuse PackedVector2Array.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "duplicate", "PackedVector2Array.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedVector2Array.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "find", "PackedVector2Array.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector2Array.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "rfind", "PackedVector2Array.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector2Array.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "count", "PackedVector2Array.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector2Array.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector2Array.prototype, "erase", "PackedVector2Array.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector2Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector2Array.erase"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector3Array.get
-    // @generated-native-builtin-facade-reuse PackedVector3Array.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "get", "PackedVector3Array.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedVector3Array.set
-    // @generated-native-builtin-facade-reuse PackedVector3Array.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "set", "PackedVector3Array.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedVector3Array.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "size", "PackedVector3Array.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.size"], this, []);
     });
-    // @generated-builtin-facade PackedVector3Array.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "isEmpty", "PackedVector3Array.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedVector3Array.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "pushBack", "PackedVector3Array.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector3Array.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "append", "PackedVector3Array.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector3Array.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "appendArray", "PackedVector3Array.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedVector3Array.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "removeAt", "PackedVector3Array.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedVector3Array.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "insert", "PackedVector3Array.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedVector3Array.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "fill", "PackedVector3Array.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector3Array.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "resize", "PackedVector3Array.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedVector3Array.clear
-    // @generated-native-builtin-facade-reuse PackedVector3Array.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "clear", "PackedVector3Array.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.clear"], this, []);
     });
-    // @generated-builtin-facade PackedVector3Array.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "has", "PackedVector3Array.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector3Array.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "reverse", "PackedVector3Array.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedVector3Array.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "slice", "PackedVector3Array.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector3Array.to_byte_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "toByteArray", "PackedVector3Array.to_byte_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.to_byte_array"], this, []);
     });
-    // @generated-builtin-facade PackedVector3Array.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "sort", "PackedVector3Array.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.sort"], this, []);
     });
-    // @generated-builtin-facade PackedVector3Array.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "bsearch", "PackedVector3Array.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector3Array.duplicate
-    // @generated-native-builtin-facade-reuse PackedVector3Array.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "duplicate", "PackedVector3Array.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedVector3Array.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "find", "PackedVector3Array.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector3Array.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "rfind", "PackedVector3Array.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector3Array.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "count", "PackedVector3Array.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector3Array.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector3Array.prototype, "erase", "PackedVector3Array.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector3Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector3Array.erase"], this, [value]);
     });
-    // @generated-builtin-facade PackedColorArray.get
-    // @generated-native-builtin-facade-reuse PackedColorArray.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "get", "PackedColorArray.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedColorArray.set
-    // @generated-native-builtin-facade-reuse PackedColorArray.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "set", "PackedColorArray.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedColorArray.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "size", "PackedColorArray.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.size"], this, []);
     });
-    // @generated-builtin-facade PackedColorArray.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "isEmpty", "PackedColorArray.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedColorArray.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "pushBack", "PackedColorArray.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedColorArray.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "append", "PackedColorArray.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedColorArray.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "appendArray", "PackedColorArray.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedColorArray.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "removeAt", "PackedColorArray.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedColorArray.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "insert", "PackedColorArray.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedColorArray.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "fill", "PackedColorArray.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedColorArray.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "resize", "PackedColorArray.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedColorArray.clear
-    // @generated-native-builtin-facade-reuse PackedColorArray.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "clear", "PackedColorArray.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.clear"], this, []);
     });
-    // @generated-builtin-facade PackedColorArray.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "has", "PackedColorArray.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedColorArray.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "reverse", "PackedColorArray.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedColorArray.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "slice", "PackedColorArray.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedColorArray.to_byte_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "toByteArray", "PackedColorArray.to_byte_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.to_byte_array"], this, []);
     });
-    // @generated-builtin-facade PackedColorArray.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "sort", "PackedColorArray.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.sort"], this, []);
     });
-    // @generated-builtin-facade PackedColorArray.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "bsearch", "PackedColorArray.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedColorArray.duplicate
-    // @generated-native-builtin-facade-reuse PackedColorArray.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "duplicate", "PackedColorArray.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedColorArray.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "find", "PackedColorArray.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedColorArray.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "rfind", "PackedColorArray.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedColorArray.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "count", "PackedColorArray.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedColorArray.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedColorArray.prototype, "erase", "PackedColorArray.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedColorArray"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedColorArray.erase"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector4Array.get
-    // @generated-native-builtin-facade-reuse PackedVector4Array.get
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "get", "PackedVector4Array.get", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.get"], this, [index]);
     });
-    // @generated-builtin-facade PackedVector4Array.set
-    // @generated-native-builtin-facade-reuse PackedVector4Array.set
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "set", "PackedVector4Array.set", function (index, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.set"], this, [index, value]);
     });
-    // @generated-builtin-facade PackedVector4Array.size
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "size", "PackedVector4Array.size", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.size"], this, []);
     });
-    // @generated-builtin-facade PackedVector4Array.is_empty
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "isEmpty", "PackedVector4Array.is_empty", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.is_empty"], this, []);
     });
-    // @generated-builtin-facade PackedVector4Array.push_back
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "pushBack", "PackedVector4Array.push_back", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.push_back"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector4Array.append
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "append", "PackedVector4Array.append", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.append"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector4Array.append_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "appendArray", "PackedVector4Array.append_array", function (array) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.append_array"], this, [array]);
     });
-    // @generated-builtin-facade PackedVector4Array.remove_at
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "removeAt", "PackedVector4Array.remove_at", function (index) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.remove_at"], this, [index]);
     });
-    // @generated-builtin-facade PackedVector4Array.insert
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "insert", "PackedVector4Array.insert", function (atIndex, value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.insert"], this, [atIndex, value]);
     });
-    // @generated-builtin-facade PackedVector4Array.fill
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "fill", "PackedVector4Array.fill", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.fill"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector4Array.resize
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "resize", "PackedVector4Array.resize", function (newSize) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.resize"], this, [newSize]);
     });
-    // @generated-builtin-facade PackedVector4Array.clear
-    // @generated-native-builtin-facade-reuse PackedVector4Array.clear
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "clear", "PackedVector4Array.clear", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.clear"], this, []);
     });
-    // @generated-builtin-facade PackedVector4Array.has
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "has", "PackedVector4Array.has", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.has"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector4Array.reverse
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "reverse", "PackedVector4Array.reverse", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.reverse"], this, []);
     });
-    // @generated-builtin-facade PackedVector4Array.slice
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "slice", "PackedVector4Array.slice", function (begin, end) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.slice"], this, [begin, end].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector4Array.to_byte_array
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "toByteArray", "PackedVector4Array.to_byte_array", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.to_byte_array"], this, []);
     });
-    // @generated-builtin-facade PackedVector4Array.sort
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "sort", "PackedVector4Array.sort", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.sort"], this, []);
     });
-    // @generated-builtin-facade PackedVector4Array.bsearch
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "bsearch", "PackedVector4Array.bsearch", function (value, before) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.bsearch"], this, [value, before].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector4Array.duplicate
-    // @generated-native-builtin-facade-reuse PackedVector4Array.duplicate
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "duplicate", "PackedVector4Array.duplicate", function () {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.duplicate"], this, []);
     });
-    // @generated-builtin-facade PackedVector4Array.find
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "find", "PackedVector4Array.find", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.find"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector4Array.rfind
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "rfind", "PackedVector4Array.rfind", function (value, from) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.rfind"], this, [value, from].slice(0, arguments.length));
     });
-    // @generated-builtin-facade PackedVector4Array.count
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "count", "PackedVector4Array.count", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.count"], this, [value]);
     });
-    // @generated-builtin-facade PackedVector4Array.erase
     installGodotBuiltinMethodFacade(godot_native_containers_js_1.PackedVector4Array.prototype, "erase", "PackedVector4Array.erase", function (value) {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["PackedVector4Array"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["PackedVector4Array.erase"], this, [value]);
     });

@@ -66,6 +66,7 @@ function buildCurrentCommonJsSdk(rootDir, outParentDir, bindingProfile = "speed"
       compilerOptions: {
         target: ts.ScriptTarget.ES2020,
         module: ts.ModuleKind.CommonJS,
+        removeComments: Boolean(options.removeComments),
         sourceMap: false,
         inlineSourceMap: false,
         esModuleInterop: false,

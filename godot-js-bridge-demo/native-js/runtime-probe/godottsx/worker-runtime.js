@@ -132,7 +132,6 @@ class WorkerAbortSignal {
             throw this._reason ?? new Error("JSB_WORKER_TASK_ABORTED: Operation was aborted.");
         }
     }
-    /** @internal */
     _triggerAbort(reason) {
         if (this._aborted)
             return;
@@ -148,7 +147,6 @@ class WorkerAbortSignal {
                 this.onabort({ type: "abort", target: this });
             }
             catch {
-                // ignore user handler exceptions
             }
         }
         for (const fn of snapshot) {
@@ -156,7 +154,6 @@ class WorkerAbortSignal {
                 fn();
             }
             catch {
-                // ignore user handler exceptions
             }
         }
     }
@@ -176,7 +173,6 @@ class WorkerAbortController {
     }
 }
 exports.WorkerAbortController = WorkerAbortController;
-// Install spec-compatible AbortController / AbortSignal on bare V8, QuickJS, JSC, or minigame JSVMs
 (function ensureGlobalAbortControllerPolyfill() {
     const g = globalThis;
     if (typeof g.AbortController === "undefined") {
@@ -308,10 +304,6 @@ function isTransferBox(val) {
 function isWorkerRunOptions(val) {
     return val !== null && typeof val === "object" && typeof val !== "function";
 }
-/**
- * Registers a reusable pure-TypeScript background task callable by `WorkerPool.run(task, ...args)`.
- * Works identically in development HMR builds and AST-obfuscated `.jse` shipping builds.
- */
 function defineWorkerTask(taskId, fn) {
     const cleanId = String(taskId || "").trim();
     if (!cleanId) {
@@ -336,15 +328,9 @@ function defineWorkerTask(taskId, fn) {
     }
     return fn;
 }
-/**
- * Returns `true` when executing inside a background Worker Isolate rather than Godot's main thread.
- */
 function isWorkerThread() {
     return Boolean(getNativeMtScope().__godottsxIsWorkerThread);
 }
-/**
- * Returns the native OS thread identifier of the calling Isolate (`0` if unavailable).
- */
 function currentOsThreadId() {
     const id = getNativeMtScope().__godottsxOsThreadId;
     return typeof id === "number" ? id : 0;
@@ -604,11 +590,6 @@ function createWasmAotHostImports(getMemoryBuffer) {
         },
     };
 }
-/**
- * Installs an instantiated `godottsx_aot.wasm` module into GodotTSX's AOT runtime bridge
- * so `parallelFor`, `runTaskAsync`, and direct `*.aot.ts` calls execute native Wasm SIMD code
- * on Web, WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
- */
 function installWasmAotFromExports(wasmExports, options) {
     if (typeof wasmExports.jb_wasm_init === "function") {
         wasmExports.jb_wasm_init((options?.sessionSlotMask ?? 0) >>> 0, (options?.constKeyLo ?? 0) >>> 0, (options?.constKeyHi ?? 0) >>> 0);
@@ -766,18 +747,12 @@ function installWasmAotFromExports(wasmExports, options) {
     }
     return dispatcher;
 }
-/**
- * Installs Auto-AOT kernels compiled directly into Godot's `godottsx_runtime.wasm`
- * Emscripten `-sSIDE_MODULE=2` side module, sharing Godot's linear `WebAssembly.Memory`
- * with zero extra `.wasm` downloads and zero-copy access to shared Wasm heap buffers.
- */
 function installWasmAotFromSideModule(sideExports, wasmMemory, options) {
     if (typeof sideExports.__wasm_apply_data_relocs === "function") {
         try {
             sideExports.__wasm_apply_data_relocs();
         }
         catch {
-            // already applied by dlopen host
         }
     }
     if (typeof sideExports.__wasm_call_ctors === "function") {
@@ -785,7 +760,6 @@ function installWasmAotFromSideModule(sideExports, wasmMemory, options) {
             sideExports.__wasm_call_ctors();
         }
         catch {
-            // already initialized by dlopen host
         }
     }
     const initFn = sideExports.jb_wasm_init ?? sideExports._jb_wasm_init;
@@ -818,10 +792,6 @@ function installWasmAotFromSideModule(sideExports, wasmMemory, options) {
         jb_wasm_parallel_range: parallelFn.bind(sideExports),
     }, options);
 }
-/**
- * Loads and installs a compiled `godottsx_aot.wasm` module across Web (`WebAssembly`),
- * WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
- */
 async function loadWasmAotModule(wasmSourceOrMiniGamePath, options) {
     let boundExports = null;
     const imports = createWasmAotHostImports(() => boundExports.memory.buffer);

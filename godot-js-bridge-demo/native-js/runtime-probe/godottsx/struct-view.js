@@ -18,13 +18,6 @@ function alignUp(offset, align) {
     const mask = align - 1;
     return (offset + mask) & ~mask;
 }
-/**
- * Defines a C-abi-compatible, naturally aligned flat struct layout backed by contiguous
- * `ArrayBuffer`, `SharedArrayBuffer`, or `PackedByteArray.toSharedTypedArray()` memory.
- *
- * Provides a reusable flyweight `cursor()` (`cursor.bind(i)`) for **0-GC** hot loops across
- * Main Isolate, `WorkerPool` Isolates, and C++ / Wasm `NativeAot` kernels.
- */
 function defineStruct(schema) {
     const keys = Object.keys(schema);
     if (keys.length === 0) {
@@ -90,7 +83,6 @@ function defineStruct(schema) {
         const totalByteLen = count * byteStride;
         const bytes = new Uint8Array(buffer, baseByteOffset, totalByteLen);
         const fastAligned = (baseByteOffset & (maxAlign - 1)) === 0;
-        // Pre-create typed views once per StructArrayView (0 allocations during element access!)
         const f64 = fastAligned && (totalByteLen & 7) === 0 ? new Float64Array(buffer, baseByteOffset, totalByteLen >>> 3) : null;
         const f32 = fastAligned && (totalByteLen & 3) === 0 ? new Float32Array(buffer, baseByteOffset, totalByteLen >>> 2) : null;
         const i32 = fastAligned && (totalByteLen & 3) === 0 ? new Int32Array(buffer, baseByteOffset, totalByteLen >>> 2) : null;
@@ -166,7 +158,6 @@ function defineStruct(schema) {
                     break;
             }
         };
-        // Build shared prototype for flyweight cursors over this view so creating a cursor allocates 1 tiny 2-slot object
         const cursorProto = {
             bind(nextIndex) {
                 const idx = nextIndex | 0;
