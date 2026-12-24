@@ -907,16 +907,6 @@ function main() {
       }
     }
 
-    // 清理 Godot 扫描 addons/godottsx_editor 可能生成的未跟踪 .uid（若文件原本不在 git 中）
-    for (const staleUid of [
-      path.join(demoProject, "addons/godottsx_editor/godottsx_i18n.gd.uid"),
-      path.join(demoProject, "addons/godottsx_editor/godottsx_installer_panel.gd.uid"),
-    ]) {
-      if (fs.existsSync(staleUid)) {
-        fs.rmSync(staleUid, { force: true });
-      }
-    }
-
     if (failures.length > 0) {
       console.error("[FAIL] 正式导出 TS 源码剥离回归发现以下问题：");
       for (const f of failures) {
