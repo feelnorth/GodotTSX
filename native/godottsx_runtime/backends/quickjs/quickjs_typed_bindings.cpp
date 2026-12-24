@@ -187,8 +187,7 @@ struct QuickJsMathProtoCache {
   JSValue installed_native_object_getter = JS_UNDEFINED;
   JSValue fallback_emit_signal_fn = JS_UNDEFINED;
   JSValue installed_fast_emit_signal_fn = JS_UNDEFINED;
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH && \
-    defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
   JSValue native_object_proto = JS_UNDEFINED;
   JSValue orig_typed_godot_object_proto = JS_UNDEFINED;
   JSValue orig_object_proto = JS_UNDEFINED;
@@ -196,6 +195,7 @@ struct QuickJsMathProtoCache {
   JSValue orig_get_direct_native_object_fn = JS_UNDEFINED;
   JSValue orig_call_direct_typed_method_fn = JS_UNDEFINED;
   JSValue orig_call_typed_method_fn = JS_UNDEFINED;
+  JSValue orig_direct_to_native_typed_object_fn = JS_UNDEFINED;
   JSValue installed_call_by_id_fn = JS_UNDEFINED;
   JSValue typed_godot_object_ctor = JS_UNDEFINED;
   JSValue orig_vec2_proto = JS_UNDEFINED;
@@ -237,14 +237,14 @@ struct QuickJsMathProtoCache {
   JSAtom atom_to_godot_variant = JS_ATOM_NULL;
   JSAtom atom_to_native_typed_object = JS_ATOM_NULL;
   JSAtom atom_native_variant_marker = JS_ATOM_NULL;
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH && \
-    defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
   JSAtom atom_get_direct_native_object = JS_ATOM_NULL;
   JSAtom atom_call_direct_typed_method = JS_ATOM_NULL;
   JSAtom atom_call_typed_method = JS_ATOM_NULL;
   JSAtom atom_call_by_id = JS_ATOM_NULL;
   JSAtom atom_map = JS_ATOM_NULL;
   JSAtom atom_constructor = JS_ATOM_NULL;
+  JSAtom atom_prototype = JS_ATOM_NULL;
   JSAtom atom_next = JS_ATOM_NULL;
   JSAtom atom_symbol_iterator = JS_ATOM_NULL;
   JSAtom atom_symbol_species = JS_ATOM_NULL;
@@ -517,8 +517,7 @@ QuickJsMathProtoCache *ensure_quickjs_math_proto_cache(JSContext *ctx) {
   entry.atom_to_godot_variant = JS_NewAtom(ctx, "toGodotVariant");
   entry.atom_to_native_typed_object = JS_NewAtom(ctx, "toNativeTypedObject");
   entry.atom_native_variant_marker = JS_NewAtom(ctx, "__godottsxNativeVariantPrototypeV2");
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH && \
-    defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
   entry.atom_get_direct_native_object = JS_NewAtom(ctx, "getDirectNativeObject");
   entry.atom_call_direct_typed_method = JS_NewAtom(ctx, "callDirectTypedMethod");
   entry.atom_call_typed_method = JS_NewAtom(ctx, "callTypedMethod");
@@ -532,6 +531,7 @@ QuickJsMathProtoCache *ensure_quickjs_math_proto_cache(JSContext *ctx) {
 #endif
   entry.atom_map = JS_NewAtom(ctx, "map");
   entry.atom_constructor = JS_NewAtom(ctx, "constructor");
+  entry.atom_prototype = JS_NewAtom(ctx, "prototype");
   entry.atom_next = JS_NewAtom(ctx, "next");
 #endif
   entry.str_vector2 = JS_NewStringLen(ctx, "Vector2", 7);
@@ -4500,8 +4500,7 @@ JSValue quickjs_get_parent_class_id(JSContext *ctx, JSValueConst, int argc, JSVa
   return JS_NewUint32(ctx, generated_godot_typed_parent_class_id(class_id));
 }
 
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH && \
-    defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
 // Pure JS_GetOwnProperty read (never invokes getters or Proxy traps) of a class constructor
 // and its .prototype from the non-writable/non-configurable SDK exports singleton on globalThis.
 bool quickjs_read_frozen_typed_api_ctor_and_proto(
@@ -4597,8 +4596,7 @@ bool quickjs_own_ctor_matches(JSContext *ctx, JSValueConst proto, JSAtom atom_ct
 JSValue quickjs_register_math_prototypes(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
   QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
   if (cache == nullptr) return JS_UNDEFINED;
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH && \
-    defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
   // Capture Vector2/Vector3/Color constructors strictly once on the initial SDK bootstrap call;
   // any subsequent script or reload call never adopts new objects as originals and forces conservative fallback.
   if (!cache->numeric_math_protos_captured) {
@@ -5198,125 +5196,6 @@ QuickJsTriState quickjs_try_read_exact_color(
   return QuickJsTriState::MATCH;
 }
 
-// Returns MATCH only when val is a direct native typed Godot object whose
-// prototype chain up to TypedGodotObject.prototype and GodotTSXTypedGodotObject.prototype
-// is unmodified (no own/inherited toNativeTypedObject or nativeObject override, no Proxy),
-// proving normalizeTypedArgument(val) is side-effect-free and returns val itself.
-QuickJsTriState quickjs_is_unmodified_direct_typed_object(
-    JSContext *ctx,
-    const QuickJsMathProtoCache *cache,
-    JSValueConst val) {
-  if (cache == nullptr ||
-      !JS_IsObject(val) ||
-      JS_IsProxy(val) ||
-      !JS_IsObject(cache->typed_godot_object_proto) ||
-      !JS_IsFunction(ctx, cache->orig_to_native_typed_object_fn) ||
-      !JS_IsFunction(ctx, cache->installed_native_object_getter) ||
-      cache->atom_to_native_typed_object == JS_ATOM_NULL ||
-      cache->atom_native_object == JS_ATOM_NULL ||
-      JS_GetOpaque(val, g_quickjs_typed_godot_object_class_id) == nullptr) {
-    return QuickJsTriState::NO_MATCH;
-  }
-  const int own_conv = JS_GetOwnProperty(ctx, nullptr, val, cache->atom_to_native_typed_object);
-  if (own_conv < 0) return QuickJsTriState::EXCEPTION;
-  if (own_conv > 0) return QuickJsTriState::NO_MATCH;
-  const int own_native = JS_GetOwnProperty(ctx, nullptr, val, cache->atom_native_object);
-  if (own_native < 0) return QuickJsTriState::EXCEPTION;
-  if (own_native > 0) return QuickJsTriState::NO_MATCH;
-
-  JSValue cur = JS_GetPrototype(ctx, val);
-  if (JS_IsException(cur)) {
-    return QuickJsTriState::EXCEPTION;
-  }
-  for (int depth = 0; depth < 16 && JS_IsObject(cur); ++depth) {
-    if (JS_IsProxy(cur)) {
-      JS_FreeValue(ctx, cur);
-      return QuickJsTriState::NO_MATCH;
-    }
-    if (quickjs_is_same_js_object(cur, cache->typed_godot_object_proto)) {
-      const int proto_native = JS_GetOwnProperty(ctx, nullptr, cur, cache->atom_native_object);
-      if (proto_native < 0) {
-        JS_FreeValue(ctx, cur);
-        return QuickJsTriState::EXCEPTION;
-      }
-      if (proto_native > 0) {
-        JS_FreeValue(ctx, cur);
-        return QuickJsTriState::NO_MATCH;
-      }
-      JSPropertyDescriptor conv_desc{};
-      const int has_conv = JS_GetOwnProperty(ctx, &conv_desc, cur, cache->atom_to_native_typed_object);
-      if (has_conv < 0) {
-        JS_FreeValue(ctx, cur);
-        return QuickJsTriState::EXCEPTION;
-      }
-      const bool conv_unmodified = has_conv > 0 &&
-          (conv_desc.flags & JS_PROP_GETSET) == 0 &&
-          quickjs_is_same_js_object(conv_desc.value, cache->orig_to_native_typed_object_fn);
-      if (has_conv > 0) {
-        JS_FreeValue(ctx, conv_desc.value);
-        JS_FreeValue(ctx, conv_desc.getter);
-        JS_FreeValue(ctx, conv_desc.setter);
-      }
-      if (!conv_unmodified) {
-        JS_FreeValue(ctx, cur);
-        return QuickJsTriState::NO_MATCH;
-      }
-      JSValue native_proto = JS_GetPrototype(ctx, cur);
-      JS_FreeValue(ctx, cur);
-      if (JS_IsException(native_proto)) {
-        return QuickJsTriState::EXCEPTION;
-      }
-      if (!JS_IsObject(native_proto) || JS_IsProxy(native_proto)) {
-        JS_FreeValue(ctx, native_proto);
-        return QuickJsTriState::NO_MATCH;
-      }
-      JSPropertyDescriptor native_desc{};
-      const int has_native = JS_GetOwnProperty(ctx, &native_desc, native_proto, cache->atom_native_object);
-      JS_FreeValue(ctx, native_proto);
-      if (has_native < 0) {
-        return QuickJsTriState::EXCEPTION;
-      }
-      const bool getter_unmodified = has_native > 0 &&
-          (native_desc.flags & JS_PROP_GETSET) != 0 &&
-          quickjs_is_same_js_object(native_desc.getter, cache->installed_native_object_getter);
-      if (has_native > 0) {
-        JS_FreeValue(ctx, native_desc.value);
-        JS_FreeValue(ctx, native_desc.getter);
-        JS_FreeValue(ctx, native_desc.setter);
-      }
-      return getter_unmodified ? QuickJsTriState::MATCH : QuickJsTriState::NO_MATCH;
-    }
-
-    const int cur_conv = JS_GetOwnProperty(ctx, nullptr, cur, cache->atom_to_native_typed_object);
-    if (cur_conv < 0) {
-      JS_FreeValue(ctx, cur);
-      return QuickJsTriState::EXCEPTION;
-    }
-    if (cur_conv > 0) {
-      JS_FreeValue(ctx, cur);
-      return QuickJsTriState::NO_MATCH;
-    }
-    const int cur_native = JS_GetOwnProperty(ctx, nullptr, cur, cache->atom_native_object);
-    if (cur_native < 0) {
-      JS_FreeValue(ctx, cur);
-      return QuickJsTriState::EXCEPTION;
-    }
-    if (cur_native > 0) {
-      JS_FreeValue(ctx, cur);
-      return QuickJsTriState::NO_MATCH;
-    }
-    JSValue next = JS_GetPrototype(ctx, cur);
-    JS_FreeValue(ctx, cur);
-    if (JS_IsException(next)) {
-      return QuickJsTriState::EXCEPTION;
-    }
-    cur = next;
-  }
-  JS_FreeValue(ctx, cur);
-  return QuickJsTriState::NO_MATCH;
-}
-
-#if defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
 QuickJsTriState quickjs_has_no_own_prop(JSContext *ctx, JSValueConst obj, JSAtom atom) {
   const int has = JS_GetOwnProperty(ctx, nullptr, obj, atom);
   if (has < 0) return QuickJsTriState::EXCEPTION;
@@ -5377,7 +5256,103 @@ JSValue quickjs_capture_own_data_fn(JSContext *ctx, JSValueConst obj, JSAtom ato
   return out;
 }
 
-void capture_quickjs_numeric_emit_intrinsics(JSContext *ctx, QuickJsMathProtoCache *cache) {
+// Returns MATCH only when val is a direct native typed Godot object whose
+// prototype chain up to TypedGodotObject.prototype and GodotTSXTypedGodotObject.prototype
+// is unmodified (no own/inherited toNativeTypedObject or nativeObject override, no Proxy,
+// and TypedGodotObject.prototype === orig_typed_godot_object_proto), proving
+// normalizeTypedArgument(val) is side-effect-free and returns val itself.
+QuickJsTriState quickjs_is_unmodified_direct_typed_object(
+    JSContext *ctx,
+    const QuickJsMathProtoCache *cache,
+    JSValueConst val) {
+  if (cache == nullptr ||
+      !cache->direct_native_proto_enabled ||
+      cache->numeric_emit_tainted ||
+      !cache->numeric_direct_proto_captured ||
+      !cache->numeric_math_protos_captured ||
+      !JS_IsObject(val) ||
+      JS_IsProxy(val) ||
+      !JS_IsObject(cache->orig_typed_godot_object_proto) ||
+      JS_IsProxy(cache->orig_typed_godot_object_proto) ||
+      !JS_IsObject(cache->native_object_proto) ||
+      JS_IsProxy(cache->native_object_proto) ||
+      !JS_IsFunction(ctx, cache->typed_godot_object_ctor) ||
+      !JS_IsFunction(ctx, cache->orig_direct_to_native_typed_object_fn) ||
+      !JS_IsFunction(ctx, cache->installed_native_object_getter) ||
+      cache->atom_prototype == JS_ATOM_NULL ||
+      cache->atom_to_native_typed_object == JS_ATOM_NULL ||
+      cache->atom_native_object == JS_ATOM_NULL ||
+      JS_GetOpaque(val, g_quickjs_typed_godot_object_class_id) == nullptr) {
+    return QuickJsTriState::NO_MATCH;
+  }
+  QuickJsTriState st = quickjs_own_data_eq(
+      ctx, cache->typed_godot_object_ctor, cache->atom_prototype, cache->orig_typed_godot_object_proto);
+  if (st != QuickJsTriState::MATCH) return st;
+  st = quickjs_has_no_own_prop(ctx, val, cache->atom_to_native_typed_object);
+  if (st != QuickJsTriState::MATCH) return st;
+  st = quickjs_has_no_own_prop(ctx, val, cache->atom_native_object);
+  if (st != QuickJsTriState::MATCH) return st;
+
+  JSValue cur = JS_GetPrototype(ctx, val);
+  if (JS_IsException(cur)) {
+    return QuickJsTriState::EXCEPTION;
+  }
+  for (int depth = 0; depth < 16 && JS_IsObject(cur); ++depth) {
+    if (JS_IsProxy(cur)) {
+      JS_FreeValue(ctx, cur);
+      return QuickJsTriState::NO_MATCH;
+    }
+    if (quickjs_is_same_js_object(cur, cache->orig_typed_godot_object_proto)) {
+      st = quickjs_has_no_own_prop(ctx, cur, cache->atom_native_object);
+      if (st != QuickJsTriState::MATCH) {
+        JS_FreeValue(ctx, cur);
+        return st;
+      }
+      st = quickjs_own_data_eq(
+          ctx, cur, cache->atom_to_native_typed_object, cache->orig_direct_to_native_typed_object_fn);
+      if (st != QuickJsTriState::MATCH) {
+        JS_FreeValue(ctx, cur);
+        return st;
+      }
+      JSValue native_proto = JS_GetPrototype(ctx, cur);
+      JS_FreeValue(ctx, cur);
+      if (JS_IsException(native_proto)) {
+        return QuickJsTriState::EXCEPTION;
+      }
+      if (!JS_IsObject(native_proto) ||
+          JS_IsProxy(native_proto) ||
+          !quickjs_is_same_js_object(native_proto, cache->native_object_proto)) {
+        JS_FreeValue(ctx, native_proto);
+        return QuickJsTriState::NO_MATCH;
+      }
+      st = quickjs_own_getter_eq(
+          ctx, native_proto, cache->atom_native_object, cache->installed_native_object_getter);
+      JS_FreeValue(ctx, native_proto);
+      return st;
+    }
+
+    st = quickjs_has_no_own_prop(ctx, cur, cache->atom_to_native_typed_object);
+    if (st != QuickJsTriState::MATCH) {
+      JS_FreeValue(ctx, cur);
+      return st;
+    }
+    st = quickjs_has_no_own_prop(ctx, cur, cache->atom_native_object);
+    if (st != QuickJsTriState::MATCH) {
+      JS_FreeValue(ctx, cur);
+      return st;
+    }
+    JSValue next = JS_GetPrototype(ctx, cur);
+    JS_FreeValue(ctx, cur);
+    if (JS_IsException(next)) {
+      return QuickJsTriState::EXCEPTION;
+    }
+    cur = next;
+  }
+  JS_FreeValue(ctx, cur);
+  return QuickJsTriState::NO_MATCH;
+}
+
+void capture_quickjs_emit_guard_intrinsics(JSContext *ctx, QuickJsMathProtoCache *cache) {
   if (ctx == nullptr || cache == nullptr) return;
   JSValue global = JS_GetGlobalObject(ctx);
   if (!JS_IsObject(global)) {
@@ -5499,10 +5474,11 @@ QuickJsTriState quickjs_ctor_has_default_instanceof(
 }
 
 // Returns MATCH only when bypassing Object.prototype.emitSignal -> TypedGodotObject
-// -> normalizeTypedArgument -> __godottsxCallById for (primitiveString, primitiveNumber)
-// on a direct native receiver is 100% side-effect-free and semantically identical to the
-// original SDK JS path. Never invokes any JS getter or Proxy trap.
-QuickJsTriState quickjs_can_use_numeric_emit_fast_path(
+// -> normalizeTypedArgument -> __godottsxCallById on a direct native receiver is 100%
+// side-effect-free and semantically identical to the original SDK JS path for all
+// emitSignal fast branches (0-arg, null, direct typed object, and primitive numeric).
+// Never invokes any JS getter or Proxy trap.
+QuickJsTriState quickjs_can_use_emit_fast_path(
     JSContext *ctx,
     const QuickJsMathProtoCache *cache,
     JSValueConst this_val) {
@@ -5665,7 +5641,6 @@ QuickJsTriState quickjs_can_use_numeric_emit_fast_path(
   JS_FreeValue(ctx, cur);
   return QuickJsTriState::NO_MATCH;
 }
-#endif
 
 QuickJsTriState quickjs_is_native_variant_wrapper(
     JSContext *ctx,
@@ -6018,13 +5993,147 @@ JSValue quickjs_fast_prop_set_magic(JSContext *ctx, JSValueConst this_val, JSVal
 
 JSValue quickjs_fast_emit_signal(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
   JB_P3_DIAG_INC(qjs_fast_emit_signal);
+  QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
   QuickJsTypedGodotObjectOpaque *opaque =
       static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_val, g_quickjs_typed_godot_object_class_id));
+  const bool is_direct_receiver = (opaque != nullptr && !JS_IsProxy(this_val));
+
+  // Fast paths only on unmodified direct native receivers after verifying that every
+  // script-visible SDK dispatch entry, prototype link, and Array/instanceof intrinsic
+  // is untouched (strictly before any disposed-handle throw or native dispatch).
+  if (is_direct_receiver && opaque->registry != nullptr) {
+    const bool is_zero_arg = (argc == 1 && JS_IsString(argv[0]));
+    const bool is_null_arg = (argc == 2 && JS_IsString(argv[0]) && JS_IsNull(argv[1]));
+    QuickJsTypedGodotObjectOpaque *direct_arg = nullptr;
+    if (argc == 2 && JS_IsString(argv[0]) && JS_IsObject(argv[1]) && !JS_IsProxy(argv[1])) {
+      direct_arg = static_cast<QuickJsTypedGodotObjectOpaque *>(
+          JS_GetOpaque(argv[1], g_quickjs_typed_godot_object_class_id));
+    }
+    const bool is_direct_obj_arg = (direct_arg != nullptr);
+#if defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+    const bool is_numeric_arg = (argc == 2 && JS_IsString(argv[0]) && JS_IsNumber(argv[1]));
+#else
+    const bool is_numeric_arg = false;
+#endif
+
+    if (is_zero_arg || is_null_arg || is_direct_obj_arg || is_numeric_arg) {
+      const QuickJsTriState guard_ok = quickjs_can_use_emit_fast_path(ctx, cache, this_val);
+      if (guard_ok == QuickJsTriState::EXCEPTION) {
+        return JS_EXCEPTION;
+      }
+      if (guard_ok == QuickJsTriState::MATCH) {
+        double out_f64[4] = {};
+        uint8_t str_buf[256];
+        Variant slow_var;
+        uint8_t slow_tag = 0;
+        uint32_t slow_cid = 0;
+        bool slow_obj_ret_var = false;
+
+        if (is_zero_arg) {
+          if (opaque->object_handle == 0) {
+            return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+          }
+          size_t slen = 0;
+          const char *sc = JS_ToCStringLen(ctx, &slen, argv[0]);
+          if (sc == nullptr) return JS_EXCEPTION;
+          JSValue pinned_this = JS_DupValue(ctx, this_val);
+          const int32_t fast_rc = web_compact_fast_call_1_str(
+              *opaque->registry, opaque->class_id, JSB_METHOD_OBJECT_EMIT_SIGNAL, opaque->object_handle,
+              sc, static_cast<uint32_t>(slen),
+              out_f64, str_buf, sizeof(str_buf),
+              &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+          JS_FreeValue(ctx, pinned_this);
+          JS_FreeCString(ctx, sc);
+          if (fast_rc != kWebFastRetNeedSlowPath) {
+            return quickjs_fast_abi_return_to_js(
+                ctx, opaque->registry, fast_rc, out_f64, str_buf,
+                slow_var, slow_tag, slow_cid, slow_obj_ret_var);
+          }
+        } else if (is_null_arg) {
+          if (opaque->object_handle == 0) {
+            return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+          }
+          size_t slen = 0;
+          const char *sc = JS_ToCStringLen(ctx, &slen, argv[0]);
+          if (sc == nullptr) return JS_EXCEPTION;
+          JSValue pinned_this = JS_DupValue(ctx, this_val);
+          const int32_t fast_rc = web_compact_fast_call_str_obj(
+              *opaque->registry, opaque->class_id, JSB_METHOD_OBJECT_EMIT_SIGNAL, opaque->object_handle,
+              sc, static_cast<uint32_t>(slen),
+              0, 0,
+              out_f64, str_buf, sizeof(str_buf),
+              &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+          JS_FreeValue(ctx, pinned_this);
+          JS_FreeCString(ctx, sc);
+          if (fast_rc != kWebFastRetNeedSlowPath) {
+            return quickjs_fast_abi_return_to_js(
+                ctx, opaque->registry, fast_rc, out_f64, str_buf,
+                slow_var, slow_tag, slow_cid, slow_obj_ret_var);
+          }
+        } else if (is_direct_obj_arg) {
+          const QuickJsTriState direct_ok = quickjs_is_unmodified_direct_typed_object(ctx, cache, argv[1]);
+          if (direct_ok == QuickJsTriState::EXCEPTION) {
+            return JS_EXCEPTION;
+          }
+          if (direct_ok == QuickJsTriState::MATCH) {
+            if (opaque->object_handle == 0) {
+              return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+            }
+            if (direct_arg->object_handle == 0) {
+              return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is disposed.");
+            }
+            size_t slen = 0;
+            const char *sc = JS_ToCStringLen(ctx, &slen, argv[0]);
+            if (sc == nullptr) return JS_EXCEPTION;
+            JSValue pinned_this = JS_DupValue(ctx, this_val);
+            JSValue pinned_arg = JS_DupValue(ctx, argv[1]);
+            const int32_t fast_rc = web_compact_fast_call_str_obj(
+                *opaque->registry, opaque->class_id, JSB_METHOD_OBJECT_EMIT_SIGNAL, opaque->object_handle,
+                sc, static_cast<uint32_t>(slen),
+                direct_arg->class_id, direct_arg->object_handle,
+                out_f64, str_buf, sizeof(str_buf),
+                &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
+            JS_FreeValue(ctx, pinned_arg);
+            JS_FreeValue(ctx, pinned_this);
+            JS_FreeCString(ctx, sc);
+            if (fast_rc != kWebFastRetNeedSlowPath) {
+              return quickjs_fast_abi_return_to_js(
+                  ctx, opaque->registry, fast_rc, out_f64, str_buf,
+                  slow_var, slow_tag, slow_cid, slow_obj_ret_var);
+            }
+          }
+#if defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+        } else if (is_numeric_arg) {
+          if (opaque->object_handle == 0) {
+            return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
+          }
+          JSValue pinned_this = JS_DupValue(ctx, this_val);
+          JSValue call_argv[3] = {
+              JS_NewUint32(ctx, JSB_METHOD_OBJECT_EMIT_SIGNAL),
+              argv[0],
+              argv[1],
+          };
+          JSValue ret = quickjs_typed_method_call(ctx, pinned_this, 3, call_argv);
+          JS_FreeValue(ctx, call_argv[0]);
+          JS_FreeValue(ctx, pinned_this);
+          return ret;
+#endif
+        }
+      }
+    }
+  }
+
+  // General path: hand off directly to original SDK emitSignal on `this_val` with zero
+  // prior property reads or side effects so Proxy traps, non-direct wrapper receivers,
+  // descriptor errors, toNativeTypedObject overrides, and argument normalizers run the
+  // exact original SDK path with zero double-evaluation.
+  if (cache != nullptr && JS_IsFunction(ctx, cache->fallback_emit_signal_fn)) {
+    JB_P3_DIAG_INC(qjs_fast_emit_signal_fallback);
+    return JS_Call(ctx, cache->fallback_emit_signal_fn, this_val, argc, argv);
+  }
+
   QuickJsPinnedTypedObject recv_pin;
   JSValueConst target_this = this_val;
-#if defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
-  const bool is_direct_receiver = (opaque != nullptr && !JS_IsProxy(this_val));
-#endif
   if (opaque == nullptr) {
     const QuickJsUnwrapStatus st = quickjs_pin_typed_godot_object(ctx, this_val, recv_pin);
     if (st == QuickJsUnwrapStatus::EXCEPTION) return JS_EXCEPTION;
@@ -6035,126 +6144,11 @@ JSValue quickjs_fast_emit_signal(JSContext *ctx, JSValueConst this_val, int argc
       opaque = recv_pin.opaque;
       target_this = recv_pin.kept_value;
     } else {
-      QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
-      if (cache != nullptr && JS_IsFunction(ctx, cache->fallback_emit_signal_fn)) {
-        return JS_Call(ctx, cache->fallback_emit_signal_fn, this_val, argc, argv);
-      }
       return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot receiver is invalid.");
     }
   }
   if (opaque == nullptr || opaque->registry == nullptr) {
     return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot callback registry is missing.");
-  }
-  if (opaque->object_handle == 0) {
-    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object handle is missing.");
-  }
-
-  double out_f64[4] = {};
-  uint8_t str_buf[256];
-  Variant slow_var;
-  uint8_t slow_tag = 0;
-  uint32_t slow_cid = 0;
-  bool slow_obj_ret_var = false;
-  int32_t fast_rc = kWebFastRetNeedSlowPath;
-
-  // Fast paths only when arguments are provably invariant under normalizeTypedArgument():
-  // (a) 0 payload args with primitive string signal name, or
-  // (b) 1 payload arg with primitive string signal name + null or direct native typed Godot object.
-  if (argc == 1 && JS_IsString(argv[0])) {
-    size_t slen = 0;
-    const char *sc = JS_ToCStringLen(ctx, &slen, argv[0]);
-    if (sc == nullptr) return JS_EXCEPTION;
-    fast_rc = web_compact_fast_call_1_str(
-        *opaque->registry, opaque->class_id, JSB_METHOD_OBJECT_EMIT_SIGNAL, opaque->object_handle,
-        sc, static_cast<uint32_t>(slen),
-        out_f64, str_buf, sizeof(str_buf),
-        &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
-    JS_FreeCString(ctx, sc);
-    if (fast_rc != kWebFastRetNeedSlowPath) {
-      return quickjs_fast_abi_return_to_js(
-          ctx, opaque->registry, fast_rc, out_f64, str_buf,
-          slow_var, slow_tag, slow_cid, slow_obj_ret_var);
-    }
-  } else if (argc == 2 && JS_IsString(argv[0])) {
-    if (JS_IsNull(argv[1])) {
-      size_t slen = 0;
-      const char *sc = JS_ToCStringLen(ctx, &slen, argv[0]);
-      if (sc == nullptr) return JS_EXCEPTION;
-      fast_rc = web_compact_fast_call_str_obj(
-          *opaque->registry, opaque->class_id, JSB_METHOD_OBJECT_EMIT_SIGNAL, opaque->object_handle,
-          sc, static_cast<uint32_t>(slen),
-          0, 0,
-          out_f64, str_buf, sizeof(str_buf),
-          &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
-      JS_FreeCString(ctx, sc);
-      if (fast_rc != kWebFastRetNeedSlowPath) {
-        return quickjs_fast_abi_return_to_js(
-            ctx, opaque->registry, fast_rc, out_f64, str_buf,
-            slow_var, slow_tag, slow_cid, slow_obj_ret_var);
-      }
-    } else if (JS_IsObject(argv[1])) {
-      QuickJsTypedGodotObjectOpaque *direct_arg =
-          static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(argv[1], g_quickjs_typed_godot_object_class_id));
-      if (direct_arg != nullptr) {
-        QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
-        const QuickJsTriState direct_ok = quickjs_is_unmodified_direct_typed_object(ctx, cache, argv[1]);
-        if (direct_ok == QuickJsTriState::EXCEPTION) {
-          return JS_EXCEPTION;
-        }
-        if (direct_ok == QuickJsTriState::MATCH) {
-          if (direct_arg->object_handle == 0) {
-            return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot argument handle is disposed.");
-          }
-          size_t slen = 0;
-          const char *sc = JS_ToCStringLen(ctx, &slen, argv[0]);
-          if (sc == nullptr) return JS_EXCEPTION;
-          JSValue pinned_arg = JS_DupValue(ctx, argv[1]);
-          fast_rc = web_compact_fast_call_str_obj(
-              *opaque->registry, opaque->class_id, JSB_METHOD_OBJECT_EMIT_SIGNAL, opaque->object_handle,
-              sc, static_cast<uint32_t>(slen),
-              direct_arg->class_id, direct_arg->object_handle,
-              out_f64, str_buf, sizeof(str_buf),
-              &slow_var, &slow_tag, &slow_cid, &slow_obj_ret_var);
-          JS_FreeValue(ctx, pinned_arg);
-          JS_FreeCString(ctx, sc);
-          if (fast_rc != kWebFastRetNeedSlowPath) {
-            return quickjs_fast_abi_return_to_js(
-                ctx, opaque->registry, fast_rc, out_f64, str_buf,
-                slow_var, slow_tag, slow_cid, slow_obj_ret_var);
-          }
-        }
-      }
-#if defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
-    } else if (JS_IsNumber(argv[1]) && is_direct_receiver) {
-      QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
-      const QuickJsTriState numeric_ok =
-          quickjs_can_use_numeric_emit_fast_path(ctx, cache, this_val);
-      if (numeric_ok == QuickJsTriState::EXCEPTION) {
-        return JS_EXCEPTION;
-      }
-      if (numeric_ok == QuickJsTriState::MATCH) {
-        JSValue pinned_this = JS_DupValue(ctx, target_this);
-        JSValue call_argv[3] = {
-            JS_NewUint32(ctx, JSB_METHOD_OBJECT_EMIT_SIGNAL),
-            argv[0],
-            argv[1],
-        };
-        JSValue ret = quickjs_typed_method_call(ctx, pinned_this, 3, call_argv);
-        JS_FreeValue(ctx, call_argv[0]);
-        JS_FreeValue(ctx, pinned_this);
-        return ret;
-      }
-#endif
-    }
-  }
-
-  // General path: prefer original SDK emitSignal on pinned direct native receiver so
-  // every Proxy trap, descriptor error, toNativeTypedObject override, and encoder runs
-  // the exact original SDK path with zero double-evaluation.
-  QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
-  if (cache != nullptr && JS_IsFunction(ctx, cache->fallback_emit_signal_fn)) {
-    JB_P3_DIAG_INC(qjs_fast_emit_signal_fallback);
-    return JS_Call(ctx, cache->fallback_emit_signal_fn, target_this, argc, argv);
   }
   if (argc < 0) {
     argc = 0;
@@ -6244,7 +6238,6 @@ JSValue quickjs_install_direct_class_prototypes(
       JS_FreeValue(ctx, cdesc.setter);
     }
   }
-#if defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
   const bool numeric_first_install = !cache->numeric_direct_proto_captured;
   if (numeric_first_install) {
     JSValue tgo_c = JS_UNDEFINED, tgo_p = JS_UNDEFINED;
@@ -6265,6 +6258,9 @@ JSValue quickjs_install_direct_class_prototypes(
       JS_FreeValue(ctx, cache->orig_call_typed_method_fn);
       cache->orig_call_typed_method_fn =
           quickjs_capture_own_data_fn(ctx, argv[1], cache->atom_call_typed_method);
+      JS_FreeValue(ctx, cache->orig_direct_to_native_typed_object_fn);
+      cache->orig_direct_to_native_typed_object_fn =
+          quickjs_capture_own_data_fn(ctx, argv[1], cache->atom_to_native_typed_object);
       JS_FreeValue(ctx, cache->typed_godot_object_ctor);
       cache->typed_godot_object_ctor = tgo_c;
       tgo_c = JS_UNDEFINED;
@@ -6275,10 +6271,9 @@ JSValue quickjs_install_direct_class_prototypes(
     JS_FreeValue(ctx, tgo_p);
   } else {
     // Any subsequent installDirectClassPrototypes call (user script or single-bundle same-VM reload)
-    // never adopts new objects as originals and conservatively disables the numeric fast branch.
+    // never adopts new objects as originals and conservatively disables all emitSignal fast branches.
     cache->numeric_emit_tainted = true;
   }
-#endif
   for (JSValue &p : cache->direct_class_protos_low) {
     JS_FreeValue(ctx, p);
     p = JS_UNDEFINED;
@@ -6382,7 +6377,6 @@ JSValue quickjs_install_direct_class_prototypes(
       JS_FreeValue(ctx, orig_emit);
     }
   }
-#if defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
   if (numeric_first_install) {
     cache->numeric_direct_proto_captured = true;
     if (JS_IsObject(obj_proto) && !JS_IsProxy(obj_proto) && JS_IsFunction(ctx, cache->fallback_emit_signal_fn)) {
@@ -6394,7 +6388,6 @@ JSValue quickjs_install_direct_class_prototypes(
       cache->numeric_emit_tainted = true;
     }
   }
-#endif
 
   // Pre-warm common hot class prototypes
   (void)resolve_quickjs_direct_class_proto(ctx, JSB_CLASS_AREA3D);
@@ -7133,10 +7126,8 @@ void mark_quickjs_runtime_has_typed_class(JSRuntime *runtime) {
 void ensure_quickjs_typed_class(JSContext *ctx) {
 #if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
   JSValue created_native_object_getter = JS_UNDEFINED;
-#if defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
   JSValue created_call_by_id_fn = JS_UNDEFINED;
   JSValue created_native_object_proto = JS_UNDEFINED;
-#endif
 #endif
   {
     std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
@@ -7177,8 +7168,7 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
   const char *call_by_id_name = "__godottsxCallById";
 #endif
   JSValue call_by_id_fn = JS_NewCFunction(ctx, quickjs_typed_method_call, call_by_id_name, 1);
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH && \
-    defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
   if (JS_IsFunction(ctx, call_by_id_fn)) {
     created_call_by_id_fn = JS_DupValue(ctx, call_by_id_fn);
   }
@@ -7299,8 +7289,7 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
     }
   }
 #endif
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH && \
-    defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
   created_native_object_proto = JS_DupValue(ctx, prototype);
 #endif
   JS_SetClassProto(ctx, g_quickjs_typed_godot_object_class_id, prototype);
@@ -7396,7 +7385,6 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
     }
   }
   JS_FreeValue(ctx, created_native_object_getter);
-#if defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
   {
     QuickJsMathProtoCache *cache = ensure_quickjs_math_proto_cache(ctx);
     if (cache != nullptr) {
@@ -7411,13 +7399,12 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
         created_call_by_id_fn = JS_UNDEFINED;
       }
       if (JS_IsUndefined(cache->array_proto)) {
-        capture_quickjs_numeric_emit_intrinsics(ctx, cache);
+        capture_quickjs_emit_guard_intrinsics(ctx, cache);
       }
     }
   }
   JS_FreeValue(ctx, created_call_by_id_fn);
   JS_FreeValue(ctx, created_native_object_proto);
-#endif
 #endif
 }
 
@@ -7621,8 +7608,7 @@ void dispose_quickjs_typed_array_intrinsics(JSContext *ctx) {
             JS_FreeValue(ctx, entry.installed_native_object_getter);
             JS_FreeValue(ctx, entry.fallback_emit_signal_fn);
             JS_FreeValue(ctx, entry.installed_fast_emit_signal_fn);
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH && \
-    defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
             JS_FreeValue(ctx, entry.native_object_proto);
             JS_FreeValue(ctx, entry.orig_typed_godot_object_proto);
             JS_FreeValue(ctx, entry.orig_object_proto);
@@ -7630,6 +7616,7 @@ void dispose_quickjs_typed_array_intrinsics(JSContext *ctx) {
             JS_FreeValue(ctx, entry.orig_get_direct_native_object_fn);
             JS_FreeValue(ctx, entry.orig_call_direct_typed_method_fn);
             JS_FreeValue(ctx, entry.orig_call_typed_method_fn);
+            JS_FreeValue(ctx, entry.orig_direct_to_native_typed_object_fn);
             JS_FreeValue(ctx, entry.installed_call_by_id_fn);
             JS_FreeValue(ctx, entry.typed_godot_object_ctor);
             JS_FreeValue(ctx, entry.orig_vec2_proto);
@@ -7689,14 +7676,14 @@ void dispose_quickjs_typed_array_intrinsics(JSContext *ctx) {
             if (entry.atom_to_godot_variant != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_to_godot_variant);
             if (entry.atom_to_native_typed_object != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_to_native_typed_object);
             if (entry.atom_native_variant_marker != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_native_variant_marker);
-#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH && \
-    defined(GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT) && GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT
+#if defined(GODOTTSX_COLOCATED_HOTUPDATE_VM) && GODOTTSX_COLOCATED_QJS_FAST_PATH
             if (entry.atom_get_direct_native_object != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_get_direct_native_object);
             if (entry.atom_call_direct_typed_method != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_call_direct_typed_method);
             if (entry.atom_call_typed_method != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_call_typed_method);
             if (entry.atom_call_by_id != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_call_by_id);
             if (entry.atom_map != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_map);
             if (entry.atom_constructor != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_constructor);
+            if (entry.atom_prototype != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_prototype);
             if (entry.atom_next != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_next);
             if (entry.atom_symbol_iterator != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_symbol_iterator);
             if (entry.atom_symbol_species != JS_ATOM_NULL) JS_FreeAtom(ctx, entry.atom_symbol_species);

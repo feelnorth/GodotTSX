@@ -2306,9 +2306,9 @@ def assert_session_results(
     require(c["N7_own_callById_throwing_getter"]["threw"] is True and "P32B_CALLBYID_GETTER_BOOM" in c["N7_own_callById_throwing_getter"]["err"]["code"] and c["N7_own_callById_throwing_getter"]["getterHits"] == 1 and c["N7_own_callById_throwing_getter"]["cbHits"] == 0, f"{tag} N7 own_callById getter: {c['N7_own_callById_throwing_getter']}")
     require(c["N7_proto_callById_replace"]["rc"] == 806 and c["N7_proto_callById_replace"]["calls"] == 1 and c["N7_proto_callById_replace"]["cbHits"] == 0, f"{tag} N7 proto_callById: {c['N7_proto_callById_replace']}")
 
-    require(c["N7_proxy_receiver"]["rc"] == 0 and c["N7_proxy_receiver"]["cbHits"] == 1 and c["N7_proxy_receiver"]["received"][0]["repr"] == "41" and "emitSignal" in c["N7_proxy_receiver"]["trapProps"], f"{tag} N7 proxy_receiver: {c['N7_proxy_receiver']}")
+    require(c["N7_proxy_receiver"]["rc"] == 0 and c["N7_proxy_receiver"]["cbHits"] == 1 and c["N7_proxy_receiver"]["received"][0]["repr"] == "41" and c["N7_proxy_receiver"]["trapProps"] == ["emitSignal", "getDirectNativeObject", "nativeObject", "nativeObject"], f"{tag} N7 proxy_receiver: {c['N7_proxy_receiver']}")
     require(c["N7_proxy_in_proto_chain"]["rc"] == 0 and c["N7_proxy_in_proto_chain"]["cbHits"] == 1 and c["N7_proxy_in_proto_chain"]["received"][0]["repr"] == "42" and "emitSignal" in c["N7_proxy_in_proto_chain"]["trapProps"] and "callDirectTypedMethod" in c["N7_proxy_in_proto_chain"]["trapProps"], f"{tag} N7 proxy_in_proto_chain: {c['N7_proxy_in_proto_chain']}")
-    require(c["N7_non_direct_wrapper_receiver"]["rc"] == 0 and c["N7_non_direct_wrapper_receiver"]["nativeGetterHits"] == 1 and c["N7_non_direct_wrapper_receiver"]["cbHits"] == 1 and c["N7_non_direct_wrapper_receiver"]["received"][0]["repr"] == "43", f"{tag} N7 non_direct_wrapper: {c['N7_non_direct_wrapper_receiver']}")
+    require(c["N7_non_direct_wrapper_receiver"]["rc"] == 0 and c["N7_non_direct_wrapper_receiver"]["nativeGetterHits"] == 2 and c["N7_non_direct_wrapper_receiver"]["cbHits"] == 1 and c["N7_non_direct_wrapper_receiver"]["received"][0]["repr"] == "43", f"{tag} N7 non_direct_wrapper: {c['N7_non_direct_wrapper_receiver']}")
 
     require(c["N7_array_map_override"]["rc"] == 0 and c["N7_array_map_override"]["mapCalls"] == 1 and c["N7_array_map_override"]["cbHits"] == 1 and c["N7_array_map_override"]["received"][0]["repr"] == "51", f"{tag} N7 array_map: {c['N7_array_map_override']}")
     require(c["N7_array_iterator_override"]["rc"] == 0 and c["N7_array_iterator_override"]["iterCalls"] >= 1 and c["N7_array_iterator_override"]["cbHits"] == 1 and c["N7_array_iterator_override"]["received"][0]["repr"] == "52", f"{tag} N7 array_iterator: {c['N7_array_iterator_override']}")
@@ -2567,9 +2567,7 @@ def assert_session_results(
             "N7_own_callById_replace",
             "N7_own_callById_throwing_getter",
             "N7_proto_callById_replace",
-            "N7_proxy_receiver",
             "N7_proxy_in_proto_chain",
-            "N7_non_direct_wrapper_receiver",
             "N7_array_map_override",
             "N7_array_iterator_override",
             "N7_array_iterator_next_throw",
@@ -2589,6 +2587,16 @@ def assert_session_results(
             require(
                 c[nm]["diag"]["qjsFastEmitSignal"] == 1 and c[nm]["diag"]["qjsFastEmitSignalFallback"] == 1,
                 f"{tag} {nm} diag (must fallback=1): {c[nm]['diag']}",
+            )
+
+        # Non-direct receivers (Proxy / JS wrapper) hand off immediately to JS fallback_emit_signal_fn
+        # with zero prior property reads, which then delegates nativeObject["emitSignal"].apply(nativeObject, ...).
+        # Thus outer call always falls back (1), and inner direct-receiver call hits fast path on ON (0) vs fallback on OFF (1).
+        for nm in ("N7_proxy_receiver", "N7_non_direct_wrapper_receiver"):
+            require(
+                c[nm]["diag"]["qjsFastEmitSignal"] == 2
+                and c[nm]["diag"]["qjsFastEmitSignalFallback"] == (1 + exp_fb(1)),
+                f"{tag} {nm} diag (expect_fast={expect_fast}): {c[nm]['diag']}",
             )
 
         # Every N7 subcase's post-restore recovery MUST re-enter numeric fast path on ON
