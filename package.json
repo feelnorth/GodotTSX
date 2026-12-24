@@ -68,6 +68,7 @@
     "test:windows-v8-public-nontiming": "node tests/run-windows-v8-public-gdextension-current-full-nontiming.cjs",
     "test:source-chinese-readability": "node tests/source-chinese-readability-regression.cjs",
     "test:release-resource-purity": "node tests/release-resource-purity-regression.cjs",
+    "test:release-export-strip": "node tests/release-js-comment-strip-regression.cjs && node tests/release-export-ts-strip-regression.cjs",
     "test:windows-v8-commercial-security": "node tests/windows-v8-commercial-security-regression.cjs",
     "test:v8-multithreading": "node tests/v8-multithreading-and-zero-copy-regression.cjs",
     "test:cross-platform-multithreading": "node tests/cross-platform-aot-and-wasm-regression.cjs",
