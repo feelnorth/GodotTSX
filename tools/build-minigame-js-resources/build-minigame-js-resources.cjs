@@ -139,6 +139,7 @@ function buildMiniGameJsResources(options = {}) {
     const resources = copyJavaScriptResources(root, compiledDir, outputDir, {
       ...options,
       sourceMode: mode,
+      sourceRootDir: sourceDir,
     });
     const aotWasmSummary = maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options);
     installCommonJsPackageBoundary(outputDir);
@@ -455,6 +456,97 @@ function rewriteMiniGameGodotTsxSpecifiers(ts, sourceText, targetRelative) {
   return output;
 }
 
+function isPreservedLegalBlockComment(commentText) {
+  if (typeof commentText !== "string" || !commentText.startsWith("/*") || !commentText.endsWith("*/")) {
+    return false;
+  }
+  if (commentText.startsWith("/*!")) {
+    return true;
+  }
+  return /@(?:license|preserve)\b/i.test(commentText);
+}
+
+function collectPreservedLegalBlockCommentsFromSourceFile(ts, sourceFile, sourceText) {
+  if (
+    typeof sourceText !== "string" ||
+    !sourceText.includes("/*") ||
+    (!sourceText.includes("/*!") && !/@(?:license|preserve)\b/i.test(sourceText))
+  ) {
+    return [];
+  }
+  const rangesByStart = new Map();
+  const addRanges = (ranges) => {
+    if (!ranges) return;
+    for (const r of ranges) {
+      if (r.kind !== ts.SyntaxKind.MultiLineCommentTrivia) continue;
+      if (!rangesByStart.has(r.pos)) {
+        rangesByStart.set(r.pos, r.end);
+      }
+    }
+  };
+  const visit = (node) => {
+    addRanges(ts.getLeadingCommentRanges(sourceText, node.pos));
+    addRanges(ts.getTrailingCommentRanges(sourceText, node.end));
+    const children = node.getChildren(sourceFile);
+    for (let i = 0; i < children.length; i += 1) {
+      visit(children[i]);
+    }
+  };
+  visit(sourceFile);
+  const sortedStarts = Array.from(rangesByStart.keys()).sort((a, b) => a - b);
+  const preserved = [];
+  const seen = new Set();
+  for (const start of sortedStarts) {
+    const text = sourceText.slice(start, rangesByStart.get(start));
+    if (!isPreservedLegalBlockComment(text) || seen.has(text)) continue;
+    seen.add(text);
+    preserved.push(text);
+  }
+  return preserved;
+}
+
+function collectPreservedLegalBlockComments(ts, sourceText, fileName = "module.js", scriptKind = ts.ScriptKind.JS) {
+  if (
+    typeof sourceText !== "string" ||
+    !sourceText.includes("/*") ||
+    (!sourceText.includes("/*!") && !/@(?:license|preserve)\b/i.test(sourceText))
+  ) {
+    return [];
+  }
+  const sourceFile = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true, scriptKind);
+  return collectPreservedLegalBlockCommentsFromSourceFile(ts, sourceFile, sourceText);
+}
+
+function appendPreservedLegalBlockComments(codeText, preservedComments) {
+  if (!Array.isArray(preservedComments) || preservedComments.length === 0) {
+    return codeText;
+  }
+  const body = codeText.endsWith("\n") ? codeText : `${codeText}\n`;
+  return `${body}${preservedComments.join("\n")}\n`;
+}
+
+function findMatchingSourceFileForCompiledJs(ts, sourceRootDir, relativeJsPath) {
+  if (!sourceRootDir) return null;
+  const stem = relativeJsPath.replace(/\.(?:js|mjs|cjs)$/i, "");
+  const candidates = [
+    { ext: ".ts", scriptKind: ts.ScriptKind.TS },
+    { ext: ".tsx", scriptKind: ts.ScriptKind.TSX },
+    { ext: ".mts", scriptKind: ts.ScriptKind.TS },
+    { ext: ".cts", scriptKind: ts.ScriptKind.TS },
+    { ext: ".js", scriptKind: ts.ScriptKind.JS },
+    { ext: ".mjs", scriptKind: ts.ScriptKind.JS },
+    { ext: ".cjs", scriptKind: ts.ScriptKind.JS },
+  ];
+  for (const cand of candidates) {
+    const relPath = `${stem}${cand.ext}`;
+    const absPath = path.join(sourceRootDir, relPath);
+    if (fs.existsSync(absPath) && fs.statSync(absPath).isFile()) {
+      return { absPath, relPath, scriptKind: cand.scriptKind };
+    }
+  }
+  return null;
+}
+
 function stripJavaScriptComments(ts, sourceText, fileName = "module.js") {
   if (typeof sourceText !== "string" || (!sourceText.includes("//") && !sourceText.includes("/*"))) {
     return sourceText;
@@ -466,8 +558,10 @@ function stripJavaScriptComments(ts, sourceText, fileName = "module.js") {
     true,
     ts.ScriptKind.JS,
   );
+  const preserved = collectPreservedLegalBlockCommentsFromSourceFile(ts, sourceFile, sourceText);
   const printer = ts.createPrinter({ removeComments: true });
-  return printer.printFile(sourceFile);
+  const printed = printer.printFile(sourceFile);
+  return appendPreservedLegalBlockComments(printed, preserved);
 }
 
 function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
@@ -481,6 +575,8 @@ function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
   };
   const scalarizeVectors = Boolean(options && options.scalarizeVectors === true);
   const stripCopiedComments = options && options.sourceMode === "copy" && options.removeComments !== false;
+  const preserveTscLegalComments =
+    options && options.sourceMode === "tsc" && options.removeComments !== false && Boolean(options.sourceRootDir);
   for (const filePath of walkFiles(sourceDir)) {
     const ext = path.extname(filePath).toLowerCase();
     if (![".js", ".mjs", ".cjs"].includes(ext)) {
@@ -511,6 +607,17 @@ function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
       const textBeforeStrip = rawJs !== null ? rawJs : fs.readFileSync(filePath, "utf8");
       if (textBeforeStrip.includes("//") || textBeforeStrip.includes("/*")) {
         rawJs = stripJavaScriptComments(loadTs(), textBeforeStrip, targetRelative);
+      }
+    } else if (preserveTscLegalComments) {
+      const ts = loadTs();
+      const matched = findMatchingSourceFileForCompiledJs(ts, options.sourceRootDir, relative);
+      if (matched) {
+        const origSrc = fs.readFileSync(matched.absPath, "utf8");
+        const preserved = collectPreservedLegalBlockComments(ts, origSrc, matched.relPath, matched.scriptKind);
+        if (preserved.length > 0) {
+          const textBeforeAppend = rawJs !== null ? rawJs : fs.readFileSync(filePath, "utf8");
+          rawJs = appendPreservedLegalBlockComments(textBeforeAppend, preserved);
+        }
       }
     }
     if (rawJs !== null) {

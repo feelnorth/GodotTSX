@@ -315,12 +315,83 @@ function getRepoSdkFingerprint(bindingProfile) {
   return parts.join("|");
 }
 
+function isPreservedLegalBlockComment(commentText) {
+  if (typeof commentText !== "string" || !commentText.startsWith("/*") || !commentText.endsWith("*/")) {
+    return false;
+  }
+  if (commentText.startsWith("/*!")) {
+    return true;
+  }
+  return /@(?:license|preserve)\b/i.test(commentText);
+}
+
+function collectPreservedLegalBlockCommentsFromSourceFile(ts, sourceFile, sourceText) {
+  if (
+    typeof sourceText !== "string" ||
+    !sourceText.includes("/*") ||
+    (!sourceText.includes("/*!") && !/@(?:license|preserve)\b/i.test(sourceText))
+  ) {
+    return [];
+  }
+  const rangesByStart = new Map();
+  const addRanges = (ranges) => {
+    if (!ranges) return;
+    for (const r of ranges) {
+      if (r.kind !== ts.SyntaxKind.MultiLineCommentTrivia) continue;
+      if (!rangesByStart.has(r.pos)) {
+        rangesByStart.set(r.pos, r.end);
+      }
+    }
+  };
+  const visit = (node) => {
+    addRanges(ts.getLeadingCommentRanges(sourceText, node.pos));
+    addRanges(ts.getTrailingCommentRanges(sourceText, node.end));
+    const children = node.getChildren(sourceFile);
+    for (let i = 0; i < children.length; i += 1) {
+      visit(children[i]);
+    }
+  };
+  visit(sourceFile);
+  const sortedStarts = Array.from(rangesByStart.keys()).sort((a, b) => a - b);
+  const preserved = [];
+  const seen = new Set();
+  for (const start of sortedStarts) {
+    const text = sourceText.slice(start, rangesByStart.get(start));
+    if (!isPreservedLegalBlockComment(text) || seen.has(text)) continue;
+    seen.add(text);
+    preserved.push(text);
+  }
+  return preserved;
+}
+
+function collectPreservedLegalBlockComments(ts, sourceText, fileName, scriptKind = ts.ScriptKind.JS) {
+  if (
+    typeof sourceText !== "string" ||
+    !sourceText.includes("/*") ||
+    (!sourceText.includes("/*!") && !/@(?:license|preserve)\b/i.test(sourceText))
+  ) {
+    return [];
+  }
+  const sf = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true, scriptKind);
+  return collectPreservedLegalBlockCommentsFromSourceFile(ts, sf, sourceText);
+}
+
+function appendPreservedLegalBlockComments(codeText, preservedComments) {
+  if (!Array.isArray(preservedComments) || preservedComments.length === 0) {
+    return codeText;
+  }
+  const body = codeText.endsWith("\n") ? codeText : `${codeText}\n`;
+  return `${body}${preservedComments.join("\n")}\n`;
+}
+
 function stripJsCommentsWithTs(ts, sourceText, fileName) {
   if (typeof sourceText !== "string" || (!sourceText.includes("//") && !sourceText.includes("/*"))) {
     return sourceText;
   }
   const sf = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-  return ts.createPrinter({ removeComments: true }).printFile(sf);
+  const preserved = collectPreservedLegalBlockCommentsFromSourceFile(ts, sf, sourceText);
+  const printed = ts.createPrinter({ removeComments: true }).printFile(sf);
+  return appendPreservedLegalBlockComments(printed, preserved);
 }
 
 function syncCommonJsSdkInto(targetSdkParentDir, bindingProfile, options = {}) {
@@ -1516,7 +1587,7 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
       loader: "ts",
       format: "cjs",
       target: "es2022",
-      legalComments: removeComments ? "none" : "inline",
+      legalComments: removeComments ? "eof" : "inline",
       sourcemap: sourcemap ? "external" : false,
       sourcesContent: sourcemap,
       sourcefile: relSourceFromOut,
@@ -1536,6 +1607,9 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
     }
   } else {
     const ts = tsCompilerRef();
+    const preservedLegalComments = removeComments
+      ? collectPreservedLegalBlockComments(ts, normalizedSrc, path.basename(absTsPath), ts.ScriptKind.TS)
+      : [];
     const compiled = ts.transpileModule(normalizedSrc, {
       compilerOptions: {
         target: ts.ScriptTarget.ES2022,
@@ -1549,6 +1623,9 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
       fileName: absTsPath,
     });
     jsCode = compiled.outputText.replace(/\/\/[#@]\s*sourceMappingURL=[^\r\n]+/g, "").trimEnd() + "\n";
+    if (preservedLegalComments.length > 0) {
+      jsCode = appendPreservedLegalBlockComments(jsCode, preservedLegalComments);
+    }
     if (sourcemap && compiled.sourceMapText) {
       mapObj = JSON.parse(compiled.sourceMapText);
     }
@@ -1911,7 +1988,7 @@ async function runBundleOnce(projectDir, flags) {
       bundle: true,
       minify: minifyOut,
       charset: isRelease ? "ascii" : "utf8",
-      legalComments: isRelease ? "none" : "inline",
+      legalComments: isRelease ? "eof" : "inline",
       platform: "neutral",
       format: "cjs",
       target: "es2022",
