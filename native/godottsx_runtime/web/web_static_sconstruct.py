@@ -59,7 +59,7 @@ p3_diag_counters_arg = str(
 ).strip().lower()
 p3_diag_counters_val = 1 if p3_diag_counters_arg in ("1", "yes", "true", "on") else 0
 coloc_qjs_numeric_emit_arg = str(
-    ARGUMENTS.pop("coloc_qjs_numeric_emit", os.environ.get("GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT", "0"))
+    ARGUMENTS.pop("coloc_qjs_numeric_emit", os.environ.get("GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT", "1"))
 ).strip().lower()
 coloc_qjs_numeric_emit_val = 1 if coloc_qjs_numeric_emit_arg in ("1", "yes", "true", "on") else 0
 obj_dir = os.path.join(out_dir, "obj")
