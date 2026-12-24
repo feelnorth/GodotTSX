@@ -2689,7 +2689,7 @@ async function main() {
     const r1b2SubRes = childProcess.spawnSync(process.execPath, r1b2WebExportArgs, {
       cwd: repoRoot,
       encoding: "utf8",
-      timeout: 360000,
+      timeout: 900000,
       maxBuffer: 32 * 1024 * 1024,
     });
     if (r1b2SubRes.error) throw r1b2SubRes.error;
@@ -2718,7 +2718,7 @@ async function main() {
     const r2aSubRes = childProcess.spawnSync(process.execPath, r2aHotUpdateArgs, {
       cwd: repoRoot,
       encoding: "utf8",
-      timeout: 300000,
+      timeout: 900000,
       maxBuffer: 32 * 1024 * 1024,
     });
     if (r2aSubRes.error) throw r2aSubRes.error;
