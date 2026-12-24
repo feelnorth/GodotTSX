@@ -58,6 +58,10 @@ p3_diag_counters_arg = str(
     ARGUMENTS.pop("p3_diag_counters", os.environ.get("GODOTTSX_P3_DIAG_COUNTERS", "0"))
 ).strip().lower()
 p3_diag_counters_val = 1 if p3_diag_counters_arg in ("1", "yes", "true", "on") else 0
+coloc_qjs_numeric_emit_arg = str(
+    ARGUMENTS.pop("coloc_qjs_numeric_emit", os.environ.get("GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT", "0"))
+).strip().lower()
+coloc_qjs_numeric_emit_val = 1 if coloc_qjs_numeric_emit_arg in ("1", "yes", "true", "on") else 0
 obj_dir = os.path.join(out_dir, "obj")
 os.makedirs(obj_dir, exist_ok=True)
 
@@ -777,6 +781,7 @@ qjs_typed_env.Append(
     CPPDEFINES=[
         ("QJS_DISABLE_PARSER", 1),
         ("GODOTTSX_COLOCATED_QJS_FAST_PATH", coloc_qjs_fast_path_val),
+        ("GODOTTSX_COLOCATED_QJS_NUMERIC_EMIT", coloc_qjs_numeric_emit_val),
     ]
 )
 runtime_objs.extend(
