@@ -337,6 +337,66 @@ class NodeABehaviour extends GodotBehaviour {
       });
     } else if (mode === "redefineA") {
       console.log("early_tamper_report:" + JSON.stringify(earlyReport));
+      // V8-PERFRAME/R2 §1.2: Pin listenSignal callback 'this' semantics under direct-connect optimization:
+      //   1. First registration of a regular function connects directly -> V8 native callable binds this === globalThis.
+      //   2. Arrow function preserves lexical this === behaviourInstance.
+      //   3. Duplicate registration of the same regular function on the same (target, signal) falls back to wrapper
+      //      -> strict-mode wrapper invokes with this === undefined, and independent unsubscribes work cleanly.
+      const selfBehaviour = this;
+      const fnThisTrace = [];
+      const arrowThisTrace = [];
+      const regularFn = function (a, b) {
+        fnThisTrace.push({
+          isGlobal: this === globalThis,
+          isUndefined: this === undefined,
+          a: Number(a),
+          b: Number(b),
+        });
+      };
+      const unsubFirst = this.listenSignal(control, "this_probe", regularFn);
+      const unsubArrow = this.listenSignal(control, "this_probe", (a, b) => {
+        arrowThisTrace.push({
+          isBehaviour: this === selfBehaviour,
+          a: Number(a),
+          b: Number(b),
+        });
+      });
+      control.emitSignal("this_probe", 11, 22);
+      const afterFirstEmit = {
+        fnCount: fnThisTrace.length,
+        firstIsGlobal: fnThisTrace[0] ? fnThisTrace[0].isGlobal : false,
+        firstArgsOk: Boolean(fnThisTrace[0] && fnThisTrace[0].a === 11 && fnThisTrace[0].b === 22),
+        arrowCount: arrowThisTrace.length,
+        arrowIsBehaviour: arrowThisTrace[0] ? arrowThisTrace[0].isBehaviour : false,
+        arrowArgsOk: Boolean(arrowThisTrace[0] && arrowThisTrace[0].a === 11 && arrowThisTrace[0].b === 22),
+      };
+      const unsubDup = this.listenSignal(control, "this_probe", regularFn);
+      fnThisTrace.length = 0;
+      control.emitSignal("this_probe", 33, 44);
+      const afterDupEmit = {
+        fnCount: fnThisTrace.length,
+        firstIsGlobal: fnThisTrace[0] ? fnThisTrace[0].isGlobal : false,
+        dupIsUndefined: fnThisTrace[1] ? fnThisTrace[1].isUndefined : false,
+      };
+      unsubDup();
+      fnThisTrace.length = 0;
+      control.emitSignal("this_probe", 55, 66);
+      const afterUnsubDup = {
+        fnCount: fnThisTrace.length,
+        remainingIsGlobal: fnThisTrace[0] ? fnThisTrace[0].isGlobal : false,
+      };
+      unsubFirst();
+      unsubArrow();
+      fnThisTrace.length = 0;
+      arrowThisTrace.length = 0;
+      control.emitSignal("this_probe", 77, 88);
+      console.log("listen_signal_this_report:" + JSON.stringify({
+        afterFirstEmit,
+        afterDupEmit,
+        afterUnsubDup,
+        afterUnsubAllFnCount: fnThisTrace.length,
+        afterUnsubAllArrowCount: arrowThisTrace.length,
+      }));
     }
   }
 
@@ -675,6 +735,7 @@ func _run() -> void:
 	control_relay.add_user_signal("cross_from_b")
 	control_relay.add_user_signal("attempt_mutate_cross_a")
 	control_relay.add_user_signal("gdscript_free_idle_a2")
+	control_relay.add_user_signal("this_probe")
 	control_relay.connect("attempt_mutate_cross_a", Callable(self, "_on_attempt_mutate_cross_a"))
 	control_relay.connect("gdscript_free_idle_a2", Callable(self, "_on_gdscript_free_idle_a2"))
 	main.add_child(control_relay)
@@ -698,6 +759,7 @@ func _run() -> void:
 	await _frames(4)
 
 	var early_report := _find_console_json(cross_runtime_a, "early_tamper_report:")
+	var listen_signal_this_report := _find_console_json(cross_runtime_a, "listen_signal_this_report:")
 
 	# Trigger 1.4(2) __godottsxNativeBehaviourHost redefinition after hotUpd1 is active
 	node_redefine_a.set_meta("install_proxy_host", true)
@@ -853,6 +915,7 @@ func _run() -> void:
 
 	var final_report := {
 		"earlyTamper": early_report,
+		"listenSignalThis": listen_signal_this_report,
 		"redefineHost": state_after_proxy,
 		"crossSignal": cross_report,
 		"freeIdleA": {
@@ -1243,6 +1306,24 @@ async function main() {
       }
       if (headlessReport.tamperHostProto?.hostProtoFrozenAfterFailedLock !== false) {
         failures.push({ item: `1.4(3B) [${variantLabel}] Tampered GodotJsBehaviourHost.prototype must not be frozen before identity check`, actual: headlessReport.tamperHostProto });
+      }
+      const lst = headlessReport.listenSignalThis || {};
+      if (
+        lst.afterFirstEmit?.fnCount !== 1 ||
+        lst.afterFirstEmit?.firstIsGlobal !== true ||
+        lst.afterFirstEmit?.firstArgsOk !== true ||
+        lst.afterFirstEmit?.arrowCount !== 1 ||
+        lst.afterFirstEmit?.arrowIsBehaviour !== true ||
+        lst.afterFirstEmit?.arrowArgsOk !== true ||
+        lst.afterDupEmit?.fnCount !== 2 ||
+        lst.afterDupEmit?.firstIsGlobal !== true ||
+        lst.afterDupEmit?.dupIsUndefined !== true ||
+        lst.afterUnsubDup?.fnCount !== 1 ||
+        lst.afterUnsubDup?.remainingIsGlobal !== true ||
+        lst.afterUnsubAllFnCount !== 0 ||
+        lst.afterUnsubAllArrowCount !== 0
+      ) {
+        failures.push({ item: `R2-1.2 [${variantLabel}] listenSignal callback this semantics (regular fn -> globalThis, arrow -> lexical, duplicate fallback -> undefined)`, actual: lst });
       }
     }
   }
