@@ -900,7 +900,7 @@ bool run_direct_dictionary_cell_roundtrip(GodotTSXVariantCellStore &store) {
 }
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
 std::atomic<int> g_live_godottsx_runtime_count{0};
-std::atomic<GodotTSXRuntime *> g_single_canonical_runtime{nullptr};
+auto &g_single_canonical_runtime = GodotTSXRuntime::s_single_canonical_runtime;
 uint64_t g_single_canonical_runtime_id = 0;
 constexpr size_t LIVE_RUNTIME_SLOTS_CAPACITY = 8;
 std::atomic<const GodotTSXRuntime *> g_live_runtime_slots[LIVE_RUNTIME_SLOTS_CAPACITY] = {};
@@ -6356,67 +6356,6 @@ _NO_INLINE_ void GodotTSXRuntime::finish_fused_clean_delta_variant_flush_cold(
   diagnostic["methodId"] = static_cast<int64_t>(method_id);
   record_runtime_diagnostic(diagnostic);
   sample_runtime_memory();
-}
-#if defined(_MSC_VER)
-#pragma code_seg()
-#endif
-
-#if defined(_MSC_VER)
-#pragma code_seg(".text$zp")
-#endif
-bool GodotTSXRuntime::try_dispatch_script_instance_delta_fused_fast(
-    GodotTSXRuntime *runtime,
-    void *cached_fast_rec,
-    uint32_t method_id,
-    double delta,
-    bool &out_dispatched_in_call) {
-  if (runtime == nullptr || cached_fast_rec == nullptr) {
-    return false;
-  }
-  if (g_single_canonical_runtime.load(std::memory_order_acquire) != runtime &&
-      !is_live_runtime_ptr(runtime)) {
-    return false;
-  }
-  auto *cand = static_cast<FastNativeScriptRecord *>(cached_fast_rec);
-  if (cand->owner_runtime != runtime || !cand->active_in_map ||
-      cand->generation_epoch != runtime->fast_records_epoch || !cand->plain_source_lines ||
-      !runtime->initialized || !runtime->bundle_loaded ||
-      runtime->active_runtime_backend != &runtime->v8_backend ||
-      runtime->cached_is_host_js_dispatcher || runtime->has_debug_breakpoints ||
-      runtime->debugger_paused || runtime->debug_step_mode ||
-      runtime->v8_backend.is_debug_hook_enabled() ||
-      runtime->v8_backend.has_cdp_ws_client_fast()) {
-    return false;
-  }
-  out_dispatched_in_call = true;
-  const int fused_res = runtime->v8_backend.try_dispatch_fused_clean_delta_turn_fast(
-      cand->typed_class_id,
-      cand->typed_object_handle,
-      method_id,
-      delta,
-      cand->v8_slot_hint,
-      runtime,
-      cand,
-      &GodotTSXRuntime::complete_fused_delta_non_trivial_outcome_cold);
-  if (fused_res <= 0) {
-    out_dispatched_in_call = false;
-    return false;
-  }
-  if (fused_res == 1) {
-    if (runtime->typed_binding_registry.variant_cells().flush_release_queue_at_safepoint() !=
-        JSB_VARIANT_CELL_OK) {
-      runtime->finish_fused_clean_delta_variant_flush_cold(cand, method_id, delta);
-      return true;
-    }
-    runtime->dispatch_count += 1;
-    if (const uint32_t clean_seq = runtime->v8_backend.peek_memory_sample_seq();
-        clean_seq != 0 && clean_seq == runtime->last_memory_sample_seq) {
-      runtime->memory_sample_count += 1;
-    } else {
-      runtime->sample_runtime_memory();
-    }
-  }
-  return true;
 }
 #if defined(_MSC_VER)
 #pragma code_seg()

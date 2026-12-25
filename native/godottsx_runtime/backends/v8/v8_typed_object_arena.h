@@ -991,7 +991,9 @@ public:
   _FORCE_INLINE_ void begin_js_turn_on_owner_thread_fast() noexcept {
     if (V8_UNLIKELY(disposed || js_turn_depth == UINT32_MAX)) return;
     if (V8_LIKELY(js_turn_depth == 0)) {
-      node_state_journal_pressure_retry_allowed = true;
+      if (V8_UNLIKELY(!node_state_journal_pressure_retry_allowed)) {
+        node_state_journal_pressure_retry_allowed = true;
+      }
       if (V8_UNLIKELY(js_turn_serial == UINT64_MAX)) js_turn_serial = 1;
       else js_turn_serial += 1;
     }

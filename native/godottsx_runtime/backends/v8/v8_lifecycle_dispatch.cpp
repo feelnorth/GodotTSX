@@ -2060,7 +2060,7 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
 
   ScopedV8RuntimeEntry entry(this);
   v8::HandleScope turn_hs(v8_isolate);
-  if (fn_local.IsEmpty()) fn_local = selected_global_fn->Get(v8_isolate);
+  if (V8_UNLIKELY(fn_local.IsEmpty())) fn_local = selected_global_fn->Get(v8_isolate);
   v8::TryCatch try_catch(v8_isolate);
 
   struct OuterTurnGuard {
@@ -2080,7 +2080,7 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
   if (V8_UNLIKELY(saved_dbg_slot != -1)) dispatch->pending_debug_state_slot = -1;
   if (V8_UNLIKELY(saved_dbg_method != 0u)) dispatch->pending_debug_state_method = 0u;
   guard->epoch_words[5] = (matched_slot_idx << 8) | (method_id | 16u);
-  guard->delta_word[0] = delta != 0.0 ? delta : 0.0;
+  guard->delta_word[0] = delta + 0.0;
 
   v8::Local<v8::Value> call_result;
   bool invoked = false;

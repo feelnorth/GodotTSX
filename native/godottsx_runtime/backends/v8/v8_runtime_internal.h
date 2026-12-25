@@ -210,12 +210,12 @@ private:
 
 class ScopedV8RuntimeEntry final {
 public:
-  explicit ScopedV8RuntimeEntry(const V8Runtime *rt) noexcept : rt_(rt) {
+  _FORCE_INLINE_ explicit ScopedV8RuntimeEntry(const V8Runtime *rt) noexcept : rt_(rt) {
     if (rt_ != nullptr) rt_->begin_v8_runtime_entry_fast();
   }
   ScopedV8RuntimeEntry(const ScopedV8RuntimeEntry &) = delete;
   ScopedV8RuntimeEntry &operator=(const ScopedV8RuntimeEntry &) = delete;
-  ~ScopedV8RuntimeEntry() {
+  _FORCE_INLINE_ ~ScopedV8RuntimeEntry() {
     if (rt_ != nullptr) rt_->end_v8_runtime_entry_fast();
   }
 

@@ -96,7 +96,8 @@ public:
       uint32_t ascii_handle_len = 0,
       void *known_owner_record_hint = nullptr);
   void *try_prebind_borrowed_node_owner_fast(Object *owner_object, uint32_t typed_class_id);
-  static bool try_dispatch_script_instance_delta_fused_fast(
+  static inline std::atomic<GodotTSXRuntime *> s_single_canonical_runtime{nullptr};
+  _FORCE_INLINE_ static bool try_dispatch_script_instance_delta_fused_fast(
       GodotTSXRuntime *cached_runtime_ptr,
       void *cached_fast_rec,
       uint32_t method_id,
@@ -862,5 +863,62 @@ private:
   void wipe_staged_protected_modules() noexcept;
   std::vector<GodotTSXProtectedModuleEntry> staged_protected_modules;
 };
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+_FORCE_INLINE_ bool GodotTSXRuntime::try_dispatch_script_instance_delta_fused_fast(
+    GodotTSXRuntime *runtime,
+    void *cached_fast_rec,
+    uint32_t method_id,
+    double delta,
+    bool &out_dispatched_in_call) {
+  if (runtime == nullptr || cached_fast_rec == nullptr) [[unlikely]] {
+    return false;
+  }
+  if (s_single_canonical_runtime.load(std::memory_order_acquire) != runtime &&
+      !is_live_runtime_ptr(runtime)) [[unlikely]] {
+    return false;
+  }
+  auto *cand = static_cast<FastNativeScriptRecord *>(cached_fast_rec);
+  if (cand->owner_runtime != runtime || !cand->active_in_map ||
+      cand->generation_epoch != runtime->fast_records_epoch || !cand->plain_source_lines ||
+      !runtime->initialized || !runtime->bundle_loaded ||
+      runtime->active_runtime_backend != &runtime->v8_backend ||
+      runtime->cached_is_host_js_dispatcher || runtime->has_debug_breakpoints ||
+      runtime->debugger_paused || runtime->debug_step_mode ||
+      runtime->v8_backend.is_debug_hook_enabled() ||
+      runtime->v8_backend.has_cdp_ws_client_fast()) [[unlikely]] {
+    return false;
+  }
+  out_dispatched_in_call = true;
+  const int fused_res = runtime->v8_backend.try_dispatch_fused_clean_delta_turn_fast(
+      cand->typed_class_id,
+      cand->typed_object_handle,
+      method_id,
+      delta,
+      cand->v8_slot_hint,
+      runtime,
+      cand,
+      &GodotTSXRuntime::complete_fused_delta_non_trivial_outcome_cold);
+  if (fused_res <= 0) [[unlikely]] {
+    out_dispatched_in_call = false;
+    return false;
+  }
+  if (fused_res == 1) [[likely]] {
+    if (runtime->typed_binding_registry.variant_cells().flush_release_queue_at_safepoint() !=
+        JSB_VARIANT_CELL_OK) [[unlikely]] {
+      runtime->finish_fused_clean_delta_variant_flush_cold(cand, method_id, delta);
+      return true;
+    }
+    runtime->dispatch_count += 1;
+    if (const uint32_t clean_seq = runtime->v8_backend.peek_memory_sample_seq();
+        clean_seq != 0 && clean_seq == runtime->last_memory_sample_seq) [[likely]] {
+      runtime->memory_sample_count += 1;
+    } else {
+      runtime->sample_runtime_memory();
+    }
+  }
+  return true;
+}
+#endif
 
 } // namespace godot

@@ -661,7 +661,7 @@ _NO_INLINE_ void call_func_slow_cold(GodotTSXScriptInstance *instance, const Str
 #endif
 void call_func(GodotTSXScriptInstance *instance, const StringName *name, const Variant **args, GDExtensionInt argument_count, Variant *ret,
     GDExtensionCallError *error) {
-  if (instance == nullptr || name == nullptr) {
+  if (instance == nullptr || name == nullptr) [[unlikely]] {
     if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) {
       clear_non_nil_variant_cold(ret);
     }
@@ -672,6 +672,39 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
   }
 
   const GodotTSXScriptLanguage *lang = GodotTSXScriptLanguage::get_singleton();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+  if (instance->native_aot_vtable == nullptr &&
+      argument_count == 1 && args != nullptr && args[0] != nullptr && lang != nullptr) [[likely]] {
+    const bool is_proc = sn_raw_eq(*name, lang->sn_process);
+    const bool is_phys = !is_proc && sn_raw_eq(*name, lang->sn_physics_process);
+    if (is_proc || is_phys) [[likely]] {
+      const bool ok = is_proc ? instance->metadata.has_process_hook : instance->metadata.has_physics_process_hook;
+      if (ok && (!instance->is_editor || instance->metadata.is_tool) &&
+          instance->runtime_record_registered && instance->owner_node != nullptr &&
+          static_cast<uint64_t>(instance->runtime_object_id) != 0 &&
+          instance->cached_runtime_ptr != nullptr && instance->cached_fast_record != nullptr) [[likely]] {
+        const uint8_t *arg_ptr = static_cast<const uint8_t *>(args[0]->_native_ptr());
+        if (*reinterpret_cast<const uint32_t *>(arg_ptr) == Variant::FLOAT) [[likely]] {
+          const double delta = *reinterpret_cast<const double *>(arg_ptr + 8);
+          bool &disp_flag = is_proc ? instance->dispatched_process_in_call : instance->dispatched_physics_process_in_call;
+          if (GodotTSXRuntime::try_dispatch_script_instance_delta_fused_fast(
+                  instance->cached_runtime_ptr,
+                  instance->cached_fast_record,
+                  is_proc ? 2u : 3u,
+                  delta,
+                  disp_flag)) [[likely]] {
+            if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) [[unlikely]] {
+              clear_non_nil_variant_cold(ret);
+            }
+            if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
+            return;
+          }
+        }
+      }
+    }
+  }
+#endif
+
   if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) {
     if (godottsx_is_shipping_security_tripped()) {
       if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
@@ -736,38 +769,6 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
     return;
   }
 
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  if (instance->native_aot_vtable == nullptr &&
-      argument_count == 1 && args != nullptr && args[0] != nullptr && lang != nullptr) {
-    const bool is_proc = sn_raw_eq(*name, lang->sn_process);
-    const bool is_phys = !is_proc && sn_raw_eq(*name, lang->sn_physics_process);
-    if (is_proc || is_phys) {
-      const bool ok = is_proc ? instance->metadata.has_process_hook : instance->metadata.has_physics_process_hook;
-      if (ok && (!instance->is_editor || instance->metadata.is_tool) &&
-          instance->runtime_record_registered && instance->owner_node != nullptr &&
-          static_cast<uint64_t>(instance->runtime_object_id) != 0 &&
-          instance->cached_runtime_ptr != nullptr && instance->cached_fast_record != nullptr) {
-        const uint8_t *arg_ptr = static_cast<const uint8_t *>(args[0]->_native_ptr());
-        if (*reinterpret_cast<const uint32_t *>(arg_ptr) == Variant::FLOAT) {
-          const double delta = *reinterpret_cast<const double *>(arg_ptr + 8);
-          bool &disp_flag = is_proc ? instance->dispatched_process_in_call : instance->dispatched_physics_process_in_call;
-          if (GodotTSXRuntime::try_dispatch_script_instance_delta_fused_fast(
-                  instance->cached_runtime_ptr,
-                  instance->cached_fast_record,
-                  is_proc ? 2u : 3u,
-                  delta,
-                  disp_flag)) {
-            if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) {
-              clear_non_nil_variant_cold(ret);
-            }
-            if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
-            return;
-          }
-        }
-      }
-    }
-  }
-#endif
   call_func_slow_cold(instance, name, args, argument_count, ret, error);
 }
 #if defined(_MSC_VER)
