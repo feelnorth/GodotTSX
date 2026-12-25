@@ -8139,6 +8139,15 @@ function collectV8FastScalarProperties(
 // read-only getters proven in engine C++ source to perform zero GDVIRTUAL calls,
 // zero virtual dispatch, zero locks, zero memory allocations, zero script calls,
 // zero notifications, and zero signal emissions. Default is false.
+//
+// Allowed error-reporting macros before the single `return` statement:
+//   ERR_READ_THREAD_GUARD_V, ERR_THREAD_GUARD_V, ERR_FAIL_COND_V,
+//   ERR_FAIL_COND_V_MSG, ERR_FAIL_NULL_V_MSG
+// These macros only log errors and return a fallback value; no script error
+// callback is registered in this runtime, so they cannot reenter JS. Any newly
+// added entry must consist solely of zero or more of these allowed macros
+// followed by a single `return <expr>;` statement (enforced by
+// tests/godot-typed-binding-generator-regression.cjs).
 const AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS = Object.freeze(
   new Map(Object.entries(require("./audited-godot-462-effect-free-scalar-getters.json"))),
 );

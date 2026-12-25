@@ -366,6 +366,103 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const ALLOWED_AUDITED_GETTER_ERROR_MACROS = new Set([
+  "ERR_READ_THREAD_GUARD_V",
+  "ERR_THREAD_GUARD_V",
+  "ERR_FAIL_COND_V",
+  "ERR_FAIL_COND_V_MSG",
+  "ERR_FAIL_NULL_V_MSG",
+]);
+
+// Frozen set of 6 pre-R2 multi-reference hand-audited getters whose bodies use
+// internal helper/branch paths verified by multi-range citations. Every other
+// entry (including all newly added entries) must strictly consist of zero or
+// more allowed error macros followed by a single `return <expr>;` statement.
+const LEGACY_MULTI_STATEMENT_AUDITED_GETTERS = new Set([
+  "Node.get_child_count",
+  "Node.get_index",
+  "Node.get_physics_process_delta_time",
+  "Node.get_process_delta_time",
+  "Node2D.get_rotation",
+  "Node2D.get_skew",
+]);
+
+function stripCppComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+}
+
+function splitTopLevelCppStatements(body) {
+  const statements = [];
+  let current = "";
+  let parenDepth = 0;
+  let braceDepth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < body.length; i += 1) {
+    const ch = body[i];
+    if (inString) {
+      current += ch;
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === "\"") inString = false;
+      continue;
+    }
+    if (ch === "\"") {
+      inString = true;
+      current += ch;
+      continue;
+    }
+    if (ch === "(") parenDepth += 1;
+    else if (ch === ")") parenDepth -= 1;
+    else if (ch === "{") braceDepth += 1;
+    else if (ch === "}") braceDepth -= 1;
+    if (ch === ";" && parenDepth === 0 && braceDepth === 0) {
+      const trimmed = current.trim();
+      if (trimmed) statements.push(trimmed);
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  const tail = current.trim();
+  if (tail) statements.push(tail);
+  return statements;
+}
+
+function verifyAuditedGetterBodyShape(key, sliceText) {
+  if (LEGACY_MULTI_STATEMENT_AUDITED_GETTERS.has(key)) return;
+  const openBrace = sliceText.indexOf("{");
+  const closeBrace = sliceText.lastIndexOf("}");
+  assert.ok(
+    openBrace >= 0 && closeBrace > openBrace,
+    `Audited getter ${key} body braces not found in cited range:\n${sliceText}`,
+  );
+  const body = stripCppComments(sliceText.slice(openBrace + 1, closeBrace)).trim();
+  const statements = splitTopLevelCppStatements(body);
+  assert.ok(
+    statements.length >= 1,
+    `Audited getter ${key} body is empty:\n${sliceText}`,
+  );
+  const lastStmt = statements[statements.length - 1];
+  assert.match(
+    lastStmt,
+    /^return\b/,
+    `Audited getter ${key} final statement must be a single return, got: ${lastStmt}`,
+  );
+  assert.ok(
+    !/[{}]/.test(lastStmt) && !/\b(if|for|while|switch|do)\b/.test(lastStmt),
+    `Audited getter ${key} return statement contains disallowed control flow: ${lastStmt}`,
+  );
+  for (let i = 0; i < statements.length - 1; i += 1) {
+    const stmt = statements[i];
+    const macroMatch = /^([A-Z0-9_]+)\s*\([\s\S]*\)$/.exec(stmt);
+    assert.ok(
+      macroMatch && ALLOWED_AUDITED_GETTER_ERROR_MACROS.has(macroMatch[1]),
+      `Audited getter ${key} contains disallowed statement before return: ${stmt}`,
+    );
+  }
+}
+
 function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec, fileCache) {
   const dotIdx = key.indexOf(".");
   assert.ok(dotIdx > 0, `Invalid audited getter key: ${key}`);
@@ -432,6 +529,7 @@ function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec, fileCache) {
     matched,
     `Audited getter ${key} definition (${className}::${methodName}() or bound C++ alias) not found in ${firstRef}:\n${sliceText}`,
   );
+  verifyAuditedGetterBodyShape(key, sliceText);
 }
 
 {
@@ -448,9 +546,46 @@ function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec, fileCache) {
     /AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS[\s\S]{0,160}audited-godot-462-effect-free-scalar-getters\.json/,
     "Generator must load AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS from audited-godot-462-effect-free-scalar-getters.json",
   );
+  for (const macroName of ALLOWED_AUDITED_GETTER_ERROR_MACROS) {
+    assert.ok(
+      genSource.includes(macroName),
+      `Generator documentation for AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS must explicitly list allowed macro ${macroName}`,
+    );
+  }
   const auditTable = JSON.parse(fs.readFileSync(auditJsonPath, "utf8"));
   const entries = Object.entries(auditTable);
   assert.ok(entries.length >= 20, `Unexpected audited getter count: ${entries.length}`);
+  // Negative controls for audited getter body-shape verification (run even without Godot source checkout).
+  assert.doesNotThrow(
+    () => verifyAuditedGetterBodyShape(
+      "Synthetic.ok_getter",
+      "int Synthetic::ok_getter() const { ERR_READ_THREAD_GUARD_V(0); return value; }",
+    ),
+  );
+  assert.throws(
+    () => verifyAuditedGetterBodyShape(
+      "Synthetic.bad_macro",
+      "int Synthetic::bad_macro() const { WARN_PRINT(\"x\"); return value; }",
+    ),
+    { code: "ERR_ASSERTION" },
+    "Disallowed error/warn macro before return must be rejected",
+  );
+  assert.throws(
+    () => verifyAuditedGetterBodyShape(
+      "Synthetic.extra_stmt",
+      "int Synthetic::extra_stmt() const { mutate(); return value; }",
+    ),
+    { code: "ERR_ASSERTION" },
+    "Extra non-macro statement before return must be rejected",
+  );
+  assert.throws(
+    () => verifyAuditedGetterBodyShape(
+      "Synthetic.branch_stmt",
+      "int Synthetic::branch_stmt() const { if (flag) { return 1; } return 0; }",
+    ),
+    { code: "ERR_ASSERTION" },
+    "Branch statement in newly audited getter must be rejected",
+  );
   if (!fs.existsSync(godotSrcRoot)) {
     console.log("已跳过：未找到 .tools/godot-4.6.2-src，跳过 AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS 源码行号核对。");
   } else {
