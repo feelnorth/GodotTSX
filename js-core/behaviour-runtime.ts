@@ -512,6 +512,46 @@ function runBehaviourCleanups(instance: object): void {
   }
 }
 
+const activeDirectSignalCallbacks = new WeakMap<object, Map<string, Set<Function>>>();
+
+function acquireDirectSignalListener<TArgs extends unknown[]>(
+  targetObj: object,
+  signalName: string,
+  callback: (...args: TArgs) => void,
+  alreadyConnectedExternally: boolean,
+): { listener: (...args: unknown[]) => void; release: (() => void) | null } {
+  if (!alreadyConnectedExternally && typeof callback === "function") {
+    let bySig = activeDirectSignalCallbacks.get(targetObj);
+    if (!bySig) {
+      bySig = new Map<string, Set<Function>>();
+      activeDirectSignalCallbacks.set(targetObj, bySig);
+    }
+    let cbs = bySig.get(signalName);
+    if (!cbs) {
+      cbs = new Set<Function>();
+      bySig.set(signalName, cbs);
+    }
+    if (!cbs.has(callback)) {
+      cbs.add(callback);
+      const trackedBySig = bySig;
+      const trackedCbs = cbs;
+      return {
+        listener: callback as unknown as (...args: unknown[]) => void,
+        release: () => {
+          trackedCbs.delete(callback);
+          if (trackedCbs.size === 0) {
+            trackedBySig.delete(signalName);
+          }
+        },
+      };
+    }
+  }
+  return {
+    listener: (...args: unknown[]) => callback(...(args as TArgs)),
+    release: null,
+  };
+}
+
 export class GodotBehaviour<
   TNode = GodotObjectRef,
   TSignals extends Record<string, readonly unknown[]> = Record<string, readonly unknown[]>,
@@ -596,17 +636,36 @@ export class GodotBehaviour<
     ) as {
       connect?: (sig: string, cb: (...a: unknown[]) => void) => unknown;
       disconnect?: (sig: string, cb: (...a: unknown[]) => void) => unknown;
+      isConnected?: (sig: string, cb: (...a: unknown[]) => void) => boolean;
     } | null | undefined;
-    const wrapped = (...args: unknown[]) => callback(...(args as TArgs));
     if (rawTarget && typeof rawTarget.connect === "function") {
-      rawTarget.connect(signalName, wrapped);
+      let alreadyConnected = false;
+      if (typeof rawTarget.isConnected === "function") {
+        try {
+          alreadyConnected = Boolean(rawTarget.isConnected(signalName, callback as unknown as (...a: unknown[]) => void));
+        } catch {
+          alreadyConnected = false;
+        }
+      }
+      const { listener, release } = acquireDirectSignalListener(rawTarget, signalName, callback, alreadyConnected);
+      let connectResult: unknown;
+      try {
+        connectResult = rawTarget.connect(signalName, listener);
+      } catch (err) {
+        if (release) release();
+        throw err;
+      }
+      if (typeof connectResult === "number" && connectResult !== 0 && release) {
+        release();
+      }
       let disconnected = false;
       const off = () => {
         if (disconnected) return;
         disconnected = true;
+        if (release) release();
         if (typeof rawTarget.disconnect === "function") {
           try {
-            rawTarget.disconnect(signalName, wrapped);
+            rawTarget.disconnect(signalName, listener);
           } catch {
             // target may already be freed
           }
@@ -615,6 +674,7 @@ export class GodotBehaviour<
       registerBehaviourCleanup(this, off);
       return off;
     }
+    const wrapped = (...args: unknown[]) => callback(...(args as TArgs));
     // Web / 小游戏 Typed ABI v2：优先走强类型生成的 connect<PascalSignal>() 方法（如 connectTimeout / connectBodyEntered）
     if (target && typeof target === "object") {
       const pascal = String(signalName).replace(/(^|_)([a-z0-9])/g, (_, __, ch: string) => ch.toUpperCase());
