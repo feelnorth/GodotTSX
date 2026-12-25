@@ -74,8 +74,8 @@ int generated_godot_typed_class_compatibility(uint32_t class_id, uint32_t ancest
 inline constexpr uint32_t kGeneratedTypedClassMaxId = 100912u;
 inline constexpr size_t kGeneratedTypedClassCount = 944u;
 inline constexpr size_t kGeneratedTypedClassWordCount = 15u;
-extern const std::array<int16_t, kGeneratedTypedClassMaxId + 1> kGeneratedTypedClassCompactIndices;
-extern const uint64_t kGeneratedTypedClassAncestorBits[kGeneratedTypedClassCount][kGeneratedTypedClassWordCount];
+extern constinit const std::array<int16_t, kGeneratedTypedClassMaxId + 1> kGeneratedTypedClassCompactIndices;
+extern constinit const uint64_t kGeneratedTypedClassAncestorBits[kGeneratedTypedClassCount][kGeneratedTypedClassWordCount];
 inline int generated_godot_typed_class_compatibility_inline(uint32_t class_id, uint32_t ancestor_class_id) noexcept {
   if (class_id > kGeneratedTypedClassMaxId || ancestor_class_id > kGeneratedTypedClassMaxId) return -1;
   const int class_index = int(kGeneratedTypedClassCompactIndices[class_id]);

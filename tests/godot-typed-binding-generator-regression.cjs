@@ -83,7 +83,8 @@ assert.match(cppBindings, /Node \*typed_ret = static_cast<Node \*>\(ret\)/);
 assert.match(cppBindings, /target->set\(StringName\("position"\), property_value\)/);
 assert.match(cppBindings, /target->add_child\(node\)/);
 assert.match(cppBindings, /generated_godot_typed_class_compatibility/);
-assert.match(cppBindings, /kGeneratedTypedClassAncestorBits/);
+assert.match(cppBindings, /extern constinit const std::array<int16_t, kGeneratedTypedClassMaxId \+ 1> kGeneratedTypedClassCompactIndices =/);
+assert.match(cppBindings, /extern constinit const uint64_t kGeneratedTypedClassAncestorBits\[kGeneratedTypedClassCount\]\[kGeneratedTypedClassWordCount\] =/);
 assert.match(cppBindings, /generated_typed_class_compact_indices/);
 assert.match(cppBindings, /generated_godot_typed_parent_class_id/);
 assert.match(
