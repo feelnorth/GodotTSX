@@ -1692,8 +1692,8 @@ bool read_v8_number(v8::Local<v8::Context> context, v8::Local<v8::Value> value, 
   return true;
 }
 
-struct alignas(64) V8FunctionCallableState {
-  // Hot is_valid() / call() fields packed into Cache Line 0 (bytes 0..63).
+struct V8FunctionCallableState {
+  // Hot is_valid() / call() fields packed into first 62 bytes (natural stride, avoids 256B power-of-2 L2 aliasing).
   v8::Isolate *isolate = nullptr;
   V8TypedObjectArena *arena = nullptr;
   GodotTSXTypedBindingRegistry *registry = nullptr;
@@ -2292,8 +2292,8 @@ public:
       used_current_context = true;
       v8::HandleScope handle_scope(isolate);
       ScopedExternalCallableEntry ext_entry_guard(state_arena);
-      if (discard_return_value && p_argcount >= 0 && p_argcount <= 2) {
-        call_succeeded = invoke_discard_small_fast(
+      if (p_argcount >= 0 && p_argcount <= 2) {
+        call_succeeded = invoke_small_fast(
             isolate,
             pcache->local_context,
             registry,
@@ -2301,7 +2301,9 @@ public:
             pcache->global_value,
             pcache,
             p_arguments,
-            p_argcount);
+            p_argcount,
+            discard_return_value,
+            r_return_value);
       } else {
         call_succeeded = invoke_function(
             isolate,
@@ -2345,11 +2347,11 @@ public:
             : V8TypedObjectArena::from_isolate(isolate);
         ScopedExternalCallableEntry ext_entry_guard(active_js_turn ? nullptr : callable_arena);
 #if GODOTTSX_NATIVE_CALL_SPEED
-        if (discard_return_value && p_argcount >= 0 && p_argcount <= 2) {
+        if (p_argcount >= 0 && p_argcount <= 2) {
           const v8::Local<v8::Value> recv = preloaded_global.IsEmpty()
               ? v8::Local<v8::Value>(current_context->Global())
               : preloaded_global;
-          call_succeeded = invoke_discard_small_fast(
+          call_succeeded = invoke_small_fast(
               isolate,
               current_context,
               registry,
@@ -2357,7 +2359,9 @@ public:
               recv,
               matched_pcache,
               p_arguments,
-              p_argcount);
+              p_argcount,
+              discard_return_value,
+              r_return_value);
         } else {
           call_succeeded = invoke_function(
               isolate,
@@ -2505,7 +2509,25 @@ private:
     return variant_to_v8_value(isolate, context, registry, *arg);
   }
 
-  static _FORCE_INLINE_ bool invoke_discard_small_fast(
+#if defined(_MSC_VER)
+  __declspec(code_seg(".text$zz"))
+#elif defined(__GNUC__) || defined(__clang__)
+  __attribute__((cold))
+#endif
+  static _NO_INLINE_ void convert_callable_return_value_cold(
+      v8::Isolate *isolate,
+      v8::Local<v8::Context> context,
+      GodotTSXTypedBindingRegistry *registry,
+      v8::Local<v8::Value> result,
+      Variant &return_value) {
+    Variant converted_result;
+    if (v8_value_to_variant_slow_path(
+            isolate, context, registry, result, converted_result)) {
+      return_value = converted_result;
+    }
+  }
+
+  static _FORCE_INLINE_ bool invoke_small_fast(
       v8::Isolate *isolate,
       v8::Local<v8::Context> context,
       GodotTSXTypedBindingRegistry *registry,
@@ -2513,25 +2535,41 @@ private:
       v8::Local<v8::Value> recv,
       const V8PersistentCallableFastCache *pcache,
       const Variant **arguments,
-      int argument_count) {
+      int argument_count,
+      bool discard_return_value,
+      Variant &return_value) {
+    v8::Local<v8::Value> result;
+    bool succeeded = false;
     if (argument_count == 0) {
       v8::TryCatch try_catch(isolate);
-      return !function->Call(context, recv, 0, nullptr).IsEmpty();
-    }
-    if (argument_count == 1) {
+      succeeded = function->Call(context, recv, 0, nullptr).ToLocal(&result);
+    } else if (argument_count == 1) {
       v8::Local<v8::Value> arg0 = convert_small_callable_arg(
           isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr, pcache);
       v8::TryCatch try_catch(isolate);
-      return !function->Call(context, recv, 1, &arg0).IsEmpty();
+      succeeded = function->Call(context, recv, 1, &arg0).ToLocal(&result);
+    } else {
+      v8::Local<v8::Value> argv2[2] = {
+          convert_small_callable_arg(
+              isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr, pcache),
+          convert_small_callable_arg(
+              isolate, context, registry, arguments != nullptr ? arguments[1] : nullptr, pcache),
+      };
+      v8::TryCatch try_catch(isolate);
+      succeeded = function->Call(context, recv, 2, argv2).ToLocal(&result);
     }
-    v8::Local<v8::Value> argv2[2] = {
-        convert_small_callable_arg(
-            isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr, pcache),
-        convert_small_callable_arg(
-            isolate, context, registry, arguments != nullptr ? arguments[1] : nullptr, pcache),
-    };
-    v8::TryCatch try_catch(isolate);
-    return !function->Call(context, recv, 2, argv2).IsEmpty();
+    if (V8_LIKELY(succeeded) && !discard_return_value) {
+      if (V8_LIKELY(result->IsNullOrUndefined())) {
+        // Preserve copy-clear order if reentrant JS mutated return_value via alias.
+        if (V8_UNLIKELY(*reinterpret_cast<const uint32_t *>(return_value._native_ptr()) != 0)) {
+          const Variant nil_result;
+          return_value = nil_result;
+        }
+      } else {
+        convert_callable_return_value_cold(isolate, context, registry, result, return_value);
+      }
+    }
+    return succeeded;
   }
 #else
   static _FORCE_INLINE_ v8::Local<v8::Value> convert_small_callable_arg(
