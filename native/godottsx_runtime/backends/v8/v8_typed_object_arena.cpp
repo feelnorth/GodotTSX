@@ -4411,6 +4411,9 @@ bool V8TypedObjectArena::drain_ref_transition_queue_at_safepoint(
   while (record != nullptr) {
     if (!owns_record_address(record)) {
       rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+#if defined(GODOTTSX_HAS_V8_SAFEPOINT_WORK_EPOCH)
+      v8_note_safepoint_work_mutation();
+#endif
       return false;
     }
     V8TypedObjectRecord *next =
@@ -4510,6 +4513,9 @@ bool V8TypedObjectArena::drain_ref_transition_queue_at_safepoint(
       ref_transition_drain_count += delta;
     } else if (!valid) {
       rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+#if defined(GODOTTSX_HAS_V8_SAFEPOINT_WORK_EPOCH)
+      v8_note_safepoint_work_mutation();
+#endif
     }
     record->queued_for_ref_transition.store(false, std::memory_order_release);
     const uint64_t after =
@@ -4520,7 +4526,12 @@ bool V8TypedObjectArena::drain_ref_transition_queue_at_safepoint(
       // either this owner or the producer keeps the next queue pin, never neither.
       if (!retiring) {
         valid = set_refcounted_wrapper_external_reference_on_owner_thread(record, true);
-        if (!valid) rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+        if (!valid) {
+          rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+#if defined(GODOTTSX_HAS_V8_SAFEPOINT_WORK_EPOCH)
+          v8_note_safepoint_work_mutation();
+#endif
+        }
       }
       enqueue_ref_transition(record);
     }
