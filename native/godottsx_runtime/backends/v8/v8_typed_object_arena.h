@@ -322,13 +322,7 @@ struct V8TypedObjectRecord {
 #if GODOTTSX_NATIVE_CALL_SPEED
   uint32_t arena_slot_ordinal = 0;
   std::atomic<uint32_t> invocation_lease_count{0};
-  V8TypedObjectRecord *node_state_journal_previous = nullptr;
-  V8TypedObjectRecord *node_state_journal_next = nullptr;
-  uint32_t node_state_journal_runtime_id = 0;
-  uint32_t node_state_journal_generation = 0;
-  uint64_t node_state_journal_last_flush_serial = 0;
-  bool node_state_journal_queued = false;
-  bool node_state_journal_pinned = false;
+  // Keep turn-pin fields packed within a single cache line (instead of straddling CL2/CL3).
   V8TypedObjectRecord *receiver_turn_pin_previous = nullptr;
   V8TypedObjectRecord *receiver_turn_pin_next = nullptr;
   uint32_t receiver_turn_pin_runtime_id = 0;
@@ -338,6 +332,13 @@ struct V8TypedObjectRecord {
   // receiver uses an invocation lease. A receiver seen again in the same JS
   // turn may enter the bounded pin cache for reuse.
   uint64_t receiver_turn_seen_serial = 0;
+  V8TypedObjectRecord *node_state_journal_previous = nullptr;
+  V8TypedObjectRecord *node_state_journal_next = nullptr;
+  uint32_t node_state_journal_runtime_id = 0;
+  uint32_t node_state_journal_generation = 0;
+  uint64_t node_state_journal_last_flush_serial = 0;
+  bool node_state_journal_queued = false;
+  bool node_state_journal_pinned = false;
   uint64_t mt_verified_unbind_token = 0;
 #endif
   std::atomic<bool> engine_object_host_binding_active{false};
@@ -815,6 +816,26 @@ public:
       GodotTSXEngineObjectV1 &out_engine_ptr,
       GodotTSXTypedBindingRegistry *&out_registry,
       uint32_t &out_class_id) const noexcept;
+  _FORCE_INLINE_ bool resolve_fast_api_receiver_direct_with_record(
+      void *fast_locator,
+      uint32_t generation,
+      V8TypedObjectRecord *&out_record,
+      GodotTSXEngineObjectV1 &out_engine_ptr,
+      GodotTSXTypedBindingRegistry *&out_registry,
+      uint32_t &out_class_id,
+      uint32_t &out_epoch) const noexcept;
+  _FORCE_INLINE_ bool pin_admitted_fast_api_receiver_for_js_turn(
+      V8TypedObjectRecord *record,
+      uint32_t captured_epoch,
+      uint32_t captured_generation) noexcept;
+  _FORCE_INLINE_ bool post_call_session_valid_on_owner_thread_fast(
+      uint32_t captured_epoch) const noexcept {
+#if GODOTTSX_ENABLE_TEST_PROBES
+    callback_context_validation_count += 1;
+#endif
+    return !disposed && registry != nullptr && !runtime_epoch_exhausted &&
+        captured_epoch != 0 && captured_epoch == arena_runtime_id;
+  }
 #if GODOTTSX_ENABLE_TEST_PROBES
   void note_fast_api_direct_receiver_resolved_for_test(bool count_address_proof) const noexcept {
     if (count_address_proof) {
@@ -962,7 +983,25 @@ public:
     if (!is_owner_thread() || js_turn_depth == 0) return;
     js_turn_depth -= 1;
     if (js_turn_depth == 0 && receiver_turn_pin_head != nullptr) {
-      release_receiver_turn_pins_at_outermost_turn();
+      V8TypedObjectRecord *record = receiver_turn_pin_head;
+      if (V8_LIKELY(record->receiver_turn_pin_next == nullptr)) {
+        receiver_turn_pin_head = nullptr;
+        if (receiver_turn_pin_count > 0) receiver_turn_pin_count -= 1;
+        record->receiver_turn_pin_previous = nullptr;
+        record->receiver_turn_pin_next = nullptr;
+        record->receiver_turn_pin_runtime_id = 0;
+        record->receiver_turn_pin_generation = 0;
+        record->receiver_turn_pin_queued = false;
+        receiver_turn_pin_cleanup_needed = false;
+#if GODOTTSX_ENABLE_TEST_PROBES
+        receiver_turn_pin_release_count += 1;
+#endif
+        if (V8_UNLIKELY(record->finalization_complete && record->recycle_requested)) {
+          try_recycle_record_on_owner_thread(record);
+        }
+      } else {
+        release_receiver_turn_pins_at_outermost_turn();
+      }
     }
   }
   _FORCE_INLINE_ bool js_turn_journal_active_fast() const noexcept {
@@ -2300,12 +2339,14 @@ _FORCE_INLINE_ bool V8TypedObjectArena::resolve_trusted_record_pointer_after_cal
   return true;
 }
 
-_FORCE_INLINE_ bool V8TypedObjectArena::resolve_fast_api_receiver_direct(
+_FORCE_INLINE_ bool V8TypedObjectArena::resolve_fast_api_receiver_direct_with_record(
     void *fast_locator,
     uint32_t generation,
+    V8TypedObjectRecord *&out_record,
     GodotTSXEngineObjectV1 &out_engine_ptr,
     GodotTSXTypedBindingRegistry *&out_registry,
-    uint32_t &out_class_id) const noexcept {
+    uint32_t &out_class_id,
+    uint32_t &out_epoch) const noexcept {
   // Reject foreign threads before reading mutable session epoch or page vector.
   if (V8_UNLIKELY(!is_owner_thread() || disposed || generation_exhausted)) {
     return false;
@@ -2313,11 +2354,12 @@ _FORCE_INLINE_ bool V8TypedObjectArena::resolve_fast_api_receiver_direct(
   if (V8_UNLIKELY(generation == 0 || generation > kV8TypedReceiverTokenMaxValue)) {
     return false;
   }
+  const uint32_t current_epoch = arena_runtime_id;
   const uintptr_t encoded = reinterpret_cast<uintptr_t>(fast_locator);
   const uintptr_t alignment_mask = kV8TypedReceiverTokenAlignment - 1;
   V8TypedObjectRecord *record = nullptr;
   if (V8_LIKELY((encoded & alignment_mask) == 2)) {
-    if (V8_UNLIKELY(uint32_t(encoded >> 32) != arena_runtime_id)) return false;
+    if (V8_UNLIKELY(uint32_t(encoded >> 32) != current_epoch)) return false;
     const uintptr_t ordinal = uint32_t(encoded) >> kV8TypedReceiverTokenAlignmentShift;
     if (V8_UNLIKELY(ordinal == 0)) return false;
     const uintptr_t index = ordinal - 1;
@@ -2336,7 +2378,7 @@ _FORCE_INLINE_ bool V8TypedObjectArena::resolve_fast_api_receiver_direct(
   }
   if (V8_UNLIKELY(!record->active || record->opaque.arena != this ||
       record->opaque.registry != registry || registry == nullptr ||
-      record->opaque.runtime_id != arena_runtime_id ||
+      record->opaque.runtime_id != current_epoch ||
       record->opaque.generation != generation ||
       record->opaque.owner_record != record ||
       record->native_destroyed.load(std::memory_order_acquire) ||
@@ -2345,9 +2387,63 @@ _FORCE_INLINE_ bool V8TypedObjectArena::resolve_fast_api_receiver_direct(
       record->opaque.engine_object_ptr == nullptr)) {
     return false;
   }
+  out_record = record;
   out_engine_ptr = record->opaque.engine_object_ptr;
   out_registry = record->opaque.registry;
   out_class_id = record->opaque.class_id;
+  out_epoch = current_epoch;
+  return true;
+}
+
+_FORCE_INLINE_ bool V8TypedObjectArena::resolve_fast_api_receiver_direct(
+    void *fast_locator,
+    uint32_t generation,
+    GodotTSXEngineObjectV1 &out_engine_ptr,
+    GodotTSXTypedBindingRegistry *&out_registry,
+    uint32_t &out_class_id) const noexcept {
+  V8TypedObjectRecord *unused_record = nullptr;
+  uint32_t unused_epoch = 0;
+  return resolve_fast_api_receiver_direct_with_record(
+      fast_locator, generation, unused_record, out_engine_ptr, out_registry, out_class_id, unused_epoch);
+}
+
+_FORCE_INLINE_ bool V8TypedObjectArena::pin_admitted_fast_api_receiver_for_js_turn(
+    V8TypedObjectRecord *record,
+    uint32_t captured_epoch,
+    uint32_t captured_generation) noexcept {
+  // Called immediately after resolve_fast_api_receiver_direct_with_record proved
+  // owner thread, !disposed, page ownership, active, epoch, generation, and
+  // !native_destroyed. Keep finalization_complete, js_turn_depth, and 64-cap checks.
+  if (V8_UNLIKELY(js_turn_depth == 0 || record->finalization_complete ||
+      captured_epoch == 0 || captured_generation == 0)) {
+    return false;
+  }
+  if (record->receiver_turn_pin_queued) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+    receiver_turn_pin_reuse_count += 1;
+#endif
+    return record->receiver_turn_pin_runtime_id == captured_epoch &&
+        record->receiver_turn_pin_generation == captured_generation;
+  }
+  if (V8_UNLIKELY(receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX)) {
+    return false;
+  }
+  record->receiver_turn_pin_runtime_id = captured_epoch;
+  record->receiver_turn_pin_generation = captured_generation;
+  record->receiver_turn_pin_previous = nullptr;
+  record->receiver_turn_pin_next = receiver_turn_pin_head;
+  if (receiver_turn_pin_head != nullptr) {
+    receiver_turn_pin_head->receiver_turn_pin_previous = record;
+  }
+  receiver_turn_pin_head = record;
+  record->receiver_turn_pin_queued = true;
+  receiver_turn_pin_count += 1;
+#if GODOTTSX_ENABLE_TEST_PROBES
+  receiver_turn_pin_acquire_count += 1;
+  if (receiver_turn_pin_count > receiver_turn_pin_peak_count) {
+    receiver_turn_pin_peak_count = receiver_turn_pin_count;
+  }
+#endif
   return true;
 }
 #endif

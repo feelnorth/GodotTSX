@@ -3245,7 +3245,9 @@ void V8TypedObjectArena::release_receiver_turn_pins_at_outermost_turn() {
 #endif
     // A record freed while pinned can already have recycle_requested set, but
     // the existing recycle gate rejects it until the turn pin is released.
-    try_recycle_record_on_owner_thread(record);
+    if (V8_UNLIKELY(record->finalization_complete && record->recycle_requested)) {
+      try_recycle_record_on_owner_thread(record);
+    }
   }
   receiver_turn_pin_cleanup_needed = false;
 }

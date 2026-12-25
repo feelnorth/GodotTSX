@@ -16081,12 +16081,15 @@ _NO_INLINE_ V8TypedScalarConversionResult convert_v8_fast_property_scalar_cold(
 #endif
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
-_FORCE_INLINE_ bool try_resolve_v8_fast_api_receiver_direct(
+_FORCE_INLINE_ bool try_resolve_v8_fast_api_receiver_direct_with_record(
     V8TypedObjectArena *arena,
     v8::Local<v8::Object> receiver,
+    V8TypedObjectRecord *&out_record,
     GodotTSXEngineObjectV1 &out_engine_ptr,
     GodotTSXTypedBindingRegistry *&out_registry,
-    uint32_t &out_class_id) noexcept {
+    uint32_t &out_class_id,
+    uint32_t &out_epoch,
+    uint32_t &out_generation) noexcept {
   if (V8_UNLIKELY(g_fast_v8_api_object_layout_state.load(std::memory_order_relaxed) != 1)) {
     return false;
   }
@@ -16126,12 +16129,33 @@ _FORCE_INLINE_ bool try_resolve_v8_fast_api_receiver_direct(
   if (V8_UNLIKELY(smi <= 0)) {
     return false;
   }
-  return arena->resolve_fast_api_receiver_direct(
-      fast_locator,
-      static_cast<uint32_t>(smi),
-      out_engine_ptr,
-      out_registry,
-      out_class_id);
+  const uint32_t generation = static_cast<uint32_t>(smi);
+  if (!arena->resolve_fast_api_receiver_direct_with_record(
+          fast_locator,
+          generation,
+          out_record,
+          out_engine_ptr,
+          out_registry,
+          out_class_id,
+          out_epoch)) {
+    return false;
+  }
+  out_generation = generation;
+  return true;
+}
+
+_FORCE_INLINE_ bool try_resolve_v8_fast_api_receiver_direct(
+    V8TypedObjectArena *arena,
+    v8::Local<v8::Object> receiver,
+    GodotTSXEngineObjectV1 &out_engine_ptr,
+    GodotTSXTypedBindingRegistry *&out_registry,
+    uint32_t &out_class_id) noexcept {
+  V8TypedObjectRecord *unused_record = nullptr;
+  uint32_t unused_epoch = 0;
+  uint32_t unused_generation = 0;
+  return try_resolve_v8_fast_api_receiver_direct_with_record(
+      arena, receiver, unused_record, out_engine_ptr, out_registry,
+      out_class_id, unused_epoch, unused_generation);
 }
 #endif
 
@@ -19224,22 +19248,40 @@ bool dispatch_v8_generated_zero_arg_bool_method(
   if (V8_UNLIKELY(isolate == nullptr)) isolate = v8::Isolate::GetCurrent();
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
-  if (V8_LIKELY(audited_effect_free_getter && pre_resolved_ptrcall != nullptr &&
+  if (V8_LIKELY(pre_resolved_ptrcall != nullptr &&
                 arena != nullptr && direct_thunk != nullptr &&
                 declaring_class_id != 0 && !receiver.IsEmpty())) {
+    V8TypedObjectRecord *fast_record = nullptr;
     GodotTSXEngineObjectV1 fast_engine_ptr = nullptr;
     GodotTSXTypedBindingRegistry *fast_registry = nullptr;
     uint32_t fast_class_id = 0;
-    if (V8_LIKELY(try_resolve_v8_fast_api_receiver_direct(
-            arena, receiver, fast_engine_ptr, fast_registry, fast_class_id) &&
+    uint32_t fast_epoch = 0;
+    uint32_t fast_generation = 0;
+    if (V8_LIKELY(try_resolve_v8_fast_api_receiver_direct_with_record(
+            arena, receiver, fast_record, fast_engine_ptr, fast_registry,
+            fast_class_id, fast_epoch, fast_generation) &&
         (fast_class_id == declaring_class_id ||
-         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1))) {
+         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1) &&
+        (audited_effect_free_getter ||
+         arena->pin_admitted_fast_api_receiver_for_js_turn(
+             fast_record, fast_epoch, fast_generation)))) {
       uint8_t raw_result = 0;
       gdextension_interface::object_method_bind_ptrcall(
           reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
           fast_engine_ptr,
           reinterpret_cast<const GDExtensionConstTypePtr *>(default_arguments),
           &raw_result);
+      if (!audited_effect_free_getter &&
+          V8_UNLIKELY(!arena->post_call_session_valid_on_owner_thread_fast(fast_epoch))) {
+        report_v8_fast_api_method_rejection(
+            isolate, receiver, v8::Local<v8::Value>(),
+            V8FastApiRejectionKind::OBJECT_DISPOSED,
+            "Typed Godot receiver became invalid after scalar dispatch.");
+#if GODOTTSX_ENABLE_TEST_PROBES
+        arena->note_fast_api_method_result(false);
+#endif
+        return false;
+      }
       fast_registry->note_v8_method_plan_dispatch();
 #if GODOTTSX_ENABLE_TEST_PROBES
       arena->note_fast_api_direct_receiver_resolved_for_test(true);
@@ -19405,22 +19447,40 @@ int64_t dispatch_v8_generated_zero_arg_int_method(
   if (V8_UNLIKELY(isolate == nullptr)) isolate = v8::Isolate::GetCurrent();
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
-  if (V8_LIKELY(audited_effect_free_getter && pre_resolved_ptrcall != nullptr &&
+  if (V8_LIKELY(pre_resolved_ptrcall != nullptr &&
                 arena != nullptr && direct_thunk != nullptr &&
                 declaring_class_id != 0 && !receiver.IsEmpty())) {
+    V8TypedObjectRecord *fast_record = nullptr;
     GodotTSXEngineObjectV1 fast_engine_ptr = nullptr;
     GodotTSXTypedBindingRegistry *fast_registry = nullptr;
     uint32_t fast_class_id = 0;
-    if (V8_LIKELY(try_resolve_v8_fast_api_receiver_direct(
-            arena, receiver, fast_engine_ptr, fast_registry, fast_class_id) &&
+    uint32_t fast_epoch = 0;
+    uint32_t fast_generation = 0;
+    if (V8_LIKELY(try_resolve_v8_fast_api_receiver_direct_with_record(
+            arena, receiver, fast_record, fast_engine_ptr, fast_registry,
+            fast_class_id, fast_epoch, fast_generation) &&
         (fast_class_id == declaring_class_id ||
-         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1))) {
+         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1) &&
+        (audited_effect_free_getter ||
+         arena->pin_admitted_fast_api_receiver_for_js_turn(
+             fast_record, fast_epoch, fast_generation)))) {
       int64_t result = 0;
       gdextension_interface::object_method_bind_ptrcall(
           reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
           fast_engine_ptr,
           reinterpret_cast<const GDExtensionConstTypePtr *>(default_arguments),
           &result);
+      if (!audited_effect_free_getter &&
+          V8_UNLIKELY(!arena->post_call_session_valid_on_owner_thread_fast(fast_epoch))) {
+        report_v8_fast_api_method_rejection(
+            isolate, receiver, v8::Local<v8::Value>(),
+            V8FastApiRejectionKind::OBJECT_DISPOSED,
+            "Typed Godot receiver became invalid after scalar dispatch.");
+#if GODOTTSX_ENABLE_TEST_PROBES
+        arena->note_fast_api_method_result(false);
+#endif
+        return 0;
+      }
       fast_registry->note_v8_method_plan_dispatch();
 #if GODOTTSX_ENABLE_TEST_PROBES
       arena->note_fast_api_direct_receiver_resolved_for_test(true);
@@ -19584,22 +19644,40 @@ double dispatch_v8_generated_zero_arg_float_method(
   if (V8_UNLIKELY(isolate == nullptr)) isolate = v8::Isolate::GetCurrent();
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
-  if (V8_LIKELY(audited_effect_free_getter && pre_resolved_ptrcall != nullptr &&
+  if (V8_LIKELY(pre_resolved_ptrcall != nullptr &&
                 arena != nullptr && direct_thunk != nullptr &&
                 declaring_class_id != 0 && !receiver.IsEmpty())) {
+    V8TypedObjectRecord *fast_record = nullptr;
     GodotTSXEngineObjectV1 fast_engine_ptr = nullptr;
     GodotTSXTypedBindingRegistry *fast_registry = nullptr;
     uint32_t fast_class_id = 0;
-    if (V8_LIKELY(try_resolve_v8_fast_api_receiver_direct(
-            arena, receiver, fast_engine_ptr, fast_registry, fast_class_id) &&
+    uint32_t fast_epoch = 0;
+    uint32_t fast_generation = 0;
+    if (V8_LIKELY(try_resolve_v8_fast_api_receiver_direct_with_record(
+            arena, receiver, fast_record, fast_engine_ptr, fast_registry,
+            fast_class_id, fast_epoch, fast_generation) &&
         (fast_class_id == declaring_class_id ||
-         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1))) {
+         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1) &&
+        (audited_effect_free_getter ||
+         arena->pin_admitted_fast_api_receiver_for_js_turn(
+             fast_record, fast_epoch, fast_generation)))) {
       double result = 0.0;
       gdextension_interface::object_method_bind_ptrcall(
           reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
           fast_engine_ptr,
           reinterpret_cast<const GDExtensionConstTypePtr *>(default_arguments),
           &result);
+      if (!audited_effect_free_getter &&
+          V8_UNLIKELY(!arena->post_call_session_valid_on_owner_thread_fast(fast_epoch))) {
+        report_v8_fast_api_method_rejection(
+            isolate, receiver, v8::Local<v8::Value>(),
+            V8FastApiRejectionKind::OBJECT_DISPOSED,
+            "Typed Godot receiver became invalid after scalar dispatch.");
+#if GODOTTSX_ENABLE_TEST_PROBES
+        arena->note_fast_api_method_result(false);
+#endif
+        return 0.0;
+      }
       fast_registry->note_v8_method_plan_dispatch();
 #if GODOTTSX_ENABLE_TEST_PROBES
       arena->note_fast_api_direct_receiver_resolved_for_test(true);
