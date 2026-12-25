@@ -1498,6 +1498,20 @@ public:
   // No insertion on a miss. Never use across getters or arbitrary ptrcalls.
   const StringName *borrow_cached_string_name_for_immediate_copy(
       v8::Local<v8::String> value);
+  _FORCE_INLINE_ const StringName *borrow_cached_string_name_mru_fast(
+      v8::Local<v8::String> value) const noexcept {
+#if GODOTTSX_ENABLE_TEST_PROBES
+    (void)value;
+    return nullptr;
+#else
+    if (V8_UNLIKELY(!is_owner_thread() || disposed || isolate == nullptr ||
+                    value.IsEmpty() || string_name_cache_lru.empty())) {
+      return nullptr;
+    }
+    const StringNameCacheEntry &mru = string_name_cache_lru.back();
+    return mru.key == value ? &mru.value : nullptr;
+#endif
+  }
   const String *find_string_input(v8::Local<v8::String> value, int hash);
   void store_string_input(
       v8::Local<v8::String> independent_key, int hash, const String &decoded);

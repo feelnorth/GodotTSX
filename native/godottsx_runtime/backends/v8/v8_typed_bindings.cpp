@@ -105,6 +105,15 @@
 
 namespace godot {
 
+#if GODOTTSX_PUBLIC_GDEXTENSION
+namespace godottsx_public_typed {
+const void *find_resolved_vararg_method_binding(
+    const char *class_name,
+    const char *method_name,
+    uint32_t signature);
+}
+#endif
+
 #if defined(GODOTTSX_WITH_V8) && GODOTTSX_ENABLE_TEST_PROBES
 // Test-boundary interposition only: the real Host/session/object are unchanged.
 // All hooks run after the real owner-thread Host operation has returned.
@@ -1303,6 +1312,14 @@ V8TypedConstructorData *own_v8_constructor_data(
     uint32_t class_id,
     const char *class_name,
     GodotTSXGeneratedDirectConstructor direct_constructor = nullptr);
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
+void record_v8_vararg_method_name_zq(
+    v8::Isolate *isolate,
+    uint32_t declaring_class_id,
+    uint32_t method_id,
+    const char *godot_name) noexcept;
+#endif
+
 V8DirectTypedMethodData *get_v8_direct_method_data(
     uint32_t declaring_class_id,
     uint32_t method_id,
@@ -6427,6 +6444,23 @@ struct V8ArenaFastValueCache {
   const RequiredObjectFastPlanEntry *mru_required_object_plan_0 = nullptr;
   const RequiredObjectFastPlanEntry *mru_required_object_plan_1 = nullptr;
   std::array<RequiredObjectFastPlanEntry, kRequiredObjectFastPlanSlots> required_object_fast_plans{};
+  struct FixedVarargStringNameCacheEntry {
+    const void *direct_thunk = nullptr;
+    const void *raw_method_bind = nullptr;
+    uint32_t declaring_class_id = 0;
+    bool returns_int = false;
+  };
+  struct VarargMethodNameEntry {
+    uint32_t declaring_class_id = 0;
+    uint32_t method_id = 0;
+    const char *godot_name = nullptr;
+  };
+  static constexpr size_t kFixedVarargSnCacheSlots = 4u;
+  static constexpr size_t kVarargMethodNameSlots = 32u;
+  std::array<FixedVarargStringNameCacheEntry, kFixedVarargSnCacheSlots> fixed_vararg_sn_cache{};
+  uint8_t fixed_vararg_sn_count = 0;
+  std::array<VarargMethodNameEntry, kVarargMethodNameSlots> vararg_method_names{};
+  uint8_t vararg_method_name_count = 0;
 #endif
 
   void reset_all() {
@@ -6492,6 +6526,10 @@ struct V8ArenaFastValueCache {
     mru_required_object_plan_0 = nullptr;
     mru_required_object_plan_1 = nullptr;
     required_object_fast_plans.fill(RequiredObjectFastPlanEntry{});
+    fixed_vararg_sn_cache.fill(FixedVarargStringNameCacheEntry{});
+    fixed_vararg_sn_count = 0;
+    vararg_method_names.fill(VarargMethodNameEntry{});
+    vararg_method_name_count = 0;
 #endif
   }
 };
@@ -9404,6 +9442,14 @@ void register_v8_required_object_fast_plan(
     const V8DirectTypedMethodData *data) noexcept;
 #endif
 
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
+void record_v8_vararg_method_name_zq(
+    v8::Isolate *isolate,
+    uint32_t declaring_class_id,
+    uint32_t method_id,
+    const char *godot_name) noexcept;
+#endif
+
 V8DirectTypedMethodData *get_v8_direct_method_data(
     uint32_t declaring_class_id,
     uint32_t method_id,
@@ -10148,6 +10194,12 @@ bool configure_v8_typed_constructor_prototype(
           context->ok = false;
           return;
         }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
+        if (info.is_vararg && info.godot_name != nullptr) {
+          record_v8_vararg_method_name_zq(
+              context->isolate, info.declaring_class_id, info.method_id, info.godot_name);
+        }
+#endif
 #if GODOTTSX_NATIVE_CALL_SPEED
         configure_v8_direct_zero_arg_scalar_method(
             data, info.declaring_class_id, info.method_id);
@@ -10502,6 +10554,12 @@ bool configure_v8_typed_prototype_template(
           context->ok = false;
           return;
         }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
+        if (info.is_vararg && info.godot_name != nullptr) {
+          record_v8_vararg_method_name_zq(
+              context->isolate, info.declaring_class_id, info.method_id, info.godot_name);
+        }
+#endif
         configure_v8_direct_zero_arg_scalar_method(
             data, info.declaring_class_id, info.method_id);
         configure_v8_direct_single_scalar_arg_void_method(
@@ -10838,6 +10896,12 @@ bool configure_v8_typed_object_template(
           context->ok = false;
           return;
         }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
+        if (info.is_vararg && info.godot_name != nullptr) {
+          record_v8_vararg_method_name_zq(
+              context->isolate, info.declaring_class_id, info.method_id, info.godot_name);
+        }
+#endif
 #if GODOTTSX_NATIVE_CALL_SPEED
         configure_v8_direct_zero_arg_scalar_method(
             data, info.declaring_class_id, info.method_id);
@@ -20472,6 +20536,203 @@ V8NativePrimitiveFastCallResult finish_v8_direct_object_return_call_fast(
   return V8NativePrimitiveFastCallResult::COMPLETED;
 }
 
+#if GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL
+_NO_INLINE_ void record_v8_vararg_method_name_zq(
+    v8::Isolate *isolate,
+    uint32_t declaring_class_id,
+    uint32_t method_id,
+    const char *godot_name) noexcept {
+  if (isolate == nullptr || declaring_class_id == 0 || method_id == 0 ||
+      godot_name == nullptr) {
+    return;
+  }
+  V8TypedObjectArena *const arena = V8TypedObjectArena::from_isolate(isolate);
+  if (arena == nullptr) return;
+  V8ArenaFastValueCache *const fv = get_or_create_v8_arena_fast_value_cache(arena);
+  if (fv == nullptr) return;
+  for (uint8_t i = 0; i < fv->vararg_method_name_count; ++i) {
+    if (fv->vararg_method_names[i].declaring_class_id == declaring_class_id &&
+        fv->vararg_method_names[i].method_id == method_id) {
+      return;
+    }
+  }
+  if (fv->vararg_method_name_count < V8ArenaFastValueCache::kVarargMethodNameSlots) {
+    fv->vararg_method_names[fv->vararg_method_name_count++] = {
+        declaring_class_id, method_id, godot_name};
+  }
+}
+
+_NO_INLINE_ void cache_v8_fixed_vararg_sn_binding_zq(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    uint32_t declaring_class_id,
+    const void *direct_thunk,
+    bool returns_int) noexcept {
+  if (direct_thunk == nullptr || declaring_class_id == 0 ||
+      godottsx_engine_typed_host() != godottsx_public_typed_api()) {
+    return;
+  }
+  v8::Isolate *const isolate = args.GetIsolate();
+  V8TypedObjectArena *const arena = V8TypedObjectArena::from_isolate(isolate);
+  if (arena == nullptr) return;
+  V8ArenaFastValueCache *const fv = get_or_create_v8_arena_fast_value_cache(arena);
+  if (fv == nullptr) return;
+  for (uint8_t i = 0; i < fv->fixed_vararg_sn_count; ++i) {
+    if (fv->fixed_vararg_sn_cache[i].direct_thunk == direct_thunk &&
+        fv->fixed_vararg_sn_cache[i].declaring_class_id == declaring_class_id &&
+        fv->fixed_vararg_sn_cache[i].returns_int == returns_int) {
+      return;
+    }
+  }
+  if (fv->fixed_vararg_sn_count >= V8ArenaFastValueCache::kFixedVarargSnCacheSlots) {
+    return;
+  }
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  void *raw_dispatch = nullptr;
+  void *raw_epoch = nullptr;
+  if (!try_read_v8_api_object_two_aligned_pointers_fast(
+          args.Data(), raw_dispatch, raw_epoch)) {
+    return;
+  }
+  uint32_t captured_epoch = 0;
+  if (!decode_v8_typed_receiver_uint32(raw_epoch, captured_epoch) ||
+      !arena->registered_method_callback_epoch_valid(captured_epoch) ||
+      raw_dispatch == nullptr) {
+    return;
+  }
+  const auto *dispatch =
+      static_cast<const V8DirectTypedMethodDispatchData *>(raw_dispatch);
+  if (dispatch->method == nullptr) return;
+  const char *godot_name = nullptr;
+  for (uint8_t i = 0; i < fv->vararg_method_name_count; ++i) {
+    if (fv->vararg_method_names[i].declaring_class_id == dispatch->method->declaring_class_id &&
+        fv->vararg_method_names[i].method_id == dispatch->method->method_id) {
+      godot_name = fv->vararg_method_names[i].godot_name;
+      break;
+    }
+  }
+  if (godot_name == nullptr) return;
+  const V8TypedConstructorData *ctor =
+      arena->find_constructor_data(declaring_class_id);
+  if (ctor == nullptr || ctor->class_name.empty()) return;
+  const void *raw_mb = godottsx_public_typed::find_resolved_vararg_method_binding(
+      ctor->class_name.c_str(),
+      godot_name,
+      returns_int
+          ? GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_INT
+          : GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_VOID);
+  if (raw_mb == nullptr) return;
+  fv->fixed_vararg_sn_cache[fv->fixed_vararg_sn_count++] = {
+      direct_thunk, raw_mb, declaring_class_id, returns_int};
+#else
+  (void)args;
+#endif
+}
+
+_NO_INLINE_ bool try_dispatch_v8_fixed_vararg_string_name_fast_zq(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    uint32_t declaring_class_id,
+    const void *direct_thunk,
+    bool returns_int) {
+  if (V8_UNLIKELY(direct_thunk == nullptr || declaring_class_id == 0 ||
+                  args.Length() != 1)) {
+    return false;
+  }
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const v8::Local<v8::Value> arg0_val = args[0];
+  if (V8_UNLIKELY(arg0_val.IsEmpty())) return false;
+  const v8::internal::Address raw_arg0 =
+      v8::internal::ValueHelper::ValueAsAddress(*arg0_val);
+  if (V8_UNLIKELY(!v8::internal::Internals::HasHeapObjectTag(raw_arg0) ||
+                  v8::internal::Internals::GetInstanceType(raw_arg0) >=
+                      v8::internal::Internals::kFirstNonstringType)) {
+    return false;
+  }
+#else
+  const v8::Local<v8::Value> arg0_val = args[0];
+  if (V8_UNLIKELY(arg0_val.IsEmpty() || !arg0_val->IsString())) return false;
+#endif
+  v8::Isolate *const isolate = args.GetIsolate();
+  V8TypedObjectArena *const arena = V8TypedObjectArena::from_isolate(isolate);
+  if (V8_UNLIKELY(arena == nullptr)) return false;
+  V8ArenaFastValueCache *const fv = get_or_create_v8_arena_fast_value_cache(arena);
+  if (V8_UNLIKELY(fv == nullptr || fv->fixed_vararg_sn_count == 0)) return false;
+  const void *raw_mb = nullptr;
+  const auto &e0 = fv->fixed_vararg_sn_cache[0];
+  if (V8_LIKELY(e0.direct_thunk == direct_thunk &&
+                e0.declaring_class_id == declaring_class_id &&
+                e0.returns_int == returns_int)) {
+    raw_mb = e0.raw_method_bind;
+  } else {
+    for (uint8_t i = 1; i < fv->fixed_vararg_sn_count; ++i) {
+      const auto &e = fv->fixed_vararg_sn_cache[i];
+      if (e.direct_thunk == direct_thunk &&
+          e.declaring_class_id == declaring_class_id &&
+          e.returns_int == returns_int) {
+        raw_mb = e.raw_method_bind;
+        break;
+      }
+    }
+  }
+  if (V8_UNLIKELY(raw_mb == nullptr)) return false;
+  const StringName *const borrowed_sn =
+      arena->borrow_cached_string_name_mru_fast(arg0_val.As<v8::String>());
+  if (V8_UNLIKELY(borrowed_sn == nullptr)) return false;
+
+  V8TypedObjectRecord *fast_record = nullptr;
+  GodotTSXEngineObjectV1 fast_engine_ptr = nullptr;
+  GodotTSXTypedBindingRegistry *fast_registry = nullptr;
+  uint32_t fast_class_id = 0;
+  uint32_t fast_epoch = 0;
+  uint32_t fast_generation = 0;
+  if (V8_UNLIKELY(!try_resolve_v8_fast_api_receiver_direct_with_record(
+          arena,
+          args.This(),
+          fast_record,
+          fast_engine_ptr,
+          fast_registry,
+          fast_class_id,
+          fast_epoch,
+          fast_generation))) {
+    return false;
+  }
+  if (V8_UNLIKELY(fast_class_id != declaring_class_id)) {
+    const int compat = generated_godot_typed_class_compatibility_inline(
+        fast_class_id, declaring_class_id);
+    if (V8_UNLIKELY(compat == 0 ||
+                    (compat < 0 &&
+                     !fast_registry->is_typed_class_compatible(
+                         fast_class_id, declaring_class_id)))) {
+      return false;
+    }
+  }
+  const Variant arg0_variant(*borrowed_sn);
+  const GDExtensionConstVariantPtr var_args[1] = { arg0_variant._native_ptr() };
+  Variant ret_variant;
+  GDExtensionCallError call_error{};
+  gdextension_interface::object_method_bind_call(
+      reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(raw_mb)),
+      fast_engine_ptr,
+      var_args,
+      1,
+      ret_variant._native_ptr(),
+      &call_error);
+  fast_registry->note_generated_method_dispatch();
+  if (returns_int) {
+    const int64_t int_result =
+        V8_LIKELY(ret_variant.get_type() == Variant::INT)
+            ? *VariantInternal::get_int(&ret_variant)
+            : int64_t(ret_variant);
+    if (V8_LIKELY(int_result >= int64_t(std::numeric_limits<int32_t>::min()) &&
+                  int_result <= int64_t(std::numeric_limits<int32_t>::max()))) {
+      args.GetReturnValue().Set(static_cast<int32_t>(int_result));
+    } else {
+      args.GetReturnValue().Set(v8::Number::New(isolate, double(int_result)));
+    }
+  }
+  return true;
+}
+#endif
+
 #if defined(_MSC_VER)
 #pragma code_seg(pop)
 #endif
@@ -20825,6 +21086,12 @@ void dispatch_v8_generated_fixed_vararg_string_name_void_method(
     const v8::FunctionCallbackInfo<v8::Value> &args,
     uint32_t declaring_class_id,
     GodotTSXTypedDirectRawArgsVoidMethodThunk direct_thunk) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
+  if (V8_LIKELY(try_dispatch_v8_fixed_vararg_string_name_fast_zq(
+          args, declaring_class_id, reinterpret_cast<const void *>(direct_thunk), false))) {
+    return;
+  }
+#endif
   V8FunctionCallbackHandleScope handle_scope(args);
   ValidatedV8TypedReceiver receiver;
   GodotTSXValidatedScalarCall validated;
@@ -20846,6 +21113,10 @@ void dispatch_v8_generated_fixed_vararg_string_name_void_method(
     v8_direct_typed_method_call(args);
     return;
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
+  cache_v8_fixed_vararg_sn_binding_zq(
+      args, declaring_class_id, reinterpret_cast<const void *>(direct_thunk), false);
+#endif
   receiver.registry->note_generated_method_dispatch();
 }
 
@@ -20853,6 +21124,12 @@ void dispatch_v8_generated_fixed_vararg_string_name_int_method(
     const v8::FunctionCallbackInfo<v8::Value> &args,
     uint32_t declaring_class_id,
     GodotTSXTypedDirectRawArgsScalarMethodThunk direct_thunk) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
+  if (V8_LIKELY(try_dispatch_v8_fixed_vararg_string_name_fast_zq(
+          args, declaring_class_id, reinterpret_cast<const void *>(direct_thunk), true))) {
+    return;
+  }
+#endif
   V8FunctionCallbackHandleScope handle_scope(args);
   ValidatedV8TypedReceiver receiver;
   GodotTSXValidatedScalarCall validated;
@@ -20875,6 +21152,10 @@ void dispatch_v8_generated_fixed_vararg_string_name_int_method(
     v8_direct_typed_method_call(args);
     return;
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
+  cache_v8_fixed_vararg_sn_binding_zq(
+      args, declaring_class_id, reinterpret_cast<const void *>(direct_thunk), true);
+#endif
   receiver.registry->note_generated_method_dispatch();
 #if GODOTTSX_NATIVE_CALL_SPEED
   if (result >= int64_t(std::numeric_limits<int32_t>::min()) &&

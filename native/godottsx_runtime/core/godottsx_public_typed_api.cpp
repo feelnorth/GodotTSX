@@ -515,6 +515,30 @@ const void *extract_ptrcall_binding(
   return static_cast<const void *>(
       static_cast<const PublicMethod *>(method_handle)->binding);
 }
+
+const void *find_resolved_vararg_method_binding(
+    const char *class_name,
+    const char *method_name,
+    uint32_t signature) {
+  if (class_name == nullptr || method_name == nullptr) return nullptr;
+  std::lock_guard<std::mutex> lock(method_mutex);
+  if (method_state == nullptr) return nullptr;
+  const std::string key = std::string(class_name) + "::" + method_name;
+  const auto it = method_state->methods.find(key);
+  if (it == method_state->methods.end() || it->second == nullptr) return nullptr;
+  const PublicMethod *method = it->second.get();
+  if (!method->is_vararg() || method->is_static() ||
+      method->get_argument_count() != 1 ||
+      method->get_argument_type(0) != Variant::STRING_NAME) {
+    return nullptr;
+  }
+  const bool matches =
+      (signature == GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_VOID &&
+          !method->has_return()) ||
+      (signature == GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_INT &&
+          method->has_return() && method->get_argument_type(-1) == Variant::INT);
+  return matches ? static_cast<const void *>(method->binding) : nullptr;
+}
 #if defined(_MSC_VER)
 #pragma code_seg(pop)
 #endif

@@ -5874,7 +5874,7 @@ bool V8TypedObjectArena::string_name_from_v8_with_identity_hash(
   std::array<uint16_t, kStringNameCacheMaximumKeyLength + 1> snapshot;
   value->WriteV2(isolate, 0, uint32_t(value->Length()), snapshot.data());
   if (!v8::String::NewFromTwoByte(isolate, snapshot.data(),
-          v8::NewStringType::kNormal, value->Length()).ToLocal(&cache_key)) {
+          v8::NewStringType::kInternalized, value->Length()).ToLocal(&cache_key)) {
     return false;
   }
 #endif
