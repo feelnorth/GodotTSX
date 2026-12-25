@@ -2185,6 +2185,7 @@ async function main() {
         linkOrCopyFile(exePath, path.join(injWorkDir, "VaultGame.exe"));
         linkOrCopyFile(pckPath, path.join(injWorkDir, "VaultGame.pck"));
         linkOrCopyFile(dllPath, path.join(injWorkDir, STEALTH_RUNTIME_DLL_NAME));
+        let testError = null;
         try {
           const injChild = childProcess.spawn(path.join(injWorkDir, "VaultGame.exe"), ["--headless"], {
             cwd: injWorkDir,
@@ -2247,8 +2248,18 @@ async function main() {
             false,
             `[${profile}/${target.label}] LdrRegisterDllNotification MUST terminate process BEFORE injected DllMain executes!`,
           );
+        } catch (err) {
+          testError = err;
+          throw err;
         } finally {
-          fs.rmSync(target.dll, { force: true });
+          try {
+            fs.rmSync(target.dll, { force: true, maxRetries: 20, retryDelay: 250 });
+          } catch (cleanupErr) {
+            // Never mask an assertion failure from try{} with a transient Windows file-handle lock (EPERM/EBUSY) during probe DLL cleanup.
+            if (!testError) {
+              console.warn(`[${profile}/${target.label}] Cleanup warning for ${target.dll}: ${cleanupErr.message}`);
+            }
+          }
         }
       }
 
