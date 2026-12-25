@@ -1513,10 +1513,11 @@ public:
 #endif
   }
   const String *find_string_input(v8::Local<v8::String> value, int hash);
+  const String *find_string_input_pointer_fast(v8::Local<v8::String> value) noexcept;
   void store_string_input(
       v8::Local<v8::String> independent_key, int hash, const String &decoded);
 #if GODOTTSX_ENABLE_TEST_PROBES
-  void clear_string_input_cache_for_test() { string_input_cache.clear(); }
+  void clear_string_input_cache_for_test();
 #endif
 #endif
 #if GODOTTSX_ENABLE_TEST_PROBES

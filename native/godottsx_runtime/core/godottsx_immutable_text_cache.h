@@ -79,6 +79,19 @@ class GodotTSXImmutableTextCache final {
     entries.clear();
   }
   size_t size() const { return entries.size(); }
+  const Key *peek_oldest_key() const {
+    return entries.empty() ? nullptr : &entries.front().key;
+  }
+  void peek_newest(const Key *&out_key, const Text *&out_text) const {
+    if (entries.empty()) {
+      out_key = nullptr;
+      out_text = nullptr;
+      return;
+    }
+    const Entry &newest = entries.back();
+    out_key = &newest.key;
+    out_text = &newest.text;
+  }
 };
 
 } // namespace godot

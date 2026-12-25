@@ -719,6 +719,13 @@ V8TypedObjectArena::V8TypedObjectArena(
   }
 }
 
+#if GODOTTSX_NATIVE_CALL_SPEED
+namespace {
+void destroy_string_input_fast_ring_for_arena(
+    const V8TypedObjectArena *arena) noexcept;
+} // namespace
+#endif
+
 V8TypedObjectArena::~V8TypedObjectArena() {
   if (isolate != nullptr) {
     teardown();
@@ -726,6 +733,9 @@ V8TypedObjectArena::~V8TypedObjectArena() {
     stable_callback_data_template.Reset();
     if (isolate->GetData(0) == this) isolate->SetData(0, nullptr);
   }
+#if GODOTTSX_NATIVE_CALL_SPEED
+  destroy_string_input_fast_ring_for_arena(this);
+#endif
 }
 
 bool V8TypedObjectArena::open_engine_object_host_session() {
@@ -5754,23 +5764,160 @@ bool V8TypedObjectArena::string_name_from_v8(
 }
 
 #if GODOTTSX_NATIVE_CALL_SPEED
+namespace {
+struct V8StringInputFastRing {
+  struct Slot {
+    const v8::Global<v8::String> *key = nullptr;
+    const String *text = nullptr;
+  };
+  static constexpr size_t kSlots = 16;
+  Slot slots[kSlots]{};
+  uint32_t next_slot = 0;
+
+  void clear() noexcept {
+    for (Slot &s : slots) s = {};
+    next_slot = 0;
+  }
+
+  void erase_key(const v8::Global<v8::String> *key) noexcept {
+    if (key == nullptr) return;
+    for (Slot &s : slots) {
+      if (s.key == key) s = {};
+    }
+  }
+
+  void record(const v8::Global<v8::String> *key, const String *text) noexcept {
+    if (key == nullptr || text == nullptr) return;
+    for (size_t i = 0; i < kSlots; ++i) {
+      if (slots[i].key == key) {
+        slots[i].text = text;
+        if (i != 0) std::swap(slots[0], slots[i]);
+        return;
+      }
+    }
+    const size_t idx = next_slot & (kSlots - 1);
+    next_slot = (next_slot + 1u) & (kSlots - 1);
+    slots[idx] = {key, text};
+    if (idx != 0) std::swap(slots[0], slots[idx]);
+  }
+};
+
+std::mutex g_v8_string_input_fast_ring_mutex;
+std::unordered_map<const V8TypedObjectArena *, std::unique_ptr<V8StringInputFastRing>>
+    g_v8_string_input_fast_rings;
+#if defined(_MSC_VER)
+__declspec(thread) static const V8TypedObjectArena *g_tl_last_str_ring_arena = nullptr;
+__declspec(thread) static V8StringInputFastRing *g_tl_last_str_ring = nullptr;
+#else
+thread_local const V8TypedObjectArena *g_tl_last_str_ring_arena = nullptr;
+thread_local V8StringInputFastRing *g_tl_last_str_ring = nullptr;
+#endif
+
+V8StringInputFastRing *get_or_create_string_input_fast_ring(
+    const V8TypedObjectArena *arena) noexcept {
+  if (arena == nullptr) return nullptr;
+  if (g_tl_last_str_ring_arena == arena && g_tl_last_str_ring != nullptr) {
+    return g_tl_last_str_ring;
+  }
+  std::lock_guard<std::mutex> lock(g_v8_string_input_fast_ring_mutex);
+  auto &entry = g_v8_string_input_fast_rings[arena];
+  if (entry == nullptr) {
+    entry = std::make_unique<V8StringInputFastRing>();
+  }
+  g_tl_last_str_ring_arena = arena;
+  g_tl_last_str_ring = entry.get();
+  return g_tl_last_str_ring;
+}
+
+void clear_string_input_fast_ring_for_arena(
+    const V8TypedObjectArena *arena) noexcept {
+  if (arena == nullptr) return;
+  if (g_tl_last_str_ring_arena == arena && g_tl_last_str_ring != nullptr) {
+    g_tl_last_str_ring->clear();
+    return;
+  }
+  std::lock_guard<std::mutex> lock(g_v8_string_input_fast_ring_mutex);
+  auto it = g_v8_string_input_fast_rings.find(arena);
+  if (it != g_v8_string_input_fast_rings.end() && it->second != nullptr) {
+    it->second->clear();
+  }
+}
+
+void destroy_string_input_fast_ring_for_arena(
+    const V8TypedObjectArena *arena) noexcept {
+  if (arena == nullptr) return;
+  if (g_tl_last_str_ring_arena == arena) {
+    g_tl_last_str_ring_arena = nullptr;
+    g_tl_last_str_ring = nullptr;
+  }
+  std::lock_guard<std::mutex> lock(g_v8_string_input_fast_ring_mutex);
+  g_v8_string_input_fast_rings.erase(arena);
+}
+} // namespace
+
+const String *V8TypedObjectArena::find_string_input_pointer_fast(
+    v8::Local<v8::String> value) noexcept {
+#if GODOTTSX_ENABLE_TEST_PROBES
+  (void)value;
+  return nullptr;
+#else
+  if (V8_UNLIKELY(!is_owner_thread() || disposed || isolate == nullptr ||
+                  value.IsEmpty())) {
+    return nullptr;
+  }
+  V8StringInputFastRing *const ring = get_or_create_string_input_fast_ring(this);
+  if (V8_UNLIKELY(ring == nullptr)) return nullptr;
+  if (ring->slots[0].key != nullptr && *ring->slots[0].key == value) {
+    return ring->slots[0].text;
+  }
+  for (size_t i = 1; i < V8StringInputFastRing::kSlots; ++i) {
+    if (ring->slots[i].key != nullptr && *ring->slots[i].key == value) {
+      std::swap(ring->slots[0], ring->slots[i]);
+      return ring->slots[0].text;
+    }
+  }
+  return nullptr;
+#endif
+}
+
 const String *V8TypedObjectArena::find_string_input(
     v8::Local<v8::String> value, int hash) {
   if (!is_owner_thread() || disposed || isolate == nullptr || value.IsEmpty()) {
     return nullptr;
   }
-  return string_input_cache.find(hash, [&](const v8::Global<v8::String> &key) {
-    const auto cached = key.Get(isolate);
-    return !cached.IsEmpty() && cached->StrictEquals(value);
-  });
+  const String *const found =
+      string_input_cache.find(hash, [&](const v8::Global<v8::String> &key) {
+        const auto cached = key.Get(isolate);
+        return !cached.IsEmpty() && cached->StrictEquals(value);
+      });
+  if (found != nullptr) {
+    const v8::Global<v8::String> *hit_key = nullptr;
+    const String *hit_text = nullptr;
+    string_input_cache.peek_newest(hit_key, hit_text);
+    if (V8StringInputFastRing *const ring =
+            get_or_create_string_input_fast_ring(this)) {
+      ring->record(hit_key, hit_text);
+    }
+  }
+  return found;
 }
 
 void V8TypedObjectArena::store_string_input(
     v8::Local<v8::String> independent_key, int hash, const String &decoded) {
   if (!is_owner_thread() || disposed || isolate == nullptr ||
       independent_key.IsEmpty() || independent_key->Length() > 256) return;
+  V8StringInputFastRing *const ring = get_or_create_string_input_fast_ring(this);
+  if (ring != nullptr && string_input_cache.size() >= decltype(string_input_cache)::capacity) {
+    ring->erase_key(string_input_cache.peek_oldest_key());
+  }
   string_input_cache.insert(
       hash, v8::Global<v8::String>(isolate, independent_key), decoded);
+  if (ring != nullptr) {
+    const v8::Global<v8::String> *new_key = nullptr;
+    const String *new_text = nullptr;
+    string_input_cache.peek_newest(new_key, new_text);
+    ring->record(new_key, new_text);
+  }
 }
 
 const StringName *V8TypedObjectArena::borrow_cached_string_name_for_immediate_copy(
@@ -8446,6 +8593,7 @@ void V8TypedObjectArena::reset_runtime_caches() {
   clear_string_name_cache();
 #if GODOTTSX_NATIVE_CALL_SPEED
   string_input_cache.clear();
+  clear_string_input_fast_ring_for_arena(this);
   for (v8::Global<v8::ObjectTemplate> &tpl : fast_object_templates) {
     tpl.Reset();
   }
@@ -8505,6 +8653,13 @@ void V8TypedObjectArena::clear_string_name_cache() {
   string_name_cache_index.clear();
   string_name_cache_lru.clear();
 }
+
+#if GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_ENABLE_TEST_PROBES
+void V8TypedObjectArena::clear_string_input_cache_for_test() {
+  string_input_cache.clear();
+  clear_string_input_fast_ring_for_arena(this);
+}
+#endif
 
 void V8TypedObjectArena::tombstone_callback_slots() {
   for (const std::unique_ptr<V8StableCallbackSlot> &owned : callback_slots) {

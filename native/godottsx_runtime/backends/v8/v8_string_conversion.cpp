@@ -7,7 +7,9 @@
 #endif
 
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <vector>
 
@@ -127,6 +129,119 @@ void write_utf16(
   }
 }
 
+#if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zq")
+#endif
+bool read_short_onebyte_v8_primitive_string_fast(
+    v8::Isolate *isolate,
+    v8::Local<v8::String> value,
+    int length,
+    String &out) {
+  if (length > GODOTTSX_STRING_INPUT_CAPACITY) return false;
+  if (length == 0) {
+    out = String();
+    return true;
+  }
+  std::array<uint8_t, GODOTTSX_STRING_INPUT_CAPACITY> bytes;
+  value->WriteOneByteV2(isolate, 0, uint32_t(length), bytes.data());
+  if (std::memchr(bytes.data(), 0, static_cast<size_t>(length)) != nullptr) {
+    return false;
+  }
+  String converted;
+  if (converted.resize(int64_t(length) + 1) != OK) return false;
+  char32_t *destination = converted.ptrw();
+  if (destination == nullptr) return false;
+  for (int index = 0; index < length; ++index) {
+    destination[index] = static_cast<char32_t>(bytes[index]);
+  }
+  destination[length] = U'\0';
+  out = std::move(converted);
+  return true;
+}
+
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+struct V8StringShapeCalibration {
+  std::atomic<int> state{0}; // 0: uninit, 1: verified, -1: disabled
+  int cons_rep_tag = -1;
+};
+V8StringShapeCalibration g_v8_string_shape_cal{};
+
+_NO_INLINE_ void calibrate_v8_string_shape_once(v8::Isolate *isolate) noexcept {
+  if (g_v8_string_shape_cal.state.load(std::memory_order_acquire) != 0 ||
+      isolate == nullptr) {
+    return;
+  }
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  constexpr int kRepMask = 0x07;
+  v8::HandleScope scope(isolate);
+  v8::Local<v8::String> lit_one =
+      v8::String::NewFromUtf8Literal(isolate, "abcdefghijklmnop");
+  v8::Local<v8::String> norm_one;
+  v8::Local<v8::String> two_byte;
+  static const uint16_t kTwoByteSample[16] = {
+      0x4e2d, 0x6587, 0x4e2d, 0x6587, 0x4e2d, 0x6587, 0x4e2d, 0x6587,
+      0x4e2d, 0x6587, 0x4e2d, 0x6587, 0x4e2d, 0x6587, 0x4e2d, 0x6587};
+  if (lit_one.IsEmpty() ||
+      !v8::String::NewFromUtf8(isolate, "0123456789abcdef", v8::NewStringType::kNormal)
+           .ToLocal(&norm_one) ||
+      !v8::String::NewFromTwoByte(isolate, kTwoByteSample, v8::NewStringType::kNormal, 16)
+           .ToLocal(&two_byte)) {
+    g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
+    return;
+  }
+  v8::Local<v8::String> cons_one = v8::String::Concat(isolate, lit_one, norm_one);
+  v8::Local<v8::String> cons_two = v8::String::Concat(isolate, lit_one, two_byte);
+  if (cons_one.IsEmpty() || cons_two.IsEmpty()) {
+    g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
+    return;
+  }
+  const A raw_lit = v8::internal::ValueHelper::ValueAsAddress(*lit_one);
+  const A raw_norm = v8::internal::ValueHelper::ValueAsAddress(*norm_one);
+  const A raw_two = v8::internal::ValueHelper::ValueAsAddress(*two_byte);
+  const A raw_cons1 = v8::internal::ValueHelper::ValueAsAddress(*cons_one);
+  const A raw_cons2 = v8::internal::ValueHelper::ValueAsAddress(*cons_two);
+  if (!I::HasHeapObjectTag(raw_lit) || !I::HasHeapObjectTag(raw_norm) ||
+      !I::HasHeapObjectTag(raw_two) || !I::HasHeapObjectTag(raw_cons1) ||
+      !I::HasHeapObjectTag(raw_cons2)) {
+    g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
+    return;
+  }
+  const int t_lit = I::GetInstanceType(raw_lit);
+  const int t_norm = I::GetInstanceType(raw_norm);
+  const int t_two = I::GetInstanceType(raw_two);
+  const int t_cons1 = I::GetInstanceType(raw_cons1);
+  const int t_cons2 = I::GetInstanceType(raw_cons2);
+  const int cons_tag = t_cons1 & kRepMask;
+  const bool ok =
+      t_lit < I::kFirstNonstringType &&
+      t_norm < I::kFirstNonstringType &&
+      t_two < I::kFirstNonstringType &&
+      t_cons1 < I::kFirstNonstringType &&
+      t_cons2 < I::kFirstNonstringType &&
+      cons_tag != 0 &&
+      cons_tag == (t_cons2 & kRepMask) &&
+      (t_lit & kRepMask) != cons_tag &&
+      (t_norm & kRepMask) != cons_tag &&
+      (t_lit & I::kStringEncodingMask) != 0 &&
+      (t_norm & I::kStringEncodingMask) != 0 &&
+      (t_cons1 & I::kStringEncodingMask) != 0 &&
+      (t_two & I::kStringEncodingMask) == 0 &&
+      (t_cons2 & I::kStringEncodingMask) == 0;
+  if (ok) {
+    g_v8_string_shape_cal.cons_rep_tag = cons_tag;
+    g_v8_string_shape_cal.state.store(1, std::memory_order_release);
+  } else {
+    g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
+  }
+}
+#endif
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+#endif
+
 } // namespace
 
 String read_v8_primitive_string(
@@ -134,7 +249,43 @@ String read_v8_primitive_string(
     v8::Local<v8::String> value) {
 #if GODOTTSX_NATIVE_CALL_SPEED
   auto *arena = V8TypedObjectArena::from_isolate(isolate);
+  const int length = value->Length();
   const bool cacheable_length = value->Length() <= GODOTTSX_STRING_INPUT_CAPACITY;
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  int cal_state = g_v8_string_shape_cal.state.load(std::memory_order_acquire);
+  if (V8_UNLIKELY(cal_state == 0)) {
+    calibrate_v8_string_shape_once(isolate);
+    cal_state = g_v8_string_shape_cal.state.load(std::memory_order_acquire);
+  }
+  bool is_cons_string = false;
+  bool is_one_byte = false;
+  if (V8_LIKELY(cal_state == 1)) {
+    const v8::internal::Address raw =
+        v8::internal::ValueHelper::ValueAsAddress(*value);
+    const int instance_type = v8::internal::Internals::GetInstanceType(raw);
+    is_cons_string = (instance_type & 0x07) == g_v8_string_shape_cal.cons_rep_tag;
+    is_one_byte = (instance_type & v8::internal::Internals::kStringEncodingMask) != 0;
+  }
+  if (is_cons_string && cacheable_length) {
+    String converted;
+    const bool decoded = is_one_byte
+        ? read_short_onebyte_v8_primitive_string_fast(isolate, value, length, converted)
+        : read_short_v8_primitive_string(isolate, value, converted);
+    if (decoded) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+      if (arena != nullptr) {
+        if (auto *registry = arena->binding_registry()) registry->note_v8_string_input(true);
+      }
+#endif
+      return converted;
+    }
+  }
+#endif
+  if (arena != nullptr && cacheable_length) {
+    if (const String *fast_cached = arena->find_string_input_pointer_fast(value)) {
+      return *fast_cached;
+    }
+  }
   const int hash = cacheable_length ? value->GetIdentityHash() : 0;
   if (arena != nullptr && cacheable_length) {
     if (const String *cached = arena->find_string_input(value, hash)) {
@@ -146,20 +297,26 @@ String read_v8_primitive_string(
     }
   }
   String converted;
-  if (read_short_v8_primitive_string(isolate, value, converted)) {
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const bool decoded_short = is_one_byte
+      ? read_short_onebyte_v8_primitive_string_fast(isolate, value, length, converted)
+      : read_short_v8_primitive_string(isolate, value, converted);
+#else
+  const bool decoded_short = read_short_v8_primitive_string(isolate, value, converted);
+#endif
+  if (decoded_short) {
 #if GODOTTSX_ENABLE_TEST_PROBES
     if (auto *arena = V8TypedObjectArena::from_isolate(isolate)) {
       if (auto *registry = arena->binding_registry()) registry->note_v8_string_input(true);
     }
 #endif
     if (arena != nullptr) {
-      const int length = value->Length();
       std::array<uint16_t, GODOTTSX_STRING_INPUT_CAPACITY + 1> snapshot;
       value->WriteV2(isolate, 0, uint32_t(length), snapshot.data());
       v8::Local<v8::String> independent_key;
       // NewFromTwoByte copies our buffer; no sliced/cons/external parent root.
       if (v8::String::NewFromTwoByte(isolate, snapshot.data(),
-              v8::NewStringType::kNormal, length).ToLocal(&independent_key)) {
+              v8::NewStringType::kInternalized, length).ToLocal(&independent_key)) {
         arena->store_string_input(independent_key, hash, converted);
       }
     }
