@@ -1810,36 +1810,30 @@ function emitGeneratedClassCompatibilityIndex(classes, inheritsByClassName) {
   });
   const lines = [
     "namespace {",
-    `constexpr uint32_t kGeneratedTypedClassMaxId = ${maxClassId}u;`,
-    `constexpr size_t kGeneratedTypedClassCount = ${classes.length}u;`,
-    `constexpr size_t kGeneratedTypedClassWordCount = ${wordCount}u;`,
-    "const std::array<int16_t, kGeneratedTypedClassMaxId + 1> &generated_typed_class_compact_indices() {",
-    "  static const std::array<int16_t, kGeneratedTypedClassMaxId + 1> indices = []() {",
-    "    std::array<int16_t, kGeneratedTypedClassMaxId + 1> value{};",
-    "    value.fill(int16_t(-1));",
+    "constexpr std::array<int16_t, kGeneratedTypedClassMaxId + 1> generated_typed_class_compact_indices() {",
+    "  std::array<int16_t, kGeneratedTypedClassMaxId + 1> value{};",
+    "  value.fill(int16_t(-1));",
   ];
   for (let index = 0; index < classes.length; index += 1) {
-    lines.push(`    value[JSB_CLASS_${cppSymbol(classes[index].name)}] = int16_t(${index});`);
+    lines.push(`  value[JSB_CLASS_${cppSymbol(classes[index].name)}] = int16_t(${index});`);
   }
   lines.push(
-    "    return value;",
-    "  }();",
-    "  return indices;",
+    "  return value;",
     "}",
-    "constexpr uint64_t kGeneratedTypedClassAncestorBits[kGeneratedTypedClassCount][kGeneratedTypedClassWordCount] = {",
+    "} // namespace",
+    "extern const std::array<int16_t, kGeneratedTypedClassMaxId + 1> kGeneratedTypedClassCompactIndices = generated_typed_class_compact_indices();",
+    "extern const uint64_t kGeneratedTypedClassAncestorBits[kGeneratedTypedClassCount][kGeneratedTypedClassWordCount] = {",
   );
   for (const words of rows) {
     lines.push(`  { ${words.map((word) => `UINT64_C(0x${word.toString(16)})`).join(", ")} },`);
   }
   lines.push(
     "};",
-    "} // namespace",
     "",
     "int generated_godot_typed_class_compatibility(uint32_t class_id, uint32_t ancestor_class_id) {",
     "  if (class_id > kGeneratedTypedClassMaxId || ancestor_class_id > kGeneratedTypedClassMaxId) return -1;",
-    "  const std::array<int16_t, kGeneratedTypedClassMaxId + 1> &indices = generated_typed_class_compact_indices();",
-    "  const int class_index = int(indices[class_id]);",
-    "  const int ancestor_index = int(indices[ancestor_class_id]);",
+    "  const int class_index = int(kGeneratedTypedClassCompactIndices[class_id]);",
+    "  const int ancestor_index = int(kGeneratedTypedClassCompactIndices[ancestor_class_id]);",
     "  if (class_index < 0 || ancestor_index < 0) return -1;",
     "  const uint64_t mask = UINT64_C(1) << uint32_t(ancestor_index & 63);",
     "  return (kGeneratedTypedClassAncestorBits[class_index][ancestor_index >> 6] & mask) != 0 ? 1 : 0;",
@@ -2014,9 +2008,34 @@ function emitCppHeader(
   slowPathMembers,
   typedPathMembers,
 ) {
+  const compatHeaderLines = classes.length === 0
+    ? [
+        "inline int generated_godot_typed_class_compatibility_inline(uint32_t, uint32_t) noexcept { return -1; }",
+      ]
+    : (() => {
+        const maxClassId = Math.max(...classes.map((cls) => cls.classId));
+        const wordCount = Math.ceil(classes.length / 64);
+        return [
+          `inline constexpr uint32_t kGeneratedTypedClassMaxId = ${maxClassId}u;`,
+          `inline constexpr size_t kGeneratedTypedClassCount = ${classes.length}u;`,
+          `inline constexpr size_t kGeneratedTypedClassWordCount = ${wordCount}u;`,
+          "extern const std::array<int16_t, kGeneratedTypedClassMaxId + 1> kGeneratedTypedClassCompactIndices;",
+          "extern const uint64_t kGeneratedTypedClassAncestorBits[kGeneratedTypedClassCount][kGeneratedTypedClassWordCount];",
+          "inline int generated_godot_typed_class_compatibility_inline(uint32_t class_id, uint32_t ancestor_class_id) noexcept {",
+          "  if (class_id > kGeneratedTypedClassMaxId || ancestor_class_id > kGeneratedTypedClassMaxId) return -1;",
+          "  const int class_index = int(kGeneratedTypedClassCompactIndices[class_id]);",
+          "  const int ancestor_index = int(kGeneratedTypedClassCompactIndices[ancestor_class_id]);",
+          "  if (class_index < 0 || ancestor_index < 0) return -1;",
+          "  const uint64_t mask = UINT64_C(1) << uint32_t(ancestor_index & 63);",
+          "  return (kGeneratedTypedClassAncestorBits[class_index][ancestor_index >> 6] & mask) != 0 ? 1 : 0;",
+          "}",
+        ];
+      })();
+
   const lines = [
     "#pragma once",
     "",
+    "#include <array>",
     '#include "godot_typed_binding_ids.h"',
     '#include "godot_native_method_plans.h"',
     '#include "../core/godottsx_typed_binding_registry.h"',
@@ -2087,6 +2106,7 @@ function emitCppHeader(
     "void visit_generated_godot_typed_signals_for_class(uint32_t declaring_class_id, GodotTSXGeneratedTypedSignalVisitor visitor, void *user_data);",
     "uint32_t generated_godot_typed_parent_class_id(uint32_t class_id);",
     "int generated_godot_typed_class_compatibility(uint32_t class_id, uint32_t ancestor_class_id);",
+    ...compatHeaderLines,
     "uint32_t generated_godot_typed_signal_callback_identity(uint32_t signal_id);",
     "",
   ];

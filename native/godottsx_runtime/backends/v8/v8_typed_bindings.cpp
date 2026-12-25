@@ -16187,7 +16187,7 @@ _FORCE_INLINE_ OutT execute_v8_generated_scalar_property_get(
     if (V8_LIKELY(try_resolve_v8_fast_api_receiver_direct(
             arena, receiver, fast_engine_ptr, fast_registry, fast_class_id) &&
         (fast_class_id == declaring_class_id ||
-         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1))) {
+         generated_godot_typed_class_compatibility_inline(fast_class_id, declaring_class_id) == 1))) {
 #if GODOTTSX_ENABLE_TEST_PROBES
       arena->note_fast_api_direct_receiver_resolved_for_test(false);
 #endif
@@ -16465,7 +16465,7 @@ _FORCE_INLINE_ void execute_v8_generated_scalar_property_set(
     if (V8_LIKELY(try_resolve_v8_fast_api_receiver_direct(
             arena, receiver, fast_engine_ptr, fast_registry, fast_class_id) &&
         (fast_class_id == declaring_class_id ||
-         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1))) {
+         generated_godot_typed_class_compatibility_inline(fast_class_id, declaring_class_id) == 1))) {
 #if GODOTTSX_ENABLE_TEST_PROBES
       arena->note_fast_api_direct_receiver_resolved_for_test(false);
 #endif
@@ -19261,7 +19261,7 @@ bool dispatch_v8_generated_zero_arg_bool_method(
             arena, receiver, fast_record, fast_engine_ptr, fast_registry,
             fast_class_id, fast_epoch, fast_generation) &&
         (fast_class_id == declaring_class_id ||
-         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1) &&
+         generated_godot_typed_class_compatibility_inline(fast_class_id, declaring_class_id) == 1) &&
         (audited_effect_free_getter ||
          arena->pin_admitted_fast_api_receiver_for_js_turn(
              fast_record, fast_epoch, fast_generation)))) {
@@ -19460,7 +19460,7 @@ int64_t dispatch_v8_generated_zero_arg_int_method(
             arena, receiver, fast_record, fast_engine_ptr, fast_registry,
             fast_class_id, fast_epoch, fast_generation) &&
         (fast_class_id == declaring_class_id ||
-         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1) &&
+         generated_godot_typed_class_compatibility_inline(fast_class_id, declaring_class_id) == 1) &&
         (audited_effect_free_getter ||
          arena->pin_admitted_fast_api_receiver_for_js_turn(
              fast_record, fast_epoch, fast_generation)))) {
@@ -19657,7 +19657,7 @@ double dispatch_v8_generated_zero_arg_float_method(
             arena, receiver, fast_record, fast_engine_ptr, fast_registry,
             fast_class_id, fast_epoch, fast_generation) &&
         (fast_class_id == declaring_class_id ||
-         generated_godot_typed_class_compatibility(fast_class_id, declaring_class_id) == 1) &&
+         generated_godot_typed_class_compatibility_inline(fast_class_id, declaring_class_id) == 1) &&
         (audited_effect_free_getter ||
          arena->pin_admitted_fast_api_receiver_for_js_turn(
              fast_record, fast_epoch, fast_generation)))) {

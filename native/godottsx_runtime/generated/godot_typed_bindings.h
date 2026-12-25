@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include "godot_typed_binding_ids.h"
 #include "godot_native_method_plans.h"
 #include "../core/godottsx_typed_binding_registry.h"
@@ -70,6 +71,19 @@ void visit_generated_godot_typed_signals(GodotTSXGeneratedTypedSignalVisitor vis
 void visit_generated_godot_typed_signals_for_class(uint32_t declaring_class_id, GodotTSXGeneratedTypedSignalVisitor visitor, void *user_data);
 uint32_t generated_godot_typed_parent_class_id(uint32_t class_id);
 int generated_godot_typed_class_compatibility(uint32_t class_id, uint32_t ancestor_class_id);
+inline constexpr uint32_t kGeneratedTypedClassMaxId = 100912u;
+inline constexpr size_t kGeneratedTypedClassCount = 944u;
+inline constexpr size_t kGeneratedTypedClassWordCount = 15u;
+extern const std::array<int16_t, kGeneratedTypedClassMaxId + 1> kGeneratedTypedClassCompactIndices;
+extern const uint64_t kGeneratedTypedClassAncestorBits[kGeneratedTypedClassCount][kGeneratedTypedClassWordCount];
+inline int generated_godot_typed_class_compatibility_inline(uint32_t class_id, uint32_t ancestor_class_id) noexcept {
+  if (class_id > kGeneratedTypedClassMaxId || ancestor_class_id > kGeneratedTypedClassMaxId) return -1;
+  const int class_index = int(kGeneratedTypedClassCompactIndices[class_id]);
+  const int ancestor_index = int(kGeneratedTypedClassCompactIndices[ancestor_class_id]);
+  if (class_index < 0 || ancestor_index < 0) return -1;
+  const uint64_t mask = UINT64_C(1) << uint32_t(ancestor_index & 63);
+  return (kGeneratedTypedClassAncestorBits[class_index][ancestor_index >> 6] & mask) != 0 ? 1 : 0;
+}
 uint32_t generated_godot_typed_signal_callback_identity(uint32_t signal_id);
 
 Object *jsb_typed_direct_construct_Object();
