@@ -565,6 +565,7 @@ bool V8DirectSignalReleaseQueue::enqueue(
   try {
     pending.push_back(notice);
     approx_pending.store(pending.size(), std::memory_order_release);
+    v8_note_safepoint_work_mutation();
   } catch (...) {
     return false;
   }
@@ -2658,6 +2659,7 @@ void V8TypedObjectArena::enqueue_gc_release(V8TypedObjectRecord *record) {
       record,
       std::memory_order_release,
       std::memory_order_relaxed));
+  v8_note_safepoint_work_mutation();
 }
 
 bool V8TypedObjectArena::attach_engine_object_host_binding(
@@ -2848,6 +2850,7 @@ void V8TypedObjectArena::link_js_owned_node_record(
   js_owned_node_head = record;
   record->js_owned_node_listed = true;
   js_owned_node_count += 1;
+  v8_note_safepoint_work_mutation();
 #if GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED
   js_owned_node_list_mutation_serial += 1;
 #endif
@@ -3408,6 +3411,7 @@ bool V8TypedObjectArena::enqueue_node_state_for_admitted_record(
   node_state_journal_head = record;
   record->node_state_journal_queued = true;
   node_state_journal_count += 1;
+  v8_note_safepoint_work_mutation();
 #if GODOTTSX_ENABLE_TEST_PROBES
   node_state_journal_enqueue_count += 1;
 #endif
@@ -3460,6 +3464,7 @@ bool V8TypedObjectArena::retain_new_js_owned_node_for_js_turn(
   record->node_state_journal_queued = true;
   record->node_state_journal_pinned = true;
   node_state_journal_count += 1;
+  v8_note_safepoint_work_mutation();
 #if GODOTTSX_ENABLE_TEST_PROBES
   node_state_journal_enqueue_count += 1;
   node_state_journal_newborn_enqueue_count += 1;
@@ -4287,12 +4292,14 @@ void V8TypedObjectArena::accept_engine_object_host_ref_transition(
           record->opaque.generation ||
       record->ownership != V8TypedObjectOwnership::REF_COUNTED_OBJECT) {
     rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+    v8_note_safepoint_work_mutation();
     return;
   }
   if (!publish_ref_transition(
           record->ref_transition_published,
           referenced)) {
     rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+    v8_note_safepoint_work_mutation();
     return;
   }
   enqueue_ref_transition(record);
@@ -4304,6 +4311,7 @@ void V8TypedObjectArena::accept_engine_object_host_ref_transition(
       !record->finalization_complete && !record->js_object.IsEmpty()) {
     if (!set_refcounted_wrapper_external_reference_on_owner_thread(record, true)) {
       rejected_ref_transition_count.fetch_add(1, std::memory_order_acq_rel);
+      v8_note_safepoint_work_mutation();
     }
   }
 }
@@ -4332,6 +4340,7 @@ void V8TypedObjectArena::enqueue_ref_transition(
       std::memory_order_release,
       std::memory_order_relaxed));
   ref_transition_enqueue_count.fetch_add(1, std::memory_order_relaxed);
+  v8_note_safepoint_work_mutation();
 }
 
 void V8TypedObjectArena::ref_gc_prologue(
@@ -4619,6 +4628,7 @@ void V8TypedObjectArena::enqueue_native_destroy(
       std::memory_order_release,
       std::memory_order_relaxed));
   native_destroy_enqueue_count.fetch_add(1, std::memory_order_relaxed);
+  v8_note_safepoint_work_mutation();
 }
 
 bool V8TypedObjectArena::drain_native_destroy_queue_at_safepoint() {
@@ -5644,6 +5654,7 @@ V8OwnedTypedRid *V8TypedObjectArena::own_rid(const RID &rid) {
   record->active = true;
   V8OwnedTypedRid *raw = record.get();
   owned_rids.push_back(std::move(record));
+  v8_note_safepoint_work_mutation();
   return raw;
 }
 

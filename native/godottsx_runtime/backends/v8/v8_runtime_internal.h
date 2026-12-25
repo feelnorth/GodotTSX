@@ -249,6 +249,8 @@ struct V8PersistentOwnerScopeState final {
   v8::Local<v8::Context> local_context;
   v8::Local<v8::Value> undefined_value;
 #if GODOTTSX_NATIVE_CALL_SPEED
+  uint64_t verified_clean_safepoint_epoch = 0;
+  const V8TypedObjectArena *verified_clean_safepoint_arena = nullptr;
   V8PersistentCallableFastCache callable_cache;
 #endif
 
@@ -303,6 +305,47 @@ struct V8PersistentOwnerScopeState final {
   V8PersistentOwnerScopeState(const V8PersistentOwnerScopeState &) = delete;
   V8PersistentOwnerScopeState &operator=(const V8PersistentOwnerScopeState &) = delete;
 };
+
+#if GODOTTSX_NATIVE_CALL_SPEED
+_FORCE_INLINE_ bool verify_pre_call_safepoint_clean_on_owner_thread_fast(
+    V8PersistentOwnerScopeState *pscope,
+    V8TypedObjectArena *arena,
+    uint64_t &out_epoch,
+    bool &out_cached) {
+  out_epoch = g_v8_safepoint_work_epoch.load(std::memory_order_acquire);
+  if (V8_LIKELY(out_epoch == pscope->verified_clean_safepoint_epoch &&
+      pscope->verified_clean_safepoint_arena == arena && !arena->is_disposed_fast())) {
+    out_cached = true;
+    return true;
+  }
+  out_cached = false;
+  if (has_pending_v8_function_callable_cleanup() ||
+      (!arena->has_clean_pre_call_safepoint_on_owner_thread_fast() &&
+       (!arena->refresh_js_owned_node_states_at_safepoint_fast() ||
+        !arena->drain_gc_queue_at_safepoint_deferred_native_destroy()))) {
+    return false;
+  }
+  if (!has_pending_v8_function_callable_cleanup() &&
+      arena->has_clean_pre_call_safepoint_on_owner_thread_fast() &&
+      g_v8_safepoint_work_epoch.load(std::memory_order_acquire) == out_epoch) {
+    pscope->verified_clean_safepoint_epoch = out_epoch;
+    pscope->verified_clean_safepoint_arena = arena;
+    out_cached = true;
+  }
+  return true;
+}
+
+_FORCE_INLINE_ bool verify_post_call_safepoint_clean_fast(
+    V8TypedObjectArena *arena,
+    uint64_t pre_epoch,
+    bool pre_cached) noexcept {
+  if (V8_LIKELY(pre_cached && !arena->is_disposed_fast() &&
+      g_v8_safepoint_work_epoch.load(std::memory_order_acquire) == pre_epoch)) {
+    return true;
+  }
+  return !arena->has_pending_fast_exit_gc_work() && !has_pending_v8_function_callable_cleanup();
+}
+#endif
 
 _FORCE_INLINE_ v8::Local<v8::Function> resolve_persistent_turn_fn_before_inner_scope(
     v8::Isolate *iso,

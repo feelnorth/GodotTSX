@@ -1716,6 +1716,7 @@ struct V8FunctionCallableState {
 
   ~V8FunctionCallableState() {
     g_v8_function_callable_needs_prune.store(true, std::memory_order_release);
+    v8_note_safepoint_work_mutation();
   }
 
   bool invalidate_on_owner_thread() {
@@ -1925,6 +1926,7 @@ void defer_v8_function_callable_cleanup(
   g_v8_function_callable_pending_cleanup.push_back(state);
   g_v8_function_callable_pending_cleanup_count.store(
       g_v8_function_callable_pending_cleanup.size(), std::memory_order_release);
+  v8_note_safepoint_work_mutation();
 }
 
 void prune_v8_function_callable_states() {

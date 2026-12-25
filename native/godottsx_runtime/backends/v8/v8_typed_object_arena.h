@@ -193,6 +193,15 @@ struct V8StableCallbackSlot {
   bool tombstone = true;
 };
 
+#if GODOTTSX_NATIVE_CALL_SPEED
+inline std::atomic<uint64_t> g_v8_safepoint_work_epoch{1u};
+inline void v8_note_safepoint_work_mutation() noexcept {
+  g_v8_safepoint_work_epoch.fetch_add(1u, std::memory_order_acq_rel);
+}
+#else
+inline void v8_note_safepoint_work_mutation() noexcept {}
+#endif
+
 struct V8TypedObjectRecord;
 
 #if GODOTTSX_NATIVE_CALL_SPEED
@@ -1127,6 +1136,7 @@ public:
         !owned_rids.empty() ||
         (signal_release_queue != nullptr && signal_release_queue->has_approx_pending());
   }
+  _FORCE_INLINE_ bool is_disposed_fast() const noexcept { return disposed; }
   _FORCE_INLINE_ bool has_clean_pre_call_safepoint_on_owner_thread_fast() const noexcept {
     if (V8_UNLIKELY(disposed)) return false;
 #if GODOTTSX_NATIVE_CALL_SPEED

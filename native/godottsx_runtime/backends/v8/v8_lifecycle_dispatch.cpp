@@ -2019,10 +2019,10 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
   if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
     slot.typed_object_handle = typed_object_handle;
   }
-  if (V8_UNLIKELY(has_pending_v8_function_callable_cleanup() ||
-      (!typed_object_arena->has_clean_pre_call_safepoint_on_owner_thread_fast() &&
-       (!typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast() ||
-        !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy())))) {
+  uint64_t sp_epoch = 0;
+  bool sp_clean_cached = false;
+  if (V8_UNLIKELY(!verify_pre_call_safepoint_clean_on_owner_thread_fast(
+          pscope, typed_object_arena, sp_epoch, sp_clean_cached))) {
     return 0;
   }
 
@@ -2067,14 +2067,18 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
     uint32_t *words;
     uint32_t saved;
     explicit OuterTurnGuard(V8ContextGuardState *g) noexcept
-        : words(g->epoch_words), saved(g->epoch_words[3]) { words[3] = 0u; }
-    ~OuterTurnGuard() noexcept { words[3] = saved; }
+        : words(g->epoch_words), saved(g->epoch_words[3]) {
+      if (V8_UNLIKELY(saved != 0u)) words[3] = 0u;
+    }
+    ~OuterTurnGuard() noexcept {
+      if (V8_UNLIKELY(saved != 0u)) words[3] = saved;
+    }
   } outer_guard(guard);
 
   const int32_t saved_dbg_slot = dispatch->pending_debug_state_slot;
   const uint32_t saved_dbg_method = dispatch->pending_debug_state_method;
-  dispatch->pending_debug_state_slot = -1;
-  dispatch->pending_debug_state_method = 0;
+  if (V8_UNLIKELY(saved_dbg_slot != -1)) dispatch->pending_debug_state_slot = -1;
+  if (V8_UNLIKELY(saved_dbg_method != 0u)) dispatch->pending_debug_state_method = 0u;
   guard->epoch_words[5] = (matched_slot_idx << 8) | (method_id | 16u);
   guard->delta_word[0] = delta != 0.0 ? delta : 0.0;
 
@@ -2091,12 +2095,11 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
     const int32_t code = raw_val & 15;
     if (V8_LIKELY((raw_val & ~31) == 0 && (raw_val & 16) != 0 && code >= 1 && code <= 7 &&
         !debug_hook_enabled && !typed_object_arena->js_turn_journal_active_on_owner_thread_fast() &&
-        !typed_object_arena->has_pending_fast_exit_gc_work() &&
+        verify_post_call_safepoint_clean_fast(typed_object_arena, sp_epoch, sp_clean_cached) &&
         !has_allocated_v8_native_variant_wrappers(native_variant_wrapper_state) &&
-        !has_pending_v8_function_callable_cleanup() &&
         guard->epoch_words[0] == cur_epoch && guard->epoch_words[2] == cur_epoch &&
         !dispatch->verified_console_entries.IsEmpty())) {
-      guard->epoch_words[1] = cur_epoch;
+      if (V8_UNLIKELY(guard->epoch_words[1] != cur_epoch)) guard->epoch_words[1] = cur_epoch;
       evaluation_count += 2;
       function_call_count += 1;
 #if GODOTTSX_ENABLE_TEST_PROBES
@@ -2214,14 +2217,18 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
     uint32_t *words;
     uint32_t saved;
     explicit OuterTurnGuard(V8ContextGuardState *g) noexcept
-        : words(g->epoch_words), saved(g->epoch_words[3]) { words[3] = 0u; }
-    ~OuterTurnGuard() noexcept { words[3] = saved; }
+        : words(g->epoch_words), saved(g->epoch_words[3]) {
+      if (V8_UNLIKELY(saved != 0u)) words[3] = 0u;
+    }
+    ~OuterTurnGuard() noexcept {
+      if (V8_UNLIKELY(saved != 0u)) words[3] = saved;
+    }
   } outer_guard(guard);
 
   const int32_t saved_dbg_slot = dispatch->pending_debug_state_slot;
   const uint32_t saved_dbg_method = dispatch->pending_debug_state_method;
-  dispatch->pending_debug_state_slot = -1;
-  dispatch->pending_debug_state_method = 0;
+  if (V8_UNLIKELY(saved_dbg_slot != -1)) dispatch->pending_debug_state_slot = -1;
+  if (V8_UNLIKELY(saved_dbg_method != 0u)) dispatch->pending_debug_state_method = 0u;
   guard->epoch_words[5] = (matched_slot_idx << 8) | (method_id | 16u);
   guard->delta_word[0] = delta != 0.0 ? delta : 0.0;
 
