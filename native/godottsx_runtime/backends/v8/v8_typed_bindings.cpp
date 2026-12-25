@@ -2277,7 +2277,8 @@ public:
     active_js_turn = state_arena != nullptr && state_arena->js_turn_journal_active_fast();
     const V8PersistentCallableFastCache *pcache =
         g_v8_persistent_callable_fast_cache.load(std::memory_order_acquire);
-    if (!active_js_turn &&
+    const bool use_persistent_fast =
+        !active_js_turn &&
         state_arena != nullptr &&
         pcache != nullptr &&
         pcache->isolate == isolate &&
@@ -2288,81 +2289,100 @@ public:
         !state_arena->has_active_external_v8_entry_fast() &&
         v8::Isolate::GetCurrent() == isolate &&
         callable_state->context == pcache->local_context &&
-        !callable_state->function.IsEmpty()) {
-      used_current_context = true;
-      v8::HandleScope handle_scope(isolate);
-      ScopedExternalCallableEntry ext_entry_guard(state_arena);
-      if (p_argcount >= 0 && p_argcount <= 2) {
-        call_succeeded = invoke_small_fast(
-            isolate,
-            pcache->local_context,
-            registry,
-            callable_state->function.Get(isolate),
-            pcache->global_value,
-            pcache,
-            p_arguments,
-            p_argcount,
-            discard_return_value,
-            r_return_value);
-      } else {
-        call_succeeded = invoke_function(
-            isolate,
-            pcache->local_context,
-            registry,
-            callable_state->function.Get(isolate),
-            p_arguments,
-            p_argcount,
-            discard_return_value,
-            r_return_value,
-            pcache->global_value,
-            pcache);
-      }
-    } else
-#endif
+        !callable_state->function.IsEmpty();
+    if (use_persistent_fast || active_js_turn ||
+        (v8::Isolate::GetCurrent() == isolate && isolate->InContext())) {
+#else
     if (active_js_turn || (v8::Isolate::GetCurrent() == isolate && isolate->InContext())) {
-      v8::HandleScope handle_scope(isolate);
-      v8::Local<v8::Context> current_context = isolate->GetCurrentContext();
-      if (!current_context.IsEmpty() &&
-          callable_state->context == current_context &&
-          !callable_state->function.IsEmpty()) {
-        v8::Local<v8::Value> preloaded_global;
-#if GODOTTSX_NATIVE_CALL_SPEED
-        const V8PersistentCallableFastCache *matched_pcache =
-            (pcache != nullptr && pcache->isolate == isolate &&
-             !pcache->local_context.IsEmpty() &&
-             pcache->local_context == current_context)
-                ? pcache
-                : nullptr;
-        if (matched_pcache != nullptr && !matched_pcache->global_value.IsEmpty()) {
-          preloaded_global = matched_pcache->global_value;
-        } else if constexpr (requires { callable_state->global_receiver; }) {
-          if (!callable_state->global_receiver.IsEmpty()) {
-            preloaded_global = callable_state->global_receiver.Get(isolate);
-          }
-        }
 #endif
-        used_current_context = true;
-        V8TypedObjectArena *callable_arena = callable_state->arena != nullptr
-            ? callable_state->arena
-            : V8TypedObjectArena::from_isolate(isolate);
-        ScopedExternalCallableEntry ext_entry_guard(active_js_turn ? nullptr : callable_arena);
+      v8::HandleScope handle_scope(isolate);
 #if GODOTTSX_NATIVE_CALL_SPEED
+      if (use_persistent_fast) {
+        used_current_context = true;
+        ScopedExternalCallableEntry ext_entry_guard(state_arena);
         if (p_argcount >= 0 && p_argcount <= 2) {
-          const v8::Local<v8::Value> recv = preloaded_global.IsEmpty()
-              ? v8::Local<v8::Value>(current_context->Global())
-              : preloaded_global;
           call_succeeded = invoke_small_fast(
               isolate,
-              current_context,
+              pcache->local_context,
               registry,
               callable_state->function.Get(isolate),
-              recv,
-              matched_pcache,
+              pcache->global_value,
+              pcache,
               p_arguments,
               p_argcount,
               discard_return_value,
               r_return_value);
         } else {
+          call_succeeded = invoke_function(
+              isolate,
+              pcache->local_context,
+              registry,
+              callable_state->function.Get(isolate),
+              p_arguments,
+              p_argcount,
+              discard_return_value,
+              r_return_value,
+              pcache->global_value,
+              pcache);
+        }
+      } else
+#endif
+      {
+        v8::Local<v8::Context> current_context = isolate->GetCurrentContext();
+        if (!current_context.IsEmpty() &&
+            callable_state->context == current_context &&
+            !callable_state->function.IsEmpty()) {
+          v8::Local<v8::Value> preloaded_global;
+#if GODOTTSX_NATIVE_CALL_SPEED
+          const V8PersistentCallableFastCache *matched_pcache =
+              (pcache != nullptr && pcache->isolate == isolate &&
+               !pcache->local_context.IsEmpty() &&
+               pcache->local_context == current_context)
+                  ? pcache
+                  : nullptr;
+          if (matched_pcache != nullptr && !matched_pcache->global_value.IsEmpty()) {
+            preloaded_global = matched_pcache->global_value;
+          } else if constexpr (requires { callable_state->global_receiver; }) {
+            if (!callable_state->global_receiver.IsEmpty()) {
+              preloaded_global = callable_state->global_receiver.Get(isolate);
+            }
+          }
+#endif
+          used_current_context = true;
+          V8TypedObjectArena *callable_arena = callable_state->arena != nullptr
+              ? callable_state->arena
+              : V8TypedObjectArena::from_isolate(isolate);
+          ScopedExternalCallableEntry ext_entry_guard(active_js_turn ? nullptr : callable_arena);
+#if GODOTTSX_NATIVE_CALL_SPEED
+          if (p_argcount >= 0 && p_argcount <= 2) {
+            const v8::Local<v8::Value> recv = preloaded_global.IsEmpty()
+                ? v8::Local<v8::Value>(current_context->Global())
+                : preloaded_global;
+            call_succeeded = invoke_small_fast(
+                isolate,
+                current_context,
+                registry,
+                callable_state->function.Get(isolate),
+                recv,
+                matched_pcache,
+                p_arguments,
+                p_argcount,
+                discard_return_value,
+                r_return_value);
+          } else {
+            call_succeeded = invoke_function(
+                isolate,
+                current_context,
+                registry,
+                callable_state->function.Get(isolate),
+                p_arguments,
+                p_argcount,
+                discard_return_value,
+                r_return_value,
+                preloaded_global,
+                matched_pcache);
+          }
+#else
           call_succeeded = invoke_function(
               isolate,
               current_context,
@@ -2372,22 +2392,10 @@ public:
               p_argcount,
               discard_return_value,
               r_return_value,
-              preloaded_global,
-              matched_pcache);
-        }
-#else
-        call_succeeded = invoke_function(
-            isolate,
-            current_context,
-            registry,
-            callable_state->function.Get(isolate),
-            p_arguments,
-            p_argcount,
-            discard_return_value,
-            r_return_value,
-            preloaded_global
-        );
+              preloaded_global
+          );
 #endif
+        }
       }
     }
     if (V8_UNLIKELY(!used_current_context)) {

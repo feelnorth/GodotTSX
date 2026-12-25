@@ -219,8 +219,9 @@ struct V8PersistentOwnerScopeState final {
         undefined_value(v8::Undefined(iso)) {
     expected_outer_handles = v8::HandleScope::NumberOfHandles(iso);
   }
+  void enter_and_publish(v8::Isolate *iso, const uint32_t *entry_depth_ptr) noexcept {
+    local_context->Enter();
 #if GODOTTSX_NATIVE_CALL_SPEED
-  void init_callable_cache(v8::Isolate *iso, const uint32_t *entry_depth_ptr) noexcept {
     callable_cache.isolate = iso;
     callable_cache.active_runtime_entry_depth = entry_depth_ptr;
     callable_cache.local_context = local_context;
@@ -235,8 +236,27 @@ struct V8PersistentOwnerScopeState final {
           v8::Integer::New(iso, i);
     }
     expected_outer_handles = v8::HandleScope::NumberOfHandles(iso);
-  }
+    g_v8_persistent_callable_fast_cache.store(&callable_cache, std::memory_order_release);
+#else
+    (void)iso;
+    (void)entry_depth_ptr;
 #endif
+  }
+  void exit_and_unpublish() noexcept {
+#if GODOTTSX_NATIVE_CALL_SPEED
+    if (g_v8_persistent_callable_fast_cache.load(std::memory_order_acquire) == &callable_cache) {
+      g_v8_persistent_callable_fast_cache.store(nullptr, std::memory_order_release);
+    }
+#endif
+    if (!local_context.IsEmpty()) local_context->Exit();
+  }
+  ~V8PersistentOwnerScopeState() noexcept {
+#if GODOTTSX_NATIVE_CALL_SPEED
+    if (g_v8_persistent_callable_fast_cache.load(std::memory_order_acquire) == &callable_cache) {
+      g_v8_persistent_callable_fast_cache.store(nullptr, std::memory_order_release);
+    }
+#endif
+  }
   V8PersistentOwnerScopeState(const V8PersistentOwnerScopeState &) = delete;
   V8PersistentOwnerScopeState &operator=(const V8PersistentOwnerScopeState &) = delete;
 };

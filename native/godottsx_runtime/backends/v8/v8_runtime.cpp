@@ -1036,11 +1036,7 @@ void V8Runtime::enter_persistent_owner_context() noexcept {
   auto *pscope = new (std::nothrow) V8PersistentOwnerScopeState(
       v8_isolate, static_cast<v8::Global<v8::Context> *>(context), epoch);
   if (pscope != nullptr && !pscope->local_context.IsEmpty()) {
-    pscope->local_context->Enter();
-#if GODOTTSX_NATIVE_CALL_SPEED
-    pscope->init_callable_cache(v8_isolate, &active_v8_entry_depth);
-    g_v8_persistent_callable_fast_cache.store(&pscope->callable_cache, std::memory_order_release);
-#endif
+    pscope->enter_and_publish(v8_isolate, &active_v8_entry_depth);
     persistent_owner_scope_state = pscope;
     persistent_context_entered = true;
     g_persistent_entered_v8_runtime = this;
@@ -1057,17 +1053,11 @@ void V8Runtime::exit_persistent_owner_context() noexcept {
   if (!persistent_isolate_entered) return;
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
   auto *pscope = static_cast<V8PersistentOwnerScopeState *>(persistent_owner_scope_state);
-#if GODOTTSX_NATIVE_CALL_SPEED
-  if (pscope != nullptr &&
-      g_v8_persistent_callable_fast_cache.load(std::memory_order_acquire) == &pscope->callable_cache) {
-    g_v8_persistent_callable_fast_cache.store(nullptr, std::memory_order_release);
-  }
-#endif
   persistent_owner_scope_state = nullptr;
   if (v8_isolate != nullptr && v8::Isolate::GetCurrent() == v8_isolate) {
     if (persistent_context_entered) {
-      if (pscope != nullptr && !pscope->local_context.IsEmpty()) {
-        pscope->local_context->Exit();
+      if (pscope != nullptr) {
+        pscope->exit_and_unpublish();
       } else if (context != nullptr) {
         v8::HandleScope hs(v8_isolate);
         v8::Local<v8::Context> lctx = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
@@ -1080,7 +1070,7 @@ void V8Runtime::exit_persistent_owner_context() noexcept {
   } else {
     if (v8_isolate != nullptr && pscope != nullptr) {
       v8::Isolate::Scope tmp_iso(v8_isolate);
-      if (persistent_context_entered && !pscope->local_context.IsEmpty()) pscope->local_context->Exit();
+      if (persistent_context_entered) pscope->exit_and_unpublish();
       delete pscope;
     } else {
       delete pscope;
