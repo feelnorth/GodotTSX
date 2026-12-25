@@ -178,12 +178,12 @@ inline void v8_sync_live_isolate_count(uint64_t) noexcept {}
 
 class ScopedV8JsTurn final {
 public:
-  _FORCE_INLINE_ explicit ScopedV8JsTurn(V8TypedObjectArena *arena) : arena_(arena) {
+  explicit ScopedV8JsTurn(V8TypedObjectArena *arena) : arena_(arena) {
     if (arena_ != nullptr) arena_->begin_js_turn_fast();
   }
   ScopedV8JsTurn(const ScopedV8JsTurn &) = delete;
   ScopedV8JsTurn &operator=(const ScopedV8JsTurn &) = delete;
-  _FORCE_INLINE_ ~ScopedV8JsTurn() {
+  ~ScopedV8JsTurn() {
     if (arena_ != nullptr) arena_->end_js_turn_fast();
   }
 
@@ -210,12 +210,12 @@ private:
 
 class ScopedV8RuntimeEntry final {
 public:
-  _FORCE_INLINE_ explicit ScopedV8RuntimeEntry(const V8Runtime *rt) noexcept : rt_(rt) {
+  explicit ScopedV8RuntimeEntry(const V8Runtime *rt) noexcept : rt_(rt) {
     if (rt_ != nullptr) rt_->begin_v8_runtime_entry_fast();
   }
   ScopedV8RuntimeEntry(const ScopedV8RuntimeEntry &) = delete;
   ScopedV8RuntimeEntry &operator=(const ScopedV8RuntimeEntry &) = delete;
-  _FORCE_INLINE_ ~ScopedV8RuntimeEntry() {
+  ~ScopedV8RuntimeEntry() {
     if (rt_ != nullptr) rt_->end_v8_runtime_entry_fast();
   }
 
