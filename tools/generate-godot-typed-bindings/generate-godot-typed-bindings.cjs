@@ -8099,37 +8099,13 @@ function collectV8FastScalarProperties(
   return entries;
 }
 
-// Manually audited Godot 4.6.2-stable zero-argument scalar read-only getters
-// proven in engine C++ source to perform zero GDVIRTUAL calls, zero script
-// calls, zero notifications, and zero signal emissions. Default is false.
-const AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS = Object.freeze(new Map([
-  // Object (core/object/object.cpp & core/object/object.h)
-  ["Object.is_blocking_signals", "core/object/object.cpp:2091-2093"],
-  ["Object.can_translate_messages", "core/object/object.h:1014"],
-  ["Object.is_queued_for_deletion", "core/object/object.cpp:2164-2166"],
-  // RefCounted (core/object/ref_counted.cpp)
-  ["RefCounted.get_reference_count", "core/object/ref_counted.cpp:54-56"],
-  // Node (scene/main/node.h, scene/main/node.cpp & scene/main/scene_tree.h)
-  ["Node.is_inside_tree", "scene/main/node.h:553"],
-  ["Node.is_node_ready", "scene/main/node.cpp:3576-3578"],
-  ["Node.is_processing", "scene/main/node.cpp:1038-1040"],
-  ["Node.is_physics_processing", "scene/main/node.cpp:633-635"],
-  ["Node.get_process_priority", "scene/main/node.cpp:1164-1166"],
-  ["Node.get_physics_process_priority", "scene/main/node.cpp:1190-1192"],
-  ["Node.get_child_count", "scene/main/node.cpp:1825-1833;scene/main/node.h:344-348;scene/main/node.cpp:1774-1803"],
-  ["Node.get_index", "scene/main/node.h:585-607;scene/main/node.cpp:1774-1803"],
-  ["Node.get_process_delta_time", "scene/main/node.cpp:1008-1014;scene/main/scene_tree.h:363"],
-  ["Node.get_physics_process_delta_time", "scene/main/node.cpp:1000-1006;scene/main/scene_tree.h:362"],
-  // CanvasItem (scene/main/canvas_item.cpp)
-  ["CanvasItem.is_visible", "scene/main/canvas_item.cpp:123-126"],
-  ["CanvasItem.get_z_index", "scene/main/canvas_item.cpp:689-692"],
-  // Node2D (scene/2d/node_2d.cpp)
-  ["Node2D.get_rotation", "scene/2d/node_2d.cpp:212-219;scene/2d/node_2d.cpp:127-133"],
-  ["Node2D.get_rotation_degrees", "scene/2d/node_2d.cpp:221-224"],
-  ["Node2D.get_skew", "scene/2d/node_2d.cpp:226-233;scene/2d/node_2d.cpp:127-133"],
-  // Node3D (scene/3d/node_3d.cpp)
-  ["Node3D.is_visible", "scene/3d/node_3d.cpp:1127-1130"],
-]));
+// Manually and systematically audited Godot 4.6.2-stable zero-argument scalar
+// read-only getters proven in engine C++ source to perform zero GDVIRTUAL calls,
+// zero virtual dispatch, zero locks, zero memory allocations, zero script calls,
+// zero notifications, and zero signal emissions. Default is false.
+const AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS = Object.freeze(
+  new Map(Object.entries(require("./audited-godot-462-effect-free-scalar-getters.json"))),
+);
 
 function isAuditedGodot462EffectFreeScalarGetter(cls, method) {
   return AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS.has(`${cls.name}.${method.name}`);

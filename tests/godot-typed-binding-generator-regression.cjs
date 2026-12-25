@@ -366,7 +366,7 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec) {
+function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec, fileCache) {
   const dotIdx = key.indexOf(".");
   assert.ok(dotIdx > 0, `Invalid audited getter key: ${key}`);
   const className = key.slice(0, dotIdx);
@@ -379,8 +379,14 @@ function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec) {
   const endLine = Number(refMatch[3] || refMatch[2]);
   const absFile = path.join(godotSrcRoot, relFile);
   assert.ok(fs.existsSync(absFile), `Audited Godot source file missing for ${key}: ${relFile}`);
-  const fileText = fs.readFileSync(absFile, "utf8");
-  const lines = fileText.split(/\r?\n/);
+  const readCached = (abs) => {
+    if (!fileCache.has(abs)) {
+      const text = fs.readFileSync(abs, "utf8");
+      fileCache.set(abs, { text, lines: text.split(/\r?\n/) });
+    }
+    return fileCache.get(abs);
+  };
+  const { text: fileText, lines } = readCached(absFile);
   assert.ok(
     startLine >= 1 && endLine >= startLine && endLine <= lines.length,
     `Audited line range out of bounds for ${key}: ${firstRef} (file has ${lines.length} lines)`,
@@ -392,7 +398,7 @@ function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec) {
   const bindSourceFile = relFile.endsWith(".h") ? relFile.replace(/\.h$/, ".cpp") : relFile;
   const absBindSource = path.join(godotSrcRoot, bindSourceFile);
   if (fs.existsSync(absBindSource)) {
-    const bindText = absBindSource === absFile ? fileText : fs.readFileSync(absBindSource, "utf8");
+    const bindText = absBindSource === absFile ? fileText : readCached(absBindSource).text;
     const bindRe = new RegExp(
       `D_METHOD\\("${escapeRegExp(methodName)}"[\\s\\S]{0,160}?&${escapeRegExp(className)}::([A-Za-z_][A-Za-z0-9_]*)`,
       "g",
@@ -430,22 +436,31 @@ function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec) {
 
 {
   const godotSrcRoot = path.join(repoRoot, ".tools", "godot-4.6.2-src");
+  const auditJsonPath = path.join(
+    repoRoot,
+    "tools",
+    "generate-godot-typed-bindings",
+    "audited-godot-462-effect-free-scalar-getters.json",
+  );
+  const genSource = fs.readFileSync(generatorPath, "utf8");
+  assert.match(
+    genSource,
+    /AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS[\s\S]{0,160}audited-godot-462-effect-free-scalar-getters\.json/,
+    "Generator must load AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS from audited-godot-462-effect-free-scalar-getters.json",
+  );
+  const auditTable = JSON.parse(fs.readFileSync(auditJsonPath, "utf8"));
+  const entries = Object.entries(auditTable);
+  assert.ok(entries.length >= 20, `Unexpected audited getter count: ${entries.length}`);
   if (!fs.existsSync(godotSrcRoot)) {
     console.log("已跳过：未找到 .tools/godot-4.6.2-src，跳过 AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS 源码行号核对。");
   } else {
-    const genSource = fs.readFileSync(generatorPath, "utf8");
-    const mapMatch = genSource.match(
-      /const AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS = Object\.freeze\(new Map\(\[([\s\S]*?)\]\)\);/,
-    );
-    assert.ok(mapMatch, "Missing AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS in generator");
-    const entries = [...mapMatch[1].matchAll(/\["([^"]+)",\s*"([^"]+)"\]/g)];
-    assert.ok(entries.length >= 18, `Unexpected audited getter count: ${entries.length}`);
-    for (const [, key, refSpec] of entries) {
-      verifyAuditedGetterEntry(godotSrcRoot, key, refSpec);
+    const fileCache = new Map();
+    for (const [key, refSpec] of entries) {
+      verifyAuditedGetterEntry(godotSrcRoot, key, refSpec, fileCache);
     }
     // Negative control: old mistaken line numbers must fail verification.
     assert.throws(
-      () => verifyAuditedGetterEntry(godotSrcRoot, "Node.get_process_priority", "scene/main/node.cpp:1049-1051"),
+      () => verifyAuditedGetterEntry(godotSrcRoot, "Node.get_process_priority", "scene/main/node.cpp:1049-1051", fileCache),
       { code: "ERR_ASSERTION" },
       "Mistaken line reference for Node.get_process_priority must be rejected",
     );
