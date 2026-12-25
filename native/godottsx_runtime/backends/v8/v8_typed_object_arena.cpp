@@ -7809,7 +7809,8 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
     return false;
   }
   SignalDisconnectTransaction signal_transaction;
-  if (!begin_signal_disconnect_transaction_for_record(
+  if (record->has_signal_connections &&
+      !begin_signal_disconnect_transaction_for_record(
           record,
           signal_transaction)) return false;
 
@@ -7964,7 +7965,9 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
   const bool lifetime_released = !native_free_confirmed ||
       detach_engine_object_host_binding(record, &identity_revoked);
   if (!lifetime_released) return false;
-  clear_signal_connection_cache_for_record(record);
+  if (record->has_signal_connections) {
+    clear_signal_connection_cache_for_record(record);
+  }
   if (record->opaque.owns_handle && record->opaque.object_handle != 0 &&
       registry != nullptr) {
     if (record->lazy_handle_bound) lazy_handle_release_count += 1;

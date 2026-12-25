@@ -18143,11 +18143,25 @@ v8::MaybeLocal<v8::Value> make_v8_generated_constructor_callback_data(
   return data;
 }
 
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zq")
+#endif
 V8TypedConstructorData *decode_v8_generated_constructor_callback_data_value(
     v8::Isolate *isolate,
     v8::Local<v8::Value> value) {
   auto *arena = V8TypedObjectArena::from_isolate(isolate);
   if (arena == nullptr || value.IsEmpty()) return nullptr;
+#if GODOTTSX_V8_PUBLIC_TARGET && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  void *raw_payload = nullptr;
+  void *raw_epoch = nullptr;
+  if (V8_LIKELY(try_read_v8_api_object_two_aligned_pointers_fast(
+          value, raw_payload, raw_epoch))) {
+    uint32_t captured_epoch = 0;
+    if (!decode_v8_typed_receiver_uint32(raw_epoch, captured_epoch) ||
+        !arena->registered_method_callback_epoch_valid(captured_epoch)) return nullptr;
+    return static_cast<V8TypedConstructorData *>(raw_payload);
+  }
+#endif
   if (value->IsBigInt()) {
     return static_cast<V8TypedConstructorData *>(decode_v8_indexed_callback_data(
         arena, value, V8CallbackTokenKind::CONSTRUCTOR, V8CallbackSlotRole::CONSTRUCTOR));
@@ -18163,6 +18177,9 @@ V8TypedConstructorData *decode_v8_generated_constructor_callback_data_value(
   // Epoch/owner/disposed rejection precedes even loading its private pointer.
   return static_cast<V8TypedConstructorData *>(data->GetAlignedPointerFromInternalField(0));
 }
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
 
 V8TypedConstructorData *decode_v8_generated_constructor_callback_data(
     const v8::FunctionCallbackInfo<v8::Value> &args) {

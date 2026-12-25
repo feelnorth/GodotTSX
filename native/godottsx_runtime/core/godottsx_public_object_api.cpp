@@ -94,6 +94,74 @@ enum class ObjectHostSessionState : uint32_t {
   CLOSED = 3,
 };
 
+#if GODOTTSX_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+class OwnerBiasedSessionCounter {
+  uint32_t owner_tid_ = 0;
+  std::atomic<int64_t> owner_count_{0};
+  std::atomic<int64_t> other_count_{0};
+
+#if defined(_MSC_VER)
+  __declspec(code_seg(".text$zq"))
+#endif
+  _NO_INLINE_ uint64_t fetch_add_off_thread(
+      uint64_t delta, std::memory_order order) noexcept {
+    const int64_t prev_other =
+        other_count_.fetch_add(static_cast<int64_t>(delta), order);
+    const int64_t prev_total =
+        owner_count_.load(std::memory_order_acquire) + prev_other;
+    return prev_total <= 0 ? 0u : static_cast<uint64_t>(prev_total);
+  }
+
+#if defined(_MSC_VER)
+  __declspec(code_seg(".text$zq"))
+#endif
+  _NO_INLINE_ uint64_t fetch_sub_off_thread(
+      uint64_t delta, std::memory_order order) noexcept {
+    const int64_t prev_other =
+        other_count_.fetch_sub(static_cast<int64_t>(delta), order);
+    const int64_t prev_total =
+        owner_count_.load(std::memory_order_acquire) + prev_other;
+    return prev_total <= 0 ? 0u : static_cast<uint64_t>(prev_total);
+  }
+
+public:
+  explicit OwnerBiasedSessionCounter(uint32_t owner_tid) noexcept
+      : owner_tid_(owner_tid) {}
+
+  uint64_t fetch_add(uint64_t delta, std::memory_order order) noexcept {
+    if (current_os_thread_id() == owner_tid_) {
+      const int64_t cur_owner = owner_count_.load(std::memory_order_relaxed);
+      owner_count_.store(
+          cur_owner + static_cast<int64_t>(delta),
+          std::memory_order_release);
+      const int64_t prev_total =
+          cur_owner + other_count_.load(std::memory_order_acquire);
+      return prev_total <= 0 ? 0u : static_cast<uint64_t>(prev_total);
+    }
+    return fetch_add_off_thread(delta, order);
+  }
+
+  uint64_t fetch_sub(uint64_t delta, std::memory_order order) noexcept {
+    if (current_os_thread_id() == owner_tid_) {
+      const int64_t cur_owner = owner_count_.load(std::memory_order_relaxed);
+      const int64_t prev_total =
+          cur_owner + other_count_.load(std::memory_order_acquire);
+      owner_count_.store(
+          cur_owner - static_cast<int64_t>(delta),
+          std::memory_order_release);
+      return prev_total <= 0 ? 0u : static_cast<uint64_t>(prev_total);
+    }
+    return fetch_sub_off_thread(delta, order);
+  }
+
+  uint64_t load(std::memory_order order) const noexcept {
+    const int64_t total =
+        owner_count_.load(order) + other_count_.load(order);
+    return total <= 0 ? 0u : static_cast<uint64_t>(total);
+  }
+};
+#endif
+
 struct EngineObjectHostSession {
   uint64_t magic = OBJECT_HOST_SESSION_MAGIC;
   std::thread::id owner_thread = std::this_thread::get_id();
@@ -103,8 +171,13 @@ struct EngineObjectHostSession {
   void *runtime = nullptr;
   GodotTSXObjectHostCallbacksV1 callbacks = {};
   std::atomic<ObjectHostSessionState> state{ObjectHostSessionState::OPEN};
+#if GODOTTSX_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+  OwnerBiasedSessionCounter live_bindings{owner_os_thread_id};
+  OwnerBiasedSessionCounter callbacks_in_flight{owner_os_thread_id};
+#else
   std::atomic<uint64_t> live_bindings{0};
   std::atomic<uint64_t> callbacks_in_flight{0};
+#endif
 };
 
 struct EngineObjectClassHandle {
@@ -723,7 +796,9 @@ void binding_free(void *, void *object, void *opaque) {
   {
     std::lock_guard<PublicFastMutex> lock(binding->mutex);
     if (on_mt) {
-      evict_main_thread_sdk_wrapper_cache(object);
+      if (binding->cpp_wrapper != nullptr) {
+        evict_main_thread_sdk_wrapper_cache(object);
+      }
       ++g_mt_scene_tree_remove_epoch;
       if (g_mt_scene_tree_remove_epoch == 0) g_mt_scene_tree_remove_epoch = 1;
     } else {
@@ -1366,7 +1441,7 @@ uint32_t attach_with_state(
         : ((state->flags & GODOTTSX_OBJECT_BINDING_NODE) != 0 ? 3u : 1u);
     binding->cached_static_kind.store(static_kind, std::memory_order_release);
   }
-  if (created && is_main_thread() && session_is_on_main_thread(session)) {
+  if (created && session_is_on_main_thread(session)) {
     const uint64_t epoch = g_binding_unbind_epoch.load(std::memory_order_acquire);
     store_main_thread_binding_cache(
         main_thread_binding_cache_index(session, object),
