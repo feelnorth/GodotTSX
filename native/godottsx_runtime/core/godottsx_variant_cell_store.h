@@ -199,7 +199,7 @@ public:
   GodotTSXVariantCellError rollback_mutation_transaction(GodotTSXVariantCellMutationTransaction &transaction);
   GodotTSXVariantCellError enqueue_release(const GodotTSXVariantCellHandle &handle);
   GodotTSXVariantCellError flush_release_queue();
-  GodotTSXVariantCellError flush_release_queue_at_safepoint() {
+  _FORCE_INLINE_ GodotTSXVariantCellError flush_release_queue_at_safepoint() {
     if (!is_owner_thread()) return JSB_VARIANT_CELL_WRONG_THREAD;
     if (disposed) return JSB_VARIANT_CELL_STORE_DISPOSED;
     safepoint_flush_count += 1;

@@ -268,23 +268,31 @@ struct V8TypedGodotObjectOpaque {
   uint32_t runtime_id = 0;
   uint32_t generation = 1;
   uint32_t class_id = 0;
-  uint64_t object_handle = 0;
-  ObjectID object_id;
-  Object *native_ptr = nullptr;
-  GodotTSXEngineObjectV1 engine_object_ptr = nullptr;
-  V8TypedObjectRecord *owner_record = nullptr;
   bool owns_handle = false;
   bool owns_native_object = false;
+  GodotTSXEngineObjectV1 engine_object_ptr = nullptr;
+  V8TypedObjectRecord *owner_record = nullptr;
+  Object *native_ptr = nullptr;
+  ObjectID object_id;
+  uint64_t object_handle = 0;
 };
 
 struct V8TypedObjectRecord {
+  // Hot lifecycle & Fast API liveness fields packed into bytes 0..87 (Cache Lines 0..1).
   V8TypedGodotObjectOpaque opaque;
   v8::Global<v8::Object> js_object;
+  std::atomic<bool> native_destroyed{false};
+  bool active = false;
+  bool finalization_complete = false;
+  bool awaiting_gc_release = false;
+  bool disposal_in_progress = false;
+  bool recycle_requested = false;
+  uint16_t active_object_call_pin_count = 0;
+  // Cold GC / journal / pin / ref-transition fields.
   std::atomic<V8TypedObjectRecord *> pending_gc_next{nullptr};
   std::atomic<V8TypedObjectRecord *> pending_native_destroy_next{nullptr};
   std::atomic<bool> queued_for_gc_release{false};
   std::atomic<bool> queued_for_native_destroy{false};
-  std::atomic<bool> native_destroyed{false};
   // Set by the native-free callback only after the external identity tuple
   // has been erased. The owner-thread drain may use this as a proof that a
   // second identity-map pass is unnecessary. It is reset before a record can
@@ -333,12 +341,6 @@ struct V8TypedObjectRecord {
   bool has_signal_connections = false;
   bool direct_ref_retained = false;
   bool lazy_handle_bound = false;
-  bool active = false;
-  bool awaiting_gc_release = false;
-  bool disposal_in_progress = false;
-  bool finalization_complete = false;
-  bool recycle_requested = false;
-  uint16_t active_object_call_pin_count = 0;
 };
 
 struct ValidatedV8TypedReceiver {

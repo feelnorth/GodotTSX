@@ -1294,10 +1294,10 @@ GDExtensionScriptInstanceInfo3 script_instance_info_no_exports = {
 } // namespace
 
 GodotTSXScriptInstance::GodotTSXScriptInstance(Object *owner, Ref<GodotTSXScript> &&p_script) :
-    owner(owner),
     owner_node(nullptr),
     script(std::move(p_script)),
-    metadata(script.is_valid() ? script->get_metadata_ref() : empty_script_metadata()) {
+    metadata(script.is_valid() ? script->get_metadata_ref() : empty_script_metadata()),
+    owner(owner) {
   is_editor = query_cached_is_editor_hint();
   owner_instance_id = (owner != nullptr && owner->_owner != nullptr)
       ? gdextension_interface::object_get_instance_id(owner->_owner)
