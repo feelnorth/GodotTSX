@@ -2274,6 +2274,7 @@ public:
     bool active_js_turn = false;
 #if GODOTTSX_NATIVE_CALL_SPEED
     V8TypedObjectArena *state_arena = callable_state->arena;
+#if defined(GODOTTSX_WITH_V8)
     active_js_turn = state_arena != nullptr && state_arena->js_turn_journal_active_fast();
     const V8PersistentCallableFastCache *pcache =
         g_v8_persistent_callable_fast_cache.load(std::memory_order_acquire);
@@ -2290,13 +2291,22 @@ public:
         v8::Isolate::GetCurrent() == isolate &&
         callable_state->context == pcache->local_context &&
         !callable_state->function.IsEmpty();
-    if (use_persistent_fast || active_js_turn ||
-        (v8::Isolate::GetCurrent() == isolate && isolate->InContext())) {
+    const bool can_use_current =
+        use_persistent_fast || active_js_turn ||
+        (v8::Isolate::GetCurrent() == isolate && isolate->InContext());
 #else
-    if (active_js_turn || (v8::Isolate::GetCurrent() == isolate && isolate->InContext())) {
+    active_js_turn = state_arena != nullptr && state_arena->js_turn_journal_active();
+    const bool can_use_current =
+        active_js_turn || (v8::Isolate::GetCurrent() == isolate && isolate->InContext());
 #endif
+#else
+    const bool can_use_current =
+        active_js_turn || (v8::Isolate::GetCurrent() == isolate && isolate->InContext());
+#endif
+    if (can_use_current) {
       v8::HandleScope handle_scope(isolate);
 #if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
       if (use_persistent_fast) {
         used_current_context = true;
         ScopedExternalCallableEntry ext_entry_guard(state_arena);
@@ -2327,6 +2337,7 @@ public:
         }
       } else
 #endif
+#endif
       {
         v8::Local<v8::Context> current_context = isolate->GetCurrentContext();
         if (!current_context.IsEmpty() &&
@@ -2334,6 +2345,7 @@ public:
             !callable_state->function.IsEmpty()) {
           v8::Local<v8::Value> preloaded_global;
 #if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
           const V8PersistentCallableFastCache *matched_pcache =
               (pcache != nullptr && pcache->isolate == isolate &&
                !pcache->local_context.IsEmpty() &&
@@ -2347,6 +2359,13 @@ public:
               preloaded_global = callable_state->global_receiver.Get(isolate);
             }
           }
+#else
+          if constexpr (requires { callable_state->global_receiver; }) {
+            if (!callable_state->global_receiver.IsEmpty()) {
+              preloaded_global = callable_state->global_receiver.Get(isolate);
+            }
+          }
+#endif
 #endif
           used_current_context = true;
           V8TypedObjectArena *callable_arena = callable_state->arena != nullptr
@@ -2354,6 +2373,7 @@ public:
               : V8TypedObjectArena::from_isolate(isolate);
           ScopedExternalCallableEntry ext_entry_guard(active_js_turn ? nullptr : callable_arena);
 #if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
           if (p_argcount >= 0 && p_argcount <= 2) {
             const v8::Local<v8::Value> recv = preloaded_global.IsEmpty()
                 ? v8::Local<v8::Value>(current_context->Global())
@@ -2382,6 +2402,18 @@ public:
                 preloaded_global,
                 matched_pcache);
           }
+#else
+          call_succeeded = invoke_function(
+              isolate,
+              current_context,
+              registry,
+              callable_state->function.Get(isolate),
+              p_arguments,
+              p_argcount,
+              discard_return_value,
+              r_return_value,
+              preloaded_global);
+#endif
 #else
           call_succeeded = invoke_function(
               isolate,
@@ -2480,13 +2512,19 @@ private:
       r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
     }
   }
-#if GODOTTSX_NATIVE_CALL_SPEED
   static _FORCE_INLINE_ v8::Local<v8::Value> convert_small_callable_arg(
       v8::Isolate *isolate,
       v8::Local<v8::Context> context,
       GodotTSXTypedBindingRegistry *registry,
-      const Variant *arg,
-      const V8PersistentCallableFastCache *pcache = nullptr) {
+      const Variant *arg
+#if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
+      , const V8PersistentCallableFastCache *pcache = nullptr
+#endif
+#endif
+  ) {
+#if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
     if (arg == nullptr) {
       return pcache != nullptr ? pcache->null_value : v8::Null(isolate);
     }
@@ -2515,8 +2553,44 @@ private:
       return pcache != nullptr ? pcache->undefined_value : v8::Undefined(isolate);
     }
     return variant_to_v8_value(isolate, context, registry, *arg);
+#else
+    if (arg == nullptr) {
+      return v8::Null(isolate);
+    }
+    switch (arg->get_type()) {
+      case Variant::NIL:
+        return v8::Undefined(isolate);
+      case Variant::BOOL:
+        return v8::Boolean::New(isolate, *VariantInternal::get_bool(arg));
+      case Variant::INT:
+        return make_v8_int64_value(isolate, *VariantInternal::get_int(arg));
+      case Variant::FLOAT:
+        return v8::Number::New(isolate, *VariantInternal::get_float(arg));
+      default:
+        return variant_to_v8_value(isolate, context, registry, *arg);
+    }
+#endif
+#else
+    if (arg == nullptr) {
+      return v8::Null(isolate);
+    }
+    switch (arg->get_type()) {
+      case Variant::NIL:
+        return v8::Undefined(isolate);
+      case Variant::BOOL:
+        return v8::Boolean::New(isolate, *VariantInternal::get_bool(arg));
+      case Variant::INT:
+        return make_v8_int64_value(isolate, *VariantInternal::get_int(arg));
+      case Variant::FLOAT:
+        return v8::Number::New(isolate, *VariantInternal::get_float(arg));
+      default:
+        return variant_to_v8_value(isolate, context, registry, *arg);
+    }
+#endif
   }
 
+#if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
 #if defined(_MSC_VER)
   __declspec(code_seg(".text$zz"))
 #elif defined(__GNUC__) || defined(__clang__)
@@ -2579,28 +2653,7 @@ private:
     }
     return succeeded;
   }
-#else
-  static _FORCE_INLINE_ v8::Local<v8::Value> convert_small_callable_arg(
-      v8::Isolate *isolate,
-      v8::Local<v8::Context> context,
-      GodotTSXTypedBindingRegistry *registry,
-      const Variant *arg) {
-    if (arg == nullptr) {
-      return v8::Null(isolate);
-    }
-    switch (arg->get_type()) {
-      case Variant::NIL:
-        return v8::Undefined(isolate);
-      case Variant::BOOL:
-        return v8::Boolean::New(isolate, *VariantInternal::get_bool(arg));
-      case Variant::INT:
-        return make_v8_int64_value(isolate, *VariantInternal::get_int(arg));
-      case Variant::FLOAT:
-        return v8::Number::New(isolate, *VariantInternal::get_float(arg));
-      default:
-        return variant_to_v8_value(isolate, context, registry, *arg);
-    }
-  }
+#endif
 #endif
 
   static bool invoke_function(
@@ -2614,7 +2667,9 @@ private:
       Variant &return_value,
       v8::Local<v8::Value> preloaded_global = v8::Local<v8::Value>()
 #if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
       , const V8PersistentCallableFastCache *pcache = nullptr
+#endif
 #endif
   ) {
     if (isolate == nullptr || context.IsEmpty() || function.IsEmpty() ||
@@ -2661,7 +2716,9 @@ private:
       v8::Local<v8::Value> arg0 = convert_small_callable_arg(
           isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr
 #if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
           , pcache
+#endif
 #endif
           );
       v8::TryCatch try_catch(isolate);
@@ -2676,13 +2733,17 @@ private:
           convert_small_callable_arg(
               isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr
 #if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
               , pcache
+#endif
 #endif
               ),
           convert_small_callable_arg(
               isolate, context, registry, arguments != nullptr ? arguments[1] : nullptr
 #if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
               , pcache
+#endif
 #endif
               ),
       };
@@ -2699,7 +2760,9 @@ private:
         small_argv[index] = convert_small_callable_arg(
             isolate, context, registry, arguments != nullptr ? arguments[index] : nullptr
 #if GODOTTSX_NATIVE_CALL_SPEED
+#if defined(GODOTTSX_WITH_V8)
             , pcache
+#endif
 #endif
             );
       }
