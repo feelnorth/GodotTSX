@@ -936,30 +936,42 @@ void GodotTSXRuntime::release_fast_record_ref(void *raw) noexcept {
   }
 }
 
-namespace {
-struct FastScriptRecordPool {
+struct GodotTSXRuntime::FastScriptRecordPool {
+  static constexpr size_t kSlotsPerSlab = 256;
   std::mutex mtx;
+  std::vector<std::unique_ptr<FastNativeScriptRecord[]>> slabs;
+  std::vector<FastNativeScriptRecord *> free_slots;
   std::array<void *, 64> owner_items{};
   size_t owner_count = 0;
-  std::array<void *, 32> shared_items{};
-  size_t shared_count = 0;
   std::atomic<bool> owner_claimed{false};
   ~FastScriptRecordPool() {
     owner_items.fill(nullptr);
     owner_count = 0;
-    shared_items.fill(nullptr);
-    shared_count = 0;
+    free_slots.clear();
+    // Never run Godot String/Dictionary destructors after Godot tears down.
+    for (auto &slab : slabs) {
+      if (!slab) continue;
+      for (size_t i = 0; i < kSlotsPerSlab; ++i) {
+        (void)slab[i].cold.release();
+      }
+    }
   }
 };
-FastScriptRecordPool g_fast_script_record_pool;
+
+GodotTSXRuntime::FastScriptRecordPool &GodotTSXRuntime::fast_script_record_pool() {
+  static FastScriptRecordPool pool;
+  return pool;
+}
+
+namespace {
 thread_local bool g_tl_is_fast_record_pool_owner = false;
 
-inline bool is_fast_record_pool_owner_thread() noexcept {
+inline bool is_fast_record_pool_owner_thread(std::atomic<bool> &owner_claimed) noexcept {
   if (g_tl_is_fast_record_pool_owner) {
     return true;
   }
   bool expected = false;
-  if (g_fast_script_record_pool.owner_claimed.compare_exchange_strong(
+  if (owner_claimed.compare_exchange_strong(
           expected, true, std::memory_order_acq_rel, std::memory_order_relaxed)) {
     g_tl_is_fast_record_pool_owner = true;
     return true;
@@ -969,70 +981,107 @@ inline bool is_fast_record_pool_owner_thread() noexcept {
 } // namespace
 
 GodotTSXRuntime::FastNativeScriptRecord *GodotTSXRuntime::acquire_fast_script_record() {
-  if (is_fast_record_pool_owner_thread()) {
-    if (g_fast_script_record_pool.owner_count > 0) {
-      auto *rec = static_cast<FastNativeScriptRecord *>(
-          g_fast_script_record_pool.owner_items[--g_fast_script_record_pool.owner_count]);
-      g_fast_script_record_pool.owner_items[g_fast_script_record_pool.owner_count] = nullptr;
-      rec->ref_count = 0;
-      return rec;
-    }
+  auto &pool = fast_script_record_pool();
+  FastNativeScriptRecord *rec = nullptr;
+  if (is_fast_record_pool_owner_thread(pool.owner_claimed) && pool.owner_count > 0) {
+    rec = static_cast<FastNativeScriptRecord *>(pool.owner_items[--pool.owner_count]);
+    pool.owner_items[pool.owner_count] = nullptr;
   } else {
-    std::lock_guard<std::mutex> lock(g_fast_script_record_pool.mtx);
-    if (g_fast_script_record_pool.shared_count > 0) {
-      auto *rec = static_cast<FastNativeScriptRecord *>(
-          g_fast_script_record_pool.shared_items[--g_fast_script_record_pool.shared_count]);
-      g_fast_script_record_pool.shared_items[g_fast_script_record_pool.shared_count] = nullptr;
-      rec->ref_count = 0;
-      return rec;
+    std::lock_guard<std::mutex> lock(pool.mtx);
+    if (pool.free_slots.empty()) {
+      auto slab = std::make_unique<FastNativeScriptRecord[]>(FastScriptRecordPool::kSlotsPerSlab);
+      FastNativeScriptRecord *raw = slab.get();
+      pool.slabs.push_back(std::move(slab));
+      pool.free_slots.reserve(pool.free_slots.size() + FastScriptRecordPool::kSlotsPerSlab);
+      for (size_t i = FastScriptRecordPool::kSlotsPerSlab; i > 0; --i) {
+        raw[i - 1].from_slab = true;
+        pool.free_slots.push_back(&raw[i - 1]);
+      }
+    }
+    rec = pool.free_slots.back();
+    pool.free_slots.pop_back();
+  }
+  rec->ref_count = 0;
+  if (!rec->cold) {
+    rec->cold = std::make_unique<FastNativeScriptRecord::ColdData>();
+  }
+  return rec;
+}
+
+void GodotTSXRuntime::purge_fast_script_record_pool_cold() noexcept {
+  auto &pool = fast_script_record_pool();
+  std::lock_guard<std::mutex> lock(pool.mtx);
+  while (pool.owner_count > 0) {
+    auto *pooled = static_cast<FastNativeScriptRecord *>(pool.owner_items[--pool.owner_count]);
+    pool.owner_items[pool.owner_count] = nullptr;
+    if (pooled != nullptr) {
+      pooled->cold.reset();
+      if (pooled->from_slab) {
+        pool.free_slots.push_back(pooled);
+      } else {
+        delete pooled;
+      }
     }
   }
-  return new FastNativeScriptRecord();
+  for (FastNativeScriptRecord *slot : pool.free_slots) {
+    if (slot != nullptr && slot->cold) {
+      slot->cold.reset();
+    }
+  }
 }
 
 void GodotTSXRuntime::recycle_fast_script_record(FastNativeScriptRecord *rec) noexcept {
   if (rec == nullptr) return;
-  if (g_live_godottsx_runtime_count.load(std::memory_order_acquire) <= 0) {
-    delete rec;
-    return;
-  }
-  static const String empty_str;
+  auto &pool = fast_script_record_pool();
   rec->ref_count = 0;
   rec->owner_runtime = nullptr;
   rec->generation_epoch = 0;
   rec->active_in_map = false;
-  if (*reinterpret_cast<const uintptr_t *>(rec->handle._native_ptr()) != 0) {
-    rec->handle = empty_str;
-  }
-  rec->ascii_handle_len = 0;
-  if (*reinterpret_cast<const uintptr_t *>(rec->node_path._native_ptr()) != 0) {
-    rec->node_path = empty_str;
-  }
-  if (rec->has_source_member_lines) {
-    rec->source_member_lines = Dictionary();
-    rec->has_source_member_lines = false;
-  }
-  rec->owner_object_id = ObjectID();
-  if (*reinterpret_cast<const uintptr_t *>(rec->payload_object_handle._native_ptr()) != 0) {
-    rec->payload_object_handle = empty_str;
-  }
   rec->typed_class_id = 0;
   rec->typed_object_handle = 0;
   rec->v8_slot_hint = {};
   rec->plain_source_lines = true;
-  rec->dict_materialized = false;
-  rec->record_ref.reset();
-  if (is_fast_record_pool_owner_thread()) {
-    if (g_fast_script_record_pool.owner_count < g_fast_script_record_pool.owner_items.size()) {
-      g_fast_script_record_pool.owner_items[g_fast_script_record_pool.owner_count++] = rec;
+  if (g_live_godottsx_runtime_count.load(std::memory_order_acquire) <= 0) {
+    rec->cold.reset();
+    if (rec->from_slab) {
+      std::lock_guard<std::mutex> lock(pool.mtx);
+      pool.free_slots.push_back(rec);
+    } else {
+      delete rec;
+    }
+    return;
+  }
+  if (rec->cold) {
+    static const String empty_str;
+    auto &c = *rec->cold;
+    if (*reinterpret_cast<const uintptr_t *>(c.handle._native_ptr()) != 0) {
+      c.handle = empty_str;
+    }
+    c.ascii_handle_len = 0;
+    if (*reinterpret_cast<const uintptr_t *>(c.node_path._native_ptr()) != 0) {
+      c.node_path = empty_str;
+    }
+    if (c.has_source_member_lines) {
+      c.source_member_lines = Dictionary();
+      c.has_source_member_lines = false;
+    }
+    c.owner_object_id = ObjectID();
+    if (*reinterpret_cast<const uintptr_t *>(c.payload_object_handle._native_ptr()) != 0) {
+      c.payload_object_handle = empty_str;
+    }
+    c.dict_materialized = false;
+    c.record_ref.reset();
+  }
+  if (is_fast_record_pool_owner_thread(pool.owner_claimed)) {
+    if (pool.owner_count < pool.owner_items.size()) {
+      pool.owner_items[pool.owner_count++] = rec;
       return;
     }
-  } else {
-    std::lock_guard<std::mutex> lock(g_fast_script_record_pool.mtx);
-    if (g_fast_script_record_pool.shared_count < g_fast_script_record_pool.shared_items.size()) {
-      g_fast_script_record_pool.shared_items[g_fast_script_record_pool.shared_count++] = rec;
-      return;
-    }
+  }
+  if (rec->from_slab) {
+    std::lock_guard<std::mutex> lock(pool.mtx);
+    pool.free_slots.push_back(rec);
+    return;
   }
   delete rec;
 }
@@ -1340,19 +1389,7 @@ GodotTSXRuntime::~GodotTSXRuntime() {
   dispose_runtime();
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   if (prev_live == 1) {
-    std::lock_guard<std::mutex> lock(g_fast_script_record_pool.mtx);
-    while (g_fast_script_record_pool.owner_count > 0) {
-      auto *pooled = static_cast<FastNativeScriptRecord *>(
-          g_fast_script_record_pool.owner_items[--g_fast_script_record_pool.owner_count]);
-      g_fast_script_record_pool.owner_items[g_fast_script_record_pool.owner_count] = nullptr;
-      delete pooled;
-    }
-    while (g_fast_script_record_pool.shared_count > 0) {
-      auto *pooled = static_cast<FastNativeScriptRecord *>(
-          g_fast_script_record_pool.shared_items[--g_fast_script_record_pool.shared_count]);
-      g_fast_script_record_pool.shared_items[g_fast_script_record_pool.shared_count] = nullptr;
-      delete pooled;
-    }
+    purge_fast_script_record_pool_cold();
   }
 #endif
 }
@@ -1382,14 +1419,14 @@ Dictionary GodotTSXRuntime::make_dispatcher_stats() const {
   int64_t extra_objects = 0;
   int64_t extra_valid = 0;
   auto account_unmaterialized = [&](const FastNativeScriptRecord *rec) {
-    if (rec == nullptr || !rec->active_in_map || !rec->payload_object_handle.is_empty() ||
+    if (rec == nullptr || !rec->active_in_map || !rec->cold || !rec->cold->payload_object_handle.is_empty() ||
         payload_store.has_handle(rec->ensure_handle())) {
       return;
     }
     extra_total += 1;
     extra_objects += 1;
-    if (rec->owner_object_id.is_valid() &&
-        ObjectDB::get_instance(static_cast<uint64_t>(rec->owner_object_id)) != nullptr) {
+    if (rec->cold->owner_object_id.is_valid() &&
+        ObjectDB::get_instance(static_cast<uint64_t>(rec->cold->owner_object_id)) != nullptr) {
       extra_valid += 1;
     }
   };
@@ -4633,8 +4670,8 @@ Dictionary GodotTSXRuntime::dispatch_behaviour_event(const Dictionary &event) {
       }
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
       if (FastRecordRef *fast_ptr = fast_script_records.getptr(prop_handle)) {
-        if (*fast_ptr && (*fast_ptr)->record_ref) {
-          Dictionary &frec = *(*fast_ptr)->record_ref;
+        if (*fast_ptr && (*fast_ptr)->cold && (*fast_ptr)->cold->record_ref) {
+          Dictionary &frec = *(*fast_ptr)->cold->record_ref;
           Dictionary exported_props = Variant(frec.get("exportedProperties", Variant())).get_type() == Variant::DICTIONARY
               ? Dictionary(frec["exportedProperties"])
               : Dictionary();
@@ -4853,20 +4890,21 @@ Dictionary GodotTSXRuntime::register_ts_instance_internal(
     fast_rec->owner_runtime = this;
     fast_rec->generation_epoch = fast_records_epoch;
     fast_rec->active_in_map = true;
-    fast_rec->handle = handle;
-    fast_rec->class_name = class_name;
-    fast_rec->manifest_path = String(record[jsb_key_manifest_path()]);
-    fast_rec->source_path = String(record[jsb_key_source_path()]);
-    fast_rec->owner = String(record["owner"]);
-    fast_rec->node_path = String(record["nodePath"]);
-    fast_rec->dict_materialized = true;
-    fast_rec->record_ref = std::make_unique<Dictionary>(record);
+    auto &fc = *fast_rec->cold;
+    fc.handle = handle;
+    fc.class_name = class_name;
+    fc.manifest_path = String(record[jsb_key_manifest_path()]);
+    fc.source_path = String(record[jsb_key_source_path()]);
+    fc.owner = String(record["owner"]);
+    fc.node_path = String(record["nodePath"]);
+    fc.dict_materialized = true;
+    fc.record_ref = std::make_unique<Dictionary>(record);
     fast_rec->plain_source_lines = true;
     if (record.has("sourceMemberLines") && Variant(record["sourceMemberLines"]).get_type() == Variant::DICTIONARY) {
       const Dictionary lines = record["sourceMemberLines"];
       if (!lines.is_empty()) {
-        fast_rec->source_member_lines = lines;
-        fast_rec->has_source_member_lines = true;
+        fc.source_member_lines = lines;
+        fc.has_source_member_lines = true;
       }
       const Array keys = lines.keys();
       for (int64_t idx = 0; idx < keys.size(); ++idx) {
@@ -4898,58 +4936,60 @@ Dictionary GodotTSXRuntime::register_ts_instance_internal(
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
 const String &GodotTSXRuntime::FastNativeScriptRecord::ensure_handle() const {
-  if ((*reinterpret_cast<const uintptr_t *>(handle._native_ptr()) == 0 || handle.is_empty()) &&
-      ascii_handle_len != 0) {
+  auto &c = *cold;
+  if ((*reinterpret_cast<const uintptr_t *>(c.handle._native_ptr()) == 0 || c.handle.is_empty()) &&
+      c.ascii_handle_len != 0) {
     gdextension_interface::string_new_with_latin1_chars_and_len(
-        handle._native_ptr(), ascii_handle, static_cast<int64_t>(ascii_handle_len));
+        c.handle._native_ptr(), c.ascii_handle, static_cast<int64_t>(c.ascii_handle_len));
   }
-  return handle;
+  return c.handle;
 }
 
 Dictionary GodotTSXRuntime::FastNativeScriptRecord::ensure_dictionary() const {
-  if (dict_materialized && record_ref) {
-    return *record_ref;
+  auto &c = *cold;
+  if (c.dict_materialized && c.record_ref) {
+    return *c.record_ref;
   }
   const String &mat_handle = ensure_handle();
-  if (node_path.is_empty() && owner_object_id.is_valid()) {
-    if (Object *obj = ObjectDB::get_instance(static_cast<uint64_t>(owner_object_id))) {
+  if (c.node_path.is_empty() && c.owner_object_id.is_valid()) {
+    if (Object *obj = ObjectDB::get_instance(static_cast<uint64_t>(c.owner_object_id))) {
       if (Node *n = Object::cast_to<Node>(obj)) {
         if (n->is_inside_tree()) {
-          node_path = String(n->get_path());
+          c.node_path = String(n->get_path());
         }
       }
     }
   }
   Dictionary object_ref;
   object_ref["__godotType"] = "ObjectRef";
-  object_ref["handle"] = payload_object_handle.is_empty() ? mat_handle : payload_object_handle;
-  object_ref["type"] = class_name;
-  object_ref["className"] = class_name;
+  object_ref["handle"] = c.payload_object_handle.is_empty() ? mat_handle : c.payload_object_handle;
+  object_ref["type"] = c.class_name;
+  object_ref["className"] = c.class_name;
   object_ref["valid"] = true;
   object_ref["ok"] = true;
-  if (owner_object_id.is_valid()) {
-    object_ref["objectId"] = static_cast<int64_t>(static_cast<uint64_t>(owner_object_id));
+  if (c.owner_object_id.is_valid()) {
+    object_ref["objectId"] = static_cast<int64_t>(static_cast<uint64_t>(c.owner_object_id));
   }
   object_ref[JSB_OBF_GD_STR("typedClassId", 0x31a2b304u)] = static_cast<int64_t>(typed_class_id);
   object_ref[JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u)] = typed_object_handle != 0
       ? static_cast<int64_t>(typed_object_handle)
-      : static_cast<int64_t>((static_cast<uint64_t>(owner_object_id) & 0x7FFFFFFFull) | 1ull);
+      : static_cast<int64_t>((static_cast<uint64_t>(c.owner_object_id) & 0x7FFFFFFFull) | 1ull);
   object_ref[JSB_OBF_GD_STR("__godottsxBackendTypedObjectRef", 0x31a2b306u)] = true;
   object_ref["dispatcherContract"] = JSB_OBF_GD_STR("native-typed-binding", 0x31a2b302u);
 
   Dictionary rec;
   rec["handle"] = mat_handle;
-  rec["className"] = class_name;
-  rec[JSB_OBF_GD_STR("manifestPath", 0x31a2b30du)] = manifest_path;
-  rec[JSB_OBF_GD_STR("sourcePath", 0x31a2b30bu)] = source_path;
-  rec["owner"] = owner;
-  rec["nodePath"] = node_path;
+  rec["className"] = c.class_name;
+  rec[JSB_OBF_GD_STR("manifestPath", 0x31a2b30du)] = c.manifest_path;
+  rec[JSB_OBF_GD_STR("sourcePath", 0x31a2b30bu)] = c.source_path;
+  rec["owner"] = c.owner;
+  rec["nodePath"] = c.node_path;
   rec["object"] = object_ref;
-  if (has_source_member_lines && !source_member_lines.is_empty()) {
-    rec["sourceMemberLines"] = source_member_lines.duplicate(true);
+  if (c.has_source_member_lines && !c.source_member_lines.is_empty()) {
+    rec["sourceMemberLines"] = c.source_member_lines.duplicate(true);
   }
-  record_ref = std::make_unique<Dictionary>(rec);
-  dict_materialized = true;
+  c.record_ref = std::make_unique<Dictionary>(rec);
+  c.dict_materialized = true;
   return rec;
 }
 
@@ -4965,25 +5005,27 @@ void GodotTSXRuntime::materialize_fast_script_record_for_handle(
   }
 
   const auto hash_record_handle = [](const FastNativeScriptRecord *rec) noexcept -> uint64_t {
-    if (rec->ascii_handle_len != 0) {
-      return hash_fast_handle_utf8_nonreserved(rec->ascii_handle, rec->ascii_handle_len);
+    const auto &c = *rec->cold;
+    if (c.ascii_handle_len != 0) {
+      return hash_fast_handle_utf8_nonreserved(c.ascii_handle, c.ascii_handle_len);
     }
-    return hash_fast_handle_string_nonreserved(rec->handle);
+    return hash_fast_handle_string_nonreserved(c.handle);
   };
   const auto record_matches_handle = [](const FastNativeScriptRecord *rec, const String &target) -> bool {
-    if (rec->ascii_handle_len != 0) {
+    const auto &c = *rec->cold;
+    if (c.ascii_handle_len != 0) {
       const int64_t tlen = target.length();
-      if (tlen != static_cast<int64_t>(rec->ascii_handle_len)) return false;
+      if (tlen != static_cast<int64_t>(c.ascii_handle_len)) return false;
       const char32_t *tptr = target.ptr();
       if (tptr == nullptr) return false;
       for (int64_t k = 0; k < tlen; ++k) {
-        if (tptr[k] != static_cast<char32_t>(static_cast<uint8_t>(rec->ascii_handle[k]))) {
+        if (tptr[k] != static_cast<char32_t>(static_cast<uint8_t>(c.ascii_handle[k]))) {
           return false;
         }
       }
       return true;
     }
-    return rec->handle == target;
+    return c.handle == target;
   };
 
   FastNativeScriptRecord *rec = nullptr;
@@ -5024,20 +5066,21 @@ void GodotTSXRuntime::materialize_fast_script_record_for_handle(
   }
 
   const auto bind_deferred_handles = [&](FastNativeScriptRecord *r, const String &rec_handle) {
-    if (r->typed_object_handle == 0 || r->payload_object_handle.is_empty()) {
-      const uint64_t raw_id = static_cast<uint64_t>(r->owner_object_id);
+    auto &rc = *r->cold;
+    if (r->typed_object_handle == 0 || rc.payload_object_handle.is_empty()) {
+      const uint64_t raw_id = static_cast<uint64_t>(rc.owner_object_id);
       Object *obj = raw_id != 0 ? ObjectDB::get_instance(raw_id) : nullptr;
-      if (r->payload_object_handle.is_empty()) {
+      if (rc.payload_object_handle.is_empty()) {
         if (obj != nullptr) {
           String bound_payload;
           if (self->payload_store.register_object_fast(
-                  rec_handle, obj, raw_id, r->class_name, true, bound_payload)) {
-            r->payload_object_handle = bound_payload;
+                  rec_handle, obj, raw_id, rc.class_name, true, bound_payload)) {
+            rc.payload_object_handle = bound_payload;
           } else {
-            r->payload_object_handle = rec_handle;
+            rc.payload_object_handle = rec_handle;
           }
         } else {
-          r->payload_object_handle = rec_handle;
+          rc.payload_object_handle = rec_handle;
         }
       }
       if (r->typed_object_handle == 0 && r->typed_class_id != 0 && obj != nullptr) {
@@ -5064,7 +5107,7 @@ void GodotTSXRuntime::materialize_fast_script_record_for_handle(
   }
 
   const String &rec_handle = rec->ensure_handle();
-  if (!rec->dict_materialized || !script_records.has(rec_handle)) {
+  if (!rec->cold->dict_materialized || !script_records.has(rec_handle)) {
     bind_deferred_handles(rec, rec_handle);
     self->script_records[rec_handle] = rec->ensure_dictionary();
 #if GODOTTSX_ENABLE_TEST_PROBES
@@ -5082,20 +5125,21 @@ void GodotTSXRuntime::materialize_fast_script_records() const {
       if (raw == nullptr) continue;
       tbl->slots[i] = nullptr;
       auto *rec = static_cast<FastNativeScriptRecord *>(raw);
+      auto &rc = *rec->cold;
       const String &rec_handle = rec->ensure_handle();
-      const uint64_t raw_id = static_cast<uint64_t>(rec->owner_object_id);
+      const uint64_t raw_id = static_cast<uint64_t>(rc.owner_object_id);
       Object *obj = raw_id != 0 ? ObjectDB::get_instance(raw_id) : nullptr;
-      if (rec->payload_object_handle.is_empty()) {
+      if (rc.payload_object_handle.is_empty()) {
         if (obj != nullptr) {
           String bound_payload;
           if (self->payload_store.register_object_fast(
-                  rec_handle, obj, raw_id, rec->class_name, true, bound_payload)) {
-            rec->payload_object_handle = bound_payload;
+                  rec_handle, obj, raw_id, rc.class_name, true, bound_payload)) {
+            rc.payload_object_handle = bound_payload;
           } else {
-            rec->payload_object_handle = rec_handle;
+            rc.payload_object_handle = rec_handle;
           }
         } else {
-          rec->payload_object_handle = rec_handle;
+          rc.payload_object_handle = rec_handle;
         }
       }
       if (rec->typed_object_handle == 0 && rec->typed_class_id != 0 && obj != nullptr) {
@@ -5113,23 +5157,24 @@ void GodotTSXRuntime::materialize_fast_script_records() const {
     tbl->clear_index();
   }
   for (const KeyValue<String, FastRecordRef> &kv : fast_script_records) {
-    if (kv.value && (!kv.value->dict_materialized || !script_records.has(kv.key))) {
+    if (kv.value && (!kv.value->cold->dict_materialized || !script_records.has(kv.key))) {
       FastNativeScriptRecord *rec = kv.value.get();
+      auto &rc = *rec->cold;
       const String &rec_handle = rec->ensure_handle();
-      if (rec->typed_object_handle == 0 || rec->payload_object_handle.is_empty()) {
-        const uint64_t raw_id = static_cast<uint64_t>(rec->owner_object_id);
+      if (rec->typed_object_handle == 0 || rc.payload_object_handle.is_empty()) {
+        const uint64_t raw_id = static_cast<uint64_t>(rc.owner_object_id);
         Object *obj = raw_id != 0 ? ObjectDB::get_instance(raw_id) : nullptr;
-        if (rec->payload_object_handle.is_empty()) {
+        if (rc.payload_object_handle.is_empty()) {
           if (obj != nullptr) {
             String bound_payload;
             if (self->payload_store.register_object_fast(
-                    rec_handle, obj, raw_id, rec->class_name, true, bound_payload)) {
-              rec->payload_object_handle = bound_payload;
+                    rec_handle, obj, raw_id, rc.class_name, true, bound_payload)) {
+              rc.payload_object_handle = bound_payload;
             } else {
-              rec->payload_object_handle = rec_handle;
+              rc.payload_object_handle = rec_handle;
             }
           } else {
-            rec->payload_object_handle = rec_handle;
+            rc.payload_object_handle = rec_handle;
           }
         }
         if (rec->typed_object_handle == 0 && rec->typed_class_id != 0 && obj != nullptr) {
@@ -5177,14 +5222,15 @@ void GodotTSXRuntime::sync_fast_script_records_from_dictionary() {
     fast_rec->owner_runtime = this;
     fast_rec->generation_epoch = fast_records_epoch;
     fast_rec->active_in_map = true;
-    fast_rec->handle = handle;
-    fast_rec->class_name = String(record.get("className", ""));
-    fast_rec->manifest_path = String(record.get(jsb_key_manifest_path(), ""));
-    fast_rec->source_path = String(record.get(jsb_key_source_path(), ""));
-    fast_rec->owner = String(record.get("owner", ""));
-    fast_rec->node_path = String(record.get("nodePath", ""));
-    fast_rec->dict_materialized = true;
-    fast_rec->record_ref = std::make_unique<Dictionary>(record);
+    auto &fc = *fast_rec->cold;
+    fc.handle = handle;
+    fc.class_name = String(record.get("className", ""));
+    fc.manifest_path = String(record.get(jsb_key_manifest_path(), ""));
+    fc.source_path = String(record.get(jsb_key_source_path(), ""));
+    fc.owner = String(record.get("owner", ""));
+    fc.node_path = String(record.get("nodePath", ""));
+    fc.dict_materialized = true;
+    fc.record_ref = std::make_unique<Dictionary>(record);
     fast_rec->plain_source_lines = true;
     if (record.has("sourceMemberLines")) {
       if (Variant(record["sourceMemberLines"]).get_type() != Variant::DICTIONARY) {
@@ -5192,8 +5238,8 @@ void GodotTSXRuntime::sync_fast_script_records_from_dictionary() {
       } else {
         const Dictionary lines = record["sourceMemberLines"];
         if (!lines.is_empty()) {
-          fast_rec->source_member_lines = lines;
-          fast_rec->has_source_member_lines = true;
+          fc.source_member_lines = lines;
+          fc.has_source_member_lines = true;
         }
         const Array keys = lines.keys();
         for (int64_t idx = 0; idx < keys.size(); ++idx) {
@@ -5540,52 +5586,53 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
     fast_rec->owner_runtime = self;
     fast_rec->generation_epoch = self->fast_records_epoch;
     fast_rec->active_in_map = true;
+    auto &fc = *fast_rec->cold;
     const auto same_str = [](const String &a, const String &b) noexcept -> bool {
       return *reinterpret_cast<const uintptr_t *>(a._native_ptr()) ==
           *reinterpret_cast<const uintptr_t *>(b._native_ptr());
     };
     if (!st->caller_handle_empty) {
-      fast_rec->handle = *st->handle;
-      fast_rec->ascii_handle_len = 0;
+      fc.handle = *st->handle;
+      fc.ascii_handle_len = 0;
     } else if (st->ascii_handle != nullptr && st->ascii_handle_len > 0 &&
-               st->ascii_handle_len < sizeof(fast_rec->ascii_handle)) {
-      if (*reinterpret_cast<const uintptr_t *>(fast_rec->handle._native_ptr()) != 0) {
+               st->ascii_handle_len < sizeof(fc.ascii_handle)) {
+      if (*reinterpret_cast<const uintptr_t *>(fc.handle._native_ptr()) != 0) {
         static const String empty_str;
-        fast_rec->handle = empty_str;
+        fc.handle = empty_str;
       }
-      std::memcpy(fast_rec->ascii_handle, st->ascii_handle, static_cast<size_t>(st->ascii_handle_len) + 1u);
-      fast_rec->ascii_handle_len = static_cast<uint8_t>(st->ascii_handle_len);
+      std::memcpy(fc.ascii_handle, st->ascii_handle, static_cast<size_t>(st->ascii_handle_len) + 1u);
+      fc.ascii_handle_len = static_cast<uint8_t>(st->ascii_handle_len);
     } else {
-      fast_rec->handle = *st->handle;
-      fast_rec->ascii_handle_len = 0;
+      fc.handle = *st->handle;
+      fc.ascii_handle_len = 0;
     }
-    if (!same_str(fast_rec->class_name, *st->class_name)) {
-      fast_rec->class_name = *st->class_name;
+    if (!same_str(fc.class_name, *st->class_name)) {
+      fc.class_name = *st->class_name;
     }
-    if (!same_str(fast_rec->manifest_path, *st->manifest_path)) {
-      fast_rec->manifest_path = *st->manifest_path;
+    if (!same_str(fc.manifest_path, *st->manifest_path)) {
+      fc.manifest_path = *st->manifest_path;
     }
-    if (!same_str(fast_rec->source_path, *st->source_path)) {
-      fast_rec->source_path = *st->source_path;
+    if (!same_str(fc.source_path, *st->source_path)) {
+      fc.source_path = *st->source_path;
     }
-    if (!same_str(fast_rec->owner, *st->owner_kind)) {
-      fast_rec->owner = *st->owner_kind;
+    if (!same_str(fc.owner, *st->owner_kind)) {
+      fc.owner = *st->owner_kind;
     }
     if (st->source_member_lines != nullptr && !st->source_member_lines->is_empty()) {
       if (std::memcmp(
-              fast_rec->source_member_lines._native_ptr(),
+              fc.source_member_lines._native_ptr(),
               st->source_member_lines->_native_ptr(),
               sizeof(Dictionary)) != 0) {
-        fast_rec->source_member_lines = *st->source_member_lines;
+        fc.source_member_lines = *st->source_member_lines;
       }
-      fast_rec->has_source_member_lines = true;
-    } else if (fast_rec->has_source_member_lines) {
-      fast_rec->source_member_lines = Dictionary();
-      fast_rec->has_source_member_lines = false;
+      fc.has_source_member_lines = true;
+    } else if (fc.has_source_member_lines) {
+      fc.source_member_lines = Dictionary();
+      fc.has_source_member_lines = false;
     }
-    fast_rec->owner_object_id = st->owner_obj_id;
-    if (!same_str(fast_rec->payload_object_handle, *st->payload_handle)) {
-      fast_rec->payload_object_handle = *st->payload_handle;
+    fc.owner_object_id = st->owner_obj_id;
+    if (!same_str(fc.payload_object_handle, *st->payload_handle)) {
+      fc.payload_object_handle = *st->payload_handle;
     }
     fast_rec->typed_class_id = st->class_id;
     fast_rec->typed_object_handle = st->object_handle;
@@ -5593,7 +5640,7 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
       fast_rec->v8_slot_hint = *st->slot_hint_ptr;
     }
     fast_rec->plain_source_lines = st->plain_source_lines;
-    fast_rec->dict_materialized = false;
+    fc.dict_materialized = false;
 
     const uint32_t sidx = st->slot_hint_ptr != nullptr ? st->slot_hint_ptr->slot_index : UINT32_MAX;
     if (st->defer_stores && sidx < 65536u && st->fast_slot_tbl != nullptr) {
@@ -5612,9 +5659,9 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
       GodotTSXRuntime::retain_fast_record_ref(fast_rec.get());
       st->fast_slot_tbl->slots[sidx] = fast_rec.get();
       ++st->fast_slot_tbl->active_count;
-      const uint64_t h_idx = fast_rec->ascii_handle_len != 0
-          ? hash_fast_handle_utf8_nonreserved(fast_rec->ascii_handle, fast_rec->ascii_handle_len)
-          : hash_fast_handle_string_nonreserved(fast_rec->handle);
+      const uint64_t h_idx = fc.ascii_handle_len != 0
+          ? hash_fast_handle_utf8_nonreserved(fc.ascii_handle, fc.ascii_handle_len)
+          : hash_fast_handle_string_nonreserved(fc.handle);
       st->fast_slot_tbl->insert_index(h_idx, sidx);
     } else {
       const String &rec_handle = fast_rec->ensure_handle();
@@ -5622,7 +5669,7 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
         String bound_payload;
         if (self->payload_store.register_object_fast(
                 rec_handle, st->owner_object, st->raw_owner_id, *st->class_name, st->is_node, bound_payload)) {
-          fast_rec->payload_object_handle = bound_payload;
+          fc.payload_object_handle = bound_payload;
         }
         const uint64_t ohandle = self->typed_binding_registry.bind_object(st->owner_object, st->class_id, false);
         if (ohandle != 0) {
@@ -5719,17 +5766,19 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
       payload_store.release_handle(payload_handle_ref);
     }
     FastNativeScriptRecord err_rec;
-    err_rec.handle = resolve_caller_handle();
-    err_rec.class_name = class_name;
-    err_rec.manifest_path = manifest_path;
-    err_rec.source_path = source_path;
-    err_rec.owner = owner_kind;
+    err_rec.cold = std::make_unique<FastNativeScriptRecord::ColdData>();
+    auto &ec = *err_rec.cold;
+    ec.handle = resolve_caller_handle();
+    ec.class_name = class_name;
+    ec.manifest_path = manifest_path;
+    ec.source_path = source_path;
+    ec.owner = owner_kind;
     if (source_member_lines != nullptr && !source_member_lines->is_empty()) {
-      err_rec.source_member_lines = *source_member_lines;
-      err_rec.has_source_member_lines = true;
+      ec.source_member_lines = *source_member_lines;
+      ec.has_source_member_lines = true;
     }
-    err_rec.owner_object_id = owner_obj_id;
-    err_rec.payload_object_handle = payload_handle_ref;
+    ec.owner_object_id = owner_obj_id;
+    ec.payload_object_handle = payload_handle_ref;
     err_rec.typed_class_id = class_id;
     err_rec.typed_object_handle = object_handle;
     const Dictionary fb_err = outcome.has_fallback_js_result
@@ -5870,18 +5919,19 @@ void GodotTSXRuntime::unregister_native_ts_instance(
       }
     }
     if (resolved_rec != nullptr) {
+      auto &rc = *resolved_rec->cold;
       const uint64_t fast_backend_object_handle = resolved_rec->typed_object_handle;
       const uint32_t pre_slot_idx = resolved_rec->v8_slot_hint.slot_index;
       RuntimeFastSlotTable *pre_tbl = pre_slot_idx < 65536u ? find_runtime_fast_slot_table(this) : nullptr;
       const bool in_fast_slot_tbl =
           pre_tbl != nullptr && pre_slot_idx < pre_tbl->slots.size() && pre_tbl->slots[pre_slot_idx] == resolved_rec;
-      const bool erase_from_dict = !in_fast_slot_tbl && resolved_rec->dict_materialized;
+      const bool erase_from_dict = !in_fast_slot_tbl && rc.dict_materialized;
       const bool has_saved_payload_handle =
-          *reinterpret_cast<const uintptr_t *>(resolved_rec->payload_object_handle._native_ptr()) != 0 &&
-          !resolved_rec->payload_object_handle.is_empty();
+          *reinterpret_cast<const uintptr_t *>(rc.payload_object_handle._native_ptr()) != 0 &&
+          !rc.payload_object_handle.is_empty();
       std::optional<String> saved_payload_handle;
       if (has_saved_payload_handle) {
-        saved_payload_handle.emplace(resolved_rec->payload_object_handle);
+        saved_payload_handle.emplace(rc.payload_object_handle);
       }
       const auto erase_resolved_fast_record = [&]() {
         if (v8_backend.exported_instance_cache_count() != 0) {
@@ -5890,9 +5940,9 @@ void GodotTSXRuntime::unregister_native_ts_instance(
         resolved_rec->active_in_map = false;
         if (pre_tbl != nullptr && pre_slot_idx < pre_tbl->slots.size() &&
             pre_tbl->slots[pre_slot_idx] == resolved_rec) {
-          const uint64_t rec_h = resolved_rec->ascii_handle_len != 0
-              ? hash_fast_handle_utf8_nonreserved(resolved_rec->ascii_handle, resolved_rec->ascii_handle_len)
-              : hash_fast_handle_string_nonreserved(resolved_rec->handle);
+          const uint64_t rec_h = rc.ascii_handle_len != 0
+              ? hash_fast_handle_utf8_nonreserved(rc.ascii_handle, rc.ascii_handle_len)
+              : hash_fast_handle_string_nonreserved(rc.handle);
           pre_tbl->erase_index(rec_h, pre_slot_idx);
           pre_tbl->slots[pre_slot_idx] = nullptr;
           if (pre_tbl->active_count > 0) --pre_tbl->active_count;
@@ -5904,12 +5954,12 @@ void GodotTSXRuntime::unregister_native_ts_instance(
       V8Runtime::ScriptInstanceReceipt::Status destroy_status =
           V8Runtime::ScriptInstanceReceipt::Status::None;
       std::unique_ptr<Dictionary> destroy_error;
-      const char *eff_ascii = resolved_rec->ascii_handle_len != 0
-          ? resolved_rec->ascii_handle : ascii_handle;
-      const uint32_t eff_ascii_len = resolved_rec->ascii_handle_len != 0
-          ? resolved_rec->ascii_handle_len : ascii_handle_len;
+      const char *eff_ascii = rc.ascii_handle_len != 0
+          ? rc.ascii_handle : ascii_handle;
+      const uint32_t eff_ascii_len = rc.ascii_handle_len != 0
+          ? rc.ascii_handle_len : ascii_handle_len;
       if (v8_backend.try_call_native_destroy_fast(
-              resolved_rec->handle,
+              rc.handle,
               destroy_status,
               destroy_error,
               &resolved_rec->v8_slot_hint,
@@ -6026,7 +6076,7 @@ Dictionary GodotTSXRuntime::unregister_ts_instance_internal(const String &handle
     script_record_existed = true;
     if (*fast_ptr != nullptr) {
       fast_backend_object_handle = (*fast_ptr)->typed_object_handle;
-      erase_from_dict = (*fast_ptr)->dict_materialized;
+      erase_from_dict = (*fast_ptr)->cold && (*fast_ptr)->cold->dict_materialized;
       (*fast_ptr)->active_in_map = false;
     }
   } else
@@ -6264,8 +6314,8 @@ _NO_INLINE_ void GodotTSXRuntime::complete_fused_delta_non_trivial_outcome_cold(
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "dispatch";
     diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-    diagnostic[jsb_key_source_path()] = cand->source_path;
-    diagnostic["className"] = cand->class_name;
+    diagnostic[jsb_key_source_path()] = cand->cold->source_path;
+    diagnostic["className"] = cand->cold->class_name;
     diagnostic["eventType"] = method_id == 2 ? self->ev_update : self->ev_physics_update;
     diagnostic["methodId"] = static_cast<int64_t>(method_id);
     self->record_runtime_diagnostic(diagnostic);
@@ -6300,8 +6350,8 @@ _NO_INLINE_ void GodotTSXRuntime::finish_fused_clean_delta_variant_flush_cold(
 #else
   diagnostic["message"] = "VariantCell release queue failed at a JavaScript safepoint.";
 #endif
-  diagnostic[jsb_key_source_path()] = cand->source_path;
-  diagnostic["className"] = cand->class_name;
+  diagnostic[jsb_key_source_path()] = cand->cold->source_path;
+  diagnostic["className"] = cand->cold->class_name;
   diagnostic["eventType"] = method_id == 2 ? ev_update : ev_physics_update;
   diagnostic["methodId"] = static_cast<int64_t>(method_id);
   record_runtime_diagnostic(diagnostic);
@@ -6483,8 +6533,8 @@ bool GodotTSXRuntime::call_typed_delta_lifecycle_cached_fast(
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "dispatch";
     diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-    diagnostic[jsb_key_source_path()] = cand->source_path;
-    diagnostic["className"] = cand->class_name;
+    diagnostic[jsb_key_source_path()] = cand->cold->source_path;
+    diagnostic["className"] = cand->cold->class_name;
     diagnostic["eventType"] = method_id == 2 ? ev_update : ev_physics_update;
     diagnostic["methodId"] = static_cast<int64_t>(method_id);
     record_runtime_diagnostic(diagnostic);
@@ -6599,8 +6649,8 @@ bool GodotTSXRuntime::call_typed_exit_tree_cached_fast(void *cached_fast_rec) {
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "dispatch";
     diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-    diagnostic[jsb_key_source_path()] = cand->source_path;
-    diagnostic["className"] = cand->class_name;
+    diagnostic[jsb_key_source_path()] = cand->cold->source_path;
+    diagnostic["className"] = cand->cold->class_name;
     diagnostic["eventType"] = ev_dispose;
     diagnostic["methodId"] = int64_t(5);
     record_runtime_diagnostic(diagnostic);
@@ -6675,9 +6725,9 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
       const bool fast_dispatched = fast_slot_res != 0
           ? (fast_slot_res > 0)
           : v8_backend.dispatch_native_typed_lifecycle_fast(
-                fast_rec_raw->handle,
-                fast_rec_raw->class_name,
-                fast_rec_raw->source_path,
+                fast_rec_raw->cold->handle,
+                fast_rec_raw->cold->class_name,
+                fast_rec_raw->cold->source_path,
                 nullptr,
                 fast_rec_raw->typed_class_id,
                 fast_rec_raw->typed_object_handle,
@@ -6693,8 +6743,8 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
                 &fast_rec_raw->v8_slot_hint,
                 nullptr,
                 false,
-                fast_rec_raw->ascii_handle_len != 0 ? fast_rec_raw->ascii_handle : ascii_handle,
-                fast_rec_raw->ascii_handle_len != 0 ? fast_rec_raw->ascii_handle_len : ascii_handle_len);
+                fast_rec_raw->cold->ascii_handle_len != 0 ? fast_rec_raw->cold->ascii_handle : ascii_handle,
+                fast_rec_raw->cold->ascii_handle_len != 0 ? fast_rec_raw->cold->ascii_handle_len : ascii_handle_len);
       if (fast_dispatched) {
         const GodotTSXVariantCellError release_error =
             typed_binding_registry.variant_cells().flush_release_queue_at_safepoint() == JSB_VARIANT_CELL_OK
@@ -6783,8 +6833,8 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
           diagnostic["severity"] = "error";
           diagnostic["phase"] = "dispatch";
           diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-          diagnostic[jsb_key_source_path()] = fast_rec_raw->source_path;
-          diagnostic["className"] = fast_rec_raw->class_name;
+          diagnostic[jsb_key_source_path()] = fast_rec_raw->cold->source_path;
+          diagnostic["className"] = fast_rec_raw->cold->class_name;
           diagnostic["eventType"] = event_type;
           diagnostic["methodId"] = static_cast<int64_t>(method_id);
           record_runtime_diagnostic(diagnostic);
@@ -6870,9 +6920,9 @@ void GodotTSXRuntime::call_typed_lifecycle(
         }
         V8Runtime::NativeFastLifecycleOutcome outcome;
         if (v8_backend.dispatch_native_typed_lifecycle_fast(
-                fast_rec_raw->handle,
-                fast_rec_raw->class_name,
-                fast_rec_raw->source_path,
+                fast_rec_raw->cold->handle,
+                fast_rec_raw->cold->class_name,
+                fast_rec_raw->cold->source_path,
                 nullptr,
                 fast_rec_raw->typed_class_id,
                 fast_rec_raw->typed_object_handle,
@@ -6888,8 +6938,8 @@ void GodotTSXRuntime::call_typed_lifecycle(
                 &fast_rec_raw->v8_slot_hint,
                 nullptr,
                 false,
-                fast_rec_raw->ascii_handle_len != 0 ? fast_rec_raw->ascii_handle : ascii_handle,
-                fast_rec_raw->ascii_handle_len != 0 ? fast_rec_raw->ascii_handle_len : ascii_handle_len)) {
+                fast_rec_raw->cold->ascii_handle_len != 0 ? fast_rec_raw->cold->ascii_handle : ascii_handle,
+                fast_rec_raw->cold->ascii_handle_len != 0 ? fast_rec_raw->cold->ascii_handle_len : ascii_handle_len)) {
           const GodotTSXVariantCellError release_error =
               typed_binding_registry.variant_cells().flush_release_queue_at_safepoint() == JSB_VARIANT_CELL_OK
                   ? JSB_VARIANT_CELL_OK
@@ -6977,8 +7027,8 @@ void GodotTSXRuntime::call_typed_lifecycle(
             diagnostic["severity"] = "error";
             diagnostic["phase"] = "dispatch";
             diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-            diagnostic[jsb_key_source_path()] = fast_rec_raw->source_path;
-            diagnostic["className"] = fast_rec_raw->class_name;
+            diagnostic[jsb_key_source_path()] = fast_rec_raw->cold->source_path;
+            diagnostic["className"] = fast_rec_raw->cold->class_name;
             diagnostic["eventType"] = event_type;
             diagnostic["methodId"] = static_cast<int64_t>(method_id);
             record_runtime_diagnostic(diagnostic);
@@ -7846,46 +7896,47 @@ Dictionary GodotTSXRuntime::get_runtime_snapshot() const {
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   Dictionary snapshot_script_records = script_records.duplicate(true);
   auto build_transient_fast_record = [](const FastNativeScriptRecord &r) -> Dictionary {
-    if (r.dict_materialized && r.record_ref) {
-      return r.record_ref->duplicate(true);
+    const auto &c = *r.cold;
+    if (c.dict_materialized && c.record_ref) {
+      return c.record_ref->duplicate(true);
     }
     const String &mat_handle = r.ensure_handle();
-    if (r.node_path.is_empty() && r.owner_object_id.is_valid()) {
-      if (Object *obj = ObjectDB::get_instance(static_cast<uint64_t>(r.owner_object_id))) {
+    if (c.node_path.is_empty() && c.owner_object_id.is_valid()) {
+      if (Object *obj = ObjectDB::get_instance(static_cast<uint64_t>(c.owner_object_id))) {
         if (Node *n = Object::cast_to<Node>(obj)) {
           if (n->is_inside_tree()) {
-            r.node_path = String(n->get_path());
+            c.node_path = String(n->get_path());
           }
         }
       }
     }
     Dictionary object_ref;
     object_ref["__godotType"] = "ObjectRef";
-    object_ref["handle"] = r.payload_object_handle.is_empty() ? mat_handle : r.payload_object_handle;
-    object_ref["type"] = r.class_name;
-    object_ref["className"] = r.class_name;
+    object_ref["handle"] = c.payload_object_handle.is_empty() ? mat_handle : c.payload_object_handle;
+    object_ref["type"] = c.class_name;
+    object_ref["className"] = c.class_name;
     object_ref["valid"] = true;
     object_ref["ok"] = true;
-    if (r.owner_object_id.is_valid()) {
-      object_ref["objectId"] = static_cast<int64_t>(static_cast<uint64_t>(r.owner_object_id));
+    if (c.owner_object_id.is_valid()) {
+      object_ref["objectId"] = static_cast<int64_t>(static_cast<uint64_t>(c.owner_object_id));
     }
     object_ref[JSB_OBF_GD_STR("typedClassId", 0x31a2b304u)] = static_cast<int64_t>(r.typed_class_id);
     object_ref[JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u)] = r.typed_object_handle != 0
         ? static_cast<int64_t>(r.typed_object_handle)
-        : static_cast<int64_t>((static_cast<uint64_t>(r.owner_object_id) & 0x7FFFFFFFull) | 1ull);
+        : static_cast<int64_t>((static_cast<uint64_t>(c.owner_object_id) & 0x7FFFFFFFull) | 1ull);
     object_ref[JSB_OBF_GD_STR("__godottsxBackendTypedObjectRef", 0x31a2b306u)] = true;
     object_ref["dispatcherContract"] = JSB_OBF_GD_STR("native-typed-binding", 0x31a2b302u);
 
     Dictionary rec;
     rec["handle"] = mat_handle;
-    rec["className"] = r.class_name;
-    rec[JSB_OBF_GD_STR("manifestPath", 0x31a2b30du)] = r.manifest_path;
-    rec[JSB_OBF_GD_STR("sourcePath", 0x31a2b30bu)] = r.source_path;
-    rec["owner"] = r.owner;
-    rec["nodePath"] = r.node_path;
+    rec["className"] = c.class_name;
+    rec[JSB_OBF_GD_STR("manifestPath", 0x31a2b30du)] = c.manifest_path;
+    rec[JSB_OBF_GD_STR("sourcePath", 0x31a2b30bu)] = c.source_path;
+    rec["owner"] = c.owner;
+    rec["nodePath"] = c.node_path;
     rec["object"] = object_ref;
-    if (r.has_source_member_lines && !r.source_member_lines.is_empty()) {
-      rec["sourceMemberLines"] = r.source_member_lines.duplicate(true);
+    if (c.has_source_member_lines && !c.source_member_lines.is_empty()) {
+      rec["sourceMemberLines"] = c.source_member_lines.duplicate(true);
     }
     return rec;
   };

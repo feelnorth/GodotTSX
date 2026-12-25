@@ -281,32 +281,35 @@ bool encode_v8_typed_receiver_uint32(uint32_t value, void *&out_payload);
 bool decode_v8_typed_receiver_uint32(void *payload, uint32_t &out_value);
 
 struct V8TypedGodotObjectOpaque {
+  // Hot Fast API / lifecycle fields packed into first 48 bytes (with V8TypedObjectRecord header => bytes 0..63).
   V8TypedObjectArena *arena = nullptr;
   GodotTSXTypedBindingRegistry *registry = nullptr;
+  GodotTSXEngineObjectV1 engine_object_ptr = nullptr;
+  V8TypedObjectRecord *owner_record = nullptr;
   uint32_t runtime_id = 0;
   uint32_t generation = 1;
   uint32_t class_id = 0;
   bool owns_handle = false;
   bool owns_native_object = false;
-  GodotTSXEngineObjectV1 engine_object_ptr = nullptr;
-  V8TypedObjectRecord *owner_record = nullptr;
+  // Cold fields (offset 64+ in V8TypedObjectRecord).
   Object *native_ptr = nullptr;
   ObjectID object_id;
   uint64_t object_handle = 0;
 };
 
 struct V8TypedObjectRecord {
-  // Hot lifecycle & Fast API liveness fields packed into bytes 0..87 (Cache Lines 0..1).
-  V8TypedGodotObjectOpaque opaque;
+  // All hot lifecycle & Fast API liveness fields packed into bytes 0..63 (natural stride, no alignas(64) L2 aliasing).
   v8::Global<v8::Object> js_object;
   std::atomic<bool> native_destroyed{false};
   bool active = false;
   bool finalization_complete = false;
+  V8TypedObjectOwnership ownership = V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
   bool awaiting_gc_release = false;
   bool disposal_in_progress = false;
   bool recycle_requested = false;
-  uint16_t active_object_call_pin_count = 0;
+  V8TypedGodotObjectOpaque opaque;
   // Cold GC / journal / pin / ref-transition fields.
+  uint16_t active_object_call_pin_count = 0;
   std::atomic<V8TypedObjectRecord *> pending_gc_next{nullptr};
   std::atomic<V8TypedObjectRecord *> pending_native_destroy_next{nullptr};
   std::atomic<bool> queued_for_gc_release{false};
@@ -353,7 +356,6 @@ struct V8TypedObjectRecord {
   std::atomic<uint32_t> host_binding_generation{0};
   std::atomic<bool> direct_native_release_confirmed{false};
   uintptr_t host_object_key = 0;
-  V8TypedObjectOwnership ownership = V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
   bool js_created = false;
   bool node_compatible = false;
   bool has_signal_connections = false;

@@ -47,12 +47,11 @@ public:
   const String &ensure_handle() const;
   const String &optional_handle_or_empty() const;
 
-  // Hot _process / _physics_process / notification_func fields packed into Cache Line 0 (bytes 0..63).
+  // Hot _process / _physics_process / notification_func fields packed into 80 bytes (contiguous slab).
   const GodotTSXNativeAotClassVTable *native_aot_vtable = nullptr;
   mutable GodotTSXRuntime *cached_runtime_ptr = nullptr;
   void *cached_fast_record = nullptr;
   Node *owner_node = nullptr;
-  Ref<GodotTSXScript> script;
   const GodotTSXScriptMetadata &metadata;
   mutable ObjectID runtime_object_id;
   bool is_editor = false;
@@ -63,23 +62,26 @@ public:
   bool active_in_tree = false;
   bool registered_process_on_runtime = false;
   bool registering_for_notification = false;
-  // Cold fields (Cache Line 1+).
   Object *owner = nullptr;
-  void *cached_owner_record = nullptr;
-  void *native_aot_state = nullptr;
-  uint64_t owner_instance_id = 0;
-  uint32_t owner_typed_class_id = 0;
-  double last_call_delta = 0.0;
-  bool has_last_call_delta = false;
-  mutable bool runtime_missing_reported = false;
-  mutable std::optional<String> lazy_handle;
+  Ref<GodotTSXScript> script;
   struct ExportValues {
     std::mutex mutex;
     Dictionary values;
   };
-  mutable std::shared_ptr<ExportValues> exported_properties;
-  uint8_t ascii_handle_len = 0;
-  char ascii_handle[120] = {};
+  struct ColdData {
+    void *cached_owner_record = nullptr;
+    void *native_aot_state = nullptr;
+    uint64_t owner_instance_id = 0;
+    uint32_t owner_typed_class_id = 0;
+    double last_call_delta = 0.0;
+    bool has_last_call_delta = false;
+    mutable bool runtime_missing_reported = false;
+    mutable std::optional<String> lazy_handle;
+    mutable std::shared_ptr<ExportValues> exported_properties;
+    uint8_t ascii_handle_len = 0;
+    char ascii_handle[120] = {};
+  };
+  std::unique_ptr<ColdData> cold;
 };
 
 } // namespace godot

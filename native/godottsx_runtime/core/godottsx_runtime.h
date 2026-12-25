@@ -288,7 +288,23 @@ private:
   static constexpr int history_capacity = 200;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   struct FastNativeScriptRecord {
-    // Hot _process / _physics_process fields packed into Cache Line 0 (bytes 0..47).
+    struct ColdData {
+      mutable String handle;
+      String class_name;
+      String manifest_path;
+      String source_path;
+      String owner;
+      mutable String node_path;
+      Dictionary source_member_lines;
+      ObjectID owner_object_id;
+      String payload_object_handle;
+      mutable std::unique_ptr<Dictionary> record_ref;
+      bool has_source_member_lines = false;
+      mutable bool dict_materialized = false;
+      uint8_t ascii_handle_len = 0;
+      char ascii_handle[120] = {};
+    };
+    // Hot _process / _physics_process fields packed into 56 bytes (contiguous slab).
     GodotTSXRuntime *owner_runtime = nullptr;
     uint64_t typed_object_handle = 0;
     V8Runtime::FastSlotHint v8_slot_hint{};
@@ -297,27 +313,17 @@ private:
     mutable uint32_t ref_count = 0;
     bool active_in_map = false;
     bool plain_source_lines = true;
-    bool has_source_member_lines = false;
-    mutable bool dict_materialized = false;
-    uint8_t ascii_handle_len = 0;
-    // Cold fields (Cache Line 1+).
-    mutable String handle;
-    String class_name;
-    String manifest_path;
-    String source_path;
-    String owner;
-    mutable String node_path;
-    Dictionary source_member_lines;
-    ObjectID owner_object_id;
-    String payload_object_handle;
-    mutable std::unique_ptr<Dictionary> record_ref;
-    char ascii_handle[120] = {};
+    bool from_slab = false;
+    std::unique_ptr<ColdData> cold;
 
     const String &ensure_handle() const;
     Dictionary ensure_dictionary() const;
   };
+  struct FastScriptRecordPool;
+  static FastScriptRecordPool &fast_script_record_pool();
   static FastNativeScriptRecord *acquire_fast_script_record();
   static void recycle_fast_script_record(FastNativeScriptRecord *rec) noexcept;
+  static void purge_fast_script_record_pool_cold() noexcept;
 
   class FastRecordRef {
   public:
