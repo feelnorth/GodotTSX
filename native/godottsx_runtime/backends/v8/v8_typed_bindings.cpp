@@ -2233,7 +2233,7 @@ public:
 #if GODOTTSX_NATIVE_CALL_SPEED
     // Preserve the original pre-admission release for a non-NIL output.
     // An already-NIL slot needs no temporary Variant lifetime.
-    if (*reinterpret_cast<const uint32_t *>(r_return_value._native_ptr()) != 0) {
+    if (r_return_value.get_type() != Variant::NIL) {
       r_return_value = Variant();
     }
 #else
@@ -2628,7 +2628,7 @@ private:
         if (result->IsNullOrUndefined()) {
           // Native reentry can change this output through an alias. Keep the
           // original copy-clear order in that case, not a move/reset shortcut.
-          if (*reinterpret_cast<const uint32_t *>(return_value._native_ptr()) != 0) {
+          if (return_value.get_type() != Variant::NIL) {
             const Variant nil_result;
             return_value = nil_result;
           }

@@ -672,7 +672,7 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
   }
 
   const GodotTSXScriptLanguage *lang = GodotTSXScriptLanguage::get_singleton();
-  if (instance->native_aot_vtable != nullptr && instance->cold->native_aot_state != nullptr) {
+  if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) {
     if (godottsx_is_shipping_security_tripped()) {
       if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
       if (error != nullptr) error->error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
@@ -684,7 +684,7 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
         if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
           const double delta = static_cast<double>(*args[0]);
           instance->dispatched_process_in_call = true;
-          instance->native_aot_vtable->on_process(instance->cold->native_aot_state, delta);
+          instance->native_aot_vtable->on_process(instance->native_aot_state, delta);
         }
         if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
         if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
@@ -695,7 +695,7 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
         if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
           const double delta = static_cast<double>(*args[0]);
           instance->dispatched_physics_process_in_call = true;
-          instance->native_aot_vtable->on_physics_process(instance->cold->native_aot_state, delta);
+          instance->native_aot_vtable->on_physics_process(instance->native_aot_state, delta);
         }
         if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
         if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
@@ -709,7 +709,7 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
       if (sn_raw_eq(*name, lang->sn_input) && instance->native_aot_vtable->on_input != nullptr) {
         if (instance->native_aot_ready_dispatched) {
           instance->native_aot_vtable->on_input(
-              instance->cold->native_aot_state,
+              instance->native_aot_state,
               (argument_count > 0 && args != nullptr) ? args[0] : nullptr);
         }
         if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
@@ -720,7 +720,7 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
     if (instance->native_aot_vtable->call_method != nullptr) {
       const uint64_t mhash = godottsx_fnv1a64_string_name(*name);
       if (instance->native_aot_vtable->call_method(
-              instance->cold->native_aot_state,
+              instance->native_aot_state,
               mhash,
               args,
               static_cast<int>(argument_count),
@@ -1010,7 +1010,7 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
     return;
   }
 
-  if (instance->native_aot_vtable != nullptr && instance->cold->native_aot_state != nullptr) {
+  if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) {
     if (godottsx_is_shipping_security_tripped()) {
       return;
     }
@@ -1019,7 +1019,7 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
         if (!instance->native_aot_ready_dispatched) {
           instance->native_aot_ready_dispatched = true;
           if (instance->native_aot_vtable->on_ready != nullptr) {
-            instance->native_aot_vtable->on_ready(instance->cold->native_aot_state);
+            instance->native_aot_vtable->on_ready(instance->native_aot_state);
           }
         }
         return;
@@ -1030,7 +1030,7 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
         }
         if (instance->native_aot_ready_dispatched && instance->native_aot_vtable->on_process != nullptr) {
           const double delta = instance->owner_node != nullptr ? instance->owner_node->get_process_delta_time() : 0.016;
-          instance->native_aot_vtable->on_process(instance->cold->native_aot_state, delta);
+          instance->native_aot_vtable->on_process(instance->native_aot_state, delta);
         }
         return;
       case Node::NOTIFICATION_PHYSICS_PROCESS:
@@ -1040,12 +1040,12 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
         }
         if (instance->native_aot_ready_dispatched && instance->native_aot_vtable->on_physics_process != nullptr) {
           const double delta = instance->owner_node != nullptr ? instance->owner_node->get_physics_process_delta_time() : 0.02;
-          instance->native_aot_vtable->on_physics_process(instance->cold->native_aot_state, delta);
+          instance->native_aot_vtable->on_physics_process(instance->native_aot_state, delta);
         }
         return;
       case Node::NOTIFICATION_EXIT_TREE:
         if (instance->native_aot_ready_dispatched && instance->native_aot_vtable->on_exit_tree != nullptr) {
-          instance->native_aot_vtable->on_exit_tree(instance->cold->native_aot_state);
+          instance->native_aot_vtable->on_exit_tree(instance->native_aot_state);
         }
         return;
       default:
@@ -1426,12 +1426,12 @@ GodotTSXScriptInstance::GodotTSXScriptInstance(Object *owner, Ref<GodotTSXScript
     const GodotTSXNativeAotClassVTable *vt = godottsx_resolve_active_native_aot_gdclass(cls_hash);
     if (vt != nullptr && vt->create_instance != nullptr) {
       native_aot_vtable = vt;
-      cold->native_aot_state = vt->create_instance(owner);
+      native_aot_state = vt->create_instance(owner);
     }
   }
   if (Node *node = owner_node) {
     if (!is_editor || metadata.is_tool) {
-      if (native_aot_vtable != nullptr && cold->native_aot_state != nullptr) {
+      if (native_aot_vtable != nullptr && native_aot_state != nullptr) {
         node->set_process(native_aot_vtable->on_process != nullptr);
         node->set_physics_process(native_aot_vtable->on_physics_process != nullptr);
       } else {
@@ -1455,11 +1455,11 @@ GodotTSXScriptInstance::GodotTSXScriptInstance(Object *owner, Ref<GodotTSXScript
       const GodotTSXScriptExportMetadata &export_metadata = metadata.exports[index];
       cold->exported_properties->values[StringName(export_metadata.name)] = export_metadata.default_value;
       if (native_aot_vtable != nullptr &&
-          cold->native_aot_state != nullptr &&
+          native_aot_state != nullptr &&
           native_aot_vtable->set_property != nullptr &&
           export_metadata.default_value.get_type() != Variant::NIL) {
         native_aot_vtable->set_property(
-            cold->native_aot_state,
+            native_aot_state,
             godottsx_fnv1a64_string(export_metadata.name),
             export_metadata.default_value);
       }
@@ -1468,11 +1468,11 @@ GodotTSXScriptInstance::GodotTSXScriptInstance(Object *owner, Ref<GodotTSXScript
 }
 
 GodotTSXScriptInstance::~GodotTSXScriptInstance() {
-  if (native_aot_vtable != nullptr && cold->native_aot_state != nullptr) {
+  if (native_aot_vtable != nullptr && native_aot_state != nullptr) {
     if (native_aot_vtable->destroy_instance != nullptr) {
-      native_aot_vtable->destroy_instance(cold->native_aot_state);
+      native_aot_vtable->destroy_instance(native_aot_state);
     }
-    cold->native_aot_state = nullptr;
+    native_aot_state = nullptr;
     native_aot_vtable = nullptr;
   }
   GodotTSXRuntime *runtime = resolve_cached_runtime_fast();
@@ -1834,8 +1834,8 @@ bool GodotTSXScriptInstance::set_exported_property(const StringName &name, const
     std::lock_guard<std::mutex> lock(cold->exported_properties->mutex);
     cold->exported_properties->values[name] = value;
   }
-  if (native_aot_vtable && cold->native_aot_state && native_aot_vtable->set_property) {
-    native_aot_vtable->set_property(cold->native_aot_state, godottsx_fnv1a64_string(entry->name), value);
+  if (native_aot_vtable && native_aot_state && native_aot_vtable->set_property) {
+    native_aot_vtable->set_property(native_aot_state, godottsx_fnv1a64_string(entry->name), value);
     return true;
   }
   if (runtime_record_registered) {
@@ -1867,8 +1867,8 @@ bool GodotTSXScriptInstance::get_exported_property(const StringName &name, Varia
   }
   const auto *entry = script->find_export(name);
   if (!entry) return false;
-  if (native_aot_vtable && cold->native_aot_state && native_aot_vtable->get_property &&
-      native_aot_vtable->get_property(cold->native_aot_state, godottsx_fnv1a64_string(entry->name), value)) {
+  if (native_aot_vtable && native_aot_state && native_aot_vtable->get_property &&
+      native_aot_vtable->get_property(native_aot_state, godottsx_fnv1a64_string(entry->name), value)) {
     if (entry->variant_type != Variant::NIL && value->get_type() != Variant::NIL &&
         value->get_type() != entry->variant_type) {
       *value = UtilityFunctions::type_convert(*value, entry->variant_type);

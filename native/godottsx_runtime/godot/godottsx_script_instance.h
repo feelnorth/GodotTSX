@@ -47,7 +47,7 @@ public:
   const String &ensure_handle() const;
   const String &optional_handle_or_empty() const;
 
-  // Hot _process / _physics_process / notification_func fields packed into 80 bytes (contiguous slab).
+  // Hot _process / _physics_process / notification_func fields packed into 88 bytes (contiguous slab).
   const GodotTSXNativeAotClassVTable *native_aot_vtable = nullptr;
   mutable GodotTSXRuntime *cached_runtime_ptr = nullptr;
   void *cached_fast_record = nullptr;
@@ -64,13 +64,13 @@ public:
   bool registering_for_notification = false;
   Object *owner = nullptr;
   Ref<GodotTSXScript> script;
+  void *native_aot_state = nullptr;
   struct ExportValues {
     std::mutex mutex;
     Dictionary values;
   };
   struct ColdData {
     void *cached_owner_record = nullptr;
-    void *native_aot_state = nullptr;
     uint64_t owner_instance_id = 0;
     uint32_t owner_typed_class_id = 0;
     double last_call_delta = 0.0;
