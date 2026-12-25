@@ -48,6 +48,24 @@ class V8TypedObjectArena;
 
 #if defined(GODOTTSX_WITH_V8)
 
+#if GODOTTSX_NATIVE_CALL_SPEED
+struct V8PersistentCallableFastCache {
+  static constexpr int32_t kSmallIntMin = -16;
+  static constexpr int32_t kSmallIntMax = 63;
+  static constexpr size_t kSmallIntCount = size_t(kSmallIntMax - kSmallIntMin + 1);
+  v8::Isolate *isolate = nullptr;
+  const uint32_t *active_runtime_entry_depth = nullptr;
+  v8::Local<v8::Context> local_context;
+  v8::Local<v8::Value> global_value;
+  v8::Local<v8::Value> undefined_value;
+  v8::Local<v8::Value> null_value;
+  v8::Local<v8::Value> true_value;
+  v8::Local<v8::Value> false_value;
+  v8::Local<v8::Value> small_ints[kSmallIntCount];
+};
+inline std::atomic<const V8PersistentCallableFastCache *> g_v8_persistent_callable_fast_cache{nullptr};
+#endif
+
 class V8ArenaFastMutex {
 #if defined(_WIN32)
   void *srw_ptr_ = nullptr;

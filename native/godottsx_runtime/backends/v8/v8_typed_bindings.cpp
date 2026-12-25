@@ -1692,22 +1692,24 @@ bool read_v8_number(v8::Local<v8::Context> context, v8::Local<v8::Value> value, 
   return true;
 }
 
-struct V8FunctionCallableState {
-  mutable std::mutex mutex;
+struct alignas(64) V8FunctionCallableState {
+  // Hot is_valid() / call() fields packed into Cache Line 0 (bytes 0..63).
   v8::Isolate *isolate = nullptr;
   V8TypedObjectArena *arena = nullptr;
   GodotTSXTypedBindingRegistry *registry = nullptr;
-  std::thread::id owner_thread;
-#if GODOTTSX_HAS_FAST_OS_THREAD_ID
-  uint32_t owner_os_thread_id = 0;
-#endif
   v8::Global<v8::Context> context;
   v8::Global<v8::Object> global_receiver;
   v8::Global<v8::Function> function;
   uint64_t identity_token = 0;
-  std::atomic<uint32_t> active_wrapper_count{0};
+#if GODOTTSX_HAS_FAST_OS_THREAD_ID
+  uint32_t owner_os_thread_id = 0;
+#endif
   std::atomic<bool> callable_valid{false};
   bool cleanup_pending = false;
+  // Cold synchronization / lifecycle fields (Cache Line 1+).
+  mutable std::mutex mutex;
+  std::thread::id owner_thread;
+  std::atomic<uint32_t> active_wrapper_count{0};
 #if GODOTTSX_ENABLE_TEST_PROBES
   uint64_t owner_cleanup_count = 0;
 #endif
@@ -2231,7 +2233,7 @@ public:
 #if GODOTTSX_NATIVE_CALL_SPEED
     // Preserve the original pre-admission release for a non-NIL output.
     // An already-NIL slot needs no temporary Variant lifetime.
-    if (r_return_value.get_type() != Variant::NIL) {
+    if (*reinterpret_cast<const uint32_t *>(r_return_value._native_ptr()) != 0) {
       r_return_value = Variant();
     }
 #else
@@ -2271,8 +2273,49 @@ public:
     bool used_current_context = false;
     bool active_js_turn = false;
 #if GODOTTSX_NATIVE_CALL_SPEED
-    active_js_turn = callable_state->arena != nullptr &&
-        callable_state->arena->js_turn_journal_active();
+    V8TypedObjectArena *state_arena = callable_state->arena;
+    active_js_turn = state_arena != nullptr && state_arena->js_turn_journal_active_fast();
+    const V8PersistentCallableFastCache *pcache =
+        g_v8_persistent_callable_fast_cache.load(std::memory_order_acquire);
+    if (!active_js_turn &&
+        state_arena != nullptr &&
+        pcache != nullptr &&
+        pcache->isolate == isolate &&
+        !pcache->local_context.IsEmpty() &&
+        !pcache->global_value.IsEmpty() &&
+        pcache->active_runtime_entry_depth != nullptr &&
+        *pcache->active_runtime_entry_depth == 0u &&
+        !state_arena->has_active_external_v8_entry_fast() &&
+        v8::Isolate::GetCurrent() == isolate &&
+        callable_state->context == pcache->local_context &&
+        !callable_state->function.IsEmpty()) {
+      used_current_context = true;
+      v8::HandleScope handle_scope(isolate);
+      ScopedExternalCallableEntry ext_entry_guard(state_arena);
+      if (discard_return_value && p_argcount >= 0 && p_argcount <= 2) {
+        call_succeeded = invoke_discard_small_fast(
+            isolate,
+            pcache->local_context,
+            registry,
+            callable_state->function.Get(isolate),
+            pcache->global_value,
+            pcache,
+            p_arguments,
+            p_argcount);
+      } else {
+        call_succeeded = invoke_function(
+            isolate,
+            pcache->local_context,
+            registry,
+            callable_state->function.Get(isolate),
+            p_arguments,
+            p_argcount,
+            discard_return_value,
+            r_return_value,
+            pcache->global_value,
+            pcache);
+      }
+    } else
 #endif
     if (active_js_turn || (v8::Isolate::GetCurrent() == isolate && isolate->InContext())) {
       v8::HandleScope handle_scope(isolate);
@@ -2282,7 +2325,15 @@ public:
           !callable_state->function.IsEmpty()) {
         v8::Local<v8::Value> preloaded_global;
 #if GODOTTSX_NATIVE_CALL_SPEED
-        if constexpr (requires { callable_state->global_receiver; }) {
+        const V8PersistentCallableFastCache *matched_pcache =
+            (pcache != nullptr && pcache->isolate == isolate &&
+             !pcache->local_context.IsEmpty() &&
+             pcache->local_context == current_context)
+                ? pcache
+                : nullptr;
+        if (matched_pcache != nullptr && !matched_pcache->global_value.IsEmpty()) {
+          preloaded_global = matched_pcache->global_value;
+        } else if constexpr (requires { callable_state->global_receiver; }) {
           if (!callable_state->global_receiver.IsEmpty()) {
             preloaded_global = callable_state->global_receiver.Get(isolate);
           }
@@ -2293,6 +2344,34 @@ public:
             ? callable_state->arena
             : V8TypedObjectArena::from_isolate(isolate);
         ScopedExternalCallableEntry ext_entry_guard(active_js_turn ? nullptr : callable_arena);
+#if GODOTTSX_NATIVE_CALL_SPEED
+        if (discard_return_value && p_argcount >= 0 && p_argcount <= 2) {
+          const v8::Local<v8::Value> recv = preloaded_global.IsEmpty()
+              ? v8::Local<v8::Value>(current_context->Global())
+              : preloaded_global;
+          call_succeeded = invoke_discard_small_fast(
+              isolate,
+              current_context,
+              registry,
+              callable_state->function.Get(isolate),
+              recv,
+              matched_pcache,
+              p_arguments,
+              p_argcount);
+        } else {
+          call_succeeded = invoke_function(
+              isolate,
+              current_context,
+              registry,
+              callable_state->function.Get(isolate),
+              p_arguments,
+              p_argcount,
+              discard_return_value,
+              r_return_value,
+              preloaded_global,
+              matched_pcache);
+        }
+#else
         call_succeeded = invoke_function(
             isolate,
             current_context,
@@ -2304,6 +2383,7 @@ public:
             r_return_value,
             preloaded_global
         );
+#endif
       }
     }
     if (V8_UNLIKELY(!used_current_context)) {
@@ -2388,6 +2468,72 @@ private:
       r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
     }
   }
+#if GODOTTSX_NATIVE_CALL_SPEED
+  static _FORCE_INLINE_ v8::Local<v8::Value> convert_small_callable_arg(
+      v8::Isolate *isolate,
+      v8::Local<v8::Context> context,
+      GodotTSXTypedBindingRegistry *registry,
+      const Variant *arg,
+      const V8PersistentCallableFastCache *pcache = nullptr) {
+    if (arg == nullptr) {
+      return pcache != nullptr ? pcache->null_value : v8::Null(isolate);
+    }
+    const uint32_t raw_type = *reinterpret_cast<const uint32_t *>(arg->_native_ptr());
+    if (raw_type == Variant::INT) {
+      const int64_t iv = *VariantInternal::get_int(arg);
+      if (pcache != nullptr &&
+          iv >= V8PersistentCallableFastCache::kSmallIntMin &&
+          iv <= V8PersistentCallableFastCache::kSmallIntMax) {
+        return pcache->small_ints[size_t(iv - V8PersistentCallableFastCache::kSmallIntMin)];
+      }
+      if (iv >= INT32_MIN && iv <= INT32_MAX) {
+        return v8::Integer::New(isolate, static_cast<int32_t>(iv));
+      }
+      return make_v8_int64_value(isolate, iv);
+    }
+    if (raw_type == Variant::FLOAT) {
+      return v8::Number::New(isolate, *VariantInternal::get_float(arg));
+    }
+    if (raw_type == Variant::BOOL) {
+      const bool bv = *VariantInternal::get_bool(arg);
+      if (pcache != nullptr) return bv ? pcache->true_value : pcache->false_value;
+      return v8::Boolean::New(isolate, bv);
+    }
+    if (raw_type == Variant::NIL) {
+      return pcache != nullptr ? pcache->undefined_value : v8::Undefined(isolate);
+    }
+    return variant_to_v8_value(isolate, context, registry, *arg);
+  }
+
+  static _FORCE_INLINE_ bool invoke_discard_small_fast(
+      v8::Isolate *isolate,
+      v8::Local<v8::Context> context,
+      GodotTSXTypedBindingRegistry *registry,
+      v8::Local<v8::Function> function,
+      v8::Local<v8::Value> recv,
+      const V8PersistentCallableFastCache *pcache,
+      const Variant **arguments,
+      int argument_count) {
+    if (argument_count == 0) {
+      v8::TryCatch try_catch(isolate);
+      return !function->Call(context, recv, 0, nullptr).IsEmpty();
+    }
+    if (argument_count == 1) {
+      v8::Local<v8::Value> arg0 = convert_small_callable_arg(
+          isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr, pcache);
+      v8::TryCatch try_catch(isolate);
+      return !function->Call(context, recv, 1, &arg0).IsEmpty();
+    }
+    v8::Local<v8::Value> argv2[2] = {
+        convert_small_callable_arg(
+            isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr, pcache),
+        convert_small_callable_arg(
+            isolate, context, registry, arguments != nullptr ? arguments[1] : nullptr, pcache),
+    };
+    v8::TryCatch try_catch(isolate);
+    return !function->Call(context, recv, 2, argv2).IsEmpty();
+  }
+#else
   static _FORCE_INLINE_ v8::Local<v8::Value> convert_small_callable_arg(
       v8::Isolate *isolate,
       v8::Local<v8::Context> context,
@@ -2409,6 +2555,7 @@ private:
         return variant_to_v8_value(isolate, context, registry, *arg);
     }
   }
+#endif
 
   static bool invoke_function(
       v8::Isolate *isolate,
@@ -2420,6 +2567,9 @@ private:
       bool discard_return_value,
       Variant &return_value,
       v8::Local<v8::Value> preloaded_global = v8::Local<v8::Value>()
+#if GODOTTSX_NATIVE_CALL_SPEED
+      , const V8PersistentCallableFastCache *pcache = nullptr
+#endif
   ) {
     if (isolate == nullptr || context.IsEmpty() || function.IsEmpty() ||
         argument_count < 0) {
@@ -2432,7 +2582,7 @@ private:
         if (result->IsNullOrUndefined()) {
           // Native reentry can change this output through an alias. Keep the
           // original copy-clear order in that case, not a move/reset shortcut.
-          if (return_value.get_type() != Variant::NIL) {
+          if (*reinterpret_cast<const uint32_t *>(return_value._native_ptr()) != 0) {
             const Variant nil_result;
             return_value = nil_result;
           }
@@ -2463,7 +2613,11 @@ private:
     }
     if (argument_count == 1) {
       v8::Local<v8::Value> arg0 = convert_small_callable_arg(
-          isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr);
+          isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr
+#if GODOTTSX_NATIVE_CALL_SPEED
+          , pcache
+#endif
+          );
       v8::TryCatch try_catch(isolate);
       v8::Local<v8::Value> result;
       const bool succeeded = function
@@ -2474,9 +2628,17 @@ private:
     if (argument_count == 2) {
       v8::Local<v8::Value> argv2[2] = {
           convert_small_callable_arg(
-              isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr),
+              isolate, context, registry, arguments != nullptr ? arguments[0] : nullptr
+#if GODOTTSX_NATIVE_CALL_SPEED
+              , pcache
+#endif
+              ),
           convert_small_callable_arg(
-              isolate, context, registry, arguments != nullptr ? arguments[1] : nullptr),
+              isolate, context, registry, arguments != nullptr ? arguments[1] : nullptr
+#if GODOTTSX_NATIVE_CALL_SPEED
+              , pcache
+#endif
+              ),
       };
       v8::TryCatch try_catch(isolate);
       v8::Local<v8::Value> result;
@@ -2489,7 +2651,11 @@ private:
       v8::Local<v8::Value> small_argv[4];
       for (int index = 0; index < argument_count; index += 1) {
         small_argv[index] = convert_small_callable_arg(
-            isolate, context, registry, arguments != nullptr ? arguments[index] : nullptr);
+            isolate, context, registry, arguments != nullptr ? arguments[index] : nullptr
+#if GODOTTSX_NATIVE_CALL_SPEED
+            , pcache
+#endif
+            );
       }
       v8::TryCatch try_catch(isolate);
       v8::Local<v8::Value> result;

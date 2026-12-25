@@ -205,6 +205,9 @@ struct V8PersistentOwnerScopeState final {
   v8::HandleScope outer_handle_scope;
   v8::Local<v8::Context> local_context;
   v8::Local<v8::Value> undefined_value;
+#if GODOTTSX_NATIVE_CALL_SPEED
+  V8PersistentCallableFastCache callable_cache;
+#endif
 
   V8PersistentOwnerScopeState(
       v8::Isolate *iso,
@@ -216,6 +219,24 @@ struct V8PersistentOwnerScopeState final {
         undefined_value(v8::Undefined(iso)) {
     expected_outer_handles = v8::HandleScope::NumberOfHandles(iso);
   }
+#if GODOTTSX_NATIVE_CALL_SPEED
+  void init_callable_cache(v8::Isolate *iso, const uint32_t *entry_depth_ptr) noexcept {
+    callable_cache.isolate = iso;
+    callable_cache.active_runtime_entry_depth = entry_depth_ptr;
+    callable_cache.local_context = local_context;
+    callable_cache.global_value = local_context->Global();
+    callable_cache.undefined_value = undefined_value;
+    callable_cache.null_value = v8::Null(iso);
+    callable_cache.true_value = v8::True(iso);
+    callable_cache.false_value = v8::False(iso);
+    for (int32_t i = V8PersistentCallableFastCache::kSmallIntMin;
+         i <= V8PersistentCallableFastCache::kSmallIntMax; ++i) {
+      callable_cache.small_ints[size_t(i - V8PersistentCallableFastCache::kSmallIntMin)] =
+          v8::Integer::New(iso, i);
+    }
+    expected_outer_handles = v8::HandleScope::NumberOfHandles(iso);
+  }
+#endif
   V8PersistentOwnerScopeState(const V8PersistentOwnerScopeState &) = delete;
   V8PersistentOwnerScopeState &operator=(const V8PersistentOwnerScopeState &) = delete;
 };
