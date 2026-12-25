@@ -6385,7 +6385,7 @@ bool GodotTSXRuntime::try_dispatch_script_instance_delta_fused_fast(
       runtime->cached_is_host_js_dispatcher || runtime->has_debug_breakpoints ||
       runtime->debugger_paused || runtime->debug_step_mode ||
       runtime->v8_backend.is_debug_hook_enabled() ||
-      runtime->should_record_v8_lifecycle_history(false)) {
+      runtime->v8_backend.has_cdp_ws_client_fast()) {
     return false;
   }
   out_dispatched_in_call = true;

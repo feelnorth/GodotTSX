@@ -1973,15 +1973,15 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
     FusedDeltaNonTrivialCallback on_non_trivial) {
 #if defined(GODOTTSX_WITH_V8)
   auto *pscope = static_cast<V8PersistentOwnerScopeState *>(persistent_owner_scope_state);
-  if (debug_hook_enabled || !persistent_context_entered || pscope == nullptr ||
+  if (V8_UNLIKELY(debug_hook_enabled || !persistent_context_entered || pscope == nullptr ||
       isolate == nullptr || typed_binding_registry == nullptr || typed_object_arena == nullptr ||
       active_v8_entry_depth != 0u || !typed_object_arena->is_owner_thread() ||
-      typed_object_arena->js_turn_journal_active_fast() ||
-      typed_object_arena->has_active_external_v8_entry_fast() || !std::isfinite(delta)) {
+      typed_object_arena->js_turn_journal_active_on_owner_thread_fast() ||
+      typed_object_arena->has_active_external_v8_entry_fast() || !std::isfinite(delta))) {
     return 0;
   }
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  if (v8::Isolate::GetCurrent() != v8_isolate) return 0;
+  if (V8_UNLIKELY(!v8_isolate_matches_current_fast(v8_isolate))) return 0;
   auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
   auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
   if (dispatch == nullptr || guard == nullptr || guard->epoch_words == nullptr ||
@@ -2019,9 +2019,10 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
   if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
     slot.typed_object_handle = typed_object_handle;
   }
-  if (has_pending_v8_function_callable_cleanup() ||
-      !typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast() ||
-      !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy()) {
+  if (V8_UNLIKELY(has_pending_v8_function_callable_cleanup() ||
+      (!typed_object_arena->has_clean_pre_call_safepoint_on_owner_thread_fast() &&
+       (!typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast() ||
+        !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy())))) {
     return 0;
   }
 
@@ -2080,21 +2081,21 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
   v8::Local<v8::Value> call_result;
   bool invoked = false;
   {
-    ScopedV8JsTurn turn_scope(typed_object_arena);
+    ScopedV8OwnerThreadJsTurn turn_scope(typed_object_arena);
     invoked = fn_local->Call(pscope->local_context, pscope->undefined_value, 0, nullptr).ToLocal(&call_result);
   }
-  if (!dispatch->deferred_reclaim_slots.empty()) dispatch->reclaim_flushed_hot_slots();
+  if (V8_UNLIKELY(!dispatch->deferred_reclaim_slots.empty())) dispatch->reclaim_flushed_hot_slots();
 
-  if (invoked && guard->epoch_words[7] == 0u && call_result->IsInt32()) {
-    const int32_t raw_val = call_result.As<v8::Int32>()->Value();
+  int32_t raw_val = 0;
+  if (V8_LIKELY(invoked && guard->epoch_words[7] == 0u && try_decode_v8_int32_fast(call_result, raw_val))) {
     const int32_t code = raw_val & 15;
-    if ((raw_val & ~31) == 0 && (raw_val & 16) != 0 && code >= 1 && code <= 7 &&
-        !debug_hook_enabled && !typed_object_arena->js_turn_journal_active_fast() &&
+    if (V8_LIKELY((raw_val & ~31) == 0 && (raw_val & 16) != 0 && code >= 1 && code <= 7 &&
+        !debug_hook_enabled && !typed_object_arena->js_turn_journal_active_on_owner_thread_fast() &&
         !typed_object_arena->has_pending_fast_exit_gc_work() &&
         !has_allocated_v8_native_variant_wrappers(native_variant_wrapper_state) &&
         !has_pending_v8_function_callable_cleanup() &&
         guard->epoch_words[0] == cur_epoch && guard->epoch_words[2] == cur_epoch &&
-        !dispatch->verified_console_entries.IsEmpty()) {
+        !dispatch->verified_console_entries.IsEmpty())) {
       guard->epoch_words[1] = cur_epoch;
       evaluation_count += 2;
       function_call_count += 1;

@@ -979,33 +979,35 @@ public:
     }
     js_turn_depth += 1;
   }
+  _FORCE_INLINE_ void begin_js_turn_on_owner_thread_fast() noexcept {
+    if (V8_UNLIKELY(disposed || js_turn_depth == UINT32_MAX)) return;
+    if (V8_LIKELY(js_turn_depth == 0)) {
+      node_state_journal_pressure_retry_allowed = true;
+      if (V8_UNLIKELY(js_turn_serial == UINT64_MAX)) js_turn_serial = 1;
+      else js_turn_serial += 1;
+    }
+    js_turn_depth += 1;
+  }
+  _NO_INLINE_ void release_receiver_turn_pins_fast_on_owner_thread();
   _FORCE_INLINE_ void end_js_turn_fast() {
-    if (!is_owner_thread() || js_turn_depth == 0) return;
+    if (V8_UNLIKELY(!is_owner_thread() || js_turn_depth == 0)) return;
     js_turn_depth -= 1;
-    if (js_turn_depth == 0 && receiver_turn_pin_head != nullptr) {
-      V8TypedObjectRecord *record = receiver_turn_pin_head;
-      if (V8_LIKELY(record->receiver_turn_pin_next == nullptr)) {
-        receiver_turn_pin_head = nullptr;
-        if (receiver_turn_pin_count > 0) receiver_turn_pin_count -= 1;
-        record->receiver_turn_pin_previous = nullptr;
-        record->receiver_turn_pin_next = nullptr;
-        record->receiver_turn_pin_runtime_id = 0;
-        record->receiver_turn_pin_generation = 0;
-        record->receiver_turn_pin_queued = false;
-        receiver_turn_pin_cleanup_needed = false;
-#if GODOTTSX_ENABLE_TEST_PROBES
-        receiver_turn_pin_release_count += 1;
-#endif
-        if (V8_UNLIKELY(record->finalization_complete && record->recycle_requested)) {
-          try_recycle_record_on_owner_thread(record);
-        }
-      } else {
-        release_receiver_turn_pins_at_outermost_turn();
-      }
+    if (V8_UNLIKELY(js_turn_depth == 0 && receiver_turn_pin_head != nullptr)) {
+      release_receiver_turn_pins_fast_on_owner_thread();
+    }
+  }
+  _FORCE_INLINE_ void end_js_turn_on_owner_thread_fast() {
+    if (V8_UNLIKELY(js_turn_depth == 0)) return;
+    js_turn_depth -= 1;
+    if (V8_UNLIKELY(js_turn_depth == 0 && receiver_turn_pin_head != nullptr)) {
+      release_receiver_turn_pins_fast_on_owner_thread();
     }
   }
   _FORCE_INLINE_ bool js_turn_journal_active_fast() const noexcept {
     return !disposed && js_turn_depth != 0 && is_owner_thread();
+  }
+  _FORCE_INLINE_ bool js_turn_journal_active_on_owner_thread_fast() const noexcept {
+    return !disposed && js_turn_depth != 0;
   }
   // A turn admission pin is generic: the historical receiver-named wrappers
   // below remain as compatibility entry points, while object arguments may
@@ -1124,6 +1126,23 @@ public:
         rejected_ref_transition_count.load(std::memory_order_acquire) != 0 ||
         !owned_rids.empty() ||
         (signal_release_queue != nullptr && signal_release_queue->has_approx_pending());
+  }
+  _FORCE_INLINE_ bool has_clean_pre_call_safepoint_on_owner_thread_fast() const noexcept {
+    if (V8_UNLIKELY(disposed)) return false;
+#if GODOTTSX_NATIVE_CALL_SPEED
+    if (V8_UNLIKELY(!strong_non_ref_wrapper_policy &&
+        (node_state_journal_head != nullptr || js_owned_node_head != nullptr || js_owned_node_count != 0))) {
+      return false;
+    }
+    return pending_gc_head.load(std::memory_order_acquire) == nullptr &&
+        rejected_ref_transition_count.load(std::memory_order_acquire) == 0 &&
+        pending_ref_transition_head.load(std::memory_order_acquire) == nullptr &&
+        pending_native_destroy_head.load(std::memory_order_acquire) == nullptr &&
+        owned_rids.empty() &&
+        (signal_release_queue == nullptr || !signal_release_queue->has_approx_pending());
+#else
+    return false;
+#endif
   }
   _FORCE_INLINE_ bool has_pending_fast_exit_gc_work() const noexcept {
     if (disposed) return true;

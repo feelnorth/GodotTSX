@@ -3226,6 +3226,28 @@ void V8TypedObjectArena::release_receiver_turn_pin_on_owner_thread(
 #endif
 }
 
+_NO_INLINE_ void V8TypedObjectArena::release_receiver_turn_pins_fast_on_owner_thread() {
+  V8TypedObjectRecord *record = receiver_turn_pin_head;
+  if (V8_LIKELY(record != nullptr && record->receiver_turn_pin_next == nullptr)) {
+    receiver_turn_pin_head = nullptr;
+    if (receiver_turn_pin_count > 0) receiver_turn_pin_count -= 1;
+    record->receiver_turn_pin_previous = nullptr;
+    record->receiver_turn_pin_next = nullptr;
+    record->receiver_turn_pin_runtime_id = 0;
+    record->receiver_turn_pin_generation = 0;
+    record->receiver_turn_pin_queued = false;
+    receiver_turn_pin_cleanup_needed = false;
+#if GODOTTSX_ENABLE_TEST_PROBES
+    receiver_turn_pin_release_count += 1;
+#endif
+    if (V8_UNLIKELY(record->finalization_complete && record->recycle_requested)) {
+      try_recycle_record_on_owner_thread(record);
+    }
+    return;
+  }
+  release_receiver_turn_pins_at_outermost_turn();
+}
+
 void V8TypedObjectArena::release_receiver_turn_pins_at_outermost_turn() {
   if (!is_owner_thread()) return;
   while (receiver_turn_pin_head != nullptr) {

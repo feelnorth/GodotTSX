@@ -149,19 +149,62 @@ private:
 #endif
 
 #if GODOTTSX_NATIVE_CALL_SPEED
+inline std::atomic<uint64_t> g_v8_live_isolate_count{0};
+inline void v8_sync_live_isolate_count(uint64_t count) noexcept {
+  g_v8_live_isolate_count.store(count, std::memory_order_release);
+}
+_FORCE_INLINE_ bool v8_isolate_matches_current_fast(v8::Isolate *v8_isolate) noexcept {
+#if !GODOTTSX_ENABLE_TEST_PROBES
+  if (V8_LIKELY(g_v8_live_isolate_count.load(std::memory_order_acquire) == 1u)) return true;
+#endif
+  return v8::Isolate::GetCurrent() == v8_isolate;
+}
+_FORCE_INLINE_ bool try_decode_v8_int32_fast(v8::Local<v8::Value> value, int32_t &out) noexcept {
+#if GODOTTSX_V8_PUBLIC_TARGET && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const v8::internal::Address raw_addr = v8::internal::ValueHelper::ValueAsAddress(*value);
+  if (V8_LIKELY(!v8::internal::Internals::HasHeapObjectTag(raw_addr))) {
+    out = v8::internal::Internals::SmiValue(raw_addr);
+    return true;
+  }
+#endif
+  if (!value->IsInt32()) return false;
+  out = value.As<v8::Int32>()->Value();
+  return true;
+}
+#else
+inline void v8_sync_live_isolate_count(uint64_t) noexcept {}
+#endif
+#if GODOTTSX_NATIVE_CALL_SPEED
+
 class ScopedV8JsTurn final {
 public:
-  explicit ScopedV8JsTurn(V8TypedObjectArena *arena) : arena_(arena) {
+  _FORCE_INLINE_ explicit ScopedV8JsTurn(V8TypedObjectArena *arena) : arena_(arena) {
     if (arena_ != nullptr) arena_->begin_js_turn_fast();
   }
   ScopedV8JsTurn(const ScopedV8JsTurn &) = delete;
   ScopedV8JsTurn &operator=(const ScopedV8JsTurn &) = delete;
-  ~ScopedV8JsTurn() {
+  _FORCE_INLINE_ ~ScopedV8JsTurn() {
     if (arena_ != nullptr) arena_->end_js_turn_fast();
   }
 
 private:
   V8TypedObjectArena *arena_ = nullptr;
+};
+
+class ScopedV8OwnerThreadJsTurn final {
+public:
+  _FORCE_INLINE_ explicit ScopedV8OwnerThreadJsTurn(V8TypedObjectArena *arena) noexcept
+      : arena_(arena) {
+    arena_->begin_js_turn_on_owner_thread_fast();
+  }
+  ScopedV8OwnerThreadJsTurn(const ScopedV8OwnerThreadJsTurn &) = delete;
+  ScopedV8OwnerThreadJsTurn &operator=(const ScopedV8OwnerThreadJsTurn &) = delete;
+  _FORCE_INLINE_ ~ScopedV8OwnerThreadJsTurn() {
+    arena_->end_js_turn_on_owner_thread_fast();
+  }
+
+private:
+  V8TypedObjectArena *arena_;
 };
 #endif
 

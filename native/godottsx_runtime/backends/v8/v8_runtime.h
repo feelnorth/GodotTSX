@@ -329,6 +329,7 @@ public:
   void poll_cdp_server();
   bool is_cdp_server_active() const noexcept { return cdp_server_active; }
   bool has_cdp_ws_client() const;
+  bool has_cdp_ws_client_fast() const { return cdp_server_active && has_cdp_ws_client(); }
   bool is_waiting_for_cdp_debugger() const noexcept { return cdp_waiting_for_debugger; }
   void wait_for_cdp_debugger_attach(int32_t timeout_ms);
   Dictionary get_cdp_server_status() const;
@@ -338,6 +339,7 @@ public:
   void poll_cdp_server() {}
   bool is_cdp_server_active() const noexcept { return false; }
   bool has_cdp_ws_client() const { return false; }
+  bool has_cdp_ws_client_fast() const noexcept { return false; }
   bool is_waiting_for_cdp_debugger() const noexcept { return false; }
   void wait_for_cdp_debugger_attach(int32_t) {}
   Dictionary get_cdp_server_status() const { return Dictionary(); }

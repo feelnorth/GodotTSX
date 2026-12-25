@@ -971,14 +971,14 @@ bool v8_acquire_worker_isolate_slot() noexcept {
   if (g_v8_platform_shutdown || !ensure_v8_platform_initialized()) {
     return false;
   }
-  g_v8_active_isolate_count += 1;
+  g_v8_active_isolate_count += 1; v8_sync_live_isolate_count(g_v8_active_isolate_count);
   return true;
 }
 
 void v8_release_worker_isolate_slot() noexcept {
   std::lock_guard<std::mutex> lock(g_v8_platform_mutex);
   if (g_v8_active_isolate_count > 0) {
-    g_v8_active_isolate_count -= 1;
+    g_v8_active_isolate_count -= 1; v8_sync_live_isolate_count(g_v8_active_isolate_count);
   }
 }
 
@@ -1228,7 +1228,7 @@ bool V8Runtime::initialize() {
       last_error = make_error("v8_isolate_create_failed", "V8 isolate cannot be created.");
       return false;
     }
-    g_v8_active_isolate_count += 1;
+    g_v8_active_isolate_count += 1; v8_sync_live_isolate_count(g_v8_active_isolate_count);
     isolate_counted = true;
   }
   bool context_created = false;
@@ -3883,7 +3883,7 @@ void V8Runtime::dispose() {
   if (isolate_counted) {
     std::lock_guard<std::mutex> lock(g_v8_platform_mutex);
     if (g_v8_active_isolate_count > 0) {
-      g_v8_active_isolate_count -= 1;
+      g_v8_active_isolate_count -= 1; v8_sync_live_isolate_count(g_v8_active_isolate_count);
     }
   }
 #endif
