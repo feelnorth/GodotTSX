@@ -22,6 +22,7 @@
 #include <list>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -33,6 +34,8 @@
 struct _RTL_SRWLOCK;
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(_RTL_SRWLOCK *SRWLock);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(_RTL_SRWLOCK *SRWLock);
+extern "C" __declspec(dllimport) void __stdcall FlushProcessWriteBuffers(void);
+extern "C" __declspec(dllimport) int __stdcall SwitchToThread(void);
 #elif defined(__ANDROID__) && defined(__LP64__)
 #include <unistd.h>
 #endif
@@ -67,11 +70,104 @@ inline std::atomic<const V8PersistentCallableFastCache *> g_v8_persistent_callab
 #endif
 
 class V8ArenaFastMutex {
-#if defined(_WIN32)
+#if defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__)) && GODOTTSX_NATIVE_CALL_SPEED
+  // Asymmetric owner-thread biased lock backed by FlushProcessWriteBuffers().
+  // Keeps sizeof(V8ArenaFastMutex) == sizeof(void *) == 8 so V8TypedObjectArena
+  // layout (3400 bytes) is unchanged while removing atomic RMWs and ntdll calls
+  // from all owner-thread engine_identity_mutex lock/unlock operations.
+  struct BiasedState {
+    void *srw_ptr = nullptr;
+    uint32_t owner_tid = 0;
+    std::atomic<uint8_t> owner_active{0};
+    std::atomic<uint8_t> off_thread_requested{0};
+    uint8_t owner_took_srw = 0;
+  };
+  BiasedState *state_ = nullptr;
+
+  static void *&fallback_srw() noexcept {
+    static void *srw = nullptr;
+    return srw;
+  }
+
+  _NO_INLINE_ static void lock_slow(BiasedState *s, uint32_t tid) noexcept {
+    if (s == nullptr) {
+      AcquireSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&fallback_srw()));
+      return;
+    }
+    if (tid == s->owner_tid) {
+      // Off-thread requested exclusive ownership; yield owner_active and wait
+      // on the SRWLOCK until the off-thread releases it.
+      s->owner_active.store(0, std::memory_order_release);
+      AcquireSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&s->srw_ptr));
+      s->owner_took_srw = 1;
+      return;
+    }
+    AcquireSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&s->srw_ptr));
+    s->off_thread_requested.store(1, std::memory_order_release);
+    FlushProcessWriteBuffers();
+    uint32_t spins = 0;
+    while (s->owner_active.load(std::memory_order_acquire) != 0) {
+      if (++spins < 64u) {
+        _mm_pause();
+      } else {
+        SwitchToThread();
+      }
+    }
+  }
+
+  _NO_INLINE_ static void unlock_slow(BiasedState *s, uint32_t tid) noexcept {
+    if (s == nullptr) {
+      ReleaseSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&fallback_srw()));
+      return;
+    }
+    if (tid == s->owner_tid) {
+      s->owner_took_srw = 0;
+      ReleaseSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&s->srw_ptr));
+    } else {
+      s->off_thread_requested.store(0, std::memory_order_release);
+      ReleaseSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&s->srw_ptr));
+    }
+  }
+
+ public:
+  V8ArenaFastMutex() noexcept {
+    BiasedState *s = new (std::nothrow) BiasedState();
+    if (s != nullptr) {
+      s->owner_tid = __readgsdword(0x48);
+    }
+    state_ = s;
+  }
+  ~V8ArenaFastMutex() noexcept {
+    delete state_;
+    state_ = nullptr;
+  }
+  V8ArenaFastMutex(const V8ArenaFastMutex &) = delete;
+  V8ArenaFastMutex &operator=(const V8ArenaFastMutex &) = delete;
+
+  _FORCE_INLINE_ void lock() noexcept {
+    BiasedState *const s = state_;
+    const uint32_t tid = __readgsdword(0x48);
+    if (V8_LIKELY(s != nullptr && tid == s->owner_tid)) {
+      s->owner_active.store(1, std::memory_order_relaxed);
+      std::atomic_signal_fence(std::memory_order_seq_cst);
+      if (V8_LIKELY(s->off_thread_requested.load(std::memory_order_acquire) == 0)) {
+        return;
+      }
+    }
+    lock_slow(s, tid);
+  }
+
+  _FORCE_INLINE_ void unlock() noexcept {
+    BiasedState *const s = state_;
+    const uint32_t tid = __readgsdword(0x48);
+    if (V8_LIKELY(s != nullptr && tid == s->owner_tid && s->owner_took_srw == 0)) {
+      s->owner_active.store(0, std::memory_order_release);
+      return;
+    }
+    unlock_slow(s, tid);
+  }
+#elif defined(_WIN32)
   void *srw_ptr_ = nullptr;
-#else
-  std::mutex mutex_;
-#endif
 
  public:
   constexpr V8ArenaFastMutex() noexcept = default;
@@ -79,20 +175,28 @@ class V8ArenaFastMutex {
   V8ArenaFastMutex &operator=(const V8ArenaFastMutex &) = delete;
 
   void lock() noexcept {
-#if defined(_WIN32)
     AcquireSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
-#else
-    mutex_.lock();
-#endif
   }
 
   void unlock() noexcept {
-#if defined(_WIN32)
     ReleaseSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
-#else
-    mutex_.unlock();
-#endif
   }
+#else
+  std::mutex mutex_;
+
+ public:
+  constexpr V8ArenaFastMutex() noexcept = default;
+  V8ArenaFastMutex(const V8ArenaFastMutex &) = delete;
+  V8ArenaFastMutex &operator=(const V8ArenaFastMutex &) = delete;
+
+  void lock() noexcept {
+    mutex_.lock();
+  }
+
+  void unlock() noexcept {
+    mutex_.unlock();
+  }
+#endif
 };
 
 enum class V8TypedObjectOwnership : uint8_t {
@@ -434,6 +538,10 @@ struct V8DirectTypedMethodData {
   // receiver state is invariant and whose first required Object argument is
   // the only Node whose attached state can change.
   bool node_argument_post_call_state_projection = false;
+#if GODOTTSX_V8_PUBLIC_TARGET
+  mutable const void *raw_ptrcall_binding = nullptr;
+  mutable bool raw_ptrcall_checked = false;
+#endif
 #endif
   GodotTSXTypedDisposalMode disposal_mode = GodotTSXTypedDisposalMode::NONE;
   uint64_t packed_array_signature = 0;
@@ -838,6 +946,10 @@ public:
       V8TypedObjectRecord *record,
       uint32_t captured_epoch,
       uint32_t captured_generation) noexcept;
+  _FORCE_INLINE_ bool receiver_turn_pin_valid_fast(
+      V8TypedObjectRecord *record,
+      uint32_t captured_epoch,
+      uint32_t captured_generation) const noexcept;
   _FORCE_INLINE_ bool post_call_session_valid_on_owner_thread_fast(
       uint32_t captured_epoch) const noexcept {
 #if GODOTTSX_ENABLE_TEST_PROBES
@@ -2477,6 +2589,22 @@ _FORCE_INLINE_ bool V8TypedObjectArena::pin_admitted_fast_api_receiver_for_js_tu
   }
 #endif
   return true;
+}
+
+_FORCE_INLINE_ bool V8TypedObjectArena::receiver_turn_pin_valid_fast(
+    V8TypedObjectRecord *record,
+    uint32_t captured_epoch,
+    uint32_t captured_generation) const noexcept {
+  return js_turn_journal_active() && record != nullptr &&
+      captured_epoch == arena_runtime_id && captured_generation != 0 &&
+      record->receiver_turn_pin_queued &&
+      record->receiver_turn_pin_runtime_id == captured_epoch &&
+      record->receiver_turn_pin_generation == captured_generation &&
+      record->opaque.arena == this &&
+      record->opaque.runtime_id == captured_epoch &&
+      record->opaque.generation == captured_generation &&
+      record->active && !record->finalization_complete &&
+      !record->native_destroyed.load(std::memory_order_acquire);
 }
 #endif
 struct V8ActiveObjectCallParticipantEntry {
