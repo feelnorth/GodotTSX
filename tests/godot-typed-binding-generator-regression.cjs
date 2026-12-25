@@ -466,6 +466,31 @@ function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec, fileCache) {
     );
     console.log(`Godot 4.6.2 审计行号核对通过：${entries.length} 条只读标量 getter 均命中对应方法定义。`);
   }
+  const fastBindingsPath = path.join(
+    repoRoot,
+    "native",
+    "godottsx_runtime",
+    "generated",
+    "godot_v8_fast_bindings.cpp",
+  );
+  if (fs.existsSync(fastBindingsPath)) {
+    const fastCpp = fs.readFileSync(fastBindingsPath, "utf8");
+    assert.match(
+      fastCpp,
+      /\bint32_t jsb_v8_fast_zero_arg_int_Node3D_get_rotation_order\(/,
+      "Non-bitfield enum getter must emit int32_t return type for V8 Fast API eligibility",
+    );
+    assert.match(
+      fastCpp,
+      /\bint64_t jsb_v8_fast_zero_arg_int_Object_get_instance_id\(/,
+      "64-bit integer getter must remain int64_t so BigInt precision is preserved",
+    );
+    assert.match(
+      fastCpp,
+      /\bint64_t jsb_v8_fast_zero_arg_int_Control_get_h_size_flags\(/,
+      "BitField getter must remain int64_t so >32-bit flags are never truncated",
+    );
+  }
 }
 
 console.log("Godot typed binding generator regression passed.");

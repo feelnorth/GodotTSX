@@ -3146,9 +3146,25 @@ function v8FastScalarReturnCppType(method, returnKind) {
   if (returnKind === "bool") return "bool";
   if (returnKind === "float") return "double";
   if (returnKind !== "int") return null;
-  if (getReturnType(method) !== "int") return "int64_t";
-  if (method.returnMeta === "int32") return "int32_t";
-  if (method.returnMeta === "uint32" || method.returnMeta === "char32") {
+  const retType = normalizeType(getReturnType(method));
+  // Non-bitfield Godot 4.6.2 enums are all strictly within int32_t bounds
+  // (matching isV8FastSafeIntScalarPropertyGetter); keep bitfield::* and
+  // int64/uint64/unqualified int on int64_t so BigInt precision is preserved.
+  if (retType.startsWith("enum::")) return "int32_t";
+  if (retType !== "int") return "int64_t";
+  if (
+    method.returnMeta === "int8" ||
+    method.returnMeta === "int16" ||
+    method.returnMeta === "int32"
+  ) {
+    return "int32_t";
+  }
+  if (
+    method.returnMeta === "uint8" ||
+    method.returnMeta === "uint16" ||
+    method.returnMeta === "uint32" ||
+    method.returnMeta === "char32"
+  ) {
     return "uint32_t";
   }
   return "int64_t";
