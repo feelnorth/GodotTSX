@@ -362,4 +362,95 @@ ${negativeResult.stderr}`
   assert.match(message, new RegExp(malformedExposurePath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 }
 
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function verifyAuditedGetterEntry(godotSrcRoot, key, refSpec) {
+  const dotIdx = key.indexOf(".");
+  assert.ok(dotIdx > 0, `Invalid audited getter key: ${key}`);
+  const className = key.slice(0, dotIdx);
+  const methodName = key.slice(dotIdx + 1);
+  const firstRef = String(refSpec || "").split(";")[0].trim();
+  const refMatch = firstRef.match(/^([^:]+):(\d+)(?:-(\d+))?$/);
+  assert.ok(refMatch, `Invalid line reference format for ${key}: ${refSpec}`);
+  const relFile = refMatch[1];
+  const startLine = Number(refMatch[2]);
+  const endLine = Number(refMatch[3] || refMatch[2]);
+  const absFile = path.join(godotSrcRoot, relFile);
+  assert.ok(fs.existsSync(absFile), `Audited Godot source file missing for ${key}: ${relFile}`);
+  const fileText = fs.readFileSync(absFile, "utf8");
+  const lines = fileText.split(/\r?\n/);
+  assert.ok(
+    startLine >= 1 && endLine >= startLine && endLine <= lines.length,
+    `Audited line range out of bounds for ${key}: ${firstRef} (file has ${lines.length} lines)`,
+  );
+  const sliceText = lines.slice(startLine - 1, endLine).join("\n");
+
+  // Resolve C++ symbol alias when ClassDB binds a different C++ method name (e.g. is_node_ready -> Node::is_ready).
+  const candidateCppNames = new Set([methodName]);
+  const bindSourceFile = relFile.endsWith(".h") ? relFile.replace(/\.h$/, ".cpp") : relFile;
+  const absBindSource = path.join(godotSrcRoot, bindSourceFile);
+  if (fs.existsSync(absBindSource)) {
+    const bindText = absBindSource === absFile ? fileText : fs.readFileSync(absBindSource, "utf8");
+    const bindRe = new RegExp(
+      `D_METHOD\\("${escapeRegExp(methodName)}"[\\s\\S]{0,160}?&${escapeRegExp(className)}::([A-Za-z_][A-Za-z0-9_]*)`,
+      "g",
+    );
+    for (const match of bindText.matchAll(bindRe)) {
+      candidateCppNames.add(match[1]);
+    }
+  }
+
+  let matched = false;
+  if (relFile.endsWith(".h")) {
+    const headerBefore = lines.slice(0, startLine).join("\n");
+    const hasClassDecl = new RegExp(`\\bclass\\s+${escapeRegExp(className)}\\b`).test(headerBefore);
+    if (hasClassDecl) {
+      for (const cppName of candidateCppNames) {
+        if (new RegExp(`\\b${escapeRegExp(cppName)}\\s*\\(`).test(sliceText)) {
+          matched = true;
+          break;
+        }
+      }
+    }
+  } else {
+    for (const cppName of candidateCppNames) {
+      if (new RegExp(`\\b${escapeRegExp(className)}::${escapeRegExp(cppName)}\\s*\\(`).test(sliceText)) {
+        matched = true;
+        break;
+      }
+    }
+  }
+  assert.ok(
+    matched,
+    `Audited getter ${key} definition (${className}::${methodName}() or bound C++ alias) not found in ${firstRef}:\n${sliceText}`,
+  );
+}
+
+{
+  const godotSrcRoot = path.join(repoRoot, ".tools", "godot-4.6.2-src");
+  if (!fs.existsSync(godotSrcRoot)) {
+    console.log("已跳过：未找到 .tools/godot-4.6.2-src，跳过 AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS 源码行号核对。");
+  } else {
+    const genSource = fs.readFileSync(generatorPath, "utf8");
+    const mapMatch = genSource.match(
+      /const AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS = Object\.freeze\(new Map\(\[([\s\S]*?)\]\)\);/,
+    );
+    assert.ok(mapMatch, "Missing AUDITED_GODOT_462_EFFECT_FREE_SCALAR_GETTERS in generator");
+    const entries = [...mapMatch[1].matchAll(/\["([^"]+)",\s*"([^"]+)"\]/g)];
+    assert.ok(entries.length >= 18, `Unexpected audited getter count: ${entries.length}`);
+    for (const [, key, refSpec] of entries) {
+      verifyAuditedGetterEntry(godotSrcRoot, key, refSpec);
+    }
+    // Negative control: old mistaken line numbers must fail verification.
+    assert.throws(
+      () => verifyAuditedGetterEntry(godotSrcRoot, "Node.get_process_priority", "scene/main/node.cpp:1049-1051"),
+      { code: "ERR_ASSERTION" },
+      "Mistaken line reference for Node.get_process_priority must be rejected",
+    );
+    console.log(`Godot 4.6.2 审计行号核对通过：${entries.length} 条只读标量 getter 均命中对应方法定义。`);
+  }
+}
+
 console.log("Godot typed binding generator regression passed.");
