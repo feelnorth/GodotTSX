@@ -520,6 +520,7 @@ struct V8TypedObjectRecord {
   bool awaiting_gc_release = false;
   bool disposal_in_progress = false;
   bool recycle_requested = false;
+  std::atomic<uint8_t> hot_slot_bound{0};
   V8TypedGodotObjectOpaque opaque;
   // Cold GC / journal / pin / ref-transition fields.
   uint16_t active_object_call_pin_count = 0;
@@ -576,6 +577,16 @@ struct V8TypedObjectRecord {
   bool direct_ref_retained = false;
   bool lazy_handle_bound = false;
 };
+
+#if GODOTTSX_NATIVE_CALL_SPEED
+inline void v8_note_record_liveness_mutation_for(const V8TypedObjectRecord *record) noexcept {
+  if (V8_UNLIKELY(record != nullptr && record->hot_slot_bound.load(std::memory_order_acquire) != 0)) {
+    g_v8_record_liveness_epoch.fetch_add(1u, std::memory_order_acq_rel);
+  }
+}
+#else
+inline void v8_note_record_liveness_mutation_for(const V8TypedObjectRecord *) noexcept {}
+#endif
 
 struct ValidatedV8TypedReceiver {
   V8TypedObjectRecord *record = nullptr;

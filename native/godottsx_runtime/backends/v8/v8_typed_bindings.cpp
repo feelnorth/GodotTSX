@@ -10162,7 +10162,7 @@ void v8_typed_object_weak_callback(const v8::WeakCallbackInfo<V8TypedGodotObject
   if (record != nullptr && opaque->arena != nullptr) {
     // V8 first pass has already decided this weak handle is dead. Roots must
     // take effect before collection; this callback may not resurrect a handle.
-    v8_note_record_liveness_mutation();
+    v8_note_record_liveness_mutation_for(record);
     record->js_object.Reset();
     opaque->arena->enqueue_gc_release(record);
   }
@@ -19851,7 +19851,10 @@ bool try_dispatch_v8_generated_required_object_fast(
                 recv_record->opaque.generation == recv_gen &&
                 recv_record->active && !recv_record->finalization_complete &&
                 !recv_record->native_destroyed.load(std::memory_order_acquire) &&
-                recv_record->node_compatible && !recv_record->node_state_journal_queued &&
+                recv_record->node_compatible &&
+                (!recv_record->node_state_journal_queued ||
+                 (recv_record->node_state_journal_runtime_id == recv_epoch &&
+                  recv_record->node_state_journal_generation == recv_gen)) &&
                 arg_record->opaque.arena == arena &&
                 arg_record->opaque.runtime_id == arg_epoch &&
                 arg_record->opaque.generation == arg_gen &&

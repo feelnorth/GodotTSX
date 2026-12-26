@@ -1968,14 +1968,17 @@ _NO_INLINE_ int V8Runtime::complete_outer_delta_slot_turn_post_call_cold(
 _NO_INLINE_ bool verify_hot_slot_owner_liveness_cold(
     RegisteredLifecycleDispatch *dispatch, V8TypedObjectArena *arena, uint32_t idx,
     uint32_t typed_class_id, uint64_t typed_object_handle, uint64_t expected_liveness) noexcept {
-  const uint64_t e1 = g_v8_record_liveness_epoch.load(std::memory_order_acquire);
-  auto &slot = dispatch->hot_slots[idx]; const V8TypedObjectRecord *rec = slot.owner_record;
+  auto &slot = dispatch->hot_slots[idx]; V8TypedObjectRecord *rec = slot.owner_record;
   if (typed_class_id == 0 || slot.typed_class_id != typed_class_id ||
       (slot.typed_object_handle != typed_object_handle && slot.typed_object_handle != 0) ||
       rec == nullptr || slot.owner_arena_runtime_id != arena->runtime_id() ||
       rec->opaque.arena != arena || rec->opaque.runtime_id != slot.owner_arena_runtime_id ||
-      rec->opaque.generation != slot.owner_generation || rec->opaque.class_id != typed_class_id ||
-      !rec->active || rec->finalization_complete ||
+      rec->opaque.generation != slot.owner_generation || rec->opaque.class_id != typed_class_id) return false;
+  if (V8_UNLIKELY(rec->hot_slot_bound.load(std::memory_order_relaxed) == 0)) {
+    rec->hot_slot_bound.exchange(1u, std::memory_order_acq_rel);
+  }
+  const uint64_t e1 = g_v8_record_liveness_epoch.load(std::memory_order_acquire);
+  if (!rec->active || rec->finalization_complete ||
       rec->native_destroyed.load(std::memory_order_acquire) || rec->js_object.IsEmpty()) return false;
   if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
     slot.typed_object_handle = typed_object_handle; dispatch->hot_slots_fast[idx].typed_object_handle = typed_object_handle;
