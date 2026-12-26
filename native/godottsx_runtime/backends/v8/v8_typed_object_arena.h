@@ -2609,7 +2609,7 @@ _FORCE_INLINE_ bool V8TypedObjectArena::receiver_turn_pin_valid_fast(
     V8TypedObjectRecord *record,
     uint32_t captured_epoch,
     uint32_t captured_generation) const noexcept {
-  return js_turn_journal_active() && record != nullptr &&
+  return js_turn_journal_active_fast() && record != nullptr &&
       captured_epoch == arena_runtime_id && captured_generation != 0 &&
       record->receiver_turn_pin_queued &&
       record->receiver_turn_pin_runtime_id == captured_epoch &&
