@@ -401,25 +401,6 @@ export class GodotBehaviour {
     constructor(node, context) {
         this.node = node;
         this.context = context;
-        if (node instanceof GodotObjectRef) {
-            this._jsbDirectSource = node;
-            this._jsbDirectNode = node.nativeObject;
-        }
-        else {
-            const holder = node;
-            if (holder && typeof holder.getDirectNativeObject === "function") {
-                this._jsbDirectSource = node;
-                this._jsbDirectNode = node;
-            }
-            else if (holder && holder.nativeObject !== undefined) {
-                this._jsbDirectSource = node;
-                this._jsbDirectNode = holder.nativeObject;
-            }
-            else {
-                this._jsbDirectSource = node;
-                this._jsbDirectNode = node;
-            }
-        }
     }
     /**
      * 当前脚本挂载的 Godot 原生节点对象（可通过 `extends GodotBehaviour<Node3D>` 直接获得原生类强类型）。
@@ -428,17 +409,17 @@ export class GodotBehaviour {
         return this.getNativeNode();
     }
     getNativeNode() {
-        if (this._jsbDirectNode !== undefined && this.node === this._jsbDirectSource) {
-            return this._jsbDirectNode;
+        const n = this.node;
+        if (n !== null && n !== undefined) {
+            const inner = n.nativeObject;
+            if (inner !== undefined && typeof n.getDirectNativeObject !== "function") {
+                return inner;
+            }
+            if (n instanceof GodotObjectRef) {
+                return inner;
+            }
         }
-        if (this.node instanceof GodotObjectRef) {
-            return this.node.nativeObject;
-        }
-        const holder = this.node;
-        if (holder && typeof holder.getDirectNativeObject === "function") {
-            return this.node;
-        }
-        return (holder && holder.nativeObject !== undefined ? holder.nativeObject : this.node);
+        return n;
     }
     /**
      * 按相对或绝对节点路径查找子节点（对标 GDScript `$Path` / `get_node_or_null`，支持工程 `.tscn` 路径引号提示）。

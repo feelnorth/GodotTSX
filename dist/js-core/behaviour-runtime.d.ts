@@ -84,8 +84,6 @@ export type GodotScriptConstructor<T = unknown> = abstract new (...args: any[]) 
 export declare class GodotBehaviour<TNode = GodotObjectRef, TSignals extends Record<string, readonly unknown[]> = Record<string, readonly unknown[]>> implements GodotJsBehaviourInstance {
     readonly node: TNode;
     readonly context: GodotBehaviourContext;
-    private readonly _jsbDirectSource;
-    private readonly _jsbDirectNode;
     constructor(node: TNode, context: GodotBehaviourContext);
     OnReload?(): void;
     OnPropertyChanged?(name: string, value: unknown): void;

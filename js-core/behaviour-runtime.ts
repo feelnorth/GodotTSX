@@ -556,33 +556,10 @@ export class GodotBehaviour<
   TNode = GodotObjectRef,
   TSignals extends Record<string, readonly unknown[]> = Record<string, readonly unknown[]>,
 > implements GodotJsBehaviourInstance {
-  private readonly _jsbDirectSource: unknown;
-  private readonly _jsbDirectNode: unknown;
-
   constructor(
     readonly node: TNode,
     readonly context: GodotBehaviourContext,
-  ) {
-    if (node instanceof GodotObjectRef) {
-      this._jsbDirectSource = node;
-      this._jsbDirectNode = node.nativeObject;
-    } else {
-      const holder = node as unknown as {
-        nativeObject?: unknown;
-        getDirectNativeObject?: unknown;
-      };
-      if (holder && typeof holder.getDirectNativeObject === "function") {
-        this._jsbDirectSource = node;
-        this._jsbDirectNode = node;
-      } else if (holder && holder.nativeObject !== undefined) {
-        this._jsbDirectSource = node;
-        this._jsbDirectNode = holder.nativeObject;
-      } else {
-        this._jsbDirectSource = node;
-        this._jsbDirectNode = node;
-      }
-    }
-  }
+  ) {}
 
   OnReload?(): void;
   OnPropertyChanged?(name: string, value: unknown): void;
@@ -601,20 +578,20 @@ export class GodotBehaviour<
   }
 
   protected getNativeNode<T = unknown>(): T {
-    if (this._jsbDirectNode !== undefined && this.node === this._jsbDirectSource) {
-      return this._jsbDirectNode as T;
-    }
-    if (this.node instanceof GodotObjectRef) {
-      return this.node.nativeObject as unknown as T;
-    }
-    const holder = this.node as unknown as {
+    const n = this.node as unknown as {
       nativeObject?: unknown;
       getDirectNativeObject?: unknown;
     };
-    if (holder && typeof holder.getDirectNativeObject === "function") {
-      return this.node as unknown as T;
+    if (n !== null && n !== undefined) {
+      const inner = n.nativeObject;
+      if (inner !== undefined && typeof n.getDirectNativeObject !== "function") {
+        return inner as T;
+      }
+      if (n instanceof GodotObjectRef) {
+        return inner as T;
+      }
     }
-    return (holder && holder.nativeObject !== undefined ? holder.nativeObject : this.node) as T;
+    return n as T;
   }
 
   /**
