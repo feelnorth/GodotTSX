@@ -239,6 +239,9 @@ type ConsoleEntryFactoryFallback = (
   const slotSourcePaths: Array<string | undefined> = new Array(slotCapacity);
   let slotClassIds = new Int32Array(slotCapacity);
   slotClassIds.fill(-1);
+  let slotUpdEpoch = new Uint32Array(slotCapacity);
+  let slotPhysEpoch = new Uint32Array(slotCapacity);
+  const slotInsts: Array<BehaviourInstance | undefined> = new Array(slotCapacity);
 
   const EV_UPD = "godot.behaviour.update";
   const EV_PHYS = "godot.behaviour.physics_update";
@@ -261,11 +264,43 @@ type ConsoleEntryFactoryFallback = (
     typeof consoleGetValsInit === "function" ? consoleGetValsInit : null;
 
   const pooledBp: unknown[] = [];
+  let dbgBackedEvent = "";
+  let dbgBackedSource = "";
+  let dbgBackedHandle = "";
+  let dbgLazySlot = -1;
+  let dbgLazyMethod = 0;
+  function materializeLazyDbg(): void {
+    if (dbgLazySlot >= 0) {
+      const ls = dbgLazySlot;
+      dbgLazySlot = -1;
+      dbgBackedEvent = EV_TYPES[dbgLazyMethod] || "";
+      dbgBackedSource = slotSourcePaths[ls] || "";
+      dbgBackedHandle = slotHandles[ls] || "";
+    }
+  }
   const pooledState = {
     schemaVersion: "godottsx-debug-probe-state-v1",
-    eventType: "",
-    sourcePath: "",
-    handle: "",
+    get eventType(): string {
+      return dbgLazySlot >= 0 ? (EV_TYPES[dbgLazyMethod] || "") : dbgBackedEvent;
+    },
+    set eventType(v: string) {
+      materializeLazyDbg();
+      dbgBackedEvent = v;
+    },
+    get sourcePath(): string {
+      return dbgLazySlot >= 0 ? (slotSourcePaths[dbgLazySlot] || "") : dbgBackedSource;
+    },
+    set sourcePath(v: string) {
+      materializeLazyDbg();
+      dbgBackedSource = v;
+    },
+    get handle(): string {
+      return dbgLazySlot >= 0 ? (slotHandles[dbgLazySlot] || "") : dbgBackedHandle;
+    },
+    set handle(v: string) {
+      materializeLazyDbg();
+      dbgBackedHandle = v;
+    },
     breakpoints: pooledBp,
   };
 
@@ -351,6 +386,14 @@ type ConsoleEntryFactoryFallback = (
       nextIds.set(slotClassIds);
       slotClassIds = nextIds;
     }
+    if (nextCap > slotUpdEpoch.length) {
+      const nextUpd = new Uint32Array(nextCap);
+      nextUpd.set(slotUpdEpoch);
+      slotUpdEpoch = nextUpd;
+      const nextPhys = new Uint32Array(nextCap);
+      nextPhys.set(slotPhysEpoch);
+      slotPhysEpoch = nextPhys;
+    }
     slotCapacity = nextCap;
     if (hostUpdateSlotFlags !== null) {
       hostUpdateSlotFlags(nextFlags);
@@ -399,6 +442,9 @@ type ConsoleEntryFactoryFallback = (
     mruClsName1 = "";
     mruClsEntry1 = null;
     slotClassIds.fill(-1);
+    slotUpdEpoch.fill(0);
+    slotPhysEpoch.fill(0);
+    slotInsts.length = 0;
   }
 
   function rememberClassMru(name: string, entry: ClassDispatchEntry): void {
@@ -649,11 +695,17 @@ type ConsoleEntryFactoryFallback = (
       slotCtrl[3] = 0;
       for (let i = 0; i < n; i += 1) {
         const s = slotCtrl[8 + i];
+        if (dbgLazySlot === s) materializeLazyDbg();
         const h = slotHandles[s];
         const sr = slotRecords !== null ? slotRecords[s] : undefined;
         slotHandles[s] = undefined;
         slotSourcePaths[s] = undefined;
         if (s < slotClassIds.length) slotClassIds[s] = -1;
+        if (s < slotUpdEpoch.length) {
+          slotUpdEpoch[s] = 0;
+          slotPhysEpoch[s] = 0;
+        }
+        slotInsts[s] = undefined;
         if (slotRecords !== null) slotRecords[s] = undefined;
         if (slotFlags !== null && s < slotFlags.length) slotFlags[s] = 2;
         if (h !== undefined && boundInstances !== null && (sr === undefined || sr.inMap === true)) {
@@ -2005,10 +2057,16 @@ type ConsoleEntryFactoryFallback = (
     if (hasDeferredDestroys()) flushDeferred();
     const code = regVer!(handle, className, ownerWrapper, slotIdx);
     if ((code === 1 || code === 11) && slotIdx >= 0 && slotIdx < slotCapacity) {
+      if (dbgLazySlot === slotIdx) materializeLazyDbg();
       slotHandles[slotIdx] = handle;
       slotSourcePaths[slotIdx] = sourcePath;
       const ce = findClassByNameFast(className);
       slotClassIds[slotIdx] = ce !== undefined ? ce.classSlot : -1;
+      if (slotIdx < slotUpdEpoch.length) {
+        slotUpdEpoch[slotIdx] = 0;
+        slotPhysEpoch[slotIdx] = 0;
+      }
+      slotInsts[slotIdx] = undefined;
     }
     return code === 11 ? 1 : code;
   }
@@ -2252,12 +2310,10 @@ type ConsoleEntryFactoryFallback = (
 
   function makeSpecHotUpd(
     cEntry: ClassDispatchEntry,
-    cSlotRecs: Array<FastSlotRecord | undefined>,
     cUpdProto: object,
     cUpdFn: Function,
   ): () => unknown {
     let warmArmed = 0;
-    let warmIters = 0;
     const pProbe = protoProbe!;
     const eArr = epochArr!;
     const dArr = deltaArr!;
@@ -2267,10 +2323,7 @@ type ConsoleEntryFactoryFallback = (
       const packed = eArr[5];
       const curEpoch = eArr[0];
       const slotIdx = packed >>> 8;
-      let srec: FastSlotRecord | undefined;
-      let inst: BehaviourInstance;
-      let handle: string | undefined;
-      let sourcePath: string | undefined;
+      let inst: BehaviourInstance | undefined;
       if (
         !(
           curEpoch !== 0 &&
@@ -2282,13 +2335,10 @@ type ConsoleEntryFactoryFallback = (
               __godottsxNativeBehaviourHost === boundHost &&
               pProbe.__godottsxNativeBehaviourHost === undefined)) &&
           (sCtrl === null || (sCtrl[0] === 0 && sCtrl[3] === 0)) &&
-          (handle = slotHandles[slotIdx]) !== undefined &&
-          (sourcePath = slotSourcePaths[slotIdx]) !== undefined &&
-          (srec = cSlotRecs[slotIdx]) !== undefined &&
-          srec._jsbUpdClean === curEpoch &&
-          !srec.destroying &&
-          (inst = srec.instance) !== null &&
-          typeof inst === "object" &&
+          slotFlags !== null &&
+          (slotFlags[slotIdx] & 2) === 0 &&
+          slotUpdEpoch[slotIdx] === curEpoch &&
+          (inst = slotInsts[slotIdx]) !== undefined &&
           inst._process === cUpdFn &&
           getProto(inst) === cUpdProto
         )
@@ -2300,15 +2350,8 @@ type ConsoleEntryFactoryFallback = (
       if (eArr[4] !== 0) eArr[4] = 0;
       if (eArr[7] !== 0) eArr[7] = 0;
       if (dbgEnabled) {
-        if (
-          pooledState.handle !== handle ||
-          pooledState.eventType !== EV_UPD ||
-          pooledState.sourcePath !== sourcePath
-        ) {
-          pooledState.eventType = EV_UPD;
-          pooledState.sourcePath = sourcePath;
-          pooledState.handle = handle;
-        }
+        dbgLazySlot = slotIdx;
+        dbgLazyMethod = 2;
         if (pooledBp.length !== 0) pooledBp.length = 0;
         if (
           typeof __godottsxNativeDebugState !== "object" ||
@@ -2319,15 +2362,15 @@ type ConsoleEntryFactoryFallback = (
         }
       }
       const r = inst._process!(dArr[0]);
-      const needArm = warmArmed === 0;
-      if (needArm) {
-        warmArmed = 1;
-      }
-      for (let w = 0; w < warmIters; w += 1) {
-        if (w === 3999) warmIters = 0;
-      }
-      if (needArm) {
-        warmIters = 4000;
+      if (warmArmed < 2) {
+        if (warmArmed === 0) {
+          warmArmed = 1;
+        } else {
+          warmArmed = 2;
+          for (let w = 0; w < 4000; w += 1) {
+            if (w === 3999) warmArmed = 3;
+          }
+        }
       }
       const isUndef = r === undefined;
       const cConArr = verifiedConsoleArr;
@@ -2360,12 +2403,10 @@ type ConsoleEntryFactoryFallback = (
 
   function makeSpecHotPhys(
     cEntry: ClassDispatchEntry,
-    cSlotRecs: Array<FastSlotRecord | undefined>,
     cPhysProto: object,
     cPhysFn: Function,
   ): () => unknown {
     let phWarmArmed = 0;
-    let phWarmIters = 0;
     const pProbe = protoProbe!;
     const eArr = epochArr!;
     const dArr = deltaArr!;
@@ -2375,10 +2416,7 @@ type ConsoleEntryFactoryFallback = (
       const packed = eArr[5];
       const curEpoch = eArr[0];
       const slotIdx = packed >>> 8;
-      let srec: FastSlotRecord | undefined;
-      let inst: BehaviourInstance;
-      let handle: string | undefined;
-      let sourcePath: string | undefined;
+      let inst: BehaviourInstance | undefined;
       if (
         !(
           curEpoch !== 0 &&
@@ -2390,13 +2428,10 @@ type ConsoleEntryFactoryFallback = (
               __godottsxNativeBehaviourHost === boundHost &&
               pProbe.__godottsxNativeBehaviourHost === undefined)) &&
           (sCtrl === null || (sCtrl[0] === 0 && sCtrl[3] === 0)) &&
-          (handle = slotHandles[slotIdx]) !== undefined &&
-          (sourcePath = slotSourcePaths[slotIdx]) !== undefined &&
-          (srec = cSlotRecs[slotIdx]) !== undefined &&
-          srec._jsbPhysClean === curEpoch &&
-          !srec.destroying &&
-          (inst = srec.instance) !== null &&
-          typeof inst === "object" &&
+          slotFlags !== null &&
+          (slotFlags[slotIdx] & 2) === 0 &&
+          slotPhysEpoch[slotIdx] === curEpoch &&
+          (inst = slotInsts[slotIdx]) !== undefined &&
           inst._physics_process === cPhysFn &&
           getProto(inst) === cPhysProto
         )
@@ -2408,15 +2443,8 @@ type ConsoleEntryFactoryFallback = (
       if (eArr[4] !== 0) eArr[4] = 0;
       if (eArr[7] !== 0) eArr[7] = 0;
       if (dbgEnabled) {
-        if (
-          pooledState.handle !== handle ||
-          pooledState.eventType !== EV_PHYS ||
-          pooledState.sourcePath !== sourcePath
-        ) {
-          pooledState.eventType = EV_PHYS;
-          pooledState.sourcePath = sourcePath;
-          pooledState.handle = handle;
-        }
+        dbgLazySlot = slotIdx;
+        dbgLazyMethod = 3;
         if (pooledBp.length !== 0) pooledBp.length = 0;
         if (
           typeof __godottsxNativeDebugState !== "object" ||
@@ -2427,15 +2455,15 @@ type ConsoleEntryFactoryFallback = (
         }
       }
       const r = inst._physics_process!(dArr[0]);
-      const needArm = phWarmArmed === 0;
-      if (needArm) {
-        phWarmArmed = 1;
-      }
-      for (let w = 0; w < phWarmIters; w += 1) {
-        if (w === 3999) phWarmIters = 0;
-      }
-      if (needArm) {
-        phWarmIters = 4000;
+      if (phWarmArmed < 2) {
+        if (phWarmArmed === 0) {
+          phWarmArmed = 1;
+        } else {
+          phWarmArmed = 2;
+          for (let w = 0; w < 4000; w += 1) {
+            if (w === 3999) phWarmArmed = 3;
+          }
+        }
       }
       const isUndef = r === undefined;
       const cConArr = verifiedConsoleArr;
@@ -2667,10 +2695,16 @@ type ConsoleEntryFactoryFallback = (
         throw err;
       }
       const srec = makeFastSlotRec(inst, timers, slotIdx);
+      if (dbgLazySlot === slotIdx) materializeLazyDbg();
       slotRecords[slotIdx] = srec;
       slotHandles[slotIdx] = handle;
       slotSourcePaths[slotIdx] = sourcePath;
       slotClassIds[slotIdx] = cClsSlot;
+      if (slotIdx < slotUpdEpoch.length) {
+        slotUpdEpoch[slotIdx] = 0;
+        slotPhysEpoch[slotIdx] = 0;
+      }
+      slotInsts[slotIdx] = undefined;
       epochArr[3] = 2;
       const postEpoch = epochArr[0];
       if (
@@ -2792,9 +2826,19 @@ type ConsoleEntryFactoryFallback = (
         ) {
           if (inst[gdclassHooks.update[0]] === cEntry.startProcVal) {
             srec._jsbUpdClean = postEpoch;
+            const si = srec.slotIdx;
+            if (si >= 0 && si < slotUpdEpoch.length && !srec.destroying && slotHandles[si] !== undefined && slotSourcePaths[si] !== undefined) {
+              slotInsts[si] = inst;
+              slotUpdEpoch[si] = postEpoch;
+            }
           }
           if (inst[gdclassHooks.physics_update[0]] === cEntry.startPhysVal) {
             srec._jsbPhysClean = postEpoch;
+            const si = srec.slotIdx;
+            if (si >= 0 && si < slotPhysEpoch.length && !srec.destroying && slotHandles[si] !== undefined && slotSourcePaths[si] !== undefined) {
+              slotInsts[si] = inst;
+              slotPhysEpoch[si] = postEpoch;
+            }
           }
           if (inst[gdclassHooks.exit_tree[0]] === cEntry.startExitTreeVal) {
             srec._jsbExitClean = postEpoch;
@@ -2813,9 +2857,19 @@ type ConsoleEntryFactoryFallback = (
           ((mask & 1) !== 0 ? !hasOwn(inst, gdclassHooks.update[0]) : !(gdclassHooks.update[0] in inst))
         ) {
           srec._jsbUpdClean = postEpoch;
+          const si = srec.slotIdx;
+          if (si >= 0 && si < slotUpdEpoch.length && !srec.destroying && slotHandles[si] !== undefined && slotSourcePaths[si] !== undefined) {
+            slotInsts[si] = inst;
+            slotUpdEpoch[si] = postEpoch;
+          }
         }
         if ((mask & 32) !== 0 ? (!hasOwn(inst, gdclassHooks.physics_update[0])) : (!(gdclassHooks.physics_update[0] in inst))) {
           srec._jsbPhysClean = postEpoch;
+          const si = srec.slotIdx;
+          if (si >= 0 && si < slotPhysEpoch.length && !srec.destroying && slotHandles[si] !== undefined && slotSourcePaths[si] !== undefined) {
+            slotInsts[si] = inst;
+            slotPhysEpoch[si] = postEpoch;
+          }
         }
         if (
           ((mask & 4) !== 0 ? !hasOwn(inst, gdclassHooks.exit_tree[0]) : !(gdclassHooks.exit_tree[0] in inst))
@@ -2911,7 +2965,7 @@ type ConsoleEntryFactoryFallback = (
         if (lexCleanEpoch !== curEpoch) verifyLexCleanOnce(curEpoch);
         if (consoleProtoEpoch !== curEpoch) verifyConsoleProtosOnce(curEpoch);
         if (rebuild) {
-          const spec = makeSpecHotUpd(entry, slotRecords, p, fn);
+          const spec = makeSpecHotUpd(entry, p, fn);
           entry.specHotUpd = spec;
           classSpecUpdFns[entry.classSlot] = spec;
         }
@@ -2926,7 +2980,7 @@ type ConsoleEntryFactoryFallback = (
         if (lexCleanEpoch !== curEpoch) verifyLexCleanOnce(curEpoch);
         if (consoleProtoEpoch !== curEpoch) verifyConsoleProtosOnce(curEpoch);
         if (rebuild) {
-          const spec = makeSpecHotPhys(entry, slotRecords, p, fn);
+          const spec = makeSpecHotPhys(entry, p, fn);
           entry.specHotPhys = spec;
           classSpecPhysFns[entry.classSlot] = spec;
         }
@@ -3212,6 +3266,10 @@ type ConsoleEntryFactoryFallback = (
             const dp = getOwnDesc(ip, gdclassHooks.update[0]);
             if (dp !== undefined && "value" in dp && dp.value === pfn) {
               srec._jsbUpdClean = curEpoch;
+              if (slotIdx < slotUpdEpoch.length && slotHandles[slotIdx] !== undefined && slotSourcePaths[slotIdx] !== undefined) {
+                slotInsts[slotIdx] = inst;
+                slotUpdEpoch[slotIdx] = curEpoch;
+              }
               const ce = getOrCreateClassEntry("", null, ip, curEpoch);
               if (ce !== null && slotIdx < slotClassIds.length) {
                 slotClassIds[slotIdx] = ce.classSlot;
@@ -3247,6 +3305,10 @@ type ConsoleEntryFactoryFallback = (
             const dph = getOwnDesc(ip, gdclassHooks.physics_update[0]);
             if (dph !== undefined && "value" in dph && dph.value === pfn) {
               srec._jsbPhysClean = curEpoch;
+              if (slotIdx < slotPhysEpoch.length && slotHandles[slotIdx] !== undefined && slotSourcePaths[slotIdx] !== undefined) {
+                slotInsts[slotIdx] = inst;
+                slotPhysEpoch[slotIdx] = curEpoch;
+              }
               const ce = getOrCreateClassEntry("", null, ip, curEpoch);
               if (ce !== null && slotIdx < slotClassIds.length) {
                 slotClassIds[slotIdx] = ce.classSlot;
@@ -3604,9 +3666,17 @@ type ConsoleEntryFactoryFallback = (
       }
       if (!hasOwn(inst, gdclassHooks.update[0])) {
         srec._jsbUpdClean = postEpoch;
+        if (slotIdx >= 0 && slotIdx < slotUpdEpoch.length && !srec.destroying && slotHandles[slotIdx] !== undefined && slotSourcePaths[slotIdx] !== undefined) {
+          slotInsts[slotIdx] = inst;
+          slotUpdEpoch[slotIdx] = postEpoch;
+        }
       }
       if ((!hasOwn(inst, gdclassHooks.physics_update[0]))) {
         srec._jsbPhysClean = postEpoch;
+        if (slotIdx >= 0 && slotIdx < slotPhysEpoch.length && !srec.destroying && slotHandles[slotIdx] !== undefined && slotSourcePaths[slotIdx] !== undefined) {
+          slotInsts[slotIdx] = inst;
+          slotPhysEpoch[slotIdx] = postEpoch;
+        }
       }
       if (!hasOwn(inst, gdclassHooks.exit_tree[0])) {
         srec._jsbExitClean = postEpoch;
@@ -3702,10 +3772,16 @@ type ConsoleEntryFactoryFallback = (
       return -(100 + (typeof regCode === "number" ? regCode : 0));
     }
     if (slotIdx >= 0 && slotIdx < slotCapacity) {
+      if (dbgLazySlot === slotIdx) materializeLazyDbg();
       slotHandles[slotIdx] = handle;
       slotSourcePaths[slotIdx] = sourcePath;
       const ce = findClassByNameFast(className);
       slotClassIds[slotIdx] = ce !== undefined ? ce.classSlot : -1;
+      if (slotIdx < slotUpdEpoch.length) {
+        slotUpdEpoch[slotIdx] = 0;
+        slotPhysEpoch[slotIdx] = 0;
+      }
+      slotInsts[slotIdx] = undefined;
     }
     epochArr![3] = 2;
     return regCode;
@@ -4082,9 +4158,15 @@ type ConsoleEntryFactoryFallback = (
         throw err;
       }
       srec = makeFastSlotRec(inst, timers, slotIdx);
+      if (dbgLazySlot === slotIdx) materializeLazyDbg();
       slotRecords[slotIdx] = srec;
       slotHandles[slotIdx] = handle;
       slotSourcePaths[slotIdx] = sourcePath;
+      if (slotIdx < slotUpdEpoch.length) {
+        slotUpdEpoch[slotIdx] = 0;
+        slotPhysEpoch[slotIdx] = 0;
+      }
+      slotInsts[slotIdx] = undefined;
       epochArr[3] = 2;
       const curPost = epochArr[0];
       const ip = inst !== null && typeof inst === "object" ? getProto(inst) : null;
@@ -4269,9 +4351,15 @@ type ConsoleEntryFactoryFallback = (
     const validSlot = slotIdx >= 0 && slotIdx < slotCapacity;
     if (!validSlot && maxActiveSlotBound !== 0) syncFastSlotsToBoundInstances();
     if (validSlot) {
+      if (dbgLazySlot === slotIdx) materializeLazyDbg();
       slotHandles[slotIdx] = undefined;
       slotSourcePaths[slotIdx] = undefined;
       slotClassIds[slotIdx] = -1;
+      if (slotIdx < slotUpdEpoch.length) {
+        slotUpdEpoch[slotIdx] = 0;
+        slotPhysEpoch[slotIdx] = 0;
+      }
+      slotInsts[slotIdx] = undefined;
       if (slotFlags !== null && slotIdx < slotFlags.length) slotFlags[slotIdx] = 2;
     }
     const op = unregVer!(handle, validSlot ? slotIdx : NO_SLOT);
@@ -4442,9 +4530,15 @@ type ConsoleEntryFactoryFallback = (
       return -201;
     }
     const clsSlot = slotIdx < slotClassIds.length ? slotClassIds[slotIdx] : -1;
+    if (dbgLazySlot === slotIdx) materializeLazyDbg();
     slotHandles[slotIdx] = undefined;
     slotSourcePaths[slotIdx] = undefined;
     if (slotIdx < slotClassIds.length) slotClassIds[slotIdx] = -1;
+    if (slotIdx < slotUpdEpoch.length) {
+      slotUpdEpoch[slotIdx] = 0;
+      slotPhysEpoch[slotIdx] = 0;
+    }
+    slotInsts[slotIdx] = undefined;
 
     let op: unknown;
     const srec =
@@ -4661,8 +4755,12 @@ type ConsoleEntryFactoryFallback = (
         const savedH = slotHandles[0];
         const savedS = slotSourcePaths[0];
         const savedCls0 = slotClassIds[0];
+        const savedUpd0 = slotUpdEpoch[0];
+        const savedPhys0 = slotPhysEpoch[0];
+        const savedInst0 = slotInsts[0];
         const savedFlag0 = slotFlags !== null ? slotFlags[0] : 0;
         const savedSlotRec0 = slotRecords !== null ? slotRecords[0] : undefined;
+        materializeLazyDbg();
         const savedPH = pooledState.handle;
         const savedPS = pooledState.sourcePath;
         const savedPE = pooledState.eventType;
@@ -4823,6 +4921,9 @@ type ConsoleEntryFactoryFallback = (
           slotHandles[0] = savedH;
           slotSourcePaths[0] = savedS;
           slotClassIds[0] = savedCls0;
+          slotUpdEpoch[0] = savedUpd0;
+          slotPhysEpoch[0] = savedPhys0;
+          slotInsts[0] = savedInst0;
           pooledState.handle = savedPH;
           pooledState.sourcePath = savedPS;
           pooledState.eventType = savedPE;
