@@ -299,6 +299,7 @@ String read_v8_primitive_string(
     }
   }
   const bool cacheable_length = value->Length() <= GODOTTSX_STRING_INPUT_CAPACITY;
+  const int length = value->Length();
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
   int cal_state = g_v8_string_shape_cal.state.load(std::memory_order_acquire);
   if (V8_UNLIKELY(cal_state == 0)) {
