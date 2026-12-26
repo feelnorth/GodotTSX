@@ -53,6 +53,85 @@ class V8TypedObjectArena;
 
 #if GODOTTSX_NATIVE_CALL_SPEED
 inline std::atomic<intptr_t> g_v8_microtask_queue_size_offset{0};
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+inline std::atomic<int> g_fast_v8_api_object_layout_state{0};
+
+_FORCE_INLINE_ bool v8_api_object_has_two_embedder_slots_fast(
+    v8::internal::Address obj) noexcept {
+  if (V8_UNLIKELY(g_fast_v8_api_object_layout_state.load(std::memory_order_relaxed) != 1)) {
+    return false;
+  }
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  if (V8_UNLIKELY(!I::HasHeapObjectTag(obj))) return false;
+  const A map = I::LoadMap(obj);
+  if (V8_UNLIKELY(map == v8::internal::kNullAddress)) return false;
+  const int instance_type = I::ReadRawField<uint16_t>(map, I::kMapInstanceTypeOffset);
+  if (V8_UNLIKELY(instance_type < I::kFirstJSApiObjectType ||
+                  instance_type > I::kLastJSApiObjectType)) {
+    return false;
+  }
+  constexpr uint8_t kMinTwoEmbedderWords = static_cast<uint8_t>(
+      (I::kJSAPIObjectWithEmbedderSlotsHeaderSize + 2 * I::kEmbedderDataSlotSize) /
+      v8::internal::kApiTaggedSize);
+  const uint8_t instance_words = I::ReadRawField<uint8_t>(map, v8::internal::kApiTaggedSize);
+  const uint8_t inobj_start_words = I::ReadRawField<uint8_t>(map, v8::internal::kApiTaggedSize + 1);
+  return instance_words >= kMinTwoEmbedderWords &&
+      inobj_start_words >= kMinTwoEmbedderWords;
+}
+
+_FORCE_INLINE_ bool v8_try_write_typed_object_token_fast(
+    v8::Isolate *isolate,
+    v8::Local<v8::Object> object,
+    void *locator,
+    uint32_t generation) noexcept {
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  if (V8_UNLIKELY(isolate == nullptr || object.IsEmpty() ||
+                  (reinterpret_cast<uintptr_t>(locator) & uintptr_t(1)) != 0 ||
+                  generation == 0 ||
+                  !I::IsValidSmi(static_cast<intptr_t>(generation)))) {
+    return false;
+  }
+  const A obj = v8::internal::ValueHelper::ValueAsAddress(*object);
+  if (V8_UNLIKELY(!v8_api_object_has_two_embedder_slots_fast(obj))) {
+    return false;
+  }
+  constexpr int kSlot0Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize;
+  constexpr int kSlot1Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize;
+  const A old0 = I::ReadRawField<A>(obj, kSlot0Off);
+  const A old1 = I::ReadRawField<A>(obj, kSlot1Off);
+  const A undef_root = I::GetRoot(isolate, I::kUndefinedValueRootIndex);
+  if (V8_UNLIKELY((I::HasHeapObjectTag(old0) && old0 != undef_root) ||
+                  (I::HasHeapObjectTag(old1) && old1 != undef_root))) {
+    return false;
+  }
+  *reinterpret_cast<A *>(obj - v8::internal::kHeapObjectTag + kSlot0Off) =
+      reinterpret_cast<A>(locator);
+  *reinterpret_cast<A *>(obj - v8::internal::kHeapObjectTag + kSlot1Off) =
+      I::IntToSmi(static_cast<int>(generation));
+  return true;
+}
+
+_FORCE_INLINE_ bool v8_try_clear_typed_object_slot0_fast(
+    v8::Isolate *isolate,
+    v8::internal::Address obj) noexcept {
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  if (V8_UNLIKELY(isolate == nullptr ||
+                  !v8_api_object_has_two_embedder_slots_fast(obj))) {
+    return false;
+  }
+  constexpr int kSlot0Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize;
+  const A old0 = I::ReadRawField<A>(obj, kSlot0Off);
+  if (V8_UNLIKELY(I::HasHeapObjectTag(old0) &&
+                  old0 != I::GetRoot(isolate, I::kUndefinedValueRootIndex))) {
+    return false;
+  }
+  *reinterpret_cast<A *>(obj - v8::internal::kHeapObjectTag + kSlot0Off) = 0;
+  return true;
+}
+#endif
 
 _FORCE_INLINE_ bool v8_microtask_queue_has_pending_fast(v8::MicrotaskQueue *mq) noexcept {
   const intptr_t off = g_v8_microtask_queue_size_offset.load(std::memory_order_relaxed);

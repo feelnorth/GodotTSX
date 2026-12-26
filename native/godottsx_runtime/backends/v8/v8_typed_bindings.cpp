@@ -436,6 +436,12 @@ _FORCE_INLINE_ bool write_v8_typed_object_token_with_arena(
   }
   void *locator = nullptr;
   if (!arena->encode_record_locator(record, locator, address_proof)) return false;
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  if (V8_LIKELY(v8_try_write_typed_object_token_fast(
+          isolate, object, locator, record->opaque.generation))) {
+    return true;
+  }
+#endif
   object->SetAlignedPointerInInternalField(0, locator);
   object->SetInternalField(
       1,
@@ -448,12 +454,12 @@ bool write_v8_typed_object_token(
     v8::Isolate *isolate,
     v8::Local<v8::Object> object,
 #if GODOTTSX_NATIVE_CALL_SPEED
-    V8TypedObjectRecord *record, const V8TypedCallbackAddressProof *address_proof = nullptr) {
+    V8TypedObjectRecord *record, const V8TypedCallbackAddressProof *address_proof = nullptr
 #else
-    V8TypedObjectRecord *record) {
+    V8TypedObjectRecord *record
 #endif
+    ) {
   if (isolate == nullptr || object.IsEmpty() || record == nullptr ||
-      object->InternalFieldCount() < GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT ||
       record->opaque.generation == 0) {
     return false;
   }
@@ -461,8 +467,20 @@ bool write_v8_typed_object_token(
   auto *arena = V8TypedObjectArena::from_isolate(isolate);
   void *locator = nullptr;
   if (arena == nullptr || !arena->encode_record_locator(record, locator, address_proof)) return false;
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  if (V8_LIKELY(v8_try_write_typed_object_token_fast(
+          isolate, object, locator, record->opaque.generation))) {
+    return true;
+  }
+#endif
+  if (object->InternalFieldCount() < GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT) {
+    return false;
+  }
   object->SetAlignedPointerInInternalField(0, locator);
 #else
+  if (object->InternalFieldCount() < GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT) {
+    return false;
+  }
   object->SetAlignedPointerInInternalField(0, record);
 #endif
   object->SetInternalField(
@@ -489,7 +507,7 @@ void tombstone_v8_typed_object_token(
 }
 
 #if GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
-std::atomic<int> g_fast_v8_api_object_layout_state{0};
+static_assert(GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT == 2);
 std::atomic<int> g_fast_v8_heap_number_instance_type{-1};
 
 void ensure_fast_v8_api_object_layout_verified(
@@ -499,6 +517,13 @@ void ensure_fast_v8_api_object_layout_verified(
       isolate == nullptr || context.IsEmpty()) {
     return;
   }
+#if !GODOTTSX_SHIPPING
+  if (const char *force_fail = std::getenv("JSB_TEST_FORCE_V8_CALIBRATION_FAIL");
+      force_fail != nullptr && force_fail[0] == '1' && force_fail[1] == '\0') {
+    g_fast_v8_api_object_layout_state.store(-1, std::memory_order_release);
+    return;
+  }
+#endif
   using A = v8::internal::Address;
   using I = v8::internal::Internals;
   constexpr uint8_t kMinTwoEmbedderWords = static_cast<uint8_t>(
@@ -526,9 +551,11 @@ void ensure_fast_v8_api_object_layout_verified(
   tpl2->SetInternalFieldCount(GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT);
   v8::Local<v8::Object> obj1;
   v8::Local<v8::Object> obj2;
+  v8::Local<v8::Object> obj2b;
   if (plain_obj.IsEmpty() ||
       !tpl1->NewInstance(context).ToLocal(&obj1) ||
-      !tpl2->NewInstance(context).ToLocal(&obj2)) {
+      !tpl2->NewInstance(context).ToLocal(&obj2) ||
+      !tpl2->NewInstance(context).ToLocal(&obj2b)) {
     g_fast_v8_api_object_layout_state.store(-1, std::memory_order_release);
     return;
   }
@@ -540,13 +567,40 @@ void ensure_fast_v8_api_object_layout_verified(
       I::ReadRawField<A>(raw_obj2, I::kJSAPIObjectWithEmbedderSlotsHeaderSize));
   const A raw_slot1 = I::ReadRawField<A>(
       raw_obj2, I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize);
+  bool direct_rw_verified = false;
+  if (fast_matches_two_fields(obj2b)) {
+    const A raw_obj2b = v8::internal::ValueHelper::ValueAsAddress(*obj2b);
+    constexpr int kSlot0Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize;
+    constexpr int kSlot1Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize;
+    const A init0 = I::ReadRawField<A>(raw_obj2b, kSlot0Off);
+    const A init1 = I::ReadRawField<A>(raw_obj2b, kSlot1Off);
+    const A undef_root = I::GetRoot(isolate, I::kUndefinedValueRootIndex);
+    if ((!I::HasHeapObjectTag(init0) || init0 == undef_root) &&
+        (!I::HasHeapObjectTag(init1) || init1 == undef_root)) {
+      void *const sentinel_ptr2 = reinterpret_cast<void *>(uintptr_t(0x2468ace0u));
+      *reinterpret_cast<A *>(raw_obj2b - v8::internal::kHeapObjectTag + kSlot0Off) =
+          reinterpret_cast<A>(sentinel_ptr2);
+      *reinterpret_cast<A *>(raw_obj2b - v8::internal::kHeapObjectTag + kSlot1Off) = I::IntToSmi(19);
+      const void *api_read0 = obj2b->GetAlignedPointerFromInternalField(0);
+      const v8::Local<v8::Data> api_read1_data = obj2b->GetInternalField(1);
+      bool api_read1_ok = false;
+      if (!api_read1_data.IsEmpty() && api_read1_data->IsValue()) {
+        const v8::Local<v8::Value> api_read1 = api_read1_data.As<v8::Value>();
+        api_read1_ok = api_read1->IsUint32() && api_read1.As<v8::Uint32>()->Value() == 19u;
+      }
+      *reinterpret_cast<A *>(raw_obj2b - v8::internal::kHeapObjectTag + kSlot0Off) = 0;
+      const void *api_clear0 = obj2b->GetAlignedPointerFromInternalField(0);
+      direct_rw_verified = (api_read0 == sentinel_ptr2) && api_read1_ok && (api_clear0 == nullptr);
+    }
+  }
   const bool verified =
       !fast_matches_two_fields(plain_obj) &&
       !fast_matches_two_fields(obj1) &&
       fast_matches_two_fields(obj2) &&
       raw_slot0 == sentinel_ptr &&
       !I::HasHeapObjectTag(raw_slot1) &&
-      I::SmiValue(raw_slot1) == 7;
+      I::SmiValue(raw_slot1) == 7 &&
+      direct_rw_verified;
   v8::Local<v8::Number> hnum_a = v8::Number::New(isolate, 3.125);
   v8::Local<v8::Number> hnum_b = v8::Number::New(isolate, -19.75);
   if (!hnum_a.IsEmpty() && !hnum_b.IsEmpty()) {
@@ -18271,7 +18325,14 @@ bool bind_v8_typed_object_receiver(
     }
   };
   if (record == nullptr || receiver.IsEmpty() ||
-      receiver->InternalFieldCount() < GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT) {
+#if GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+      !(v8_api_object_has_two_embedder_slots_fast(
+            v8::internal::ValueHelper::ValueAsAddress(*receiver)) ||
+        receiver->InternalFieldCount() >= GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT)
+#else
+      receiver->InternalFieldCount() < GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT
+#endif
+      ) {
     release_record();
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot constructor receiver is unavailable.");
     return false;
@@ -26363,6 +26424,10 @@ Dictionary get_v8_calibration_diagnostics(V8TypedObjectArena *arena) {
 #if GODOTTSX_NATIVE_CALL_SPEED
   report["microtaskQueueSizeOffset"] =
       int64_t(g_v8_microtask_queue_size_offset.load(std::memory_order_acquire));
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  report["apiObjectLayoutState"] =
+      g_fast_v8_api_object_layout_state.load(std::memory_order_acquire);
+#endif
 #endif
 
   int str_state = 0;

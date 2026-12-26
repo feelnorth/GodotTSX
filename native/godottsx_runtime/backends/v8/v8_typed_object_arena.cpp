@@ -8492,6 +8492,22 @@ void V8TypedObjectArena::clear_published_receiver_token(
   }
 #if GODOTTSX_NATIVE_CALL_SPEED
 #if GODOTTSX_V8_PUBLIC_TARGET
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  if (callback_receiver_admitted && callback_scope != nullptr) {
+    if (V8_LIKELY(v8_try_clear_typed_object_slot0_fast(
+            isolate, v8::internal::ValueHelper::ValueAsAddress(*callback_scope->This())))) {
+      receiver_token_clear_count += 1;
+      return;
+    }
+  } else {
+    const v8::internal::Address raw_wrapper = v8::internal::ValueHelper::ValueAsAddress(
+        v8::internal::ValueHelper::HandleAsValue(record->js_object));
+    if (V8_LIKELY(v8_try_clear_typed_object_slot0_fast(isolate, raw_wrapper))) {
+      receiver_token_clear_count += 1;
+      return;
+    }
+  }
+#endif
   // Only the synchronous FunctionCallbackInfo free chain or drain batch
   // supplies this proof. C++/GC/Host entry keeps its own bounded handle scope;
   // never infer one from an entered isolate, current Context or active JS turn.

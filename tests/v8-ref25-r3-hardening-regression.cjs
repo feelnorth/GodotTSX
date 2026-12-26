@@ -695,6 +695,7 @@ function assertCalibrationSucceeded(cal) {
   assert.ok(cal.externalInstanceType > 0, `externalInstanceType must be calibrated > 0: ${JSON.stringify(cal)}`);
   assert.ok(cal.externalValueOffset > 0, `externalValueOffset must be calibrated > 0: ${JSON.stringify(cal)}`);
   assert.ok(cal.microtaskQueueSizeOffset > 0, `microtaskQueueSizeOffset must be calibrated > 0: ${JSON.stringify(cal)}`);
+  assert.equal(cal.apiObjectLayoutState, 1, `apiObjectLayoutState must be 1: ${JSON.stringify(cal)}`);
   assert.equal(cal.stringShapeState, 1, `String shape calibration failed: ${JSON.stringify(cal)}`);
   assert.ok(cal.notInternalizedMask > 0, `notInternalizedMask must be calibrated > 0: ${JSON.stringify(cal)}`);
   assert.ok(cal.flatShapes && typeof cal.flatShapes === "object", `Missing flatShapes: ${JSON.stringify(cal)}`);
@@ -719,6 +720,7 @@ function assertCalibrationForcedFailed(cal) {
   assert.equal(cal.externalInstanceType, -1, `Expected forced externalInstanceType=-1: ${JSON.stringify(cal)}`);
   assert.equal(cal.externalValueOffset, -1, `Expected forced externalValueOffset=-1: ${JSON.stringify(cal)}`);
   assert.equal(cal.microtaskQueueSizeOffset, -1, `Expected forced microtaskQueueSizeOffset=-1: ${JSON.stringify(cal)}`);
+  assert.equal(cal.apiObjectLayoutState, -1, `Expected forced apiObjectLayoutState=-1: ${JSON.stringify(cal)}`);
   assert.equal(cal.stringShapeState, -1, `Expected forced stringShapeState=-1: ${JSON.stringify(cal)}`);
   assert.equal(cal.notInternalizedMask, 0, `Expected forced notInternalizedMask=0: ${JSON.stringify(cal)}`);
   for (const name of ["Vector2", "Vector3", "Vector4", "Color"]) {
