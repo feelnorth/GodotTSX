@@ -11,6 +11,7 @@
 #include "../../core/godottsx_engine_typed_host_client.h"
 #include "../../core/godottsx_native_method_plan.h"
 #include "../../core/godottsx_native_value.h"
+#include "../../core/godottsx_public_gdextension.h"
 
 #include <godot_cpp/classes/class_db_singleton.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -36,6 +37,10 @@
 #include <vector>
 
 namespace godot {
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+bool godottsx_v8_fast_api_object_layout_and_hnum_type(int &out_hnum_type) noexcept;
+#endif
 
 namespace {
 
@@ -94,6 +99,8 @@ struct V8FastVecMethodCacheSlot {
   V8FastVecSigKind sig_kind = V8FastVecSigKind::GET_VEC3;
   uint8_t supplied_sn_count = 0;
   uint8_t trailing_default_count = 0;
+  uint8_t fast_hnum_pad = 0;
+  int16_t fast_hnum_type = 0;
   V8FastScalarDefaultSlot trailing_defaults[kMaxFastTrailingScalarDefaults] = {};
   void *singleton_engine_obj = nullptr;
   GodotTSXEngineMethodHandleV1 engine_method = nullptr;
@@ -416,6 +423,203 @@ inline int32_t exec_fast_get_vec2(
   return 1;
 }
 
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
+_NO_INLINE_ void v8_slow_set_vec3_fallback_zz(
+    const v8::FunctionCallbackInfo<v8::Value> &args) {
+  if (args.Length() != 6 || !args[1]->IsUint32() || !args[2]->IsUint32() ||
+      !args[3]->IsNumber() || !args[4]->IsNumber() || !args[5]->IsNumber()) {
+    args.GetReturnValue().Set(0);
+    return;
+  }
+  V8FastVectorTransformBridgeState *st = extract_fast_vec_bridge_state(args.Data());
+  const uint32_t decl_cid = args[1].As<v8::Uint32>()->Value();
+  const uint32_t mid = args[2].As<v8::Uint32>()->Value();
+  const int32_t ok = exec_fast_set_vec3(
+      st,
+      args[0],
+      decl_cid,
+      mid,
+      args[3].As<v8::Number>()->Value(),
+      args[4].As<v8::Number>()->Value(),
+      args[5].As<v8::Number>()->Value());
+#if GODOTTSX_PUBLIC_GDEXTENSION
+  if (ok != 0 && st != nullptr &&
+      godottsx_engine_typed_host() == godottsx_public_typed_api() &&
+      gdextension_interface::object_method_bind_ptrcall != nullptr) {
+    int ht = -1;
+    const bool ht_ok = godottsx_v8_fast_api_object_layout_and_hnum_type(ht) &&
+                       ht > 0 && ht <= 32767;
+    for (V8FastVecMethodCacheSlot &slot : st->cache_slots) {
+      if (slot.engine_method != nullptr &&
+          slot.decl_cid == decl_cid &&
+          slot.mid == mid &&
+          slot.sig_kind == V8FastVecSigKind::SET_VEC3 &&
+          slot.reg != nullptr) {
+        if (slot.raw_method_bind == nullptr) {
+          const GodotTSXBoundNativeMethodPlan *plan =
+              const_cast<GodotTSXTypedBindingRegistry *>(slot.reg)
+                  ->resolve_native_method_plan(decl_cid, mid, decl_cid);
+          if (plan != nullptr && plan->spec != nullptr &&
+              plan->spec->engine_descriptor != nullptr &&
+              plan->spec->engine_descriptor->is_static == 0) {
+            slot.raw_method_bind = reinterpret_cast<GDExtensionMethodBindPtr>(
+                const_cast<void *>(godottsx_public_typed::extract_ptrcall_binding(slot.engine_method)));
+          }
+        }
+        if (ht_ok && slot.raw_method_bind != nullptr) {
+          slot.fast_hnum_type = static_cast<int16_t>(ht);
+        }
+      }
+    }
+  }
+#endif
+  args.GetReturnValue().Set(ok);
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zs")
+#endif
+void v8_slow_set_vec3(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  if (V8_UNLIKELY(args.Length() != 6)) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  V8FastVectorTransformBridgeState *st = extract_fast_vec_bridge_state(args.Data());
+  if (V8_UNLIKELY(st == nullptr || st->arena == nullptr || st->scratch == nullptr)) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  const A raw_decl = v8::internal::ValueHelper::ValueAsAddress(*args[1]);
+  const A raw_mid = v8::internal::ValueHelper::ValueAsAddress(*args[2]);
+  if (V8_UNLIKELY(I::HasHeapObjectTag(raw_decl) || I::HasHeapObjectTag(raw_mid))) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  const int smi_decl = I::SmiValue(raw_decl);
+  const int smi_mid = I::SmiValue(raw_mid);
+  if (V8_UNLIKELY(smi_decl <= 0 || smi_mid <= 0)) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  const uint32_t decl_cid = static_cast<uint32_t>(smi_decl);
+  const uint32_t mid = static_cast<uint32_t>(smi_mid);
+
+  v8::Local<v8::Value> node_val = args[0];
+  if (V8_UNLIKELY(node_val.IsEmpty())) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  const A obj = v8::internal::ValueHelper::ValueAsAddress(*node_val);
+  if (V8_UNLIKELY(!I::HasHeapObjectTag(obj))) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  const A map = I::LoadMap(obj);
+  if (V8_UNLIKELY(map == v8::internal::kNullAddress)) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  const int instance_type = I::ReadRawField<uint16_t>(map, I::kMapInstanceTypeOffset);
+  if (V8_UNLIKELY(instance_type < I::kFirstJSApiObjectType ||
+                  instance_type > I::kLastJSApiObjectType)) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  constexpr uint8_t kMinTwoEmbedderWords = static_cast<uint8_t>(
+      (I::kJSAPIObjectWithEmbedderSlotsHeaderSize +
+       GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT * I::kEmbedderDataSlotSize) /
+      v8::internal::kApiTaggedSize);
+  const uint8_t instance_words = I::ReadRawField<uint8_t>(map, v8::internal::kApiTaggedSize);
+  const uint8_t inobj_start_words = I::ReadRawField<uint8_t>(map, v8::internal::kApiTaggedSize + 1);
+  if (V8_UNLIKELY(instance_words < kMinTwoEmbedderWords ||
+                  inobj_start_words < kMinTwoEmbedderWords)) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  void *const fast_locator = reinterpret_cast<void *>(
+      I::ReadRawField<A>(obj, I::kJSAPIObjectWithEmbedderSlotsHeaderSize));
+  if (V8_UNLIKELY(fast_locator == nullptr)) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  const A raw_slot1 = I::ReadRawField<A>(
+      obj, I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize);
+  if (V8_UNLIKELY(I::HasHeapObjectTag(raw_slot1))) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+  const int smi = I::SmiValue(raw_slot1);
+  if (V8_UNLIKELY(smi <= 0)) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+
+  GodotTSXEngineObjectV1 engine_obj = nullptr;
+  GodotTSXTypedBindingRegistry *registry = nullptr;
+  uint32_t rx_cid = 0;
+  if (V8_UNLIKELY(!st->arena->resolve_fast_api_receiver_direct(
+          fast_locator,
+          static_cast<uint32_t>(smi),
+          engine_obj,
+          registry,
+          rx_cid) ||
+      engine_obj == nullptr || registry == nullptr)) {
+    v8_slow_set_vec3_fallback_zz(args);
+    return;
+  }
+
+  const uint32_t slot_idx =
+      ((rx_cid * 2654435761u) ^ (mid * 2246822519u) ^
+       (static_cast<uint32_t>(V8FastVecSigKind::SET_VEC3) * 3266489917u)) &
+      kFastVecCacheMask;
+  const V8FastVecMethodCacheSlot &slot = st->cache_slots[slot_idx];
+  const int hnum_type = slot.fast_hnum_type;
+  if (V8_LIKELY(slot.reg == registry &&
+                slot.rx_cid == rx_cid &&
+                slot.decl_cid == decl_cid &&
+                slot.mid == mid &&
+                slot.sig_kind == V8FastVecSigKind::SET_VEC3 &&
+                slot.raw_method_bind != nullptr &&
+                hnum_type > 0)) {
+    const auto read_f64 = [hnum_type](v8::Local<v8::Value> val, double &out) noexcept -> bool {
+      const A raw = v8::internal::ValueHelper::ValueAsAddress(*val);
+      if (!I::HasHeapObjectTag(raw)) {
+        out = static_cast<double>(I::SmiValue(raw));
+        return true;
+      }
+      if (V8_LIKELY(I::GetInstanceType(raw) == hnum_type)) {
+        out = I::ReadRawField<double>(raw, 8);
+        return true;
+      }
+      return false;
+    };
+    double x = 0.0, y = 0.0, z = 0.0;
+    if (V8_LIKELY(read_f64(args[3], x) && read_f64(args[4], y) && read_f64(args[5], z) &&
+                  std::isfinite(x) && std::isfinite(y) && std::isfinite(z))) {
+      registry->note_generated_method_dispatch();
+      const Vector3 v(static_cast<real_t>(x), static_cast<real_t>(y), static_cast<real_t>(z));
+      const void *ptrcall_args[1] = { &v };
+      gdextension_interface::object_method_bind_ptrcall(
+          slot.raw_method_bind, engine_obj, ptrcall_args, nullptr);
+      args.GetReturnValue().Set(1);
+      return;
+    }
+  }
+  v8_slow_set_vec3_fallback_zz(args);
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+#else
 void v8_slow_set_vec3(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (args.Length() != 6 || !args[1]->IsUint32() || !args[2]->IsUint32() ||
       !args[3]->IsNumber() || !args[4]->IsNumber() || !args[5]->IsNumber()) {
@@ -431,6 +635,7 @@ void v8_slow_set_vec3(const v8::FunctionCallbackInfo<v8::Value> &args) {
       args[4].As<v8::Number>()->Value(),
       args[5].As<v8::Number>()->Value()));
 }
+#endif
 
 int32_t v8_fast_c_get_vec3(
     v8::Local<v8::Object>,

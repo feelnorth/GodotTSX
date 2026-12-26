@@ -25492,4 +25492,22 @@ bool dispose_v8_typed_godot_bindings(
 #endif
 }
 
+#if defined(GODOTTSX_WITH_V8) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
+bool godottsx_v8_fast_api_object_layout_and_hnum_type(int &out_hnum_type) noexcept {
+  if (g_fast_v8_api_object_layout_state.load(std::memory_order_acquire) != 1) {
+    return false;
+  }
+  const int ht = g_fast_v8_heap_number_instance_type.load(std::memory_order_acquire);
+  if (ht < 0) return false;
+  out_hnum_type = ht;
+  return true;
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+#endif
+
 } // namespace godot
