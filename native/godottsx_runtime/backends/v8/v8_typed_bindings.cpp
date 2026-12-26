@@ -6561,7 +6561,15 @@ struct V8ArenaFastValueCache {
 };
 
 std::mutex g_v8_arena_fast_value_mutex;
-std::unordered_map<V8TypedObjectArena *, std::unique_ptr<V8ArenaFastValueCache>> g_v8_arena_fast_value_caches;
+// Immortal heap-allocated map so DLL static teardown never destroys cached
+// Variant(StringName)/NodePath/v8::Global entries after Godot StringName
+// table shutdown if a runtime failed off-owner-thread disposal.
+std::unordered_map<V8TypedObjectArena *, std::unique_ptr<V8ArenaFastValueCache>> &
+v8_arena_fast_value_caches_map() {
+  static auto *map = new std::unordered_map<
+      V8TypedObjectArena *, std::unique_ptr<V8ArenaFastValueCache>>();
+  return *map;
+}
 #if defined(_MSC_VER)
 __declspec(thread) static V8TypedObjectArena *g_tl_last_fast_value_arena = nullptr;
 __declspec(thread) static V8ArenaFastValueCache *g_tl_last_fast_value_cache = nullptr;
@@ -6579,7 +6587,7 @@ _NO_INLINE_ V8ArenaFastValueCache *get_or_create_v8_arena_fast_value_cache_slow(
     V8TypedObjectArena *arena,
     uint32_t cur_rid) {
   std::lock_guard<std::mutex> lock(g_v8_arena_fast_value_mutex);
-  auto &slot = g_v8_arena_fast_value_caches[arena];
+  auto &slot = v8_arena_fast_value_caches_map()[arena];
   if (!slot) {
     slot = std::make_unique<V8ArenaFastValueCache>();
     slot->runtime_id = cur_rid;
@@ -6630,16 +6638,26 @@ void clear_v8_arena_fast_value_cache(V8TypedObjectArena *arena) {
   std::unique_ptr<V8ArenaFastValueCache> removed;
   {
     std::lock_guard<std::mutex> lock(g_v8_arena_fast_value_mutex);
-    auto it = g_v8_arena_fast_value_caches.find(arena);
-    if (it != g_v8_arena_fast_value_caches.end()) {
+    auto &caches = v8_arena_fast_value_caches_map();
+    auto it = caches.find(arena);
+    if (it != caches.end()) {
       removed = std::move(it->second);
-      g_v8_arena_fast_value_caches.erase(it);
+      caches.erase(it);
     }
   }
   if (removed) {
     removed->reset_all();
   }
 }
+
+#if GODOTTSX_ENABLE_TEST_PROBES
+bool has_v8_arena_fast_value_cache_for_test(V8TypedObjectArena *arena) {
+  if (arena == nullptr) return false;
+  std::lock_guard<std::mutex> lock(g_v8_arena_fast_value_mutex);
+  const auto &caches = v8_arena_fast_value_caches_map();
+  return caches.find(arena) != caches.end();
+}
+#endif
 
 v8::Local<v8::String> fast_v8_string_from_string_name(
     v8::Isolate *isolate,
@@ -23157,6 +23175,106 @@ Dictionary run_v8_runtime_function_callable_dispose_probe() {
   nil_completion_report["timingCollected"] = false;
   report["callableNilCompletion"] = nil_completion_report;
   report["ok"] = bool(report["ok"]) && bool(nil_completion_report["ok"]);
+  bool fastValueCacheClearedOnDisposeFailure = true;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  {
+    GodotTSXTypedBindingRegistry registry;
+    V8Runtime runtime;
+    const bool initialized = runtime.initialize() &&
+        runtime.install_typed_godot_bindings(&registry);
+    bool populated = false;
+    bool ownerFailHitEarlyReturn = false;
+    bool ownerFailClearedCache = false;
+    bool offThreadFailHitEarlyReturn = false;
+    bool finalDisposeClean = false;
+    V8TypedObjectArena *arena_ptr = runtime.typed_object_arena;
+    if (initialized && arena_ptr != nullptr) {
+      v8::Isolate *probe_isolate = static_cast<v8::Isolate *>(runtime.isolate);
+      auto populate_fast_value_cache = [&]() -> bool {
+        v8::Isolate::Scope iso_scope(probe_isolate);
+        v8::HandleScope hs(probe_isolate);
+        V8ArenaFastValueCache *fv = get_or_create_v8_arena_fast_value_cache(arena_ptr);
+        if (fv == nullptr) return false;
+        v8::Local<v8::String> k = make_v8_ascii_string(probe_isolate, "r3_fast_cache_sn");
+        fv->fixed_vararg_sn_args[0].v8_key.Reset(probe_isolate, k);
+        fv->fixed_vararg_sn_args[0].sn_variant = Variant(StringName("r3_fast_cache_sn"));
+        fv->fixed_vararg_sn_arg_count = 1;
+        return has_v8_arena_fast_value_cache_for_test(arena_ptr);
+      };
+
+      // Case A: Force dispose_v8_typed_godot_bindings() to fail on the owner thread
+      // so V8Runtime::dispose() takes the early return at v8_runtime.cpp:3727.
+      // V8ArenaFastValueCache (holding v8::Global<v8::String> and Variant(StringName))
+      // must already be emptied while the isolate and Godot StringName table are alive.
+      populated = populate_fast_value_cache();
+      std::shared_ptr<V8FunctionCallableState> blocking_state;
+      {
+        v8::Isolate::Scope iso_scope(probe_isolate);
+        v8::HandleScope hs(probe_isolate);
+        v8::Local<v8::Context> probe_context =
+            static_cast<v8::Global<v8::Context> *>(runtime.context)->Get(probe_isolate);
+        v8::Context::Scope ctx_scope(probe_context);
+        v8::Local<v8::Function> fn;
+        if (v8::Function::New(
+                probe_context,
+                [](const v8::FunctionCallbackInfo<v8::Value> &) {})
+                .ToLocal(&fn)) {
+          std::lock_guard<std::mutex> lock(g_v8_function_callable_mutex);
+          blocking_state = make_v8_function_callable_state_locked(
+              probe_isolate,
+              probe_context,
+              &registry,
+              fn,
+              UINT64_C(0xffffffffffffffd0),
+              false);
+        }
+      }
+      std::thread::id foreign_tid;
+      std::thread foreign_id_helper([&]() { foreign_tid = std::this_thread::get_id(); });
+      foreign_id_helper.join();
+      if (blocking_state != nullptr) {
+        std::lock_guard<std::mutex> state_lock(blocking_state->mutex);
+        blocking_state->owner_thread = foreign_tid;
+      }
+      runtime.dispose();
+      ownerFailHitEarlyReturn =
+          runtime.last_dispose_failure_stage == "dispose.typed-bindings-helper" &&
+          String(runtime.last_error.get("errorCode", "")) == "v8_typed_object_arena_teardown_failed" &&
+          runtime.isolate != nullptr;
+      ownerFailClearedCache = !has_v8_arena_fast_value_cache_for_test(arena_ptr);
+
+      if (blocking_state != nullptr) {
+        {
+          std::lock_guard<std::mutex> state_lock(blocking_state->mutex);
+          blocking_state->owner_thread = std::this_thread::get_id();
+        }
+        blocking_state->invalidate_on_owner_thread();
+        blocking_state.reset();
+        drain_v8_function_callable_cleanup_internal(&registry);
+      }
+
+      // Case B: Re-populate fast value cache and invoke dispose() from a non-owner thread
+      // (hits !is_owner_thread() early return in dispose_v8_typed_godot_bindings()),
+      // then cleanly finish disposal on the owner thread.
+      const bool repopulated = populate_fast_value_cache();
+      std::thread off_thread([&]() { runtime.dispose(); });
+      off_thread.join();
+      offThreadFailHitEarlyReturn = repopulated &&
+          runtime.last_dispose_failure_stage == "dispose.typed-bindings-helper" &&
+          String(runtime.last_error.get("errorCode", "")) == "v8_typed_object_arena_teardown_failed" &&
+          runtime.isolate != nullptr;
+    }
+    runtime.dispose();
+    finalDisposeClean = runtime.isolate == nullptr &&
+        !has_v8_arena_fast_value_cache_for_test(arena_ptr);
+    fastValueCacheClearedOnDisposeFailure = initialized && populated &&
+        ownerFailHitEarlyReturn && ownerFailClearedCache &&
+        offThreadFailHitEarlyReturn && finalDisposeClean;
+  }
+#endif
+  report["fastValueCacheClearedOnDisposeFailure"] =
+      fastValueCacheClearedOnDisposeFailure;
+  report["ok"] = bool(report["ok"]) && fastValueCacheClearedOnDisposeFailure;
   // GODOTTSX_CALLABLE_NIL_RESULTS_END
 #else
   report["directBackendDisposeClosesFunctionCallablesBeforeIsolate"] = false;
@@ -26112,11 +26230,19 @@ bool dispose_v8_typed_godot_bindings(
   if (typed_object_arena != nullptr && !typed_object_arena->is_owner_thread()) {
     return false;
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  // Clear fast value cache on EVERY owner-thread exit path (including when
+  // signal disconnect or callable disposal returns false) so cached
+  // v8::Global<v8::String> and Variant(StringName) never linger until DLL unload.
+  struct ScopedClearFastValueCache {
+    V8TypedObjectArena *arena = nullptr;
+    ~ScopedClearFastValueCache() {
+      clear_v8_arena_fast_value_cache(arena);
+    }
+  } clear_fast_cache_guard{typed_object_arena};
+#endif
   if (!disconnect_v8_direct_signal_connections(typed_object_arena)) return false;
   if (registry != nullptr && !dispose_v8_function_callables(registry)) return false;
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-  clear_v8_arena_fast_value_cache(typed_object_arena);
-#endif
   return teardown_v8_typed_object_arena(typed_object_arena);
 #else
   (void)registry;

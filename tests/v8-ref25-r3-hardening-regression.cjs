@@ -43,6 +43,30 @@ function verifyIdentityMruUnifiedInSource() {
   return { unified: true };
 }
 
+function verifyFastValueCacheDisposeSafetyInSource() {
+  const src = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+  assert.doesNotMatch(
+    src,
+    /std::unordered_map<V8TypedObjectArena\s*\*\s*,\s*std::unique_ptr<V8ArenaFastValueCache>>\s+g_v8_arena_fast_value_caches\s*;/u,
+    "V8ArenaFastValueCache table must not be a static global unordered_map destructed at DLL unload",
+  );
+  assert.match(
+    src,
+    /v8_arena_fast_value_caches_map\(\)/u,
+    "V8ArenaFastValueCache table must use immortal heap-allocated map helper",
+  );
+  const dispStart = src.indexOf("bool dispose_v8_typed_godot_bindings(");
+  assert.ok(dispStart >= 0);
+  const dispEnd = src.indexOf("}\n", src.indexOf("teardown_v8_typed_object_arena", dispStart));
+  const dispBody = src.slice(dispStart, dispEnd + 1);
+  assert.match(dispBody, /ScopedClearFastValueCache/u, "dispose_v8_typed_godot_bindings must clear fast value cache on every owner-thread exit path");
+  assert.ok(
+    dispBody.indexOf("ScopedClearFastValueCache") < dispBody.indexOf("disconnect_v8_direct_signal_connections"),
+    "ScopedClearFastValueCache must be constructed before early-return failure checks",
+  );
+  return { immortalHeapMap: true, clearsOnOwnerFailureExit: true };
+}
+
 function runReleaseSpeedGodotBehavior(extraEnv = {}, mode = "release-behavior") {
   const defs = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
   const art = defs.windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed", testProbes: false });
@@ -381,11 +405,13 @@ func _run() -> void:
 
 function main() {
   const identityMruSource = verifyIdentityMruUnifiedInSource();
+  const fastValueCacheDisposeSource = verifyFastValueCacheDisposeSafetyInSource();
   const releaseBehavior = runReleaseSpeedGodotBehavior();
   console.log(JSON.stringify({
     passed: true,
     timingCollected: false,
     identityMruSource,
+    fastValueCacheDisposeSource,
     releaseBehavior: releaseBehavior.skipped
       ? releaseBehavior
       : {
