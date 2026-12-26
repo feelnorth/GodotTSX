@@ -2660,6 +2660,7 @@ bool V8TypedObjectArena::dispose(V8TypedObjectRecord *record) {
 
 void V8TypedObjectArena::enqueue_gc_release(V8TypedObjectRecord *record) {
   if (record == nullptr || record->opaque.arena != this) return;
+  v8_note_record_liveness_mutation();
   bool expected = false;
   if (!record->queued_for_gc_release.compare_exchange_strong(expected, true)) return;
   pending_gc_release_count.fetch_add(1, std::memory_order_relaxed);
@@ -4577,10 +4578,14 @@ void V8TypedObjectArena::accept_engine_object_host_native_free(
   record->engine_object_host_binding_active.store(
       false,
       std::memory_order_release);
+  // Seqlock-style pre+post bump ensures concurrent owner-thread readers
+  // invalidate cached record liveness even before native_destroyed is visible.
+  v8_note_record_liveness_mutation();
   // 必须在返回 Host 前同步失效/删索引，不能把仅入队误当成 identity 已撤销。
   bool expected_destroyed = false;
   const bool first_native_free = record->native_destroyed.compare_exchange_strong(
       expected_destroyed, true, std::memory_order_acq_rel, std::memory_order_acquire);
+  v8_note_record_liveness_mutation();
   const bool identity_erased = erase_engine_identity_record(
       record,
       reinterpret_cast<uintptr_t>(object),
@@ -4916,6 +4921,7 @@ bool V8TypedObjectArena::teardown() {
     }
     teardown_completed = false;
     disposed = true;
+    v8_note_record_liveness_mutation();
     if (signal_release_queue != nullptr) signal_release_queue->close();
     tombstone_callback_slots();
   }
@@ -7765,6 +7771,7 @@ bool V8TypedObjectArena::rollback_failed_allocation_on_owner_thread(
   record->native_destroyed.store(true, std::memory_order_release);
   clear_published_receiver_token(record);
   record->js_object.Reset();
+  v8_note_record_liveness_mutation();
   record->opaque.object_handle = 0;
   record->opaque.owns_handle = false;
   record->opaque.owns_native_object = false;
@@ -7852,6 +7859,7 @@ bool V8TypedObjectArena::retire_externally_destroyed_record_on_owner_thread(
   unlink_js_owned_node_record(record);
   if (record->active && active_record_count > 0) active_record_count -= 1;
   record->active = false;
+  v8_note_record_liveness_mutation();
   record->awaiting_gc_release = false;
   record->opaque.object_id = ObjectID();
   record->opaque.native_ptr = nullptr;
@@ -8173,6 +8181,7 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
   record->direct_ref_retained = false;
   record->finalization_complete = true;
   record->disposal_in_progress = false;
+  v8_note_record_liveness_mutation();
 #if GODOTTSX_NATIVE_CALL_SPEED
   // Raw explicit destruction does not pass through finalize_record_release;
   // release its own dead journal entry before attempting recycle.
@@ -8234,6 +8243,7 @@ bool V8TypedObjectArena::retire_validated_deferred_record_on_owner_thread(
   record->direct_ref_retained = false;
   record->finalization_complete = true;
   record->disposal_in_progress = false;
+  v8_note_record_liveness_mutation();
   try_recycle_record_on_owner_thread(record, identity_revoked);
   return true;
 }
@@ -8437,6 +8447,7 @@ bool V8TypedObjectArena::finalize_record_release_on_owner_thread(
   record->awaiting_gc_release = false;
   record->finalization_complete = true;
   record->disposal_in_progress = false;
+  v8_note_record_liveness_mutation();
   try_recycle_record_on_owner_thread(record, identity_revoked);
   return true;
 }
@@ -8460,6 +8471,7 @@ void V8TypedObjectArena::tombstone_host_binding_before_release(
   const bool was_active = record->active;
   record->native_destroyed.store(true, std::memory_order_release);
   record->active = false;
+  v8_note_record_liveness_mutation();
   record->awaiting_gc_release = false;
   record->opaque.object_id = ObjectID();
   record->opaque.native_ptr = nullptr;
@@ -8582,9 +8594,11 @@ void V8TypedObjectArena::recycle_record_on_owner_thread(
   if (!advance_generation(record->opaque.generation, next_generation)) {
     record->opaque.generation = 0;
     generation_exhausted = true;
+    v8_note_record_liveness_mutation();
     return;
   }
   reset_record_for_free_list(record, next_generation);
+  v8_note_record_liveness_mutation();
   free_list.push_back(record);
 }
 

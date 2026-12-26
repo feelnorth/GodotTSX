@@ -10090,6 +10090,7 @@ void v8_typed_object_weak_callback(const v8::WeakCallbackInfo<V8TypedGodotObject
   if (record != nullptr && opaque->arena != nullptr) {
     // V8 first pass has already decided this weak handle is dead. Roots must
     // take effect before collection; this callback may not resurrect a handle.
+    v8_note_record_liveness_mutation();
     record->js_object.Reset();
     opaque->arena->enqueue_gc_release(record);
   }

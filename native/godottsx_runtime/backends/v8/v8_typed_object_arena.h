@@ -303,8 +303,13 @@ inline std::atomic<uint64_t> g_v8_safepoint_work_epoch{1u};
 inline void v8_note_safepoint_work_mutation() noexcept {
   g_v8_safepoint_work_epoch.fetch_add(1u, std::memory_order_acq_rel);
 }
+inline std::atomic<uint64_t> g_v8_record_liveness_epoch{1u};
+inline void v8_note_record_liveness_mutation() noexcept {
+  g_v8_record_liveness_epoch.fetch_add(1u, std::memory_order_acq_rel);
+}
 #else
 inline void v8_note_safepoint_work_mutation() noexcept {}
+inline void v8_note_record_liveness_mutation() noexcept {}
 #endif
 
 struct V8TypedObjectRecord;

@@ -920,6 +920,7 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
     bundle_dispatch->dispatch_id = did;
     const uint32_t init_cap = RegisteredLifecycleDispatch::kInitialSlotCapacity;
     bundle_dispatch->hot_slots.resize(init_cap);
+    bundle_dispatch->hot_slots_fast.resize(init_cap);
     bundle_dispatch->free_hot_slots.reserve(init_cap);
     for (uint32_t slot_i = init_cap; slot_i > 0; --slot_i) {
       bundle_dispatch->free_hot_slots.push_back(slot_i - 1u);
@@ -1337,6 +1338,7 @@ bool V8Runtime::try_call_native_destroy_fast(
           dispatch->slot_ctrl_words[8u + qi] = idx;
           dispatch->slot_flags_bytes[idx] = 2u;
           slot.deferred_destroy_queued = true;
+          dispatch->sync_hot_slot_fast(idx, true);
           dispatch->deferred_reclaim_slots.push_back(idx);
           slot_hint->slot_index = UINT32_MAX;
           out_status = ScriptInstanceReceipt::Status::Destroyed;
@@ -1960,6 +1962,32 @@ _NO_INLINE_ int V8Runtime::complete_outer_delta_slot_turn_post_call_cold(
 #endif
 
 #if defined(_MSC_VER)
+#pragma code_seg(".text$zz")
+#endif
+#if defined(GODOTTSX_WITH_V8)
+_NO_INLINE_ bool verify_hot_slot_owner_liveness_cold(
+    RegisteredLifecycleDispatch *dispatch, V8TypedObjectArena *arena, uint32_t idx,
+    uint32_t typed_class_id, uint64_t typed_object_handle, uint64_t expected_liveness) noexcept {
+  const uint64_t e1 = g_v8_record_liveness_epoch.load(std::memory_order_acquire);
+  auto &slot = dispatch->hot_slots[idx]; const V8TypedObjectRecord *rec = slot.owner_record;
+  if (typed_class_id == 0 || slot.typed_class_id != typed_class_id ||
+      (slot.typed_object_handle != typed_object_handle && slot.typed_object_handle != 0) ||
+      rec == nullptr || slot.owner_arena_runtime_id != arena->runtime_id() ||
+      rec->opaque.arena != arena || rec->opaque.runtime_id != slot.owner_arena_runtime_id ||
+      rec->opaque.generation != slot.owner_generation || rec->opaque.class_id != typed_class_id ||
+      !rec->active || rec->finalization_complete ||
+      rec->native_destroyed.load(std::memory_order_acquire) || rec->js_object.IsEmpty()) return false;
+  if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
+    slot.typed_object_handle = typed_object_handle; dispatch->hot_slots_fast[idx].typed_object_handle = typed_object_handle;
+  }
+  const uint64_t e2 = g_v8_record_liveness_epoch.load(std::memory_order_acquire);
+  if (e1 == expected_liveness && e2 == expected_liveness && expected_liveness != 0) {
+    dispatch->hot_slots_fast[idx].verified_owner_seq = dispatch->active_owner_liveness_seq;
+  }
+  return true;
+}
+#endif
+#if defined(_MSC_VER)
 #pragma code_seg(".text$zp")
 #endif
 int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
@@ -1998,35 +2026,27 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
   if (cur_epoch == 0 || cur_epoch != guard->epoch_words[1] || cur_epoch != guard->epoch_words[2]) {
     return 0;
   }
-  if (!dispatch->deferred_reclaim_slots.empty()) dispatch->reclaim_flushed_hot_slots();
+  if (V8_UNLIKELY(!dispatch->deferred_reclaim_slots.empty())) dispatch->reclaim_flushed_hot_slots();
   const uint32_t matched_slot_idx = slot_hint.slot_index;
-  auto &slot = dispatch->hot_slots[matched_slot_idx];
-  if (!slot.occupied || slot.deferred_destroy_queued ||
-      slot.generation != slot_hint.slot_generation || !slot.has_js_slot_strings) {
-    return 0;
+  const uint64_t cur_liveness = g_v8_record_liveness_epoch.load(std::memory_order_acquire);
+  if (V8_UNLIKELY(cur_liveness != dispatch->cached_owner_liveness_epoch ||
+      typed_object_arena->runtime_id() != dispatch->cached_owner_arena_runtime_id)) {
+    dispatch->advance_owner_liveness_seq_cold(cur_liveness, typed_object_arena->runtime_id());
   }
-  const V8TypedObjectRecord *rec = slot.owner_record;
-  if (typed_class_id == 0 || slot.typed_class_id != typed_class_id ||
-      (slot.typed_object_handle != typed_object_handle && slot.typed_object_handle != 0) ||
-      rec == nullptr || slot.owner_arena_runtime_id != typed_object_arena->runtime_id() ||
-      rec->opaque.arena != typed_object_arena ||
-      rec->opaque.runtime_id != slot.owner_arena_runtime_id ||
-      rec->opaque.generation != slot.owner_generation ||
-      rec->opaque.class_id != typed_class_id || !rec->active || rec->finalization_complete ||
-      rec->native_destroyed.load(std::memory_order_acquire) || rec->js_object.IsEmpty()) {
-    return 0;
+  const auto &sf = dispatch->hot_slots_fast[matched_slot_idx];
+  if (V8_UNLIKELY(sf.generation != slot_hint.slot_generation ||
+      (sf.flags & RegisteredLifecycleDispatch::HotSlotFast::kReadyMask) !=
+          RegisteredLifecycleDispatch::HotSlotFast::kReadyExpected ||
+      typed_class_id == 0 || sf.typed_class_id != typed_class_id ||
+      (sf.typed_object_handle != typed_object_handle && sf.typed_object_handle != 0))) return 0;
+  if (V8_UNLIKELY(sf.verified_owner_seq != dispatch->active_owner_liveness_seq ||
+      (sf.typed_object_handle == 0 && typed_object_handle != 0))) {
+    if (!verify_hot_slot_owner_liveness_cold(
+            dispatch, typed_object_arena, matched_slot_idx, typed_class_id, typed_object_handle, cur_liveness)) return 0;
   }
-  if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
-    slot.typed_object_handle = typed_object_handle;
-  }
-  uint64_t sp_epoch = 0;
-  bool sp_clean_cached = false;
-  if (V8_UNLIKELY(!verify_pre_call_safepoint_clean_on_owner_thread_fast(
-          pscope, typed_object_arena, sp_epoch, sp_clean_cached))) {
-    return 0;
-  }
-
-  const uint16_t cls_slot = slot.script_class_slot;
+  uint64_t sp_epoch = 0; bool sp_clean_cached = false;
+  if (V8_UNLIKELY(!verify_pre_call_safepoint_clean_on_owner_thread_fast(pscope, typed_object_arena, sp_epoch, sp_clean_cached))) return 0;
+  const uint16_t cls_slot = sf.script_class_slot;
   auto *cls_entry = cls_slot < dispatch->script_classes.size() ? &dispatch->script_classes[cls_slot] : nullptr;
   const v8::Global<v8::Function> *selected_global_fn = &dispatch->fast_slot_turn;
   v8::Local<v8::Function> fn_local;
@@ -2197,7 +2217,9 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
         rec->native_destroyed.load(std::memory_order_acquire) || rec->js_object.IsEmpty()) {
       return 0;
     }
-    if (slot.typed_object_handle == 0 && typed_object_handle != 0) slot.typed_object_handle = typed_object_handle;
+    if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
+      slot.typed_object_handle = typed_object_handle; dispatch->sync_hot_slot_fast(matched_slot_idx, false);
+    }
   }
 
   ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
@@ -2318,7 +2340,9 @@ int V8Runtime::try_dispatch_outer_exit_tree_cached_fast(
           rec->opaque.generation == slot.owner_generation && rec->opaque.class_id == typed_class_id &&
           rec->active && !rec->finalization_complete &&
           !rec->native_destroyed.load(std::memory_order_acquire) && !rec->js_object.IsEmpty()) {
-        if (slot.typed_object_handle == 0 && typed_object_handle != 0) slot.typed_object_handle = typed_object_handle;
+        if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
+          slot.typed_object_handle = typed_object_handle; dispatch->sync_hot_slot_fast(idx, false);
+        }
         dispatch->slot_flags_bytes[idx] |= 2u;
         dispatch->pending_debug_state_slot = int32_t(idx);
         dispatch->pending_debug_state_method = 5;
@@ -2445,7 +2469,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
                 !rec->js_object.IsEmpty() &&
                 (dispatch->slot_flags_bytes[idx] & (1u | 4u)) == 4u) {
               if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
-                dispatch->hot_slots[idx].typed_object_handle = typed_object_handle;
+                dispatch->hot_slots[idx].typed_object_handle = typed_object_handle; dispatch->sync_hot_slot_fast(idx, false);
               }
               dispatch->slot_flags_bytes[idx] |= 2u;
               dispatch->pending_debug_state_slot = int32_t(idx);
@@ -2581,7 +2605,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
           !rec->native_destroyed.load(std::memory_order_acquire) &&
           !rec->js_object.IsEmpty()) {
         if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
-          slot.typed_object_handle = typed_object_handle;
+          slot.typed_object_handle = typed_object_handle; dispatch->sync_hot_slot_fast(matched_slot_idx, false);
         }
         cached_wrapper_live = true;
       }
@@ -2628,7 +2652,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
         hs.typed_object_handle = typed_object_handle;
         hs.owner_record = record;
         hs.owner_generation = record->opaque.generation;
-        hs.owner_arena_runtime_id = typed_object_arena->runtime_id();
+        hs.owner_arena_runtime_id = typed_object_arena->runtime_id(); dispatch->sync_hot_slot_fast(matched_slot_idx, true);
       }
     }
   }
@@ -2958,7 +2982,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
         hs.owner_generation =
             resolved_owner_record != nullptr ? resolved_owner_record->opaque.generation : 0;
         hs.owner_arena_runtime_id = typed_object_arena->runtime_id();
-        hs.has_js_slot_strings = true;
+        hs.has_js_slot_strings = true; dispatch->sync_hot_slot_fast(reg_slot_idx, true);
         slot_hint->dispatch_id = dispatch->dispatch_id;
         slot_hint->slot_index = reg_slot_idx;
         slot_hint->slot_generation = hs.generation;
@@ -3136,99 +3160,43 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
             .ToLocal(&check_res);
       }
       dispatch->reclaim_flushed_hot_slots();
-      if (!check_called || !check_res->IsInt32()) {
-        abandon_reg_hot_slot();
-        (void)exit_fast_turn_safepoint();
-        return false;
-      }
+      if (!check_called || !check_res->IsInt32()) { abandon_reg_hot_slot(); (void)exit_fast_turn_safepoint(); return false; }
       const int32_t pre_code = check_res.As<v8::Int32>()->Value();
       if (pre_code == -2) {
-        abandon_reg_hot_slot();
-        dispatch->host_meta_cached = false;
+        abandon_reg_hot_slot(); dispatch->host_meta_cached = false;
         if (guard != nullptr && guard->epoch_words != nullptr) guard->epoch_words[1] = 0;
-        (void)exit_fast_turn_safepoint();
-        return false;
+        (void)exit_fast_turn_safepoint(); return false;
       }
       if (pre_code != 1) {
-        abandon_reg_hot_slot();
-        (void)exit_fast_turn_safepoint();
-        function_call_count += 1;
-        Dictionary err;
-        err["ok"] = false;
-        err["handle"] = !handle.is_empty()
-            ? handle
-            : (ascii_handle != nullptr && ascii_handle_len > 0
-                  ? String::utf8(ascii_handle, static_cast<int64_t>(ascii_handle_len))
-                  : String());
-        if (pre_code == 2) {
-          err["status"] = "missing_factory";
-          err["errorCode"] = "ts_behaviour_factory_missing";
-        } else if (pre_code == 3) {
-          err["status"] = "already_registered";
-          err["errorCode"] = "ts_instance_register_failed";
-        } else {
-          err["errorCode"] = "ts_instance_register_failed";
-        }
-        outcome.handled = true;
-        outcome.ok = false;
-        outcome.set_fallback_js_result(err);
-        return true;
+        abandon_reg_hot_slot(); (void)exit_fast_turn_safepoint(); function_call_count += 1;
+        Dictionary err; err["ok"] = false;
+        err["handle"] = !handle.is_empty() ? handle : (ascii_handle != nullptr && ascii_handle_len > 0 ? String::utf8(ascii_handle, static_cast<int64_t>(ascii_handle_len)) : String());
+        if (pre_code == 2) { err["status"] = "missing_factory"; err["errorCode"] = "ts_behaviour_factory_missing"; }
+        else { if (pre_code == 3) err["status"] = "already_registered"; err["errorCode"] = "ts_instance_register_failed"; }
+        outcome.handled = true; outcome.ok = false; outcome.set_fallback_js_result(err); return true;
       }
-
-      if (!materialize_owner_wrapper()) {
-        abandon_reg_hot_slot();
-        return false;
-      }
-
-      const uint32_t js_reg_slot = reg_slot_idx < dispatch->hot_slots.size()
-          ? reg_slot_idx
-          : 0x7fffffffu;
-      v8::Local<v8::Value> reg_argv[] = {
-        lazy_v8_handle,
-        v8_class_name,
-        owner_wrapper,
-        v8::Integer::NewFromUnsigned(v8_isolate, js_reg_slot),
-        lazy_v8_source_path,
-      };
-      v8::Local<v8::Value> reg_res;
-      bool reg_called = false;
+      if (!materialize_owner_wrapper()) { abandon_reg_hot_slot(); return false; }
+      const uint32_t js_reg_slot = reg_slot_idx < dispatch->hot_slots.size() ? reg_slot_idx : 0x7fffffffu;
+      v8::Local<v8::Value> reg_argv[] = { lazy_v8_handle, v8_class_name, owner_wrapper, v8::Integer::NewFromUnsigned(v8_isolate, js_reg_slot), lazy_v8_source_path };
+      v8::Local<v8::Value> reg_res; bool reg_called = false;
       {
         ScopedV8JsTurn turn_scope(typed_object_arena);
-        reg_called = dispatch->fast_register.Get(v8_isolate)
-            ->Call(local_context, undef_recv, 5, reg_argv)
-            .ToLocal(&reg_res);
+        reg_called = dispatch->fast_register.Get(v8_isolate)->Call(local_context, undef_recv, 5, reg_argv).ToLocal(&reg_res);
       }
       dispatch->reclaim_flushed_hot_slots();
       if (!reg_called) {
         abandon_reg_hot_slot();
         last_error = make_exception_error("v8_exception", try_catch, JSB_OBF_GD_STR("__godottsxNativeRegisterInstance", 0x57a2b30fu));
-        (void)exit_fast_turn_safepoint();
-        outcome.handled = true;
-        outcome.ok = false;
-        outcome.set_fallback_js_result(last_error.duplicate(true));
-        return true;
+        (void)exit_fast_turn_safepoint(); outcome.handled = true; outcome.ok = false; outcome.set_fallback_js_result(last_error.duplicate(true)); return true;
       }
       function_call_count += 1;
       const int32_t reg_code = reg_res->IsInt32() ? reg_res.As<v8::Int32>()->Value() : 0;
       if (reg_code != 1) {
-        abandon_reg_hot_slot();
-        (void)exit_fast_turn_safepoint();
-        Dictionary err;
-        err["ok"] = false;
-        err["handle"] = handle;
-        if (reg_code == 2) {
-          err["status"] = "missing_factory";
-          err["errorCode"] = "ts_behaviour_factory_missing";
-        } else if (reg_code == 3) {
-          err["status"] = "already_registered";
-          err["errorCode"] = "ts_instance_register_failed";
-        } else {
-          err["errorCode"] = "ts_instance_register_failed";
-        }
-        outcome.handled = true;
-        outcome.ok = false;
-        outcome.set_fallback_js_result(err);
-        return true;
+        abandon_reg_hot_slot(); (void)exit_fast_turn_safepoint();
+        Dictionary err; err["ok"] = false; err["handle"] = handle;
+        if (reg_code == 2) { err["status"] = "missing_factory"; err["errorCode"] = "ts_behaviour_factory_missing"; }
+        else { if (reg_code == 3) err["status"] = "already_registered"; err["errorCode"] = "ts_instance_register_failed"; }
+        outcome.handled = true; outcome.ok = false; outcome.set_fallback_js_result(err); return true;
       }
       bind_registered_hot_slot();
       matched_slot_idx = reg_slot_idx;

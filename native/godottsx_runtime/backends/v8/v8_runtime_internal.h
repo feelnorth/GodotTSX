@@ -488,6 +488,18 @@ struct RegisteredLifecycleDispatch {
   static constexpr uint32_t kSlotCtrlWords = 264u;
   static constexpr uint32_t kMaxDeferredQueue = 256u;
 
+  struct HotSlotFast {
+    static constexpr uint8_t kOccupied = 1u, kDeferredDestroy = 2u, kHasJsStrings = 4u;
+    static constexpr uint8_t kReadyMask = kOccupied | kDeferredDestroy | kHasJsStrings;
+    static constexpr uint8_t kReadyExpected = kOccupied | kHasJsStrings;
+    uint32_t generation = 1, typed_class_id = 0;
+    uint64_t typed_object_handle = 0;
+    uint32_t verified_owner_seq = 0;
+    uint16_t script_class_slot = 0xFFFFu;
+    uint8_t flags = 0, pad = 0;
+  };
+  static_assert(sizeof(HotSlotFast) == 24);
+
   struct HotInstanceSlot {
     uint32_t generation = 1;
     bool occupied = false;
@@ -547,6 +559,9 @@ struct RegisteredLifecycleDispatch {
   v8::Global<v8::Array> verified_console_entries;
   std::vector<uint32_t> deferred_reclaim_slots;
   std::vector<HotInstanceSlot> hot_slots;
+  std::vector<HotSlotFast> hot_slots_fast;
+  uint64_t cached_owner_liveness_epoch = 0;
+  uint32_t cached_owner_arena_runtime_id = 0, active_owner_liveness_seq = 1;
   std::vector<uint32_t> free_hot_slots;
   std::vector<ScriptClassFastDispatch> script_classes;
   std::shared_ptr<v8::BackingStore> slot_flags_backing;
@@ -780,30 +795,35 @@ struct RegisteredLifecycleDispatch {
     return slot_ctrl_words != nullptr ? slot_ctrl_words[1] : 0u;
   }
 
+  void sync_hot_slot_fast(uint32_t idx, bool reset_owner_seq = true) noexcept {
+    if (idx >= hot_slots_fast.size() || idx >= hot_slots.size()) return;
+    const auto &s = hot_slots[idx]; auto &f = hot_slots_fast[idx];
+    f.generation = s.generation; f.typed_class_id = s.typed_class_id;
+    f.typed_object_handle = s.typed_object_handle; f.script_class_slot = s.script_class_slot;
+    f.flags = (s.occupied ? HotSlotFast::kOccupied : 0u) |
+              (s.deferred_destroy_queued ? HotSlotFast::kDeferredDestroy : 0u) |
+              (s.has_js_slot_strings ? HotSlotFast::kHasJsStrings : 0u);
+    if (reset_owner_seq) f.verified_owner_seq = 0;
+  }
+  _NO_INLINE_ void advance_owner_liveness_seq_cold(uint64_t cur_epoch, uint32_t arena_rt_id) noexcept {
+    cached_owner_liveness_epoch = cur_epoch; cached_owner_arena_runtime_id = arena_rt_id;
+    if (++active_owner_liveness_seq == 0u) {
+      active_owner_liveness_seq = 1u;
+      for (auto &f : hot_slots_fast) f.verified_owner_seq = 0u;
+    }
+  }
   void reclaim_flushed_hot_slots() noexcept {
     if (slot_ctrl_words != nullptr && slot_ctrl_words[3] == 0 && !deferred_reclaim_slots.empty()) {
       for (const uint32_t idx : deferred_reclaim_slots) {
         if (idx < hot_slots.size()) {
-          if (pending_debug_state_slot == int32_t(idx)) {
-            pending_debug_state_slot = -1;
-            pending_debug_state_method = 0;
-          }
+          if (pending_debug_state_slot == int32_t(idx)) { pending_debug_state_slot = -1; pending_debug_state_method = 0; }
           auto &s = hot_slots[idx];
-          s.occupied = false;
-          s.deferred_destroy_queued = false;
-          s.has_js_slot_strings = false;
-          s.script_class_slot = 0xFFFFu;
-          s.verified_epoch = 0;
-          s.typed_class_id = 0;
-          s.typed_object_handle = 0;
-          s.owner_record = nullptr;
-          s.owner_generation = 0;
-          s.owner_arena_runtime_id = 0;
-          s.generation += 1;
-          if (s.generation == 0) s.generation = 1;
-          if (slot_flags_bytes != nullptr) {
-            slot_flags_bytes[idx] = 0;
-          }
+          s.occupied = false; s.deferred_destroy_queued = false; s.has_js_slot_strings = false;
+          s.script_class_slot = 0xFFFFu; s.verified_epoch = 0; s.typed_class_id = 0;
+          s.typed_object_handle = 0; s.owner_record = nullptr; s.owner_generation = 0; s.owner_arena_runtime_id = 0;
+          if (++s.generation == 0) s.generation = 1;
+          sync_hot_slot_fast(idx, true);
+          if (slot_flags_bytes != nullptr) slot_flags_bytes[idx] = 0;
           free_hot_slots.push_back(idx);
         }
       }
@@ -843,6 +863,7 @@ struct RegisteredLifecycleDispatch {
     slot_flags_array.Reset(v8_isolate, next_u8);
     slot_ctrl_words[2] = next_cap;
     hot_slots.resize(next_cap);
+    hot_slots_fast.resize(next_cap);
     free_hot_slots.reserve(free_hot_slots.size() + (next_cap - old_cap));
     for (uint32_t i = next_cap; i > old_cap; --i) {
       free_hot_slots.push_back(i - 1u);
@@ -863,6 +884,7 @@ struct RegisteredLifecycleDispatch {
     s.has_js_slot_strings = false;
     s.script_class_slot = 0xFFFFu;
     s.verified_epoch = 0;
+    sync_hot_slot_fast(idx, true);
     if (slot_flags_bytes != nullptr) {
       slot_flags_bytes[idx] = 0;
     }
@@ -877,21 +899,12 @@ struct RegisteredLifecycleDispatch {
       pending_debug_state_slot = -1;
       pending_debug_state_method = 0;
     }
-    s.occupied = false;
-    s.deferred_destroy_queued = false;
-    s.has_js_slot_strings = false;
-    s.script_class_slot = 0xFFFFu;
-    s.verified_epoch = 0;
-    s.typed_class_id = 0;
-    s.typed_object_handle = 0;
-    s.owner_record = nullptr;
-    s.owner_generation = 0;
-    s.owner_arena_runtime_id = 0;
-    s.generation += 1;
-    if (s.generation == 0) s.generation = 1;
-    if (slot_flags_bytes != nullptr) {
-      slot_flags_bytes[idx] = 0;
-    }
+    s.occupied = false; s.deferred_destroy_queued = false; s.has_js_slot_strings = false;
+    s.script_class_slot = 0xFFFFu; s.verified_epoch = 0; s.typed_class_id = 0;
+    s.typed_object_handle = 0; s.owner_record = nullptr; s.owner_generation = 0; s.owner_arena_runtime_id = 0;
+    if (++s.generation == 0) s.generation = 1;
+    sync_hot_slot_fast(idx, true);
+    if (slot_flags_bytes != nullptr) slot_flags_bytes[idx] = 0;
     free_hot_slots.push_back(idx);
   }
 };
