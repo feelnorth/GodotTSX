@@ -19750,6 +19750,21 @@ lookup_v8_required_object_fast_plan(
   return nullptr;
 }
 
+#if !GODOTTSX_SHIPPING
+std::atomic<int8_t> g_v8_force_slow_required_object_post_call{-1};
+_FORCE_INLINE_ bool v8_force_slow_required_object_post_call() noexcept {
+  int8_t v = g_v8_force_slow_required_object_post_call.load(std::memory_order_relaxed);
+  if (V8_UNLIKELY(v < 0)) {
+    const char *env = std::getenv("JSB_TEST_FORCE_SLOW_REQUIRED_OBJECT_POST_CALL");
+    v = (env != nullptr && env[0] == '1' && env[1] == '\0') ? 1 : 0;
+    g_v8_force_slow_required_object_post_call.store(v, std::memory_order_relaxed);
+  }
+  return v != 0;
+}
+#else
+constexpr bool v8_force_slow_required_object_post_call() noexcept { return false; }
+#endif
+
 // Generic Fast API required-Object fast path (placed in .text$zq to keep
 // .text$mn and .text$zp layouts untouched). Preserves all receiver/argument
 // token, owner-thread, generation, epoch, native-destroy, class-compatibility,
@@ -19828,8 +19843,22 @@ bool try_dispatch_v8_generated_required_object_fast(
         nullptr);
   }
 
-#if !GODOTTSX_ENABLE_TEST_PROBES
-  if (V8_LIKELY(post_call_policy ==
+  // Unified between release and test-probes (only probe counters are gated).
+  // Accepting a validly-journaled receiver alongside an already-journaled JS-owned
+  // child argument and deferring godottsx_public_query_node_attached to turn-end
+  // flush / pressure retirement is sound because:
+  //   1. arg_record already occupies a node_state_journal slot with a strong pin
+  //      for (arg_epoch, arg_gen) (no extra journal capacity is consumed);
+  //   2. Godot's node_attached(arg) (is_inside_tree() || get_parent() != nullptr)
+  //      queries Godot directly and never depends on recv_record->node_attached;
+  //   3. At turn-end safepoint (flush_js_owned_node_state_journal_at_safepoint)
+  //      or pressure scan, both parent and child are queried authoritatively from
+  //      Godot and restored to exact weak/strong roots; if parent is freed in the
+  //      same turn, Godot cascades memdelete(child) -> accept_engine_object_host_native_free
+  //      which cancels child's journal entry, clears its wrapper token, and queues
+  //      recycling.
+  if (V8_LIKELY(!v8_force_slow_required_object_post_call() &&
+                post_call_policy ==
                     V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION &&
                 !arena->strong_non_ref_wrapper_policy_enabled() &&
                 arena->js_turn_journal_active_fast() &&
@@ -19854,11 +19883,16 @@ bool try_dispatch_v8_generated_required_object_fast(
                 arg_record->node_state_journal_queued &&
                 arg_record->node_state_journal_runtime_id == arg_epoch &&
                 arg_record->node_state_journal_generation == arg_gen)) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+    recv_registry->note_v8_direct_required_object_dispatch();
+    arena->note_fast_api_direct_receiver_resolved_for_test(true);
+    godottsx_note_v8_fast_ptrcall_success();
+    arena->note_fast_api_method_result(true);
+#endif
     recv_registry->note_generated_method_dispatch_inline();
     recv_registry->note_v8_method_plan_dispatch();
     return true;
   }
-#endif
 
   V8TypedReceiverTokenSnapshot receiver_token(arena, recv_record, recv_epoch, recv_gen);
   V8TypedReceiverTokenSnapshot argument_token(arena, arg_record, arg_epoch, arg_gen);

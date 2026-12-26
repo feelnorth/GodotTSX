@@ -796,6 +796,505 @@ async function runShippingVariant(profile) {
   }
 }
 
+function verifyRequiredObjectShortcutUnifiedInSource() {
+  const src = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+  const start = src.indexOf("bool try_dispatch_v8_generated_required_object_fast(");
+  assert.ok(start >= 0, "Missing try_dispatch_v8_generated_required_object_fast");
+  const end = src.indexOf("void dispatch_v8_generated_required_object_method(", start);
+  assert.ok(end > start);
+  const body = src.slice(start, end);
+  assert.doesNotMatch(
+    body,
+    /#if\s+!GODOTTSX_ENABLE_TEST_PROBES/u,
+    "Required-object post-call shortcut must not be disabled in test-probes builds",
+  );
+  assert.match(
+    body,
+    /recv_registry->note_v8_direct_required_object_dispatch\(\);/u,
+    "test-probes must record direct required-object dispatch counter on the unified shortcut",
+  );
+  return { unified: true };
+}
+
+function runJournaledAddChildThreeCases(variant, forceSlowPostCall) {
+  const defs = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+  const art = defs.windowsV8RuntimeArtifactDefinition(root, {
+    bindingProfile: variant.bindingProfile,
+    testProbes: variant.testProbes,
+    shipping: false,
+  });
+  if (!fs.existsSync(art.artifactPath)) {
+    return { variant: variant.name, forceSlowPostCall, skipped: true, reason: "dll-missing" };
+  }
+  try {
+    defs.assertNativeRuntimeArtifactFresh({
+      root,
+      artifactPath: art.artifactPath,
+      artifactLabel: art.artifactLabel,
+      requireProvenance: true,
+      expectedBuild: art.build,
+      buildInputPaths: defs.windowsV8RuntimeBuildInputPaths(root),
+    });
+  } catch (err) {
+    return { variant: variant.name, forceSlowPostCall, skipped: true, reason: `dll-stale:${err.message}` };
+  }
+
+  const hostAdmission = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost();
+  const host = hostAdmission.commonHost.realPath;
+  assert.equal(sha256(host), hostAdmission.commonHost.sha256);
+
+  const runRoot = fs.mkdtempSync(
+    path.join(root, `.generated-checks/v8-r4-reqobj-${variant.name}-${forceSlowPostCall ? "slow" : "fast"}-`),
+  );
+  try {
+    const projectDir = path.join(runRoot, "project");
+    const write = (rel, data) => {
+      const full = path.join(projectDir, rel);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, data, { flag: "wx" });
+    };
+    const sdkModules = [
+      "godottsx/async-module-loader.js",
+      "godottsx/behaviour-runtime.js",
+      "godottsx/generated/godot.full.generated.js",
+      "godottsx/generated/godot.full.ids.js",
+      "godottsx/generated/godot.full.public.js",
+      "godottsx/generated/godot.typed.generated.js",
+      "godottsx/generated/godot.typed.ids.js",
+      "godottsx/godot-native-containers.js",
+      "godottsx/godot-runtime-context.js",
+      "godottsx/godot-typed-api.js",
+      "godottsx/godot-typed-internal.js",
+      "godottsx/godot-variant-types.js",
+      "godottsx/hot-update.js",
+      "godottsx/index.js",
+      "godottsx/struct-view.js",
+      "godottsx/worker-runtime.js",
+    ];
+    require("./helpers/v8-current-sdk.cjs")(root, path.join(projectDir, "bundle"), sdkModules, variant.bindingProfile);
+    write("bundle/godottsx/godot.js", '"use strict";\nmodule.exports = require("./index.js");\n');
+    write("bundle/node_modules/godottsx/godot.js", '"use strict";\nmodule.exports = require("../../godottsx/index.js");\n');
+    write(
+      "bundle/entry.js",
+      `"use strict";
+const {
+  GodotBehaviour,
+  GodotBehaviourRegistry,
+  GodotJsBehaviourHost,
+  Node3D,
+} = require("godottsx/godot");
+
+let retainedParentCase1a = null;
+let case3Parent = null;
+let case3Child = null;
+let anchorNode = null;
+
+function attachChildFast(parent, child) {
+  parent.addChild(child);
+}
+
+function expectDisposed(fn) {
+  try {
+    fn();
+    return false;
+  } catch (err) {
+    return String(err && err.message ? err.message : err).includes("JSB_OBJECT_DISPOSED");
+  }
+}
+
+class ReqObjCasesNode extends GodotBehaviour {
+  _ready() {
+    anchorNode = this.getNativeNode().getParent().getNode("TreeAnchor");
+  }
+  warmAttachFastApi() {
+    const wp = new Node3D();
+    const wc = new Node3D();
+    for (let i = 0; i < 6000; i += 1) {
+      attachChildFast(wp, wc);
+      wp.removeChild(wc);
+    }
+    wc.free();
+    wp.free();
+    return { warmed: 6000 };
+  }
+  case1aCreateRetainedParentAndChild() {
+    // Both parent and child are newborn JS-created nodes -> both are in node_state_journal.
+    const parent = new Node3D();
+    const child = new Node3D();
+    attachChildFast(parent, child);
+    child.__r4Marker = "case1a_child";
+    retainedParentCase1a = parent;
+    return { childCount: Number(parent.getChildCount()) };
+  }
+  case1aVerifyChildIdentityAndFreeParent() {
+    const c = retainedParentCase1a.getChild(0);
+    const markerPreserved = c.__r4Marker === "case1a_child";
+    const p = retainedParentCase1a;
+    retainedParentCase1a = null;
+    p.free();
+    return {
+      markerPreserved,
+      parentDisposed: expectDisposed(() => p.getChildCount()),
+      childDisposed: expectDisposed(() => c.getChildCount()),
+    };
+  }
+  case1bCreateUnreferencedOffTreeParentAndChild() {
+    // Create 16 unreferenced (parent, child) pairs where both are in node_state_journal
+    // at addChild time, then drop all JS refs before turn end.
+    for (let i = 0; i < 16; i += 1) {
+      const parent = new Node3D();
+      const child = new Node3D();
+      attachChildFast(parent, child);
+    }
+    return { createdPairs: 16 };
+  }
+  case2CreateParentChildThenAttachParentToTree() {
+    const parent = new Node3D();
+    const child = new Node3D();
+    // First addChild while BOTH parent and child are in node_state_journal (off-tree).
+    attachChildFast(parent, child);
+    // Then attach parent to the live SceneTree later in the SAME JS turn!
+    attachChildFast(anchorNode, parent);
+    parent.name = "Case2Parent";
+    child.name = "Case2Child";
+    parent.__r4Marker = "case2_parent";
+    child.__r4Marker = "case2_child";
+    return { anchorChildren: Number(anchorNode.getChildCount()) };
+  }
+  case2VerifyTreeIdentityAndCleanup() {
+    const p = anchorNode.getChild(0);
+    const c = p.getChild(0);
+    const parentMarker = p.__r4Marker === "case2_parent";
+    const childMarker = c.__r4Marker === "case2_child";
+    const parentInTree = Boolean(p.isInsideTree());
+    const childInTree = Boolean(c.isInsideTree());
+    anchorNode.removeChild(p);
+    p.free();
+    return {
+      parentMarker,
+      childMarker,
+      parentInTree,
+      childInTree,
+      parentDisposed: expectDisposed(() => p.getChildCount()),
+      childDisposed: expectDisposed(() => c.getChildCount()),
+    };
+  }
+  case3CreateParentChildThenFreeParentSameTurn() {
+    const parent = new Node3D();
+    const child = new Node3D();
+    attachChildFast(parent, child);
+    parent.free();
+    case3Parent = parent;
+    case3Child = child;
+    return {
+      inTurnParentDisposed: expectDisposed(() => parent.getChildCount()),
+      inTurnChildDisposed: expectDisposed(() => child.getChildCount()),
+    };
+  }
+  case3VerifyPostTurnDisposed() {
+    const p = case3Parent;
+    const c = case3Child;
+    case3Parent = null;
+    case3Child = null;
+    return {
+      postTurnParentDisposed: expectDisposed(() => p.getChildCount()),
+      postTurnChildDisposed: expectDisposed(() => c.getChildCount()),
+    };
+  }
+}
+
+const registry = new GodotBehaviourRegistry().register("ReqObjCasesNode", ReqObjCasesNode);
+const factories = registry.factories;
+function createGodotJsBehaviourHost(context) {
+  return new GodotJsBehaviourHost(factories, context);
+}
+module.exports = { factories, createGodotJsBehaviourHost, ReqObjCasesNode: factories.ReqObjCasesNode };
+`,
+    );
+    write(
+      "bundle/godottsx.bundle.json",
+      JSON.stringify({
+        name: `r4-reqobj-${variant.name}`,
+        entry: "entry.js",
+        modules: ["entry.js", ...sdkModules, "godottsx/godot.js", "node_modules/godottsx/godot.js"],
+        runtimeContract: "godottsx-jsenv-v1",
+        supportedBackends: ["v8"],
+        businessLogicOwner: "typescript",
+        moduleFormat: "commonjs",
+      }, null, 2),
+    );
+    write(
+      "scripts/ts/ReqObjCasesNode.ts",
+      [
+        'import { gdclass } from "godottsx/godot";',
+        'import { ReqObjCasesNode as Base } from "../../bundle/entry";',
+        '@gdclass({ name: "ReqObjCasesNode", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: false, lifecycle: ["start", "dispose"] })',
+        "export class ReqObjCasesNode extends Base {",
+        "  warmAttachFastApi() { return super.warmAttachFastApi(); }",
+        "  case1aCreateRetainedParentAndChild() { return super.case1aCreateRetainedParentAndChild(); }",
+        "  case1aVerifyChildIdentityAndFreeParent() { return super.case1aVerifyChildIdentityAndFreeParent(); }",
+        "  case1bCreateUnreferencedOffTreeParentAndChild() { return super.case1bCreateUnreferencedOffTreeParentAndChild(); }",
+        "  case2CreateParentChildThenAttachParentToTree() { return super.case2CreateParentChildThenAttachParentToTree(); }",
+        "  case2VerifyTreeIdentityAndCleanup() { return super.case2VerifyTreeIdentityAndCleanup(); }",
+        "  case3CreateParentChildThenFreeParentSameTurn() { return super.case3CreateParentChildThenFreeParentSameTurn(); }",
+        "  case3VerifyPostTurnDisposed() { return super.case3VerifyPostTurnDisposed(); }",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    write(
+      "run.gd",
+      [
+        "extends SceneTree",
+        "func _init() -> void:",
+        '\tcall_deferred("_run")',
+        "func _frames(n: int) -> void:",
+        "\tfor _i in range(n): await process_frame",
+        "func _arena(rt: Node) -> Dictionary:",
+        '\tvar stats: Dictionary = rt.call("get_runtime_health").get("quickjs", {})',
+        '\treturn stats.get("typedObjectArena", {})',
+        "func _pick(a: Dictionary, base_active: int, base_js_nodes: int) -> Dictionary:",
+        "\treturn {",
+        '\t\t"activeDelta": int(a.get("activeRecordCount", 0)) - base_active,',
+        '\t\t"jsOwnedNodeDelta": int(a.get("jsOwnedNodeCount", 0)) - base_js_nodes,',
+        '\t\t"journalCount": int(a.get("nodeStateJournalCount", 0)),',
+        '\t\t"pendingGc": int(a.get("pendingGcReleaseCount", 0)),',
+        '\t\t"pendingDestroy": int(a.get("pendingNativeDestroyCount", 0)),',
+        "\t}",
+        "func _run() -> void:",
+        "\tvar main := Node.new()",
+        '\tmain.name = "Main"',
+        "\troot.add_child(main)",
+        '\tvar rt: Node = ClassDB.instantiate("GodotTSXRuntime")',
+        '\trt.name = "GodotTSXRuntime"',
+        "\tmain.add_child(rt)",
+        "\tawait _frames(2)",
+        "\tvar anchor := Node3D.new()",
+        '\tanchor.name = "TreeAnchor"',
+        "\tmain.add_child(anchor)",
+        '\tvar s: Script = ResourceLoader.load("res://scripts/ts/ReqObjCasesNode.ts")',
+        "\tvar subj := Node3D.new()",
+        '\tsubj.name = "Subj"',
+        "\tsubj.set_script(s)",
+        "\tmain.add_child(subj)",
+        "\tawait _frames(1)",
+        '\tsubj.call("warmAttachFastApi")',
+        "\tawait _frames(1)",
+        '\trt.call("run_runtime_gc")',
+        "\tawait _frames(1)",
+        "\tvar a0 := _arena(rt)",
+        '\tvar base_active := int(a0.get("activeRecordCount", 0))',
+        '\tvar base_js_nodes := int(a0.get("jsOwnedNodeCount", 0))',
+        '\tvar base_proj_attempts := int(a0.get("publicNativeNodeStateProjectionAttemptCount", 0))',
+        '\tvar base_fast_api_calls := int(a0.get("fastApiMethodCallCount", 0))',
+        "",
+        "\t# Case 1a: parent stays off-tree at turn end, parent retained by JS, child must stay strongly rooted",
+        '\tvar c1a_create = subj.call("case1aCreateRetainedParentAndChild")',
+        "\tvar a1a_mid := _pick(_arena(rt), base_active, base_js_nodes)",
+        '\trt.call("run_runtime_gc")',
+        "\tawait _frames(1)",
+        '\trt.call("run_runtime_gc")',
+        "\tvar a1a_after_gc := _pick(_arena(rt), base_active, base_js_nodes)",
+        '\tvar c1a_verify = subj.call("case1aVerifyChildIdentityAndFreeParent")',
+        "\tawait _frames(1)",
+        "\tvar a1a_after_free := _pick(_arena(rt), base_active, base_js_nodes)",
+        "",
+        "\t# Case 1b: parent stays off-tree at turn end, unreferenced by JS -> GC must collect parent & cascade-free child (anti-leak)",
+        '\tvar c1b_create = subj.call("case1bCreateUnreferencedOffTreeParentAndChild")',
+        "\tvar a1b_before_gc := _pick(_arena(rt), base_active, base_js_nodes)",
+        "\tfor _g in range(4):",
+        '\t\trt.call("run_runtime_gc")',
+        "\t\tawait _frames(1)",
+        "\tvar a1b_after_gc := _pick(_arena(rt), base_active, base_js_nodes)",
+        "",
+        "\t# Case 2: parent & child journaled -> addChild -> parent added to SceneTree later in SAME turn",
+        '\tvar c2_create = subj.call("case2CreateParentChildThenAttachParentToTree")',
+        "\tfor _g in range(3):",
+        '\t\trt.call("run_runtime_gc")',
+        "\t\tawait _frames(1)",
+        "\tvar a2_after_gc := _pick(_arena(rt), base_active, base_js_nodes)",
+        '\tvar c2_verify = subj.call("case2VerifyTreeIdentityAndCleanup")',
+        "\tawait _frames(1)",
+        "\tvar a2_after_free := _pick(_arena(rt), base_active, base_js_nodes)",
+        "",
+        "\t# Case 3: parent & child journaled -> addChild -> parent.free() in SAME turn",
+        '\tvar c3_create = subj.call("case3CreateParentChildThenFreeParentSameTurn")',
+        "\tvar a3_after_turn := _pick(_arena(rt), base_active, base_js_nodes)",
+        '\tvar c3_verify = subj.call("case3VerifyPostTurnDisposed")',
+        "\tawait _frames(1)",
+        "\tvar a3_final := _pick(_arena(rt), base_active, base_js_nodes)",
+        '\tvar end_arena := _arena(rt)',
+        '\tvar end_proj_attempts := int(end_arena.get("publicNativeNodeStateProjectionAttemptCount", 0))',
+        '\tvar end_fast_api_calls := int(end_arena.get("fastApiMethodCallCount", 0))',
+        "",
+        "\tmain.remove_child(subj)",
+        "\tsubj.free()",
+        "\tawait _frames(2)",
+        '\trt.call("dispose_runtime")',
+        "\tvar report := {",
+        '\t\t"ok": true,',
+        '\t\t"case1a": {"create": c1a_create, "mid": a1a_mid, "afterGc": a1a_after_gc, "verify": c1a_verify, "afterFree": a1a_after_free},',
+        '\t\t"case1b": {"create": c1b_create, "beforeGc": a1b_before_gc, "afterGc": a1b_after_gc},',
+        '\t\t"case2": {"create": c2_create, "afterGc": a2_after_gc, "verify": c2_verify, "afterFree": a2_after_free},',
+        '\t\t"case3": {"create": c3_create, "afterTurn": a3_after_turn, "verify": c3_verify, "final": a3_final},',
+        '\t\t"projectionAttemptDelta": end_proj_attempts - base_proj_attempts,',
+        '\t\t"fastApiMethodCallDelta": end_fast_api_calls - base_fast_api_calls,',
+        "\t}",
+        '\tprint("r4_reqobj_result:" + JSON.stringify(report))',
+        "\tmain.free()",
+        "\tawait _frames(1)",
+        "\tquit(0)",
+        "",
+      ].join("\n"),
+    );
+    write("addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll", fs.readFileSync(art.artifactPath));
+    write(
+      "addons/godottsx_runtime/runtime.gdextension",
+      [
+        "[configuration]",
+        'entry_symbol = "godottsx_runtime_library_init"',
+        'compatibility_minimum = "4.4"',
+        "reloadable = false",
+        "[libraries]",
+        'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        "",
+      ].join("\n"),
+    );
+    write(
+      "addons/godottsx_runtime/native-runtime-selection.json",
+      JSON.stringify({ engine: "v8", platform: "windows", typedHostMode: "public-gdextension", bindingProfile: variant.bindingProfile }, null, 2),
+    );
+    write(".godot/extension_list.cfg", "res://addons/godottsx_runtime/runtime.gdextension\n");
+    write(".godot/global_script_class_cache.cfg", "list=[]\n");
+    write("project.godot", 'config_version=5\n[application]\nconfig/name="R4ReqObj"\nrun/flush_stdout_on_print=true\n');
+
+    const userHome = path.join(runRoot, "user-home");
+    fs.mkdirSync(path.join(userHome, "xdg-config"), { recursive: true });
+    const launch = require("./helpers/v8-validation-launch.cjs").prepareValidationLaunch({
+      executable: host,
+      args: ["--headless", "--path", projectDir, "--script", "res://run.gd", "--quit-after", "600"],
+      cwd: root,
+    });
+    const run = cp.spawnSync(launch.executable, launch.args, {
+      cwd: launch.cwd,
+      windowsHide: true,
+      encoding: "utf8",
+      timeout: 90000,
+      maxBuffer: 8 * 1024 * 1024,
+      env: {
+        ...process.env,
+        APPDATA: userHome,
+        XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
+        GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
+        GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
+        ...(forceSlowPostCall ? { JSB_TEST_FORCE_SLOW_REQUIRED_OBJECT_POST_CALL: "1" } : {}),
+      },
+    });
+    const out = `${run.stdout || ""}${run.stderr || ""}`;
+    assert.equal(run.status, 0, `[${variant.name} slow=${forceSlowPostCall}] Godot exited ${run.status}:\n${out.slice(-3000)}`);
+    assert.doesNotMatch(
+      out,
+      /ObjectDB instances leaked|Leaked instance:|Resources still in use/u,
+      `[${variant.name} slow=${forceSlowPostCall}] Leaked Godot ObjectDB instance detected:\n${out.slice(-2000)}`,
+    );
+    const m = out.match(/r4_reqobj_result:([^\r\n]+)/u);
+    assert.ok(m, `[${variant.name} slow=${forceSlowPostCall}] Missing r4_reqobj_result:\n${out.slice(-3000)}`);
+    const parsed = JSON.parse(m[1]);
+    assert.equal(parsed.ok, true);
+    // Assert exact expected ownership & anti-leak semantics in all 3 cases:
+    assert.deepEqual(parsed.case1a.mid, { activeDelta: 2, jsOwnedNodeDelta: 2, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    assert.deepEqual(parsed.case1a.afterGc, { activeDelta: 2, jsOwnedNodeDelta: 2, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    assert.deepEqual(parsed.case1a.verify, { markerPreserved: true, parentDisposed: true, childDisposed: true });
+    assert.deepEqual(parsed.case1a.afterFree, { activeDelta: 0, jsOwnedNodeDelta: 0, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    assert.deepEqual(parsed.case1b.beforeGc, { activeDelta: 32, jsOwnedNodeDelta: 32, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    assert.deepEqual(parsed.case1b.afterGc, { activeDelta: 0, jsOwnedNodeDelta: 0, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    assert.deepEqual(parsed.case2.afterGc, { activeDelta: 2, jsOwnedNodeDelta: 2, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    assert.deepEqual(parsed.case2.verify, {
+      parentMarker: true,
+      childMarker: true,
+      parentInTree: true,
+      childInTree: true,
+      parentDisposed: true,
+      childDisposed: true,
+    });
+    assert.deepEqual(parsed.case2.afterFree, { activeDelta: 0, jsOwnedNodeDelta: 0, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    assert.deepEqual(parsed.case3.create, { inTurnParentDisposed: true, inTurnChildDisposed: true });
+    assert.deepEqual(parsed.case3.afterTurn, { activeDelta: 0, jsOwnedNodeDelta: 0, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    assert.deepEqual(parsed.case3.verify, { postTurnParentDisposed: true, postTurnChildDisposed: true });
+    assert.deepEqual(parsed.case3.final, { activeDelta: 0, jsOwnedNodeDelta: 0, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    return {
+      variant: variant.name,
+      forceSlowPostCall,
+      passed: true,
+      dllSha256: sha256(art.artifactPath),
+      projectionAttemptDelta: parsed.projectionAttemptDelta,
+      fastApiMethodCallDelta: parsed.fastApiMethodCallDelta,
+      semantics: {
+        case1a: parsed.case1a,
+        case1b: parsed.case1b,
+        case2: parsed.case2,
+        case3: parsed.case3,
+      },
+    };
+  } finally {
+    fs.rmSync(runRoot, { recursive: true, force: true });
+  }
+}
+
+function verifyJournaledAddChildEquivalence(requireSpeed, requireAll6, variantFilter) {
+  const results = [];
+  for (const v of [
+    { name: "speed-release", bindingProfile: "speed", testProbes: false },
+    { name: "speed-test-probes", bindingProfile: "speed", testProbes: true },
+  ]) {
+    if (variantFilter && !variantFilter.has(v.name)) continue;
+    const fastRes = runJournaledAddChildThreeCases(v, false);
+    if (fastRes.skipped) {
+      if (requireAll6 || (requireSpeed && v.name === "speed-release")) {
+        assert.fail(`[§2.1 ${v.name}] required variant unavailable: ${fastRes.reason}`);
+      }
+      results.push(fastRes);
+      continue;
+    }
+    const slowRes = runJournaledAddChildThreeCases(v, true);
+    assert.equal(slowRes.passed, true);
+    assert.deepEqual(
+      fastRes.semantics,
+      slowRes.semantics,
+      `[§2.1 ${v.name}] shortcut and full slow post-call must produce identical ownership/anti-leak outcomes`,
+    );
+    if (v.testProbes) {
+      assert.ok(
+        fastRes.fastApiMethodCallDelta >= 20,
+        `[§2.1 ${v.name}] warmed attachChildFast must hit V8 Fast API path (>=20 calls, got ${fastRes.fastApiMethodCallDelta})`,
+      );
+      assert.ok(
+        slowRes.fastApiMethodCallDelta >= 20,
+        `[§2.1 ${v.name}] slow post-call run must also hit V8 Fast API path (>=20 calls, got ${slowRes.fastApiMethodCallDelta})`,
+      );
+      assert.ok(
+        fastRes.projectionAttemptDelta <= 1,
+        `[§2.1 ${v.name}] unified shortcut should skip slow projection for all 20 journaled addChild calls (only post-turn removeChild may project; got ${fastRes.projectionAttemptDelta})`,
+      );
+      assert.ok(
+        slowRes.projectionAttemptDelta >= 20,
+        `[§2.1 ${v.name}] forced slow post-call should enter project_js_owned_node_state_from_native_after_validated_call for all 20 addChild calls (got ${slowRes.projectionAttemptDelta})`,
+      );
+    }
+    results.push({
+      variant: v.name,
+      passed: true,
+      identicalToSlowPostCall: true,
+      fastApiCalls: fastRes.fastApiMethodCallDelta,
+      fastProjectionAttempts: fastRes.projectionAttemptDelta,
+      slowProjectionAttempts: slowRes.projectionAttemptDelta,
+    });
+  }
+  return results;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const requireAll6 = args.includes("--require-all-6-variants");
@@ -804,6 +1303,7 @@ async function main() {
   const variantFilter = filterArg ? new Set(filterArg.slice("--variants=".length).split(",")) : null;
 
   const sourceGuard = verifyMicrotasksPolicyAutoInSource();
+  const requiredObjectShortcutSource = verifyRequiredObjectShortcutUnifiedInSource();
 
   const nonShippingVariants = [
     { name: "compact-release", bindingProfile: "compact", testProbes: false },
@@ -831,11 +1331,19 @@ async function main() {
     variantResults.push(res);
   }
 
+  const journaledAddChildEquivalence = verifyJournaledAddChildEquivalence(
+    requireSpeed,
+    requireAll6,
+    variantFilter,
+  );
+
   console.log(JSON.stringify({
     passed: true,
     timingCollected: false,
     sourceGuard,
+    requiredObjectShortcutSource,
     variantResults,
+    journaledAddChildEquivalence,
   }));
 }
 
