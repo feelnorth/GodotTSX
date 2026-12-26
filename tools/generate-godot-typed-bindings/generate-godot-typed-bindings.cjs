@@ -2010,7 +2010,7 @@ function emitCppHeader(
 ) {
   const compatHeaderLines = classes.length === 0
     ? [
-        "inline int generated_godot_typed_class_compatibility_inline(uint32_t, uint32_t) noexcept { return -1; }",
+        "_FORCE_INLINE_ int generated_godot_typed_class_compatibility_inline(uint32_t, uint32_t) noexcept { return -1; }",
       ]
     : (() => {
         const maxClassId = Math.max(...classes.map((cls) => cls.classId));
@@ -2021,7 +2021,7 @@ function emitCppHeader(
           `inline constexpr size_t kGeneratedTypedClassWordCount = ${wordCount}u;`,
           "extern constinit const std::array<int16_t, kGeneratedTypedClassMaxId + 1> kGeneratedTypedClassCompactIndices;",
           "extern constinit const uint64_t kGeneratedTypedClassAncestorBits[kGeneratedTypedClassCount][kGeneratedTypedClassWordCount];",
-          "inline int generated_godot_typed_class_compatibility_inline(uint32_t class_id, uint32_t ancestor_class_id) noexcept {",
+          "_FORCE_INLINE_ int generated_godot_typed_class_compatibility_inline(uint32_t class_id, uint32_t ancestor_class_id) noexcept {",
           "  if (class_id > kGeneratedTypedClassMaxId || ancestor_class_id > kGeneratedTypedClassMaxId) return -1;",
           "  const int class_index = int(kGeneratedTypedClassCompactIndices[class_id]);",
           "  const int ancestor_index = int(kGeneratedTypedClassCompactIndices[ancestor_class_id]);",

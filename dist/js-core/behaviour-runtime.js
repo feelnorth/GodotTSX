@@ -401,6 +401,25 @@ export class GodotBehaviour {
     constructor(node, context) {
         this.node = node;
         this.context = context;
+        if (node instanceof GodotObjectRef) {
+            this._jsbDirectSource = node;
+            this._jsbDirectNode = node.nativeObject;
+        }
+        else {
+            const holder = node;
+            if (holder && typeof holder.getDirectNativeObject === "function") {
+                this._jsbDirectSource = node;
+                this._jsbDirectNode = node;
+            }
+            else if (holder && holder.nativeObject !== undefined) {
+                this._jsbDirectSource = node;
+                this._jsbDirectNode = holder.nativeObject;
+            }
+            else {
+                this._jsbDirectSource = node;
+                this._jsbDirectNode = node;
+            }
+        }
     }
     /**
      * 当前脚本挂载的 Godot 原生节点对象（可通过 `extends GodotBehaviour<Node3D>` 直接获得原生类强类型）。
@@ -409,6 +428,9 @@ export class GodotBehaviour {
         return this.getNativeNode();
     }
     getNativeNode() {
+        if (this._jsbDirectNode !== undefined && this.node === this._jsbDirectSource) {
+            return this._jsbDirectNode;
+        }
         if (this.node instanceof GodotObjectRef) {
             return this.node.nativeObject;
         }

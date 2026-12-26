@@ -356,6 +356,12 @@ public:
   Dictionary get_methodbind_ptrcall_report() const;
   void note_generated_method_dispatch();
   void note_generated_property_dispatch();
+  _FORCE_INLINE_ void note_generated_method_dispatch_inline() noexcept {
+    generated_method_dispatch_count += 1;
+  }
+  _FORCE_INLINE_ void note_generated_property_dispatch_inline() noexcept {
+    generated_property_dispatch_count += 1;
+  }
   // 仅供已经验证 receiver/session 的不可变方法计划使用；不做注册表再发现。
   GodotTSXTypedHandleStore &method_plan_handle_store();
 #if defined(GODOTTSX_WITH_V8) && GODOTTSX_NATIVE_CALL_SPEED && !GODOTTSX_ENABLE_TEST_PROBES

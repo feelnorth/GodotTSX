@@ -24,6 +24,7 @@ const godot_typed_api_js_1 = require("./godot-typed-api.js");
 const godot_runtime_context_js_1 = require("./godot-runtime-context.js");
 const godot_typed_generated_js_1 = require("./generated/godot.typed.generated.js");
 const godot_typed_ids_js_1 = require("./generated/godot.typed.ids.js");
+// BEGIN GENERATED GDCLASS HOOKS
 const gdclassHooks = {
     start: ["_ready"],
     update: ["_process"],
@@ -64,6 +65,7 @@ class GodotInputFacade {
         this.downMask = 0;
         this.upMask = 0;
     }
+    /** @internal */
     bindFastHost() {
         const ns = globalInputScope.__godottsxTypedGodot;
         const fh = globalInputScope.__godottsxFastSingletonHost;
@@ -281,6 +283,7 @@ function getRawNodeInstanceIdString(candidate) {
                     return id;
             }
             catch {
+                // ignore invalid/freed object
             }
         }
         if (!fallback) {
@@ -381,6 +384,7 @@ function runBehaviourCleanups(instance) {
             fn();
         }
         catch {
+            // ignore cleanup errors on already-freed targets
         }
     }
 }
@@ -421,11 +425,36 @@ class GodotBehaviour {
     constructor(node, context) {
         this.node = node;
         this.context = context;
+        if (node instanceof GodotObjectRef) {
+            this._jsbDirectSource = node;
+            this._jsbDirectNode = node.nativeObject;
+        }
+        else {
+            const holder = node;
+            if (holder && typeof holder.getDirectNativeObject === "function") {
+                this._jsbDirectSource = node;
+                this._jsbDirectNode = node;
+            }
+            else if (holder && holder.nativeObject !== undefined) {
+                this._jsbDirectSource = node;
+                this._jsbDirectNode = holder.nativeObject;
+            }
+            else {
+                this._jsbDirectSource = node;
+                this._jsbDirectNode = node;
+            }
+        }
     }
+    /**
+     * 当前脚本挂载的 Godot 原生节点对象（可通过 `extends GodotBehaviour<Node3D>` 直接获得原生类强类型）。
+     */
     get owner() {
         return this.getNativeNode();
     }
     getNativeNode() {
+        if (this._jsbDirectNode !== undefined && this.node === this._jsbDirectSource) {
+            return this._jsbDirectNode;
+        }
         if (this.node instanceof GodotObjectRef) {
             return this.node.nativeObject;
         }
@@ -435,6 +464,9 @@ class GodotBehaviour {
         }
         return (holder && holder.nativeObject !== undefined ? holder.nativeObject : this.node);
     }
+    /**
+     * 按相对或绝对节点路径查找子节点（对标 GDScript `$Path` / `get_node_or_null`，支持工程 `.tscn` 路径引号提示）。
+     */
     $(nodePath) {
         const native = this.getNativeNode();
         if (native && typeof native.getNodeOrNull === "function") {
@@ -443,11 +475,15 @@ class GodotBehaviour {
         }
         return null;
     }
+    /** 获取指定 Godot 节点上与脚本类匹配的存活实例。 */
     getScriptInstance(node, scriptClass) {
         if (node instanceof scriptClass)
             return node;
         return resolveOwningBehaviourHost(this.context)?.resolveComponentForTarget(node, scriptClass) ?? null;
     }
+    /**
+     * 跟随当前节点生命周期的异步等待（单位：秒）。若节点在等待期间被销毁，后续逻辑自动中止不触发。
+     */
     wait(seconds) {
         const ms = Math.max(0, Number(seconds) || 0) * 1000;
         return new Promise((resolve) => {
@@ -459,6 +495,7 @@ class GodotBehaviour {
             }
         });
     }
+    /** 节点释放时自动断开所连接的信号。 */
     listenSignal(target, signalName, callback) {
         const rawTarget = (target && typeof target === "object" && "nativeObject" in target
             ? target.nativeObject
@@ -498,6 +535,7 @@ class GodotBehaviour {
                         rawTarget.disconnect(signalName, listener);
                     }
                     catch {
+                        // target may already be freed
                     }
                 }
             };
@@ -505,6 +543,7 @@ class GodotBehaviour {
             return off;
         }
         const wrapped = (...args) => callback(...args);
+        // Web / 小游戏 Typed ABI v2：优先走强类型生成的 connect<PascalSignal>() 方法（如 connectTimeout / connectBodyEntered）
         if (target && typeof target === "object") {
             const pascal = String(signalName).replace(/(^|_)([a-z0-9])/g, (_, __, ch) => ch.toUpperCase());
             const typedTarget = target;
@@ -522,6 +561,7 @@ class GodotBehaviour {
                             typedDisconnect.call(target, wrapped);
                         }
                         catch {
+                            // target may already be freed
                         }
                     }
                 };
@@ -529,6 +569,7 @@ class GodotBehaviour {
                 return off;
             }
         }
+        // 自定义 @gdsignal 跨脚本信号回退总线（面向未暴露通用 connect(str, cb) 的 Typed ABI v2 后端）
         const idKey = getRawNodeInstanceIdString(target);
         if (!idKey) {
             return () => { };
@@ -744,6 +785,7 @@ class BehaviourTimers {
         this._jsbPend = undefined;
         if (!pending)
             return;
+        // 脱离旧回调后再调用调度器。即使调度器未提供取消，旧业务引用也已释放。
         for (const timer of pending)
             timer.callback = undefined;
         const clearFn = cfg.clearTimeout;
@@ -970,6 +1012,7 @@ class GodotJsBehaviourHost {
     async dispatchTypedLifecycle(handle, methodId, args = [], metadata = {}) {
         return this.dispatchNativeTypedLifecycle(handle, methodId, args, metadata);
     }
+    // 原生嵌套分发中，同步钩子可以在当前调用直接返回。
     dispatchNativeTypedLifecycle(handle, methodId, args = [], metadata = {}) {
         this.syncSlotsToInstances();
         const registered = this.instances.get(handle);
@@ -979,6 +1022,7 @@ class GodotJsBehaviourHost {
         return this.dispatchLifecycleToInstance(handle, methodId, args, registered);
     }
     dispatchRegisteredNativeLifecycle(instances, handle, methodId, args) {
+        // Decline before calling an accessor or any application code. The full caller will then use its original payload.
         const prototype = GodotJsBehaviourHost.prototype;
         if (getLifecyclePrototype(this) !== prototype ||
             hasLifecycleOwnProperty(this, "dispatchTypedLifecycle") ||
@@ -1341,6 +1385,14 @@ class GodotJsBehaviourHost {
         }
         throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
     }
+    /**
+     * Register a native Godot ScriptInstance without running a lifecycle hook.
+     *
+     * Native ScriptLanguage drives `_ready` through
+     * `dispatchTypedLifecycle`. Keeping construction separate from lifecycle
+     * dispatch prevents a CommonJS bundle from running `_ready` twice (once at
+     * registration and once for Godot's READY notification).
+     */
     registerTypedInstance(handle, metadata = {}) {
         return this.registerBehaviourInstance(normalizeTypedLifecyclePayload(handle, metadata, undefined));
     }
@@ -1395,6 +1447,7 @@ class GodotJsBehaviourHost {
                         Reflect.deleteProperty(liveProto, key);
                     }
                     catch {
+                        // ignore non-deletable property
                     }
                 }
             }
@@ -1407,9 +1460,12 @@ class GodotJsBehaviourHost {
                         Object.defineProperty(liveProto, key, newDesc);
                     }
                     catch {
+                        // ignore non-configurable property
                     }
                 }
             }
+            // Backfill only newly added instance fields (!(key in inst)) onto existing live instances
+            // while strictly preserving all existing runtime field values.
             const nextNodeKeys = Object.keys(getGdClassMetadata(BehaviourClass)?.nodes ?? {});
             const nextNodeKeySet = new Set(nextNodeKeys);
             for (const registered of this.instances.values()) {
@@ -1435,6 +1491,7 @@ class GodotJsBehaviourHost {
                     }
                 }
                 catch {
+                    // skip field backfill if custom constructor requires runtime-only preconditions
                 }
             }
         }
@@ -1956,6 +2013,7 @@ function fast(targetOrOptsOrFn, propertyKey, descriptor) {
         if (!list.includes(key))
             list.push(key);
     };
+    // Stage-3 method decorator `@fast` without parens: `(methodFn, context)`
     if (typeof targetOrOptsOrFn === "function" &&
         propertyKey &&
         typeof propertyKey === "object" &&
@@ -1972,9 +2030,11 @@ function fast(targetOrOptsOrFn, propertyKey, descriptor) {
         }
         return targetOrOptsOrFn;
     }
+    // Direct function wrapper `export const step = fast(function step(...) {})`
     if (typeof targetOrOptsOrFn === "function" && propertyKey === undefined) {
         return targetOrOptsOrFn;
     }
+    // Legacy TS experimentalDecorators `@fast` without parens: `(proto, propKey, descriptor)`
     if (targetOrOptsOrFn &&
         typeof targetOrOptsOrFn === "object" &&
         (typeof propertyKey === "string" || typeof propertyKey === "symbol")) {
@@ -1982,6 +2042,7 @@ function fast(targetOrOptsOrFn, propertyKey, descriptor) {
         recordFast(ctor, propertyKey);
         return descriptor;
     }
+    // Factory `@fast(...)`
     return (target, keyOrCtx, desc) => {
         if (target && typeof target === "object" && (typeof keyOrCtx === "string" || typeof keyOrCtx === "symbol")) {
             const ctor = target.constructor ?? target;
@@ -2221,6 +2282,10 @@ function installGdCompAccessor(proto, propKey, ComponentClass, explicitPath) {
         },
     });
 }
+/**
+ * 自动绑定目标节点上的 TypeScript 组件实例（纯 V8 内存直取，支持完整方法补全、F12 跳转与 HMR 热更新）。
+ * 例：`@gdcomp(PlayerController, "../Player") player!: PlayerController;`
+ */
 function gdcomp(ComponentClass, nodePath) {
     const bindComp = (proto, key) => {
         const ctor = proto.constructor ?? proto;
@@ -2251,6 +2316,9 @@ function gdcomp(ComponentClass, nodePath) {
         }
     };
 }
+/**
+ * 将 Godot 原生节点对象桥接转换为其挂载的 TypeScript 脚本实例（对标 GDScript `node as MyClass` / C# `GetNode<MyClass>()`）。
+ */
 function asScript(godotObject, ScriptClass) {
     if (!godotObject)
         return null;

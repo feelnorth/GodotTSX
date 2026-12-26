@@ -16695,7 +16695,7 @@ _FORCE_INLINE_ OutT execute_v8_generated_scalar_property_get(
           gdextension_interface::object_method_bind_ptrcall(
               reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
               fast_engine_ptr, nullptr, &raw_result);
-          fast_registry->note_generated_property_dispatch();
+          fast_registry->note_generated_property_dispatch_inline();
 #if GODOTTSX_ENABLE_TEST_PROBES
           godottsx_note_v8_fast_ptrcall_success();
           arena->note_fast_api_property_get_result(true);
@@ -16706,7 +16706,7 @@ _FORCE_INLINE_ OutT execute_v8_generated_scalar_property_get(
           gdextension_interface::object_method_bind_ptrcall(
               reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
               fast_engine_ptr, nullptr, &raw_result);
-          fast_registry->note_generated_property_dispatch();
+          fast_registry->note_generated_property_dispatch_inline();
 #if GODOTTSX_ENABLE_TEST_PROBES
           godottsx_note_v8_fast_ptrcall_success();
           arena->note_fast_api_property_get_result(true);
@@ -16985,7 +16985,7 @@ _FORCE_INLINE_ void execute_v8_generated_scalar_property_set(
               reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(pre_resolved_ptrcall)),
               fast_engine_ptr, arguments, nullptr);
         }
-        fast_registry->note_generated_property_dispatch();
+        fast_registry->note_generated_property_dispatch_inline();
 #if GODOTTSX_ENABLE_TEST_PROBES
         godottsx_note_v8_fast_ptrcall_success();
         arena->note_fast_api_property_set_result(!isolate->HasPendingException());
@@ -19785,7 +19785,7 @@ bool try_dispatch_v8_generated_required_object_fast(
                 arg_record->node_state_journal_queued &&
                 arg_record->node_state_journal_runtime_id == arg_epoch &&
                 arg_record->node_state_journal_generation == arg_gen)) {
-    recv_registry->note_generated_method_dispatch();
+    recv_registry->note_generated_method_dispatch_inline();
     recv_registry->note_v8_method_plan_dispatch();
     return true;
   }
@@ -20064,7 +20064,7 @@ bool dispatch_v8_generated_zero_arg_bool_method(
       fast_registry->note_v8_direct_zero_arg_scalar_dispatch();
       arena->note_fast_api_method_result(true);
 #endif
-      fast_registry->note_generated_method_dispatch();
+      fast_registry->note_generated_method_dispatch_inline();
       return raw_result != 0;
     }
   }
@@ -20263,7 +20263,7 @@ int64_t dispatch_v8_generated_zero_arg_int_method(
       fast_registry->note_v8_direct_zero_arg_scalar_dispatch();
       arena->note_fast_api_method_result(true);
 #endif
-      fast_registry->note_generated_method_dispatch();
+      fast_registry->note_generated_method_dispatch_inline();
       return result;
     }
   }
@@ -20460,7 +20460,7 @@ double dispatch_v8_generated_zero_arg_float_method(
       fast_registry->note_v8_direct_zero_arg_scalar_dispatch();
       arena->note_fast_api_method_result(true);
 #endif
-      fast_registry->note_generated_method_dispatch();
+      fast_registry->note_generated_method_dispatch_inline();
       return result;
     }
   }
@@ -20819,7 +20819,7 @@ V8NativePrimitiveFastCallResult try_run_v8_direct_object_return_fast_zq(
   fast_registry->note_v8_native_host_ptrcall();
   godottsx_note_v8_fast_ptrcall_success();
 #endif
-  fast_registry->note_generated_method_dispatch();
+  fast_registry->note_generated_method_dispatch_inline();
   fast_registry->note_v8_method_plan_dispatch();
 
   GodotTSXEngineObjectV1 returned_object = nullptr;
@@ -21191,7 +21191,7 @@ _NO_INLINE_ bool try_dispatch_v8_fixed_vararg_string_name_fast_zq(
       1,
       raw_ret,
       &call_error);
-  fast_registry->note_generated_method_dispatch();
+  fast_registry->note_generated_method_dispatch_inline();
   const uint32_t ret_type = *reinterpret_cast<const uint32_t *>(raw_ret);
   if (V8_LIKELY(ret_type == Variant::INT)) {
     if (returns_int) {
