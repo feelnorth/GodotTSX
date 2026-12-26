@@ -110,6 +110,7 @@ const expectedScriptNames = [
   "test:v8-multithreading",
   "test:v8-native-call-profile",
   "test:v8-packed-typedarray-bridge",
+  "test:v8-ref25-r2-hardening",
   "test:v8-single-validated-receiver",
   "test:v8-speed-correctness",
   "test:v8-string-name-cache",
