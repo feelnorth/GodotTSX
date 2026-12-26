@@ -7980,6 +7980,7 @@ void GodotTSXRuntime::tick_language_frame() {
       !hot_reload_watch_enabled &&
       !v8_backend.has_pending_worker_completions() &&
       (!v8_backend.has_pending_session_timers() || !v8_backend.has_due_session_timers())) {
+    v8_backend.perform_frame_microtask_checkpoint();
     return;
   }
   on_process_notification();

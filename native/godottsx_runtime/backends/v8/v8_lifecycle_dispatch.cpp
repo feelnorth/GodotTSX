@@ -2107,6 +2107,10 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
   {
     ScopedV8OwnerThreadJsTurn turn_scope(typed_object_arena);
     invoked = fn_local->Call(pscope->local_context, pscope->undefined_value, 0, nullptr).ToLocal(&call_result);
+    if (V8_UNLIKELY(invoked && pscope->callable_cache.explicit_microtask_policy &&
+                    v8_microtask_queue_has_pending_fast(pscope->callable_cache.microtask_queue))) {
+      v8_isolate->PerformMicrotaskCheckpoint();
+    }
   }
   if (V8_UNLIKELY(!dispatch->deferred_reclaim_slots.empty())) dispatch->reclaim_flushed_hot_slots();
 
@@ -3957,5 +3961,17 @@ int V8Runtime::try_call_compact_delta_lifecycle(
   return 0;
 #endif
 }
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+void V8Runtime::perform_frame_microtask_checkpoint() noexcept {
+#if defined(GODOTTSX_WITH_V8)
+  if (isolate == nullptr || active_v8_entry_depth != 0u) return;
+  auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  if (v8_isolate->GetMicrotasksPolicy() != v8::MicrotasksPolicy::kExplicit) return;
+  if (v8::Isolate::GetCurrent() != v8_isolate) return;
+  v8_isolate->PerformMicrotaskCheckpoint();
+#endif
+}
+#endif
 
 } // namespace godot

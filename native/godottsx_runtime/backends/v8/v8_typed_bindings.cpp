@@ -2412,6 +2412,10 @@ public:
               pcache->undefined_value,
               pcache);
         }
+        if (V8_UNLIKELY(pcache->explicit_microtask_policy &&
+                        v8_microtask_queue_has_pending_fast(pcache->microtask_queue))) {
+          isolate->PerformMicrotaskCheckpoint();
+        }
       } else
 #endif
 #endif
@@ -2468,6 +2472,14 @@ public:
                 r_return_value,
                 preloaded_receiver,
                 matched_pcache);
+          }
+          if (V8_UNLIKELY(!active_js_turn &&
+                          isolate->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit &&
+                          (matched_pcache == nullptr ||
+                           matched_pcache->active_runtime_entry_depth == nullptr ||
+                           *matched_pcache->active_runtime_entry_depth == 0u) &&
+                          v8_microtask_queue_has_pending_fast(current_context->GetMicrotaskQueue()))) {
+            isolate->PerformMicrotaskCheckpoint();
           }
 #else
           call_succeeded = invoke_function(
@@ -2575,6 +2587,12 @@ private:
         discard_return_value,
         r_return_value
     );
+#if GODOTTSX_NATIVE_CALL_SPEED
+    if (V8_UNLIKELY(isolate->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit &&
+                    v8_microtask_queue_has_pending_fast(local_context->GetMicrotaskQueue()))) {
+      isolate->PerformMicrotaskCheckpoint();
+    }
+#endif
     if (!call_succeeded) {
       r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
     }
@@ -26209,6 +26227,126 @@ bool godottsx_v8_fast_api_object_layout_and_hnum_type(int &out_hnum_type) noexce
 #endif
 #endif
 
+#if defined(GODOTTSX_WITH_V8) && GODOTTSX_NATIVE_CALL_SPEED
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
+namespace {
+void v8_calibrate_microtask_noop(void *) {}
+} // namespace
+
+bool v8_try_enable_calibrated_explicit_microtasks(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context) {
+#if GODOTTSX_V8_PUBLIC_TARGET && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  if (isolate == nullptr || context.IsEmpty()) return false;
+  intptr_t cached = g_v8_microtask_queue_size_offset.load(std::memory_order_acquire);
+  if (cached == 0) {
+#if !GODOTTSX_SHIPPING
+    if (const char *force_fail = std::getenv("JSB_TEST_FORCE_V8_CALIBRATION_FAIL");
+        force_fail != nullptr && force_fail[0] == '1' && force_fail[1] == '\0') {
+      g_v8_microtask_queue_size_offset.store(-1, std::memory_order_release);
+      return false;
+    }
+#endif
+    intptr_t detected = -1;
+    std::unique_ptr<v8::MicrotaskQueue> probe_mq =
+        v8::MicrotaskQueue::New(isolate, v8::MicrotasksPolicy::kExplicit);
+    if (probe_mq != nullptr) {
+      constexpr size_t kMinSlot = 1;
+      constexpr size_t kMaxSlot = 8;
+      const auto read_slot = [](v8::MicrotaskQueue *mq, size_t slot) noexcept -> intptr_t {
+        return *reinterpret_cast<const intptr_t *>(
+            reinterpret_cast<const uint8_t *>(mq) + slot * sizeof(intptr_t));
+      };
+      intptr_t s0[kMaxSlot + 1]{};
+      intptr_t s1[kMaxSlot + 1]{};
+      intptr_t s3[kMaxSlot + 1]{};
+      intptr_t s0b[kMaxSlot + 1]{};
+      intptr_t s1b[kMaxSlot + 1]{};
+      intptr_t s0c[kMaxSlot + 1]{};
+      for (size_t i = kMinSlot; i <= kMaxSlot; ++i) s0[i] = read_slot(probe_mq.get(), i);
+      probe_mq->EnqueueMicrotask(isolate, v8_calibrate_microtask_noop, nullptr);
+      for (size_t i = kMinSlot; i <= kMaxSlot; ++i) s1[i] = read_slot(probe_mq.get(), i);
+      probe_mq->EnqueueMicrotask(isolate, v8_calibrate_microtask_noop, nullptr);
+      probe_mq->EnqueueMicrotask(isolate, v8_calibrate_microtask_noop, nullptr);
+      for (size_t i = kMinSlot; i <= kMaxSlot; ++i) s3[i] = read_slot(probe_mq.get(), i);
+      probe_mq->PerformCheckpoint(isolate);
+      for (size_t i = kMinSlot; i <= kMaxSlot; ++i) s0b[i] = read_slot(probe_mq.get(), i);
+      probe_mq->EnqueueMicrotask(isolate, v8_calibrate_microtask_noop, nullptr);
+      for (size_t i = kMinSlot; i <= kMaxSlot; ++i) s1b[i] = read_slot(probe_mq.get(), i);
+      probe_mq->PerformCheckpoint(isolate);
+      for (size_t i = kMinSlot; i <= kMaxSlot; ++i) s0c[i] = read_slot(probe_mq.get(), i);
+
+      size_t match_count = 0;
+      size_t matched_slot = 0;
+      for (size_t i = kMinSlot; i <= kMaxSlot; ++i) {
+        if (s0[i] == 0 && s1[i] == 1 && s3[i] == 3 &&
+            s0b[i] == 0 && s1b[i] == 1 && s0c[i] == 0) {
+          matched_slot = i;
+          ++match_count;
+        }
+      }
+      if (match_count == 1) {
+        v8::HandleScope hs(isolate);
+        v8::Local<v8::Context> probe_ctx = v8::Context::New(
+            isolate, nullptr, v8::MaybeLocal<v8::ObjectTemplate>(),
+            v8::MaybeLocal<v8::Value>(), v8::DeserializeInternalFieldsCallback(),
+            probe_mq.get());
+        if (!probe_ctx.IsEmpty()) {
+          v8::Context::Scope cs(probe_ctx);
+          v8::TryCatch tc(isolate);
+          v8::Local<v8::String> src = v8::String::NewFromUtf8Literal(
+              isolate,
+              "globalThis.__mt=0;Promise.resolve(1).then(()=>{globalThis.__mt+=1;});Promise.resolve(2).then(()=>{globalThis.__mt+=10;});");
+          v8::Local<v8::String> mt_key = v8::String::NewFromUtf8Literal(isolate, "__mt");
+          v8::Local<v8::Script> script;
+          v8::Local<v8::Value> res;
+          if (!src.IsEmpty() && !mt_key.IsEmpty() &&
+              v8::Script::Compile(probe_ctx, src).ToLocal(&script) &&
+              script->Run(probe_ctx).ToLocal(&res) &&
+              !tc.HasCaught()) {
+            const intptr_t pending_before = read_slot(probe_mq.get(), matched_slot);
+            v8::Local<v8::Value> val_before;
+            const bool before_ok = pending_before == 2 &&
+                probe_ctx->Global()->Get(probe_ctx, mt_key).ToLocal(&val_before) &&
+                val_before->IsInt32() && val_before.As<v8::Int32>()->Value() == 0;
+            probe_mq->PerformCheckpoint(isolate);
+            const intptr_t pending_after = read_slot(probe_mq.get(), matched_slot);
+            v8::Local<v8::Value> val_after;
+            const bool after_ok = pending_after == 0 &&
+                probe_ctx->Global()->Get(probe_ctx, mt_key).ToLocal(&val_after) &&
+                val_after->IsInt32() && val_after.As<v8::Int32>()->Value() == 11;
+            if (before_ok && after_ok) {
+              detected = static_cast<intptr_t>(matched_slot * sizeof(intptr_t));
+            }
+          }
+        }
+      }
+    }
+    intptr_t expected = 0;
+    if (g_v8_microtask_queue_size_offset.compare_exchange_strong(
+            expected, detected, std::memory_order_acq_rel, std::memory_order_acquire)) {
+      cached = detected;
+    } else {
+      cached = expected;
+    }
+  }
+  if (cached > 0 && context->GetMicrotaskQueue() != nullptr) {
+    isolate->SetMicrotasksPolicy(v8::MicrotasksPolicy::kExplicit);
+    return true;
+  }
+#else
+  (void)isolate;
+  (void)context;
+#endif
+  return false;
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+#endif
+
 #if defined(GODOTTSX_WITH_V8) && !GODOTTSX_SHIPPING
 #if defined(_MSC_VER)
 #pragma code_seg(push, ".text$zz")
@@ -26222,6 +26360,10 @@ Dictionary get_v8_calibration_diagnostics(V8TypedObjectArena *arena) {
   report["externalLayoutState"] = ext_state;
   report["externalInstanceType"] = ext_type;
   report["externalValueOffset"] = ext_off;
+#if GODOTTSX_NATIVE_CALL_SPEED
+  report["microtaskQueueSizeOffset"] =
+      int64_t(g_v8_microtask_queue_size_offset.load(std::memory_order_acquire));
+#endif
 
   int str_state = 0;
   int cons_tag = -1;

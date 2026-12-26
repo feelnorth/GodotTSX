@@ -1242,6 +1242,7 @@ bool V8Runtime::initialize() {
       if (!local_context.IsEmpty()) {
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
         v8::Context::Scope context_scope(local_context);
+        (void)v8_try_enable_calibrated_explicit_microtasks(v8_isolate, local_context);
         v8::Local<v8::Function> wake_timers;
         JSB_SCOPED_OBF_STR(wake_sym, "__godottsxNativeWakeSessionTimers", 0x42b3c407u);
         const bool wake_installed = v8::Function::New(local_context,
@@ -3535,14 +3536,11 @@ bool V8Runtime::enter_fast_turn_safepoint() {
 
 bool V8Runtime::exit_fast_turn_safepoint(bool checkpoint_already_ran) {
 #if defined(GODOTTSX_WITH_V8)
-  if (!checkpoint_already_ran && isolate != nullptr) {
+  if (isolate != nullptr && (!checkpoint_already_ran || static_cast<v8::Isolate *>(isolate)->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit)) {
     static_cast<v8::Isolate *>(isolate)->PerformMicrotaskCheckpoint();
   }
-  if (typed_object_arena != nullptr &&
-      !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy()) {
-    last_error = make_error(
-        "v8_typed_object_safepoint_failed",
-        "V8 typed object safepoints must run on the Godot main owner thread.");
+  if (typed_object_arena != nullptr && !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy()) {
+    last_error = make_error("v8_typed_object_safepoint_failed", "V8 typed object safepoints must run on the Godot main owner thread.");
     return false;
   }
 #else
@@ -3555,12 +3553,8 @@ bool V8Runtime::exit_fast_turn_safepoint(bool checkpoint_already_ran) {
       ) {
     typed_binding_registry->native_variant_safepoint();
   }
-  if (typed_binding_registry != nullptr &&
-      has_pending_v8_function_callable_cleanup() &&
-      !drain_v8_function_callable_cleanup(typed_binding_registry)) {
-    last_error = make_error(
-        "v8_function_callable_safepoint_failed",
-        "V8 function callable cleanup must run on the runtime owner thread.");
+  if (typed_binding_registry != nullptr && has_pending_v8_function_callable_cleanup() && !drain_v8_function_callable_cleanup(typed_binding_registry)) {
+    last_error = make_error("v8_function_callable_safepoint_failed", "V8 function callable cleanup must run on the runtime owner thread.");
     return false;
   }
   return true;
@@ -3568,46 +3562,31 @@ bool V8Runtime::exit_fast_turn_safepoint(bool checkpoint_already_ran) {
 #endif
 
 bool V8Runtime::enter_js_turn_safepoint() {
-  if (typed_binding_registry != nullptr &&
-      has_pending_v8_function_callable_cleanup() &&
-      !drain_v8_function_callable_cleanup(typed_binding_registry)) {
-    last_error = make_error(
-        "v8_function_callable_safepoint_failed",
-        "V8 function callable cleanup must run on the runtime owner thread.");
+  if (typed_binding_registry != nullptr && has_pending_v8_function_callable_cleanup() && !drain_v8_function_callable_cleanup(typed_binding_registry)) {
+    last_error = make_error("v8_function_callable_safepoint_failed", "V8 function callable cleanup must run on the runtime owner thread.");
     return false;
   }
 #if defined(GODOTTSX_WITH_V8)
-  if (typed_object_arena != nullptr &&
-      !typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast()) {
-    last_error = make_error(
-        "v8_typed_node_state_safepoint_failed",
-        "V8 JS-owned Node states must converge before entering JavaScript.");
+  if (typed_object_arena != nullptr && !typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast()) {
+    last_error = make_error("v8_typed_node_state_safepoint_failed", "V8 JS-owned Node states must converge before entering JavaScript.");
     return false;
   }
-  if (typed_object_arena != nullptr &&
-      !typed_object_arena->drain_gc_queue_at_safepoint_fast()) {
-    last_error = make_error(
-        "v8_typed_object_safepoint_failed",
-        "V8 typed object safepoints must run on the Godot main owner thread.");
+  if (typed_object_arena != nullptr && !typed_object_arena->drain_gc_queue_at_safepoint_fast()) {
+    last_error = make_error("v8_typed_object_safepoint_failed", "V8 typed object safepoints must run on the Godot main owner thread.");
     return false;
   }
 #endif
-  if (typed_binding_registry != nullptr) {
-    typed_binding_registry->native_variant_safepoint();
-  }
+  if (typed_binding_registry != nullptr) typed_binding_registry->native_variant_safepoint();
   return true;
 }
 
 bool V8Runtime::exit_js_turn_safepoint(bool checkpoint_already_ran) {
 #if defined(GODOTTSX_WITH_V8)
-  if (!checkpoint_already_ran && isolate != nullptr) {
+  if (isolate != nullptr && (!checkpoint_already_ran || static_cast<v8::Isolate *>(isolate)->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit)) {
     static_cast<v8::Isolate *>(isolate)->PerformMicrotaskCheckpoint();
   }
-  if (typed_object_arena != nullptr &&
-      !typed_object_arena->drain_gc_queue_at_safepoint_fast()) {
-    last_error = make_error(
-        "v8_typed_object_safepoint_failed",
-        "V8 typed object safepoints must run on the Godot main owner thread.");
+  if (typed_object_arena != nullptr && !typed_object_arena->drain_gc_queue_at_safepoint_fast()) {
+    last_error = make_error("v8_typed_object_safepoint_failed", "V8 typed object safepoints must run on the Godot main owner thread.");
     return false;
   }
 #else

@@ -248,6 +248,7 @@ public:
 #endif
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   void flush_hookless_after_worker_turn();
+  void perform_frame_microtask_checkpoint() noexcept;
 #endif
   void configure_worker_pool_dev_bundle(
       const Dictionary &module_sources,
