@@ -20886,7 +20886,6 @@ V8NativePrimitiveFastCallResult try_run_v8_direct_object_return_fast_zq(
   }
 
   V8TypedObjectRecord *returned_record = nullptr;
-#if !GODOTTSX_ENABLE_TEST_PROBES
   for (uint32_t i = 0; i < V8ArenaFastValueCache::kIdentityMruSlots; ++i) {
     auto &slot = fv->identity_mru[i];
     if (slot.engine_ptr == returned_object) {
@@ -20909,6 +20908,9 @@ V8NativePrimitiveFastCallResult try_run_v8_direct_object_return_fast_zq(
           std::swap(fv->identity_mru[0], fv->identity_mru[i]);
         }
         returned_record = cand;
+#if GODOTTSX_ENABLE_TEST_PROBES
+        arena->note_identity_mru_hit_for_probe();
+#endif
       } else {
         slot.engine_ptr = nullptr;
         slot.record = nullptr;
@@ -20918,10 +20920,8 @@ V8NativePrimitiveFastCallResult try_run_v8_direct_object_return_fast_zq(
       break;
     }
   }
-#endif
   if (V8_UNLIKELY(returned_record == nullptr)) {
     returned_record = arena->find_engine_identity_record(returned_object);
-#if !GODOTTSX_ENABLE_TEST_PROBES
     if (V8_LIKELY(returned_record != nullptr)) {
       for (uint32_t i = V8ArenaFastValueCache::kIdentityMruSlots - 1u; i > 0; --i) {
         fv->identity_mru[i] = fv->identity_mru[i - 1u];
@@ -20932,7 +20932,6 @@ V8NativePrimitiveFastCallResult try_run_v8_direct_object_return_fast_zq(
           fast_epoch,
           returned_record->opaque.generation};
     }
-#endif
   }
 
   if (V8_LIKELY(returned_record != nullptr && !returned_record->js_object.IsEmpty())) {

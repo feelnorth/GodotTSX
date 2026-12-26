@@ -824,6 +824,17 @@ public:
 #endif
   V8TypedObjectRecord *find_engine_identity_record(
       GodotTSXEngineObjectV1 object);
+#if GODOTTSX_ENABLE_TEST_PROBES
+  void note_identity_mru_hit_for_probe() const noexcept {
+    identity_map_lookup_count += 1;
+#if GODOTTSX_NATIVE_CALL_SPEED
+    identity_map_known_address_count += 1;
+#else
+    identity_map_address_lookup_count += 1;
+#endif
+    identity_map_hit_count += 1;
+  }
+#endif
   v8::MaybeLocal<v8::Object> find_identity(Object *object);
   bool bind_wrapper(V8TypedObjectRecord *record, v8::Local<v8::Object> wrapper
 #if GODOTTSX_NATIVE_CALL_SPEED
