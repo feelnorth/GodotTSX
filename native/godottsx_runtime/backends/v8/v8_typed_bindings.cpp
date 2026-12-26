@@ -6448,7 +6448,12 @@ struct V8ArenaFastValueCache {
     const void *direct_thunk = nullptr;
     const void *raw_method_bind = nullptr;
     uint32_t declaring_class_id = 0;
+    uint32_t last_compat_class_id = 0;
     bool returns_int = false;
+  };
+  struct FixedVarargSnArgEntry {
+    v8::Global<v8::String> v8_key;
+    Variant sn_variant;
   };
   struct VarargMethodNameEntry {
     uint32_t declaring_class_id = 0;
@@ -6470,6 +6475,7 @@ struct V8ArenaFastValueCache {
     uint32_t generation = 0;
   };
   static constexpr size_t kFixedVarargSnCacheSlots = 4u;
+  static constexpr size_t kFixedVarargSnArgSlots = 16u;
   static constexpr size_t kVarargMethodNameSlots = 32u;
   static constexpr size_t kDirectObjectReturnBindingSlots = 16u;
   static constexpr size_t kIdentityMruSlots = 4u;
@@ -6479,6 +6485,9 @@ struct V8ArenaFastValueCache {
   uint8_t vararg_method_name_count = 0;
   std::array<DirectObjectReturnBindingSlot, kDirectObjectReturnBindingSlots> direct_object_return_bindings{};
   std::array<IdentityMruSlot, kIdentityMruSlots> identity_mru{};
+  std::array<FixedVarargSnArgEntry, kFixedVarargSnArgSlots> fixed_vararg_sn_args{};
+  uint8_t fixed_vararg_sn_arg_count = 0;
+  uint8_t fixed_vararg_sn_arg_mru = 0;
 #endif
 
   void reset_all() {
@@ -6546,6 +6555,12 @@ struct V8ArenaFastValueCache {
     required_object_fast_plans.fill(RequiredObjectFastPlanEntry{});
     fixed_vararg_sn_cache.fill(FixedVarargStringNameCacheEntry{});
     fixed_vararg_sn_count = 0;
+    for (auto &a : fixed_vararg_sn_args) {
+      a.v8_key.Reset();
+      a.sn_variant = Variant();
+    }
+    fixed_vararg_sn_arg_count = 0;
+    fixed_vararg_sn_arg_mru = 0;
     vararg_method_names.fill(VarargMethodNameEntry{});
     vararg_method_name_count = 0;
     direct_object_return_bindings.fill(DirectObjectReturnBindingSlot{});
@@ -20790,10 +20805,96 @@ _NO_INLINE_ void cache_v8_fixed_vararg_sn_binding_zq(
           : GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_VOID);
   if (raw_mb == nullptr) return;
   fv->fixed_vararg_sn_cache[fv->fixed_vararg_sn_count++] = {
-      direct_thunk, raw_mb, declaring_class_id, returns_int};
+      direct_thunk, raw_mb, declaring_class_id, 0u, returns_int};
 #else
   (void)args;
 #endif
+}
+
+_NO_INLINE_ void finish_v8_fixed_vararg_non_int_return_cold(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    v8::Isolate *isolate,
+    void *raw_ret_ptr,
+    uint32_t ret_type,
+    bool returns_int) noexcept {
+  if (returns_int) {
+    const int64_t int_result = int64_t(*reinterpret_cast<const Variant *>(raw_ret_ptr));
+    if (int_result >= int64_t(std::numeric_limits<int32_t>::min()) &&
+        int_result <= int64_t(std::numeric_limits<int32_t>::max())) {
+      args.GetReturnValue().Set(static_cast<int32_t>(int_result));
+    } else {
+      args.GetReturnValue().Set(v8::Number::New(isolate, double(int_result)));
+    }
+  }
+  if (ret_type != Variant::NIL && ret_type != Variant::BOOL &&
+      ret_type != Variant::INT && ret_type != Variant::FLOAT) {
+    gdextension_interface::variant_destroy(raw_ret_ptr);
+  }
+}
+
+_NO_INLINE_ bool dispatch_v8_fixed_vararg_sn_uncached_arg_cold(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    v8::Isolate *isolate,
+    const void *raw_mb,
+    GodotTSXEngineObjectV1 fast_engine_ptr,
+    GodotTSXTypedBindingRegistry *fast_registry,
+    const StringName *borrowed_sn,
+    bool returns_int) {
+  const Variant arg0_variant(*borrowed_sn);
+  const GDExtensionConstVariantPtr var_args[1] = { arg0_variant._native_ptr() };
+  Variant ret_variant;
+  GDExtensionCallError call_error{};
+  gdextension_interface::object_method_bind_call(
+      reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(raw_mb)),
+      fast_engine_ptr,
+      var_args,
+      1,
+      ret_variant._native_ptr(),
+      &call_error);
+  fast_registry->note_generated_method_dispatch();
+  if (returns_int) {
+    const int64_t int_result =
+        V8_LIKELY(ret_variant.get_type() == Variant::INT)
+            ? *VariantInternal::get_int(&ret_variant)
+            : int64_t(ret_variant);
+    if (V8_LIKELY(int_result >= int64_t(std::numeric_limits<int32_t>::min()) &&
+                  int_result <= int64_t(std::numeric_limits<int32_t>::max()))) {
+      args.GetReturnValue().Set(static_cast<int32_t>(int_result));
+    } else {
+      args.GetReturnValue().Set(v8::Number::New(isolate, double(int_result)));
+    }
+  }
+  return true;
+}
+
+_NO_INLINE_ const void *resolve_or_cache_v8_fixed_vararg_sn_arg_cold(
+    v8::Isolate *isolate,
+    V8TypedObjectArena *arena,
+    V8ArenaFastValueCache *fv,
+    v8::Local<v8::String> arg0_str,
+    const StringName **out_borrowed_sn) noexcept {
+  for (uint8_t i = 0; i < fv->fixed_vararg_sn_arg_count; ++i) {
+    if (fv->fixed_vararg_sn_args[i].v8_key == arg0_str) {
+      fv->fixed_vararg_sn_arg_mru = i;
+      return fv->fixed_vararg_sn_args[i].sn_variant._native_ptr();
+    }
+  }
+  const StringName *const borrowed_sn =
+      arena->borrow_cached_string_name_mru_fast(arg0_str);
+  if (borrowed_sn == nullptr) return nullptr;
+  if (fv->fixed_vararg_sn_arg_count < V8ArenaFastValueCache::kFixedVarargSnArgSlots) {
+    const uint8_t slot_idx = fv->fixed_vararg_sn_arg_count++;
+    auto &slot = fv->fixed_vararg_sn_args[slot_idx];
+    // borrow_cached_string_name_mru_fast succeeded via key == arg0_str against
+    // the bounded internalized StringName cache key, so storing arg0_str never
+    // retains a cons/sliced/external parent string.
+    slot.v8_key.Reset(isolate, arg0_str);
+    slot.sn_variant = Variant(*borrowed_sn);
+    fv->fixed_vararg_sn_arg_mru = slot_idx;
+    return slot.sn_variant._native_ptr();
+  }
+  *out_borrowed_sn = borrowed_sn;
+  return nullptr;
 }
 
 _NO_INLINE_ bool try_dispatch_v8_fixed_vararg_string_name_fast_zq(
@@ -20824,27 +20925,41 @@ _NO_INLINE_ bool try_dispatch_v8_fixed_vararg_string_name_fast_zq(
   if (V8_UNLIKELY(arena == nullptr)) return false;
   V8ArenaFastValueCache *const fv = get_or_create_v8_arena_fast_value_cache_inline(arena);
   if (V8_UNLIKELY(fv == nullptr || fv->fixed_vararg_sn_count == 0)) return false;
-  const void *raw_mb = nullptr;
-  const auto &e0 = fv->fixed_vararg_sn_cache[0];
+  V8ArenaFastValueCache::FixedVarargStringNameCacheEntry *matched_entry = nullptr;
+  auto &e0 = fv->fixed_vararg_sn_cache[0];
   if (V8_LIKELY(e0.direct_thunk == direct_thunk &&
                 e0.declaring_class_id == declaring_class_id &&
                 e0.returns_int == returns_int)) {
-    raw_mb = e0.raw_method_bind;
+    matched_entry = &e0;
   } else {
     for (uint8_t i = 1; i < fv->fixed_vararg_sn_count; ++i) {
-      const auto &e = fv->fixed_vararg_sn_cache[i];
+      auto &e = fv->fixed_vararg_sn_cache[i];
       if (e.direct_thunk == direct_thunk &&
           e.declaring_class_id == declaring_class_id &&
           e.returns_int == returns_int) {
-        raw_mb = e.raw_method_bind;
+        matched_entry = &e;
         break;
       }
     }
   }
-  if (V8_UNLIKELY(raw_mb == nullptr)) return false;
-  const StringName *const borrowed_sn =
-      arena->borrow_cached_string_name_mru_fast(arg0_val.As<v8::String>());
-  if (V8_UNLIKELY(borrowed_sn == nullptr)) return false;
+  if (V8_UNLIKELY(matched_entry == nullptr || matched_entry->raw_method_bind == nullptr)) {
+    return false;
+  }
+  const void *const raw_mb = matched_entry->raw_method_bind;
+
+  const v8::Local<v8::String> arg0_str = arg0_val.As<v8::String>();
+  const void *arg0_var_ptr = nullptr;
+  const StringName *uncached_borrowed_sn = nullptr;
+  if (V8_LIKELY(fv->fixed_vararg_sn_arg_count > 0 &&
+                fv->fixed_vararg_sn_args[fv->fixed_vararg_sn_arg_mru].v8_key == arg0_str)) {
+    arg0_var_ptr = fv->fixed_vararg_sn_args[fv->fixed_vararg_sn_arg_mru].sn_variant._native_ptr();
+  } else {
+    arg0_var_ptr = resolve_or_cache_v8_fixed_vararg_sn_arg_cold(
+        isolate, arena, fv, arg0_str, &uncached_borrowed_sn);
+    if (V8_UNLIKELY(arg0_var_ptr == nullptr && uncached_borrowed_sn == nullptr)) {
+      return false;
+    }
+  }
 
   V8TypedObjectRecord *fast_record = nullptr;
   GodotTSXEngineObjectV1 fast_engine_ptr = nullptr;
@@ -20863,7 +20978,8 @@ _NO_INLINE_ bool try_dispatch_v8_fixed_vararg_string_name_fast_zq(
           fast_generation))) {
     return false;
   }
-  if (V8_UNLIKELY(fast_class_id != declaring_class_id)) {
+  if (V8_UNLIKELY(fast_class_id != declaring_class_id &&
+                  fast_class_id != matched_entry->last_compat_class_id)) {
     const int compat = generated_godot_typed_class_compatibility_inline(
         fast_class_id, declaring_class_id);
     if (V8_UNLIKELY(compat == 0 ||
@@ -20872,30 +20988,44 @@ _NO_INLINE_ bool try_dispatch_v8_fixed_vararg_string_name_fast_zq(
                          fast_class_id, declaring_class_id)))) {
       return false;
     }
+    matched_entry->last_compat_class_id = fast_class_id;
   }
-  const Variant arg0_variant(*borrowed_sn);
-  const GDExtensionConstVariantPtr var_args[1] = { arg0_variant._native_ptr() };
-  Variant ret_variant;
+
+  if (V8_UNLIKELY(arg0_var_ptr == nullptr)) {
+    return dispatch_v8_fixed_vararg_sn_uncached_arg_cold(
+        args, isolate, raw_mb, fast_engine_ptr, fast_registry,
+        uncached_borrowed_sn, returns_int);
+  }
+
+  const GDExtensionConstVariantPtr var_args[1] = { arg0_var_ptr };
+  alignas(Variant) uint8_t raw_ret[sizeof(Variant)]{};
   GDExtensionCallError call_error{};
   gdextension_interface::object_method_bind_call(
       reinterpret_cast<GDExtensionMethodBindPtr>(const_cast<void *>(raw_mb)),
       fast_engine_ptr,
       var_args,
       1,
-      ret_variant._native_ptr(),
+      raw_ret,
       &call_error);
   fast_registry->note_generated_method_dispatch();
-  if (returns_int) {
-    const int64_t int_result =
-        V8_LIKELY(ret_variant.get_type() == Variant::INT)
-            ? *VariantInternal::get_int(&ret_variant)
-            : int64_t(ret_variant);
-    if (V8_LIKELY(int_result >= int64_t(std::numeric_limits<int32_t>::min()) &&
-                  int_result <= int64_t(std::numeric_limits<int32_t>::max()))) {
-      args.GetReturnValue().Set(static_cast<int32_t>(int_result));
-    } else {
-      args.GetReturnValue().Set(v8::Number::New(isolate, double(int_result)));
+  const uint32_t ret_type = *reinterpret_cast<const uint32_t *>(raw_ret);
+  if (V8_LIKELY(ret_type == Variant::INT)) {
+    if (returns_int) {
+      const int64_t int_result =
+          *VariantInternal::get_int(reinterpret_cast<const Variant *>(raw_ret));
+      if (V8_LIKELY(int_result >= int64_t(std::numeric_limits<int32_t>::min()) &&
+                    int_result <= int64_t(std::numeric_limits<int32_t>::max()))) {
+        args.GetReturnValue().Set(static_cast<int32_t>(int_result));
+      } else {
+        args.GetReturnValue().Set(v8::Number::New(isolate, double(int_result)));
+      }
     }
+  } else if (V8_UNLIKELY(returns_int ||
+                         (ret_type != Variant::NIL &&
+                          ret_type != Variant::BOOL &&
+                          ret_type != Variant::FLOAT))) {
+    finish_v8_fixed_vararg_non_int_return_cold(
+        args, isolate, raw_ret, ret_type, returns_int);
   }
   return true;
 }
