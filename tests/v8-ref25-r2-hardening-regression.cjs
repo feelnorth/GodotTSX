@@ -167,7 +167,7 @@ int main() {
 
   // Case 1B: Construct V8ArenaFastMutex on a different thread so the main
   // thread is NOT owner_tid and must execute the slow path; verify correctness
-  // both with 4 non-owner threads and with the creator thread + 3 others.
+  // with 4 non-owner threads (main + 3 workers) after the creator thread exits.
   constexpr uint64_t kOffConstructIters = 150000;
   {
     std::unique_ptr<V8ArenaFastMutex> foreign_mtx;

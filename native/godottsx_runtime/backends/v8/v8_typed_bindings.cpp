@@ -8009,11 +8009,12 @@ _FORCE_INLINE_ bool try_read_calibrated_v8_flat_slot_no_js(
     double *out_vals) noexcept {
   using A = v8::internal::Address;
   using I = v8::internal::Internals;
+  (void)isolate;
   if (sh.mode == 0 || sh.exemplar.IsEmpty()) {
     return false;
   }
-  const v8::Local<v8::Object> ex_local = sh.exemplar.Get(isolate);
-  const A ex = v8::internal::ValueHelper::ValueAsAddress(*ex_local);
+  const A ex = v8::internal::ValueHelper::ValueAsAddress(
+      v8::internal::ValueHelper::HandleAsValue(sh.exemplar));
   if (obj_map != I::ReadRawField<A>(ex, 0) ||
       I::ReadRawField<A>(obj, 8) != I::ReadRawField<A>(ex, 8) ||
       I::ReadRawField<A>(obj, 16) != I::ReadRawField<A>(ex, 16)) {
@@ -8089,11 +8090,12 @@ _FORCE_INLINE_ bool try_read_exact_calibrated_v8_flat_slot_no_js(
     double *out_vals) noexcept {
   using A = v8::internal::Address;
   using I = v8::internal::Internals;
+  (void)isolate;
   if (sh.tag_kind == 0 || sh.mode == 0 || sh.exemplar.IsEmpty()) {
     return false;
   }
-  const v8::Local<v8::Object> ex_local = sh.exemplar.Get(isolate);
-  const A ex = v8::internal::ValueHelper::ValueAsAddress(*ex_local);
+  const A ex = v8::internal::ValueHelper::ValueAsAddress(
+      v8::internal::ValueHelper::HandleAsValue(sh.exemplar));
   if (obj_map != I::ReadRawField<A>(ex, 0) ||
       I::ReadRawField<A>(obj, 8) != I::ReadRawField<A>(ex, 8) ||
       I::ReadRawField<A>(obj, 16) != I::ReadRawField<A>(ex, 16)) {

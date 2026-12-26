@@ -16,6 +16,7 @@ const assert = require("node:assert/strict");
 const cp = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
@@ -65,6 +66,184 @@ function verifyFastValueCacheDisposeSafetyInSource() {
     "ScopedClearFastValueCache must be constructed before early-return failure checks",
   );
   return { immortalHeapMap: true, clearsOnOwnerFailureExit: true };
+}
+
+function verifyZeroHandleExactFlatDecodeAndCloneBoxAliasing() {
+  const src = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+  for (const fnName of [
+    "try_read_calibrated_v8_flat_slot_no_js(",
+    "try_read_exact_calibrated_v8_flat_slot_no_js(",
+  ]) {
+    const start = src.indexOf(fnName);
+    assert.ok(start >= 0, `Missing ${fnName}`);
+    const open = src.indexOf("{", start);
+    let depth = 0;
+    let end = -1;
+    for (let i = open; i < src.length; i += 1) {
+      if (src[i] === "{") depth += 1;
+      else if (src[i] === "}" && --depth === 0) {
+        end = i + 1;
+        break;
+      }
+    }
+    assert.ok(end > open);
+    const body = src.slice(start, end);
+    assert.doesNotMatch(
+      body,
+      /\.Get\s*\(/u,
+      `${fnName} must not allocate Local handles via sh.exemplar.Get(isolate)`,
+    );
+    assert.match(
+      body,
+      /ValueHelper::HandleAsValue\s*\(\s*sh\.exemplar\s*\)/u,
+      `${fnName} must read exemplar address directly via ValueHelper::HandleAsValue`,
+    );
+  }
+
+  // Real V8 wee8.lib fixture:
+  // 1) Decode 10,000 Vector3 objects inside one HandleScope via ValueHelper::HandleAsValue(exemplar)
+  //    and assert v8::HandleScope::NumberOfHandles(iso) grows by 0.
+  // 2) Confirm V8 13.6 Object::Clone aliases MutableHeapNumber boxes on boxed double fields,
+  //    proving why mode==2 fast-clone must remain disabled.
+  const { resolveMsvcCompiler } = require("./helpers/msvc-fixture-environment.cjs");
+  const { compiler, env } = resolveMsvcCompiler();
+  const sdk = path.join(root, ".third_party_cache/puerts-backend-v8/v8_13.6.233.17");
+  const lib = path.join(sdk, "Lib/Win64/wee8.lib");
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-r3-flat-handles-"));
+  try {
+    const cpp = String.raw`
+#include <v8.h>
+#include <libplatform/libplatform.h>
+#include <cstdio>
+#include <memory>
+
+struct CalSlot {
+  v8::Global<v8::Object> exemplar;
+  uint8_t offsets[4]{};
+  uint8_t comp_count = 0;
+  uint8_t mode = 2;
+  uint8_t tag_offset = 0;
+  uint8_t tag_kind = 1;
+};
+
+static bool decode_zero_handle(const CalSlot &sh, v8::Local<v8::Value> value, double *out) noexcept {
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  if (sh.tag_kind == 0 || sh.mode != 2 || sh.exemplar.IsEmpty() || value.IsEmpty()) return false;
+  const A obj = v8::internal::ValueHelper::ValueAsAddress(*value);
+  if (!I::HasHeapObjectTag(obj)) return false;
+  const A ex = v8::internal::ValueHelper::ValueAsAddress(
+      v8::internal::ValueHelper::HandleAsValue(sh.exemplar));
+  if (I::ReadRawField<A>(obj, 0) != I::ReadRawField<A>(ex, 0) ||
+      I::ReadRawField<A>(obj, 8) != I::ReadRawField<A>(ex, 8) ||
+      I::ReadRawField<A>(obj, 16) != I::ReadRawField<A>(ex, 16)) return false;
+  if (I::ReadRawField<A>(obj, sh.tag_offset) != I::ReadRawField<A>(ex, sh.tag_offset)) return false;
+  const A ex_f0 = I::ReadRawField<A>(ex, sh.offsets[0]);
+  if (!I::HasHeapObjectTag(ex_f0)) return false;
+  const A hnum_map = I::ReadRawField<A>(ex_f0, 0);
+  for (uint8_t c = 0; c < sh.comp_count; ++c) {
+    const A raw = I::ReadRawField<A>(obj, sh.offsets[c]);
+    if (!I::HasHeapObjectTag(raw)) {
+      out[c] = static_cast<double>(I::SmiValue(raw));
+    } else if (I::ReadRawField<A>(raw, 0) == hnum_map) {
+      out[c] = I::ReadRawField<double>(raw, 8);
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
+int main(int argc, char **argv) {
+  v8::V8::InitializeICUDefaultLocation(argv[0]);
+  auto platform = v8::platform::NewDefaultPlatform();
+  v8::V8::InitializePlatform(platform.get());
+  v8::V8::Initialize();
+  auto alloc = std::unique_ptr<v8::ArrayBuffer::Allocator>(v8::ArrayBuffer::Allocator::NewDefaultAllocator());
+  v8::Isolate::CreateParams params;
+  params.array_buffer_allocator = alloc.get();
+  v8::Isolate *iso = v8::Isolate::New(params);
+  int rc = 0;
+  {
+    v8::Isolate::Scope is(iso);
+    v8::HandleScope hs(iso);
+    auto ctx = v8::Context::New(iso);
+    v8::Context::Scope cs(ctx);
+    const char *src =
+      "(function(){ function V3(x,y,z){ this.__godotType='Vector3'; this.x=x; this.y=y; this.z=z; } "
+      "const a = new V3(1.25, -2.5, 3.75); const b = new V3(9.5, -11.25, 13.125); "
+      "return { a, b }; })()";
+    auto pair = v8::Script::Compile(ctx, v8::String::NewFromUtf8(iso, src).ToLocalChecked())
+      .ToLocalChecked()->Run(ctx).ToLocalChecked().As<v8::Object>();
+    auto a = pair->Get(ctx, v8::String::NewFromUtf8Literal(iso, "a")).ToLocalChecked().As<v8::Object>();
+    auto b = pair->Get(ctx, v8::String::NewFromUtf8Literal(iso, "b")).ToLocalChecked().As<v8::Object>();
+
+    CalSlot sh;
+    sh.exemplar.Reset(iso, a);
+    sh.comp_count = 3;
+    sh.tag_offset = 24;
+    sh.offsets[0] = 32;
+    sh.offsets[1] = 40;
+    sh.offsets[2] = 48;
+
+    const int handles_before = v8::HandleScope::NumberOfHandles(iso);
+    double sum = 0.0;
+    for (int i = 0; i < 10000; ++i) {
+      double vals[4]{};
+      if (!decode_zero_handle(sh, b, vals)) { rc = 10; break; }
+      if (vals[0] != 9.5 || vals[1] != -11.25 || vals[2] != 13.125) { rc = 11; break; }
+      sum += vals[0];
+    }
+    const int handles_after = v8::HandleScope::NumberOfHandles(iso);
+    if (rc == 0 && handles_after != handles_before) {
+      std::fprintf(stderr, "Handle leak detected: before=%d after=%d\n", handles_before, handles_after);
+      rc = 12;
+    }
+
+    // Confirm Object::Clone aliases MutableHeapNumber box pointers on V8 13.6
+    auto cl = a->Clone(iso);
+    using A = v8::internal::Address;
+    using I = v8::internal::Internals;
+    const A box_a = I::ReadRawField<A>(v8::internal::ValueHelper::ValueAsAddress(*a), 32);
+    const A box_cl = I::ReadRawField<A>(v8::internal::ValueHelper::ValueAsAddress(*cl), 32);
+    const bool clone_aliases_box = (box_a == box_cl);
+    sh.exemplar.Reset();
+    if (rc == 0) {
+      std::printf("{\"passed\":true,\"iterations\":10000,\"handleDelta\":%d,\"cloneAliasesBox\":%s,\"sumCheck\":%.1f}\n",
+        handles_after - handles_before, clone_aliases_box ? "true" : "false", sum);
+    }
+  }
+  iso->Dispose();
+  v8::V8::Dispose();
+  v8::V8::DisposePlatform();
+  return rc;
+}
+`;
+    const cppPath = path.join(work, "flat_handles.cpp");
+    const exePath = path.join(work, "flat_handles.exe");
+    fs.writeFileSync(cppPath, cpp, "utf8");
+    const build = cp.spawnSync(
+      compiler,
+      [
+        "/nologo", "/MT", "/EHsc", "/O2", "/std:c++20", "/Zc:__cplusplus", "/utf-8",
+        "/DBUILDING_V8_SHARED", "/DPLATFORM_WINDOWS", "/DNOMINMAX", "/D_ITERATOR_DEBUG_LEVEL=0",
+        `/I${path.join(sdk, "Inc")}`, cppPath,
+        `/Fo:${path.join(work, "flat_handles.obj")}`, `/Fe:${exePath}`,
+        "/link", "/INCREMENTAL:NO", lib, "winmm.lib", "dbghelp.lib", "shlwapi.lib",
+      ],
+      { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 90000 },
+    );
+    assert.equal(build.status, 0, `flat_handles compile failed:\n${build.stdout}\n${build.stderr}`);
+    const run = cp.spawnSync(exePath, [], { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(run.status, 0, `flat_handles failed (rc=${run.status}):\n${run.stdout}\n${run.stderr}`);
+    const parsed = JSON.parse(run.stdout.trim());
+    assert.equal(parsed.passed, true);
+    assert.equal(parsed.handleDelta, 0);
+    assert.equal(parsed.cloneAliasesBox, true);
+    return parsed;
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
 }
 
 function runReleaseSpeedGodotBehavior(extraEnv = {}, mode = "release-behavior") {
@@ -552,6 +731,7 @@ function assertCalibrationForcedFailed(cal) {
 function main() {
   const identityMruSource = verifyIdentityMruUnifiedInSource();
   const fastValueCacheDisposeSource = verifyFastValueCacheDisposeSafetyInSource();
+  const zeroHandleExactDecode = verifyZeroHandleExactFlatDecodeAndCloneBoxAliasing();
   const releaseBehavior = runReleaseSpeedGodotBehavior({}, "release-normal");
   let forcedFailureFallback = { skipped: true, reason: releaseBehavior.reason || "dll-unavailable" };
   if (!releaseBehavior.skipped) {
@@ -568,6 +748,7 @@ function main() {
     timingCollected: false,
     identityMruSource,
     fastValueCacheDisposeSource,
+    zeroHandleExactDecode,
     releaseBehavior,
     forcedFailureFallback,
   }));
