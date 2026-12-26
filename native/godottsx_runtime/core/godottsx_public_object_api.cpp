@@ -159,6 +159,28 @@ public:
     return fetch_sub_off_thread(delta, order);
   }
 
+  _FORCE_INLINE_ void add_void(uint64_t delta, std::memory_order order) noexcept {
+    if (current_os_thread_id() == owner_tid_) {
+      const int64_t cur_owner = owner_count_.load(std::memory_order_relaxed);
+      owner_count_.store(
+          cur_owner + static_cast<int64_t>(delta),
+          std::memory_order_release);
+      return;
+    }
+    (void)fetch_add_off_thread(delta, order);
+  }
+
+  _FORCE_INLINE_ void sub_void(uint64_t delta, std::memory_order order) noexcept {
+    if (current_os_thread_id() == owner_tid_) {
+      const int64_t cur_owner = owner_count_.load(std::memory_order_relaxed);
+      owner_count_.store(
+          cur_owner - static_cast<int64_t>(delta),
+          std::memory_order_release);
+      return;
+    }
+    (void)fetch_sub_off_thread(delta, order);
+  }
+
   uint64_t load(std::memory_order order) const noexcept {
     const int64_t total =
         owner_count_.load(order) + other_count_.load(order);
@@ -271,7 +293,11 @@ void notify_free(
   if (session == nullptr || session->magic != OBJECT_HOST_SESSION_MAGIC) {
     return;
   }
+#if GODOTTSX_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+  session->callbacks_in_flight.add_void(1, std::memory_order_acq_rel);
+#else
   session->callbacks_in_flight.fetch_add(1, std::memory_order_acq_rel);
+#endif
   const uint64_t previous_live =
       session->live_bindings.fetch_sub(1, std::memory_order_acq_rel);
   if (previous_live == 0) std::terminate();
@@ -288,7 +314,11 @@ void notify_free(
         binding,
         instance);
   }
+#if GODOTTSX_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+  session->callbacks_in_flight.sub_void(1, std::memory_order_acq_rel);
+#else
   session->callbacks_in_flight.fetch_sub(1, std::memory_order_acq_rel);
+#endif
 }
 
 GDExtensionBool notify_reference(
@@ -424,7 +454,7 @@ std::vector<std::unique_ptr<PublicBindingPoolPage>> binding_pool_pages;
 PublicBinding *binding_free_head = nullptr;
 PublicBinding *main_thread_binding_free_head = nullptr;
 
-PublicBinding *allocate_public_binding(void *object) {
+_FORCE_INLINE_ PublicBinding *allocate_public_binding(void *object) {
   PublicBinding *binding = nullptr;
   if (is_main_thread()) {
     if (main_thread_binding_free_head == nullptr) {
@@ -474,7 +504,7 @@ PublicBinding *allocate_public_binding(void *object) {
   return binding;
 }
 
-void recycle_public_binding(PublicBinding *binding) {
+_FORCE_INLINE_ void recycle_public_binding(PublicBinding *binding) {
   binding->object = nullptr;
   binding->cpp_callbacks = {};
   binding->cached_object_id.store(0, std::memory_order_relaxed);
@@ -534,7 +564,7 @@ inline const MainThreadBindingCacheSlot *lookup_main_thread_binding_cache(
   return nullptr;
 }
 
-inline void store_main_thread_binding_cache(
+_FORCE_INLINE_ void store_main_thread_binding_cache(
     size_t set_idx,
     const MainThreadBindingCacheSlot &val) noexcept {
   MainThreadBindingCacheSlot &w0 = g_main_thread_binding_cache[set_idx][0];
@@ -626,7 +656,7 @@ inline void store_main_thread_sdk_wrapper_cache(
   g_main_thread_sdk_wrapper_cache_hand[set_idx] = static_cast<uint8_t>(way ^ 1u);
 }
 
-inline void evict_main_thread_binding_cache(
+_FORCE_INLINE_ void evict_main_thread_binding_cache(
     const EngineObjectHostSession *session, const void *object) noexcept {
   const size_t set_idx = main_thread_binding_cache_index(session, object);
   MainThreadBindingCacheSlot &w0 = g_main_thread_binding_cache[set_idx][0];
