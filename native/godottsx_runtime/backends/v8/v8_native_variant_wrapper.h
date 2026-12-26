@@ -75,5 +75,12 @@ Dictionary prepare_v8_native_variant_teardown_fixture(
     int wrapper_count);
 #endif
 
+#if !GODOTTSX_SHIPPING
+void get_v8_external_layout_calibration_for_diagnostics(
+    int &out_state,
+    int &out_instance_type,
+    int &out_value_offset) noexcept;
+#endif
+
 } // namespace godot
 #endif

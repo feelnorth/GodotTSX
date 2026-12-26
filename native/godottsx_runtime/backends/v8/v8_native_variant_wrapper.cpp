@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <new>
 #include <string>
@@ -47,6 +48,13 @@ _NO_INLINE_ void ensure_fast_nv_wrapper_layout_verified(
       expected_slot1_ext_value == nullptr) {
     return;
   }
+#if !GODOTTSX_SHIPPING
+  if (const char *force_fail = std::getenv("JSB_TEST_FORCE_V8_CALIBRATION_FAIL");
+      force_fail != nullptr && force_fail[0] == '1' && force_fail[1] == '\0') {
+    g_fast_nv_wrapper_layout_state.store(-1, std::memory_order_release);
+    return;
+  }
+#endif
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   if (context.IsEmpty()) return;
   using A = v8::internal::Address;
@@ -2336,6 +2344,23 @@ Dictionary run_v8_native_variant_lifetime_self_test(
       active_packed_gc_direct_recycle &&
       teardown_wrappers_created;
   return report;
+}
+#endif
+
+#if !GODOTTSX_SHIPPING
+void get_v8_external_layout_calibration_for_diagnostics(
+    int &out_state,
+    int &out_instance_type,
+    int &out_value_offset) noexcept {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  out_state = g_fast_nv_wrapper_layout_state.load(std::memory_order_acquire);
+  out_instance_type = g_fast_nv_external_instance_type.load(std::memory_order_acquire);
+  out_value_offset = g_fast_nv_external_value_offset.load(std::memory_order_acquire);
+#else
+  out_state = 0;
+  out_instance_type = -1;
+  out_value_offset = -1;
+#endif
 }
 #endif
 

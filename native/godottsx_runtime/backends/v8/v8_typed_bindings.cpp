@@ -24,6 +24,7 @@
 #include "../../core/godottsx_fast_singleton_ptrcall.h"
 #include <godot_cpp/core/gdextension_interface_loader.hpp>
 #include <optional>
+#include <cstdlib>
 #include <type_traits>
 #endif
 #include "../../core/godottsx_call_local_array.h"
@@ -8190,28 +8191,6 @@ _FORCE_INLINE_ v8::MaybeLocal<v8::Object> try_clone_calibrated_v8_flat_no_js(
     }
     return cloned;
   }
-  if (sh.can_fast_clone == 2 && sh.mode == 2) {
-    const A ex_f0 = I::ReadRawField<A>(ex_addr, sh.offsets[0]);
-    if (V8_UNLIKELY(!I::HasHeapObjectTag(ex_f0))) {
-      return v8::MaybeLocal<v8::Object>();
-    }
-    const A hnum_map = I::ReadRawField<A>(ex_f0, 0);
-    const double vals[4] = { c0, c1, c2, c3 };
-    A cl_fields[4]{};
-    for (uint8_t c = 0; c < sh.comp_count; ++c) {
-      const A ex_f = I::ReadRawField<A>(ex_addr, sh.offsets[c]);
-      const A cl_f = I::ReadRawField<A>(cl_addr, sh.offsets[c]);
-      if (V8_UNLIKELY(!I::HasHeapObjectTag(cl_f) || cl_f == ex_f ||
-                      I::ReadRawField<A>(cl_f, 0) != hnum_map)) {
-        return v8::MaybeLocal<v8::Object>();
-      }
-      cl_fields[c] = cl_f;
-    }
-    for (uint8_t c = 0; c < sh.comp_count; ++c) {
-      *reinterpret_cast<double *>(cl_fields[c] - v8::internal::kHeapObjectTag + 8) = vals[c];
-    }
-    return cloned;
-  }
   return v8::MaybeLocal<v8::Object>();
 }
 
@@ -8240,6 +8219,12 @@ _NO_INLINE_ void ensure_calibrated_v8_flat_shapes(
     return;
   }
   fv->cal_attempted_mask |= bit;
+#if !GODOTTSX_SHIPPING
+  if (const char *force_fail = std::getenv("JSB_TEST_FORCE_V8_CALIBRATION_FAIL");
+      force_fail != nullptr && force_fail[0] == '1' && force_fail[1] == '\0') {
+    return;
+  }
+#endif
   if (isolate->HasPendingException()) {
     return;
   }
@@ -8418,70 +8403,11 @@ _NO_INLINE_ void ensure_calibrated_v8_flat_shapes(
             sh0.can_fast_clone = 1;
           }
         }
-      } else if (!test_cl.IsEmpty() && sh0.mode == 2) {
-        v8::Local<v8::Object> test_cl2 = ex_obj->Clone(isolate);
-        if (!test_cl2.IsEmpty()) {
-          const A ex_addr = v8::internal::ValueHelper::ValueAsAddress(*ex_obj);
-          const A cl_addr = v8::internal::ValueHelper::ValueAsAddress(*test_cl);
-          const A cl2_addr = v8::internal::ValueHelper::ValueAsAddress(*test_cl2);
-          const A ex_f0 = I::ReadRawField<A>(ex_addr, sh0.offsets[0]);
-          if (I::HasHeapObjectTag(ex_f0) &&
-              I::HasHeapObjectTag(cl_addr) &&
-              I::HasHeapObjectTag(cl2_addr) &&
-              I::ReadRawField<A>(cl_addr, 0) == I::ReadRawField<A>(ex_addr, 0) &&
-              I::ReadRawField<A>(cl_addr, 8) == I::ReadRawField<A>(ex_addr, 8) &&
-              I::ReadRawField<A>(cl_addr, 16) == I::ReadRawField<A>(ex_addr, 16) &&
-              I::ReadRawField<A>(cl2_addr, 0) == I::ReadRawField<A>(ex_addr, 0)) {
-            const A hnum_map = I::ReadRawField<A>(ex_f0, 0);
-            A cl1_fields[4]{};
-            A cl2_fields[4]{};
-            bool distinct_boxes = true;
-            for (uint8_t c = 0; c < comp_count; ++c) {
-              const A ef = I::ReadRawField<A>(ex_addr, sh0.offsets[c]);
-              const A f1 = I::ReadRawField<A>(cl_addr, sh0.offsets[c]);
-              const A f2 = I::ReadRawField<A>(cl2_addr, sh0.offsets[c]);
-              if (!I::HasHeapObjectTag(ef) || !I::HasHeapObjectTag(f1) || !I::HasHeapObjectTag(f2) ||
-                  I::ReadRawField<A>(f1, 0) != hnum_map ||
-                  I::ReadRawField<A>(f2, 0) != hnum_map ||
-                  f1 == ef || f2 == ef || f1 == f2) {
-                distinct_boxes = false;
-                break;
-              }
-              for (uint8_t k = 0; k < c; ++k) {
-                if (f1 == cl1_fields[k] || f2 == cl2_fields[k] || f1 == cl2_fields[k]) {
-                  distinct_boxes = false;
-                  break;
-                }
-              }
-              if (!distinct_boxes) break;
-              cl1_fields[c] = f1;
-              cl2_fields[c] = f2;
-            }
-            if (distinct_boxes) {
-              for (uint8_t c = 0; c < comp_count; ++c) {
-                *reinterpret_cast<double *>(cl1_fields[c] - v8::internal::kHeapObjectTag + 8) = tv[c];
-              }
-              bool verified = test_cl->GetPrototype()->StrictEquals(ex_obj->GetPrototype());
-              for (uint8_t c = 0; verified && c < comp_count; ++c) {
-                v8::Local<v8::Value> cv1, ev1, cv2;
-                verified = test_cl->Get(context, prop_names[c]).ToLocal(&cv1) &&
-                    cv1->IsNumber() && cv1.As<v8::Number>()->Value() == tv[c] &&
-                    ex_obj->Get(context, prop_names[c]).ToLocal(&ev1) &&
-                    ev1->IsNumber() && ev1.As<v8::Number>()->Value() == v1[c] &&
-                    test_cl2->Get(context, prop_names[c]).ToLocal(&cv2) &&
-                    cv2->IsNumber() && cv2.As<v8::Number>()->Value() == v1[c];
-              }
-              v8::Local<v8::Value> tag_v;
-              if (verified &&
-                  test_cl->Get(context, cached_v8_name_godot_type(isolate)).ToLocal(&tag_v) &&
-                  tag_v->StrictEquals(cached_v8_type_name(isolate, type_slot, type_str)) &&
-                  !tc.HasCaught()) {
-                sh0.can_fast_clone = 2;
-              }
-            }
-          }
-        }
       }
+      // Note: On V8 13.6 boxed double builds (sh0.mode == 2), v8::Object::Clone(isolate)
+      // shallow-copies MutableHeapNumber box pointers (aliasing exemplar and clones).
+      // Keep sh0.can_fast_clone == 0 for mode == 2 so flat returns always allocate
+      // independent HeapNumbers via the warmed JS constructor helper.
     }
   }
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
@@ -8543,6 +8469,12 @@ _NO_INLINE_ void try_learn_calibrated_v8_flat_shape_from_object(
     return;
   }
   fv->cal_learn_attempts[size_t(kind)] += 1;
+#if !GODOTTSX_SHIPPING
+  if (const char *force_fail = std::getenv("JSB_TEST_FORCE_V8_CALIBRATION_FAIL");
+      force_fail != nullptr && force_fail[0] == '1' && force_fail[1] == '\0') {
+    return;
+  }
+#endif
   int free_slot = -1;
   for (int s = 1; s < 4; ++s) {
     if (fv->cal_shapes[size_t(kind)][size_t(s)].mode == 0) {
@@ -26263,6 +26195,86 @@ bool godottsx_v8_fast_api_object_layout_and_hnum_type(int &out_hnum_type) noexce
   if (ht < 0) return false;
   out_hnum_type = ht;
   return true;
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+#endif
+
+#if defined(GODOTTSX_WITH_V8) && !GODOTTSX_SHIPPING
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
+Dictionary get_v8_calibration_diagnostics(V8TypedObjectArena *arena) {
+  Dictionary report;
+  int ext_state = 0;
+  int ext_type = -1;
+  int ext_off = -1;
+  get_v8_external_layout_calibration_for_diagnostics(ext_state, ext_type, ext_off);
+  report["externalLayoutState"] = ext_state;
+  report["externalInstanceType"] = ext_type;
+  report["externalValueOffset"] = ext_off;
+
+  int str_state = 0;
+  int cons_tag = -1;
+  int seq_tag = -1;
+  int not_int_mask = 0;
+  get_v8_string_shape_calibration_for_diagnostics(
+      str_state, cons_tag, seq_tag, not_int_mask);
+  report["stringShapeState"] = str_state;
+  report["consRepTag"] = cons_tag;
+  report["seqRepTag"] = seq_tag;
+  report["notInternalizedMask"] = not_int_mask;
+
+  Dictionary flat_shapes;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const V8ArenaFastValueCache *fv = nullptr;
+  if (arena != nullptr) {
+    std::lock_guard<std::mutex> lock(g_v8_arena_fast_value_mutex);
+    const auto &caches = v8_arena_fast_value_caches_map();
+    auto it = caches.find(arena);
+    if (it != caches.end() && it->second != nullptr) {
+      fv = it->second.get();
+    }
+    struct FlatEntrySpec {
+      const char *name;
+      size_t idx;
+    };
+    static constexpr FlatEntrySpec kSpecs[] = {
+        {"Vector2", 2},
+        {"Vector3", 3},
+        {"Vector4", 4},
+        {"Color", 5},
+    };
+    for (const auto &spec : kSpecs) {
+      Dictionary entry;
+      if (fv != nullptr) {
+        const auto &sh0 = fv->cal_shapes[spec.idx][0];
+        const auto &sh1 = fv->cal_shapes[spec.idx][1];
+        entry["slot0Mode"] = int(sh0.mode);
+        entry["slot0CanFastClone"] = int(sh0.can_fast_clone);
+        entry["slot0TagKind"] = int(sh0.tag_kind);
+        entry["slot0TagOffset"] = int(sh0.tag_offset);
+        entry["slot1Mode"] = int(sh1.mode);
+        entry["slot1TagKind"] = int(sh1.tag_kind);
+        entry["slot1TagOffset"] = int(sh1.tag_offset);
+      } else {
+        entry["slot0Mode"] = 0;
+        entry["slot0CanFastClone"] = 0;
+        entry["slot0TagKind"] = 0;
+        entry["slot0TagOffset"] = 0;
+        entry["slot1Mode"] = 0;
+        entry["slot1TagKind"] = 0;
+        entry["slot1TagOffset"] = 0;
+      }
+      flat_shapes[spec.name] = entry;
+    }
+  }
+#else
+  (void)arena;
+#endif
+  report["flatShapes"] = flat_shapes;
+  return report;
 }
 #if defined(_MSC_VER)
 #pragma code_seg(pop)

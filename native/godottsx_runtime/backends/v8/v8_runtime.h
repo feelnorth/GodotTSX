@@ -29,6 +29,9 @@ struct V8NativeVariantWrapperState;
 class V8TypedObjectArena;
 
 Dictionary shutdown_v8_runtime_platform();
+#if defined(GODOTTSX_WITH_V8) && !GODOTTSX_SHIPPING
+Dictionary get_v8_calibration_diagnostics(V8TypedObjectArena *arena);
+#endif
 
 class V8Runtime : public NativeJsRuntimeBackend {
 public:
@@ -67,6 +70,7 @@ public:
   void clear_compact_lifecycle_cache() noexcept;
   void forget_compact_lifecycle_handle(const String &handle) noexcept;
   bool is_debug_hook_enabled() const noexcept { return debug_hook_enabled; }
+  V8TypedObjectArena *get_typed_object_arena() const noexcept { return typed_object_arena; }
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
   Dictionary call_native_destroy_function(const String &handle, ScriptInstanceReceipt *receipt = nullptr);
   void capture_native_destroy_dispatch();

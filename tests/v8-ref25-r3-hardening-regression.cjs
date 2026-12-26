@@ -121,10 +121,23 @@ function runReleaseSpeedGodotBehavior(extraEnv = {}, mode = "release-behavior") 
     write(
       path.join(project, "bundle/entry.js"),
       `"use strict";
-const { createGlobalTypedBindingBridge } = require("./godottsx/godot-typed-api.js");
+const { createGlobalTypedBindingBridge, Vector2, Vector3, Vector4, Color } = require("./godottsx/godot-typed-api.js");
 const { setGodotRuntimeBridge } = require("./godottsx/godot-runtime-context.js");
 const { Node3D } = require("./godottsx/generated/godot.typed.generated.js");
-const { GodotArray, GodotDictionary, PackedStringArray } = require("./godottsx/godot-native-containers.js");
+const {
+  GodotArray,
+  GodotDictionary,
+  PackedByteArray,
+  PackedInt32Array,
+  PackedInt64Array,
+  PackedFloat32Array,
+  PackedFloat64Array,
+  PackedStringArray,
+  PackedVector2Array,
+  PackedVector3Array,
+  PackedVector4Array,
+  PackedColorArray,
+} = require("./godottsx/godot-native-containers.js");
 
 function runIdentityMruReuseChecks() {
   const parent = new Node3D();
@@ -304,12 +317,102 @@ function runNonInternalizedStringChecks() {
   return { exactCases: exactRoundtripCases.length, fallbackCases: 3, churnCount: 600 };
 }
 
+function runVectorColorAndPackedCalibrationChecks() {
+  const pb = new PackedByteArray();
+  const pi32 = new PackedInt32Array();
+  const pi64 = new PackedInt64Array();
+  const pf32 = new PackedFloat32Array();
+  const pf64 = new PackedFloat64Array();
+  const pv2 = new PackedVector2Array();
+  const pv3 = new PackedVector3Array();
+  const pv4 = new PackedVector4Array();
+  const pcol = new PackedColorArray();
+  const node = new Node3D();
+  try {
+    pb.push(200);
+    if (pb.get(0) !== 200) throw new Error("PackedByteArray mismatch");
+    pb.set(0, 42);
+    if (pb.get(0) !== 42) throw new Error("PackedByteArray set mismatch");
+
+    pi32.push(-123456);
+    if (pi32.get(0) !== -123456) throw new Error("PackedInt32Array mismatch");
+    pi64.push(9007199254740993n);
+    if (pi64.get(0) !== 9007199254740993n) throw new Error("PackedInt64Array mismatch");
+    pf32.push(3.5);
+    if (pf32.get(0) !== 3.5) throw new Error("PackedFloat32Array mismatch");
+    pf64.push(-12.75);
+    if (pf64.get(0) !== -12.75) throw new Error("PackedFloat64Array mismatch");
+
+    // Vector2 / Vector3 / Vector4 / Color push + get (triggers mode==2 + can_fast_clone==2 + tag calibration)
+    pv2.push(new Vector2(1.5, -2.5));
+    const rv2a = pv2.get(0);
+    const rv2b = pv2.get(0);
+    rv2a.x = 999.0; // Mutating clone A must never corrupt clone B or exemplar
+    if (rv2b.x !== 1.5 || rv2b.y !== -2.5) throw new Error("Vector2 clone isolation failed");
+    pv2.set(0, new Vector2(7, 8));
+    const rv2c = pv2.get(0);
+    if (rv2c.x !== 7 || rv2c.y !== 8) throw new Error("Vector2 smi roundtrip failed");
+
+    pv3.push(new Vector3(1.25, -2.5, 3.75));
+    const rv3a = pv3.get(0);
+    const rv3b = pv3.get(0);
+    rv3a.z = -888.0;
+    if (rv3b.x !== 1.25 || rv3b.y !== -2.5 || rv3b.z !== 3.75) throw new Error("Vector3 clone isolation failed");
+    node.position = new Vector3(10, 20, 30);
+    const pos = node.position;
+    if (pos.x !== 10 || pos.y !== 20 || pos.z !== 30) throw new Error("Node3D.position smi roundtrip failed");
+    node.position = new Vector3(1.5, -2.25, 4.75);
+    const pos2 = node.position;
+    if (pos2.x !== 1.5 || pos2.y !== -2.25 || pos2.z !== 4.75) throw new Error("Node3D.position double roundtrip failed");
+
+    // Tampered __godotType must be rejected on exact typed property setter
+    const tampered = new Vector3(1, 2, 3);
+    tampered.__godotType = "Vector4";
+    let tamperedThrew = false;
+    try {
+      pv3.set(0, tampered);
+    } catch (_err) {
+      tamperedThrew = true;
+    }
+    if (!tamperedThrew) throw new Error("Tampered __godotType Vector3 must be rejected");
+
+    pv4.push(new Vector4(1.5, 2.5, 3.5, 4.5));
+    const rv4a = pv4.get(0);
+    const rv4b = pv4.get(0);
+    rv4a.w = -77.0;
+    if (rv4b.x !== 1.5 || rv4b.y !== 2.5 || rv4b.z !== 3.5 || rv4b.w !== 4.5) {
+      throw new Error("Vector4 clone isolation failed");
+    }
+
+    pcol.push(new Color(0.25, 0.5, 0.75, 1.0));
+    const rca = pcol.get(0);
+    const rcb = pcol.get(0);
+    rca.r = 0.0;
+    if (rcb.r !== 0.25 || rcb.g !== 0.5 || rcb.b !== 0.75 || rcb.a !== 1.0) {
+      throw new Error("Color clone isolation failed");
+    }
+  } finally {
+    pb.dispose();
+    pi32.dispose();
+    pi64.dispose();
+    pf32.dispose();
+    pf64.dispose();
+    pv2.dispose();
+    pv3.dispose();
+    pv4.dispose();
+    pcol.dispose();
+    node.free();
+  }
+  return { packedChecked: 9, flatCloneIsolationChecked: 4, tamperedTagRejected: true };
+}
+
 globalThis.__r3HardenHealth = () => {
   const bridge = createGlobalTypedBindingBridge(globalThis);
   setGodotRuntimeBridge(bridge);
   const mru = runIdentityMruReuseChecks();
   const strings = runNonInternalizedStringChecks();
-  return { ok: true, mru, strings };
+  const flatAndPacked = runVectorColorAndPackedCalibrationChecks();
+  return { ok: true, mru, strings, flatAndPacked };
 };
 `,
     );
@@ -391,35 +494,82 @@ func _run() -> void:
     assert.equal(parsed.healthCheck.mru.ringCycleChecks, 64);
     assert.equal(parsed.healthCheck.strings.exactCases, 12);
     assert.equal(parsed.healthCheck.strings.churnCount, 600);
+    assert.equal(parsed.healthCheck.flatAndPacked.packedChecked, 9);
+    assert.equal(parsed.healthCheck.flatAndPacked.flatCloneIsolationChecked, 4);
+    assert.equal(parsed.healthCheck.flatAndPacked.tamperedTagRejected, true);
     return {
       passed: true,
       dllSha256: hashFile(art.artifactPath),
       mru: parsed.healthCheck.mru,
       strings: parsed.healthCheck.strings,
-      health: parsed.health,
+      flatAndPacked: parsed.healthCheck.flatAndPacked,
+      v8Calibration: parsed.health?.v8Calibration || null,
     };
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
   }
 }
 
+function assertCalibrationSucceeded(cal) {
+  assert.ok(cal && typeof cal === "object", "Published speed DLL must expose v8Calibration in get_runtime_health()");
+  assert.equal(cal.externalLayoutState, 1, `External layout calibration failed: ${JSON.stringify(cal)}`);
+  assert.ok(cal.externalInstanceType > 0, `externalInstanceType must be calibrated > 0: ${JSON.stringify(cal)}`);
+  assert.ok(cal.externalValueOffset > 0, `externalValueOffset must be calibrated > 0: ${JSON.stringify(cal)}`);
+  assert.equal(cal.stringShapeState, 1, `String shape calibration failed: ${JSON.stringify(cal)}`);
+  assert.ok(cal.notInternalizedMask > 0, `notInternalizedMask must be calibrated > 0: ${JSON.stringify(cal)}`);
+  assert.ok(cal.flatShapes && typeof cal.flatShapes === "object", `Missing flatShapes: ${JSON.stringify(cal)}`);
+  for (const name of ["Vector2", "Vector3", "Vector4", "Color"]) {
+    const entry = cal.flatShapes[name];
+    assert.ok(entry, `Missing flatShapes.${name}`);
+    assert.equal(entry.slot0Mode, 2, `${name}.slot0Mode must be 2, got ${JSON.stringify(entry)}`);
+    assert.equal(entry.slot0TagKind, 1, `${name}.slot0TagKind must be 1, got ${JSON.stringify(entry)}`);
+    assert.ok(entry.slot0TagOffset > 0, `${name}.slot0TagOffset must be > 0, got ${JSON.stringify(entry)}`);
+    assert.equal(entry.slot1Mode, 2, `${name}.slot1Mode must be 2, got ${JSON.stringify(entry)}`);
+    assert.equal(entry.slot1TagKind, 1, `${name}.slot1TagKind must be 1, got ${JSON.stringify(entry)}`);
+    assert.ok(entry.slot1TagOffset > 0, `${name}.slot1TagOffset must be > 0, got ${JSON.stringify(entry)}`);
+    // On V8 13.6 boxed double builds, v8::Object::Clone shallow-copies MutableHeapNumber boxes;
+    // verify fast-clone stays disabled (0) for mode==2 so clones never alias exemplar boxes.
+    assert.equal(entry.slot0CanFastClone, 0, `${name}.slot0CanFastClone must remain 0 on boxed mode==2, got ${JSON.stringify(entry)}`);
+  }
+}
+
+function assertCalibrationForcedFailed(cal) {
+  assert.ok(cal && typeof cal === "object", "Missing v8Calibration on forced failure run");
+  assert.equal(cal.externalLayoutState, -1, `Expected forced externalLayoutState=-1: ${JSON.stringify(cal)}`);
+  assert.equal(cal.externalInstanceType, -1, `Expected forced externalInstanceType=-1: ${JSON.stringify(cal)}`);
+  assert.equal(cal.externalValueOffset, -1, `Expected forced externalValueOffset=-1: ${JSON.stringify(cal)}`);
+  assert.equal(cal.stringShapeState, -1, `Expected forced stringShapeState=-1: ${JSON.stringify(cal)}`);
+  assert.equal(cal.notInternalizedMask, 0, `Expected forced notInternalizedMask=0: ${JSON.stringify(cal)}`);
+  for (const name of ["Vector2", "Vector3", "Vector4", "Color"]) {
+    const entry = cal.flatShapes[name];
+    assert.ok(entry, `Missing flatShapes.${name} in forced failure run`);
+    assert.equal(entry.slot0Mode, 0, `${name}.slot0Mode must be 0 when calibration forced to fail`);
+    assert.equal(entry.slot0CanFastClone, 0, `${name}.slot0CanFastClone must be 0 when calibration forced to fail`);
+    assert.equal(entry.slot1Mode, 0, `${name}.slot1Mode must be 0 when calibration forced to fail`);
+  }
+}
+
 function main() {
   const identityMruSource = verifyIdentityMruUnifiedInSource();
   const fastValueCacheDisposeSource = verifyFastValueCacheDisposeSafetyInSource();
-  const releaseBehavior = runReleaseSpeedGodotBehavior();
+  const releaseBehavior = runReleaseSpeedGodotBehavior({}, "release-normal");
+  let forcedFailureFallback = { skipped: true, reason: releaseBehavior.reason || "dll-unavailable" };
+  if (!releaseBehavior.skipped) {
+    assertCalibrationSucceeded(releaseBehavior.v8Calibration);
+    forcedFailureFallback = runReleaseSpeedGodotBehavior(
+      { JSB_TEST_FORCE_V8_CALIBRATION_FAIL: "1" },
+      "forced-cal-fail",
+    );
+    assert.equal(forcedFailureFallback.passed, true);
+    assertCalibrationForcedFailed(forcedFailureFallback.v8Calibration);
+  }
   console.log(JSON.stringify({
     passed: true,
     timingCollected: false,
     identityMruSource,
     fastValueCacheDisposeSource,
-    releaseBehavior: releaseBehavior.skipped
-      ? releaseBehavior
-      : {
-          passed: releaseBehavior.passed,
-          dllSha256: releaseBehavior.dllSha256,
-          mru: releaseBehavior.mru,
-          strings: releaseBehavior.strings,
-        },
+    releaseBehavior,
+    forcedFailureFallback,
   }));
 }
 

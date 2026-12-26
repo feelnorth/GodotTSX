@@ -9,6 +9,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <vector>
@@ -123,6 +124,13 @@ _NO_INLINE_ void calibrate_v8_string_shape_once(v8::Isolate *isolate) noexcept {
       isolate == nullptr) {
     return;
   }
+#if !GODOTTSX_SHIPPING
+  if (const char *force_fail = std::getenv("JSB_TEST_FORCE_V8_CALIBRATION_FAIL");
+      force_fail != nullptr && force_fail[0] == '1' && force_fail[1] == '\0') {
+    g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
+    return;
+  }
+#endif
   using A = v8::internal::Address;
   using I = v8::internal::Internals;
   constexpr int kRepMask = 0x07;
@@ -450,6 +458,26 @@ v8::Local<v8::String> make_v8_string(
       v8::NewStringType::kNormal,
       static_cast<int>(target_length)).ToLocalChecked();
 }
+
+#if !GODOTTSX_SHIPPING
+void get_v8_string_shape_calibration_for_diagnostics(
+    int &out_state,
+    int &out_cons_rep_tag,
+    int &out_seq_rep_tag,
+    int &out_not_internalized_mask) noexcept {
+#if GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  out_state = g_v8_string_shape_cal.state.load(std::memory_order_acquire);
+  out_cons_rep_tag = g_v8_string_shape_cal.cons_rep_tag;
+  out_seq_rep_tag = g_v8_string_shape_cal.seq_rep_tag;
+  out_not_internalized_mask = g_v8_string_shape_cal.not_internalized_mask;
+#else
+  out_state = 0;
+  out_cons_rep_tag = -1;
+  out_seq_rep_tag = -1;
+  out_not_internalized_mask = 0;
+#endif
+}
+#endif
 
 } // namespace godot
 

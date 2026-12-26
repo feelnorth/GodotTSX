@@ -8885,6 +8885,11 @@ Dictionary GodotTSXRuntime::get_runtime_health() const {
   health["gcRunCount"] = int64_t(gc_run_count);
   health["lastGcUnixMs"] = int64_t(last_gc_unix_ms);
   health["quickjs"] = runtime_backend().get_runtime_stats();
+#if defined(GODOTTSX_WITH_V8) && !GODOTTSX_SHIPPING
+  if (active_runtime_backend == &v8_backend) {
+    health["v8Calibration"] = get_v8_calibration_diagnostics(v8_backend.get_typed_object_arena());
+  }
+#endif
   health["dispatcherBackend"] = dispatcher_backend;
   health["dispatcherStats"] = make_dispatcher_stats();
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8 && GODOTTSX_ENABLE_TEST_PROBES
