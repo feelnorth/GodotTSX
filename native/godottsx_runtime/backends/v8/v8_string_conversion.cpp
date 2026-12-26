@@ -86,8 +86,10 @@ bool read_short_onebyte_v8_primitive_string_fast(
   }
   std::array<uint8_t, GODOTTSX_STRING_INPUT_CAPACITY> bytes;
   value->WriteOneByteV2(isolate, 0, uint32_t(length), bytes.data());
-  if (std::memchr(bytes.data(), 0, static_cast<size_t>(length)) != nullptr) {
-    return false;
+  for (int index = 0; index < length; ++index) {
+    if (V8_UNLIKELY(bytes[index] == 0)) {
+      return false;
+    }
   }
   String converted;
   if (converted.resize(int64_t(length) + 1) != OK) return false;
@@ -108,6 +110,8 @@ bool read_short_onebyte_v8_primitive_string_fast(
 struct V8StringShapeCalibration {
   std::atomic<int> state{0}; // 0: uninit, 1: verified, -1: disabled
   int cons_rep_tag = -1;
+  int seq_rep_tag = -1;
+  int not_internalized_mask = 0;
 };
 V8StringShapeCalibration g_v8_string_shape_cal{};
 
@@ -123,18 +127,21 @@ _NO_INLINE_ void calibrate_v8_string_shape_once(v8::Isolate *isolate) noexcept {
   using I = v8::internal::Internals;
   constexpr int kRepMask = 0x07;
   v8::HandleScope scope(isolate);
-  v8::Local<v8::String> lit_one =
-      v8::String::NewFromUtf8Literal(isolate, "abcdefghijklmnop");
+  v8::Local<v8::String> lit_one;
   v8::Local<v8::String> norm_one;
   v8::Local<v8::String> two_byte;
+  v8::Local<v8::String> int_two;
   static const uint16_t kTwoByteSample[16] = {
       0x4e2d, 0x6587, 0x4e2d, 0x6587, 0x4e2d, 0x6587, 0x4e2d, 0x6587,
       0x4e2d, 0x6587, 0x4e2d, 0x6587, 0x4e2d, 0x6587, 0x4e2d, 0x6587};
-  if (lit_one.IsEmpty() ||
+  if (!v8::String::NewFromUtf8(isolate, "abcdefghijklmnop", v8::NewStringType::kInternalized)
+           .ToLocal(&lit_one) ||
       !v8::String::NewFromUtf8(isolate, "0123456789abcdef", v8::NewStringType::kNormal)
            .ToLocal(&norm_one) ||
       !v8::String::NewFromTwoByte(isolate, kTwoByteSample, v8::NewStringType::kNormal, 16)
-           .ToLocal(&two_byte)) {
+           .ToLocal(&two_byte) ||
+      !v8::String::NewFromTwoByte(isolate, kTwoByteSample, v8::NewStringType::kInternalized, 16)
+           .ToLocal(&int_two)) {
     g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
     return;
   }
@@ -147,37 +154,58 @@ _NO_INLINE_ void calibrate_v8_string_shape_once(v8::Isolate *isolate) noexcept {
   const A raw_lit = v8::internal::ValueHelper::ValueAsAddress(*lit_one);
   const A raw_norm = v8::internal::ValueHelper::ValueAsAddress(*norm_one);
   const A raw_two = v8::internal::ValueHelper::ValueAsAddress(*two_byte);
+  const A raw_int_two = v8::internal::ValueHelper::ValueAsAddress(*int_two);
   const A raw_cons1 = v8::internal::ValueHelper::ValueAsAddress(*cons_one);
   const A raw_cons2 = v8::internal::ValueHelper::ValueAsAddress(*cons_two);
   if (!I::HasHeapObjectTag(raw_lit) || !I::HasHeapObjectTag(raw_norm) ||
-      !I::HasHeapObjectTag(raw_two) || !I::HasHeapObjectTag(raw_cons1) ||
-      !I::HasHeapObjectTag(raw_cons2)) {
+      !I::HasHeapObjectTag(raw_two) || !I::HasHeapObjectTag(raw_int_two) ||
+      !I::HasHeapObjectTag(raw_cons1) || !I::HasHeapObjectTag(raw_cons2)) {
     g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
     return;
   }
   const int t_lit = I::GetInstanceType(raw_lit);
   const int t_norm = I::GetInstanceType(raw_norm);
   const int t_two = I::GetInstanceType(raw_two);
+  const int t_int_two = I::GetInstanceType(raw_int_two);
   const int t_cons1 = I::GetInstanceType(raw_cons1);
   const int t_cons2 = I::GetInstanceType(raw_cons2);
   const int cons_tag = t_cons1 & kRepMask;
+  const int seq_tag = t_lit & kRepMask;
+  const int diff_one = t_norm ^ t_lit;
+  const int diff_two = t_two ^ t_int_two;
+  const bool not_int_ok =
+      diff_one != 0 &&
+      (diff_one & (diff_one - 1)) == 0 &&
+      diff_one == diff_two &&
+      (t_lit & diff_one) == 0 &&
+      (t_int_two & diff_one) == 0 &&
+      (t_norm & diff_one) != 0 &&
+      (t_two & diff_one) != 0 &&
+      (t_cons1 & diff_one) != 0 &&
+      (t_cons2 & diff_one) != 0;
   const bool ok =
       t_lit < I::kFirstNonstringType &&
       t_norm < I::kFirstNonstringType &&
       t_two < I::kFirstNonstringType &&
+      t_int_two < I::kFirstNonstringType &&
       t_cons1 < I::kFirstNonstringType &&
       t_cons2 < I::kFirstNonstringType &&
       cons_tag != 0 &&
       cons_tag == (t_cons2 & kRepMask) &&
-      (t_lit & kRepMask) != cons_tag &&
-      (t_norm & kRepMask) != cons_tag &&
+      seq_tag == (t_norm & kRepMask) &&
+      seq_tag == (t_two & kRepMask) &&
+      seq_tag == (t_int_two & kRepMask) &&
+      seq_tag != cons_tag &&
       (t_lit & I::kStringEncodingMask) != 0 &&
       (t_norm & I::kStringEncodingMask) != 0 &&
       (t_cons1 & I::kStringEncodingMask) != 0 &&
       (t_two & I::kStringEncodingMask) == 0 &&
+      (t_int_two & I::kStringEncodingMask) == 0 &&
       (t_cons2 & I::kStringEncodingMask) == 0;
   if (ok) {
     g_v8_string_shape_cal.cons_rep_tag = cons_tag;
+    g_v8_string_shape_cal.seq_rep_tag = seq_tag;
+    g_v8_string_shape_cal.not_internalized_mask = not_int_ok ? diff_one : 0;
     g_v8_string_shape_cal.state.store(1, std::memory_order_release);
   } else {
     g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
@@ -263,14 +291,24 @@ String read_v8_primitive_string(
   }
   bool is_cons_string = false;
   bool is_one_byte = false;
+  bool is_non_internalized = false;
   if (V8_LIKELY(cal_state == 1)) {
     const v8::internal::Address raw =
         v8::internal::ValueHelper::ValueAsAddress(*value);
     const int instance_type = v8::internal::Internals::GetInstanceType(raw);
-    is_cons_string = (instance_type & 0x07) == g_v8_string_shape_cal.cons_rep_tag;
+    const int rep_tag = instance_type & 0x07;
+    is_cons_string = rep_tag == g_v8_string_shape_cal.cons_rep_tag;
     is_one_byte = (instance_type & v8::internal::Internals::kStringEncodingMask) != 0;
+    const int not_int_mask = g_v8_string_shape_cal.not_internalized_mask;
+    is_non_internalized = not_int_mask != 0 && (instance_type & not_int_mask) != 0;
   }
-  if (is_cons_string && cacheable_length) {
+  const bool bypass_input_cache =
+#if GODOTTSX_ENABLE_TEST_PROBES
+      is_cons_string;
+#else
+      is_cons_string || is_non_internalized;
+#endif
+  if (bypass_input_cache && cacheable_length) {
     String converted;
     const bool decoded = is_one_byte
         ? read_short_onebyte_v8_primitive_string_fast(isolate, value, length, converted)

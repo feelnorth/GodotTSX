@@ -5821,16 +5821,15 @@ __declspec(thread) static uint32_t g_tl_last_str_ring_runtime_id = 0;
 thread_local uint32_t g_tl_last_str_ring_runtime_id = 0;
 #endif
 
-V8StringInputFastRing *get_or_create_string_input_fast_ring(
-    const V8TypedObjectArena *arena) noexcept {
-  if (arena == nullptr) return nullptr;
-  const uint32_t rid = arena->runtime_id();
-  if (rid != 0 &&
-      g_tl_last_str_ring_arena == arena &&
-      g_tl_last_str_ring != nullptr &&
-      g_tl_last_str_ring_runtime_id == rid) {
-    return g_tl_last_str_ring;
-  }
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+__declspec(noinline)
+#elif defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline, cold))
+#endif
+V8StringInputFastRing *get_or_create_string_input_fast_ring_slow(
+    const V8TypedObjectArena *arena,
+    uint32_t rid) noexcept {
   std::lock_guard<std::mutex> lock(g_v8_string_input_fast_ring_mutex);
   auto &entry = g_v8_string_input_fast_rings[arena];
   if (entry == nullptr) {
@@ -5840,6 +5839,22 @@ V8StringInputFastRing *get_or_create_string_input_fast_ring(
   g_tl_last_str_ring = entry.get();
   g_tl_last_str_ring_runtime_id = rid;
   return g_tl_last_str_ring;
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+
+inline V8StringInputFastRing *get_or_create_string_input_fast_ring(
+    const V8TypedObjectArena *arena) noexcept {
+  if (arena == nullptr) return nullptr;
+  const uint32_t rid = arena->runtime_id();
+  if (rid != 0 &&
+      g_tl_last_str_ring_arena == arena &&
+      g_tl_last_str_ring != nullptr &&
+      g_tl_last_str_ring_runtime_id == rid) {
+    return g_tl_last_str_ring;
+  }
+  return get_or_create_string_input_fast_ring_slow(arena, rid);
 }
 
 void clear_string_input_fast_ring_for_arena(

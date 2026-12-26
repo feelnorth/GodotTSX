@@ -31,6 +31,7 @@ void *v8_native_variant_disposed_lifetime_tag() {
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
 std::atomic<int> g_fast_nv_wrapper_layout_state{0};
+std::atomic<int> g_fast_nv_external_instance_type{-1};
 std::atomic<int> g_fast_nv_external_value_offset{-1};
 
 #if defined(_MSC_VER)
@@ -99,6 +100,9 @@ _NO_INLINE_ void ensure_fast_nv_wrapper_layout_verified(
       raw_sample, I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize);
   const A raw_disposed_ext = v8::internal::ValueHelper::ValueAsAddress(*disposed_ext);
   const A raw_plain = v8::internal::ValueHelper::ValueAsAddress(*plain_obj);
+  const int ext_type = (I::HasHeapObjectTag(raw_disposed_ext))
+      ? I::GetInstanceType(raw_disposed_ext)
+      : -1;
   const bool verified =
       !matches_exact_two(plain_obj) &&
       !matches_exact_two(obj1) &&
@@ -107,22 +111,31 @@ _NO_INLINE_ void ensure_fast_nv_wrapper_layout_verified(
       !matches_exact_two(obj3) &&
       matches_exact_two(sample) &&
       raw_slot0 == expected_slot0 &&
+      ext_type >= I::kFirstNonstringType &&
+      ext_type != I::kOddballType &&
       I::HasHeapObjectTag(raw_slot1) &&
-      I::GetInstanceType(raw_slot1) == I::kForeignType &&
+      I::GetInstanceType(raw_slot1) == ext_type &&
       I::HasHeapObjectTag(raw_disposed_ext) &&
-      I::GetInstanceType(raw_disposed_ext) == I::kForeignType &&
-      I::GetInstanceType(raw_plain) != I::kForeignType;
+      I::GetInstanceType(raw_plain) != ext_type &&
+      disposed_ext->IsExternal() &&
+      !plain_obj->IsExternal() &&
+      !obj2->IsExternal();
   if (verified) {
     int ext_off = -1;
     const uintptr_t expected_a = reinterpret_cast<uintptr_t>(expected_slot1_ext_value);
     const uintptr_t expected_b =
         reinterpret_cast<uintptr_t>(v8_native_variant_disposed_lifetime_tag());
-    for (int off : { v8::internal::kApiTaggedSize, 2 * v8::internal::kApiTaggedSize }) {
+    for (int off : {
+             1 * v8::internal::kApiTaggedSize,
+             2 * v8::internal::kApiTaggedSize,
+             3 * v8::internal::kApiTaggedSize,
+             4 * v8::internal::kApiTaggedSize }) {
       if (I::ReadRawField<uintptr_t>(raw_slot1, off) == expected_a &&
           I::ReadRawField<uintptr_t>(raw_disposed_ext, off) == expected_b) {
         ext_off = (ext_off == -1) ? off : -2;
       }
     }
+    g_fast_nv_external_instance_type.store(ext_type, std::memory_order_release);
     if (ext_off > 0) {
       g_fast_nv_external_value_offset.store(ext_off, std::memory_order_release);
     }
@@ -163,13 +176,15 @@ _FORCE_INLINE_ int check_v8_nv_wrapper_brand_fast(
     v8::Local<v8::Object> object) noexcept {
   const int fields_check = check_v8_nv_wrapper_exact_two_fields_fast(object);
   if (V8_UNLIKELY(fields_check <= 0)) return fields_check;
+  const int ext_type = g_fast_nv_external_instance_type.load(std::memory_order_relaxed);
+  if (V8_UNLIKELY(ext_type < 0)) return -1;
   using A = v8::internal::Address;
   using I = v8::internal::Internals;
   const A obj = v8::internal::ValueHelper::ValueAsAddress(*object);
   const A raw_slot1 = I::ReadRawField<A>(
       obj, I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize);
   return (I::HasHeapObjectTag(raw_slot1) &&
-          I::GetInstanceType(raw_slot1) == I::kForeignType) ? 1 : 0;
+          I::GetInstanceType(raw_slot1) == ext_type) ? 1 : 0;
 }
 
 _FORCE_INLINE_ GodotTSXNativeVariantRecord *read_nv_wrapper_slot0_fast(
@@ -211,10 +226,12 @@ _FORCE_INLINE_ int check_nv_wrapper_slot0_and_slot1_state_fast(
       expected_record) {
     return 0;
   }
+  const int ext_type = g_fast_nv_external_instance_type.load(std::memory_order_relaxed);
+  if (V8_UNLIKELY(ext_type < 0)) return -1;
   const A raw_slot1 = I::ReadRawField<A>(
       obj, I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize);
   if (!I::HasHeapObjectTag(raw_slot1) ||
-      I::GetInstanceType(raw_slot1) != I::kForeignType) {
+      I::GetInstanceType(raw_slot1) != ext_type) {
     return 0;
   }
   return reinterpret_cast<const void *>(

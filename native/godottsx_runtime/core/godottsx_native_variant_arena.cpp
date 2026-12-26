@@ -274,7 +274,6 @@ GodotTSXNativeVariantError GodotTSXNativeVariantArena::dispose_and_recycle(
   if (!is_owner_thread()) return JSB_NATIVE_VARIANT_WRONG_THREAD;
 
   Variant released_value;
-  uint32_t release_generation = 0;
   {
     std::lock_guard<std::mutex> lock(state_mutex);
     if (disposed) return JSB_NATIVE_VARIANT_ARENA_DISPOSED;
@@ -297,7 +296,6 @@ GodotTSXNativeVariantError GodotTSXNativeVariantArena::dispose_and_recycle(
       return JSB_NATIVE_VARIANT_STALE_RECORD;
     }
 
-    release_generation = record->generation;
     std::swap(record->value, released_value);
     record->active = false;
     record->payload_released_on_owner_thread.store(
@@ -309,28 +307,16 @@ GodotTSXNativeVariantError GodotTSXNativeVariantArena::dispose_and_recycle(
     explicit_dispose_count += 1;
     record_release_count.fetch_add(1, std::memory_order_relaxed);
     outstanding_backing_store_count.fetch_sub(1, std::memory_order_acq_rel);
-  }
-  released_value = Variant();
-
-  {
-    std::lock_guard<std::mutex> lock(state_mutex);
-    if (disposed || !owns_record_locked(record) ||
-        record->registry != registry ||
-        record->runtime_id != arena_runtime_id ||
-        record->generation != release_generation ||
-        record->release_id != captured_release_id ||
-        record->release_callback_pending.load(std::memory_order_acquire) ||
-        record->active ||
-        record->queued_for_owner_thread_release.load(std::memory_order_acquire) ||
-        record->gc_recycle_in_progress ||
-        record->awaiting_gc_release.load(std::memory_order_acquire)) {
-      return JSB_NATIVE_VARIANT_ARENA_DISPOSED;
-    }
+    // The sole pending release claim has been taken on the owner thread and
+    // record->value is already swapped to NIL; recycle under the same lock
+    // and destroy the detached Variant payload after unlocking (same pattern
+    // as drain_gc_queue_at_safepoint).
     record->lifetime_token = nullptr;
     record->generation = advance_generation(record->generation);
     free_list.push_back({ record, true });
     explicit_recycled_record_count += 1;
   }
+  released_value = Variant();
   return JSB_NATIVE_VARIANT_OK;
 }
 
@@ -969,6 +955,20 @@ bool GodotTSXNativeVariantArena::owns_record_locked(
     const GodotTSXNativeVariantRecord *record) const {
   if (record == nullptr) return false;
   const uintptr_t candidate = reinterpret_cast<uintptr_t>(record);
+  if (pages.size() == 1) {
+    const RecordPage *page = pages[0].get();
+    if (page == nullptr || page->records == nullptr) return false;
+    const uintptr_t begin = reinterpret_cast<uintptr_t>(page->records);
+    const uintptr_t end =
+        begin + sizeof(GodotTSXNativeVariantRecord) * kRecordsPerPage;
+    if (candidate < begin || candidate >= end ||
+        (candidate - begin) % sizeof(GodotTSXNativeVariantRecord) != 0) {
+      return false;
+    }
+    const size_t slot_index =
+        (candidate - begin) / sizeof(GodotTSXNativeVariantRecord);
+    return slot_index < page->constructed_count;
+  }
   auto range = page_ranges.upper_bound(candidate);
   if (range == page_ranges.begin()) return false;
   --range;
