@@ -1723,9 +1723,7 @@ public:
       argv.push_back(js_arg);
     }
 
-    JSValue global = JS_GetGlobalObject(ctx);
-    JSValue result = JS_Call(ctx, fn_dup, global, p_argcount, argv.empty() ? nullptr : argv.data());
-    JS_FreeValue(ctx, global);
+    JSValue result = JS_Call(ctx, fn_dup, JS_UNDEFINED, p_argcount, argv.empty() ? nullptr : argv.data());
     JS_FreeValue(ctx, fn_dup);
     for (JSValue &argument : argv) {
       JS_FreeValue(ctx, argument);

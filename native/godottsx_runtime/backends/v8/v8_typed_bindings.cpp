@@ -1775,7 +1775,6 @@ struct V8FunctionCallableState {
   V8TypedObjectArena *arena = nullptr;
   GodotTSXTypedBindingRegistry *registry = nullptr;
   v8::Global<v8::Context> context;
-  v8::Global<v8::Object> global_receiver;
   v8::Global<v8::Function> function;
   uint64_t identity_token = 0;
 #if GODOTTSX_HAS_FAST_OS_THREAD_ID
@@ -1805,7 +1804,6 @@ struct V8FunctionCallableState {
     }
     if (std::this_thread::get_id() != owner_thread) return false;
     function.Reset();
-    global_receiver.Reset();
     context.Reset();
     arena = nullptr;
     isolate = nullptr;
@@ -1915,7 +1913,6 @@ make_v8_function_callable_state_locked(
 #endif
   state->identity_token = identity_token;
   state->context.Reset(isolate, context);
-  state->global_receiver.Reset(isolate, context->Global());
   state->function.Reset(isolate, function);
   state->active_wrapper_count.store(1, std::memory_order_relaxed);
   state->callable_valid.store(true, std::memory_order_release);
@@ -2363,7 +2360,7 @@ public:
         pcache != nullptr &&
         pcache->isolate == isolate &&
         !pcache->local_context.IsEmpty() &&
-        !pcache->global_value.IsEmpty() &&
+        !pcache->undefined_value.IsEmpty() &&
         pcache->active_runtime_entry_depth != nullptr &&
         *pcache->active_runtime_entry_depth == 0u &&
         !state_arena->has_active_external_v8_entry_fast() &&
@@ -2395,7 +2392,7 @@ public:
               pcache->local_context,
               registry,
               callable_state->function.Get(isolate),
-              pcache->global_value,
+              pcache->undefined_value,
               pcache,
               p_arguments,
               p_argcount,
@@ -2411,7 +2408,7 @@ public:
               p_argcount,
               discard_return_value,
               r_return_value,
-              pcache->global_value,
+              pcache->undefined_value,
               pcache);
         }
       } else
@@ -2422,7 +2419,7 @@ public:
         if (!current_context.IsEmpty() &&
             callable_state->context == current_context &&
             !callable_state->function.IsEmpty()) {
-          v8::Local<v8::Value> preloaded_global;
+          v8::Local<v8::Value> preloaded_receiver;
 #if GODOTTSX_NATIVE_CALL_SPEED
 #if defined(GODOTTSX_WITH_V8)
           const V8PersistentCallableFastCache *matched_pcache =
@@ -2431,18 +2428,8 @@ public:
                pcache->local_context == current_context)
                   ? pcache
                   : nullptr;
-          if (matched_pcache != nullptr && !matched_pcache->global_value.IsEmpty()) {
-            preloaded_global = matched_pcache->global_value;
-          } else if constexpr (requires { callable_state->global_receiver; }) {
-            if (!callable_state->global_receiver.IsEmpty()) {
-              preloaded_global = callable_state->global_receiver.Get(isolate);
-            }
-          }
-#else
-          if constexpr (requires { callable_state->global_receiver; }) {
-            if (!callable_state->global_receiver.IsEmpty()) {
-              preloaded_global = callable_state->global_receiver.Get(isolate);
-            }
+          if (matched_pcache != nullptr && !matched_pcache->undefined_value.IsEmpty()) {
+            preloaded_receiver = matched_pcache->undefined_value;
           }
 #endif
 #endif
@@ -2454,9 +2441,9 @@ public:
 #if GODOTTSX_NATIVE_CALL_SPEED
 #if defined(GODOTTSX_WITH_V8)
           if (p_argcount >= 0 && p_argcount <= 2) {
-            const v8::Local<v8::Value> recv = preloaded_global.IsEmpty()
-                ? v8::Local<v8::Value>(current_context->Global())
-                : preloaded_global;
+            const v8::Local<v8::Value> recv = preloaded_receiver.IsEmpty()
+                ? v8::Local<v8::Value>(v8::Undefined(isolate))
+                : preloaded_receiver;
             call_succeeded = invoke_small_fast(
                 isolate,
                 current_context,
@@ -2478,7 +2465,7 @@ public:
                 p_argcount,
                 discard_return_value,
                 r_return_value,
-                preloaded_global,
+                preloaded_receiver,
                 matched_pcache);
           }
 #else
@@ -2491,7 +2478,7 @@ public:
               p_argcount,
               discard_return_value,
               r_return_value,
-              preloaded_global);
+              preloaded_receiver);
 #endif
 #else
           call_succeeded = invoke_function(
@@ -2503,7 +2490,7 @@ public:
               p_argcount,
               discard_return_value,
               r_return_value,
-              preloaded_global
+              preloaded_receiver
           );
 #endif
         }
@@ -2744,7 +2731,7 @@ private:
       int argument_count,
       bool discard_return_value,
       Variant &return_value,
-      v8::Local<v8::Value> preloaded_global = v8::Local<v8::Value>()
+      v8::Local<v8::Value> preloaded_receiver = v8::Local<v8::Value>()
 #if GODOTTSX_NATIVE_CALL_SPEED
 #if defined(GODOTTSX_WITH_V8)
       , const V8PersistentCallableFastCache *pcache = nullptr
@@ -2780,9 +2767,9 @@ private:
     // Signal callbacks are normally zero-argument calls.  Keep this path
     // free of the fixed-capacity Local<Value> array used by argument-bearing
     // callbacks; the array itself is observable work on every emission.
-    const v8::Local<v8::Value> recv = preloaded_global.IsEmpty()
-        ? v8::Local<v8::Value>(context->Global())
-        : preloaded_global;
+    const v8::Local<v8::Value> recv = preloaded_receiver.IsEmpty()
+        ? v8::Local<v8::Value>(v8::Undefined(isolate))
+        : preloaded_receiver;
     if (argument_count == 0) {
       v8::TryCatch try_catch(isolate);
       v8::Local<v8::Value> result;

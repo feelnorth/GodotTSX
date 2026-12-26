@@ -1631,7 +1631,8 @@ export function dispatchTypedSignalCallback(payload: TypedSignalEventPayload): b
     return false;
   }
   const args = Array.isArray(payload.args) ? payload.args : [];
-  registered.callback(...args);
+  const fn = registered.callback;
+  fn(...args);
   return true;
 }
 
@@ -1640,7 +1641,8 @@ export function dispatchTypedSignalCallbackDirect0(callbackId: string): boolean 
   if (!registered) {
     return false;
   }
-  registered.callback();
+  const fn = registered.callback;
+  fn();
   return true;
 }
 
@@ -1649,7 +1651,8 @@ export function dispatchTypedSignalCallbackDirect1(callbackId: string, arg0: God
   if (!registered) {
     return false;
   }
-  registered.callback(arg0);
+  const fn = registered.callback;
+  fn(arg0);
   return true;
 }
 
@@ -1661,12 +1664,13 @@ export function dispatchTypedSignalCallbackDirect(
   if (!registered) {
     return false;
   }
+  const fn = registered.callback;
   if (args.length === 0) {
-    registered.callback();
+    fn();
   } else if (args.length === 1) {
-    registered.callback(args[0]);
+    fn(args[0]);
   } else {
-    registered.callback(...args);
+    fn(...args);
   }
   return true;
 }

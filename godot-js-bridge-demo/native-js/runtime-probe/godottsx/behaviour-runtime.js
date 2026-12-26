@@ -384,6 +384,39 @@ function runBehaviourCleanups(instance) {
         }
     }
 }
+const activeDirectSignalCallbacks = new WeakMap();
+function acquireDirectSignalListener(targetObj, signalName, callback, alreadyConnectedExternally) {
+    if (!alreadyConnectedExternally && typeof callback === "function") {
+        let bySig = activeDirectSignalCallbacks.get(targetObj);
+        if (!bySig) {
+            bySig = new Map();
+            activeDirectSignalCallbacks.set(targetObj, bySig);
+        }
+        let cbs = bySig.get(signalName);
+        if (!cbs) {
+            cbs = new Set();
+            bySig.set(signalName, cbs);
+        }
+        if (!cbs.has(callback)) {
+            cbs.add(callback);
+            const trackedBySig = bySig;
+            const trackedCbs = cbs;
+            return {
+                listener: callback,
+                release: () => {
+                    trackedCbs.delete(callback);
+                    if (trackedCbs.size === 0) {
+                        trackedBySig.delete(signalName);
+                    }
+                },
+            };
+        }
+    }
+    return {
+        listener: (...args) => callback(...args),
+        release: null,
+    };
+}
 class GodotBehaviour {
     constructor(node, context) {
         this.node = node;
@@ -430,17 +463,39 @@ class GodotBehaviour {
         const rawTarget = (target && typeof target === "object" && "nativeObject" in target
             ? target.nativeObject
             : target);
-        const wrapped = (...args) => callback(...args);
         if (rawTarget && typeof rawTarget.connect === "function") {
-            rawTarget.connect(signalName, wrapped);
+            let alreadyConnected = false;
+            if (typeof rawTarget.isConnected === "function") {
+                try {
+                    alreadyConnected = Boolean(rawTarget.isConnected(signalName, callback));
+                }
+                catch {
+                    alreadyConnected = false;
+                }
+            }
+            const { listener, release } = acquireDirectSignalListener(rawTarget, signalName, callback, alreadyConnected);
+            let connectResult;
+            try {
+                connectResult = rawTarget.connect(signalName, listener);
+            }
+            catch (err) {
+                if (release)
+                    release();
+                throw err;
+            }
+            if (typeof connectResult === "number" && connectResult !== 0 && release) {
+                release();
+            }
             let disconnected = false;
             const off = () => {
                 if (disconnected)
                     return;
                 disconnected = true;
+                if (release)
+                    release();
                 if (typeof rawTarget.disconnect === "function") {
                     try {
-                        rawTarget.disconnect(signalName, wrapped);
+                        rawTarget.disconnect(signalName, listener);
                     }
                     catch {
                     }
@@ -449,6 +504,7 @@ class GodotBehaviour {
             registerBehaviourCleanup(this, off);
             return off;
         }
+        const wrapped = (...args) => callback(...args);
         if (target && typeof target === "object") {
             const pascal = String(signalName).replace(/(^|_)([a-z0-9])/g, (_, __, ch) => ch.toUpperCase());
             const typedTarget = target;

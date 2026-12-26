@@ -869,7 +869,8 @@ export function dispatchTypedSignalCallback(payload) {
         return false;
     }
     const args = Array.isArray(payload.args) ? payload.args : [];
-    registered.callback(...args);
+    const fn = registered.callback;
+    fn(...args);
     return true;
 }
 export function dispatchTypedSignalCallbackDirect0(callbackId) {
@@ -877,7 +878,8 @@ export function dispatchTypedSignalCallbackDirect0(callbackId) {
     if (!registered) {
         return false;
     }
-    registered.callback();
+    const fn = registered.callback;
+    fn();
     return true;
 }
 export function dispatchTypedSignalCallbackDirect1(callbackId, arg0) {
@@ -885,7 +887,8 @@ export function dispatchTypedSignalCallbackDirect1(callbackId, arg0) {
     if (!registered) {
         return false;
     }
-    registered.callback(arg0);
+    const fn = registered.callback;
+    fn(arg0);
     return true;
 }
 export function dispatchTypedSignalCallbackDirect(callbackId, args) {
@@ -893,14 +896,15 @@ export function dispatchTypedSignalCallbackDirect(callbackId, args) {
     if (!registered) {
         return false;
     }
+    const fn = registered.callback;
     if (args.length === 0) {
-        registered.callback();
+        fn();
     }
     else if (args.length === 1) {
-        registered.callback(args[0]);
+        fn(args[0]);
     }
     else {
-        registered.callback(...args);
+        fn(...args);
     }
     return true;
 }

@@ -94,6 +94,7 @@ const expectedScriptNames = [
   "test:project-doc-status",
   "test:release-export-strip",
   "test:release-resource-purity",
+  "test:signal-callback-this-undefined",
   "test:source-chinese-readability",
   "test:squash-the-creeps-3d",
   "test:ts2cpp-v2-il2cpp",
