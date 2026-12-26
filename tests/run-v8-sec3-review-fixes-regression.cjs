@@ -337,11 +337,11 @@ class NodeABehaviour extends GodotBehaviour {
       });
     } else if (mode === "redefineA") {
       console.log("early_tamper_report:" + JSON.stringify(earlyReport));
-      // V8-PERFRAME/R2 §1.2: Pin listenSignal callback 'this' semantics under direct-connect optimization:
-      //   1. First registration of a regular function connects directly -> V8 native callable binds this === globalThis.
+      // V8-REF25/R3 §1: Unified signal callback 'this' semantics under direct-connect optimization:
+      //   1. First registration of a regular function connects directly -> native callable binds this === undefined.
       //   2. Arrow function preserves lexical this === behaviourInstance.
-      //   3. Duplicate registration of the same regular function on the same (target, signal) falls back to wrapper
-      //      -> strict-mode wrapper invokes with this === undefined, and independent unsubscribes work cleanly.
+      //   3. Duplicate registration of the same regular function falls back to wrapper -> also this === undefined,
+      //      and independent unsubscribes work cleanly.
       const selfBehaviour = this;
       const fnThisTrace = [];
       const arrowThisTrace = [];
@@ -364,7 +364,7 @@ class NodeABehaviour extends GodotBehaviour {
       control.emitSignal("this_probe", 11, 22);
       const afterFirstEmit = {
         fnCount: fnThisTrace.length,
-        firstIsGlobal: fnThisTrace[0] ? fnThisTrace[0].isGlobal : false,
+        firstIsUndefined: fnThisTrace[0] ? fnThisTrace[0].isUndefined : false,
         firstArgsOk: Boolean(fnThisTrace[0] && fnThisTrace[0].a === 11 && fnThisTrace[0].b === 22),
         arrowCount: arrowThisTrace.length,
         arrowIsBehaviour: arrowThisTrace[0] ? arrowThisTrace[0].isBehaviour : false,
@@ -375,7 +375,7 @@ class NodeABehaviour extends GodotBehaviour {
       control.emitSignal("this_probe", 33, 44);
       const afterDupEmit = {
         fnCount: fnThisTrace.length,
-        firstIsGlobal: fnThisTrace[0] ? fnThisTrace[0].isGlobal : false,
+        firstIsUndefined: fnThisTrace[0] ? fnThisTrace[0].isUndefined : false,
         dupIsUndefined: fnThisTrace[1] ? fnThisTrace[1].isUndefined : false,
       };
       unsubDup();
@@ -383,7 +383,7 @@ class NodeABehaviour extends GodotBehaviour {
       control.emitSignal("this_probe", 55, 66);
       const afterUnsubDup = {
         fnCount: fnThisTrace.length,
-        remainingIsGlobal: fnThisTrace[0] ? fnThisTrace[0].isGlobal : false,
+        remainingIsUndefined: fnThisTrace[0] ? fnThisTrace[0].isUndefined : false,
       };
       unsubFirst();
       unsubArrow();
@@ -1310,20 +1310,20 @@ async function main() {
       const lst = headlessReport.listenSignalThis || {};
       if (
         lst.afterFirstEmit?.fnCount !== 1 ||
-        lst.afterFirstEmit?.firstIsGlobal !== true ||
+        lst.afterFirstEmit?.firstIsUndefined !== true ||
         lst.afterFirstEmit?.firstArgsOk !== true ||
         lst.afterFirstEmit?.arrowCount !== 1 ||
         lst.afterFirstEmit?.arrowIsBehaviour !== true ||
         lst.afterFirstEmit?.arrowArgsOk !== true ||
         lst.afterDupEmit?.fnCount !== 2 ||
-        lst.afterDupEmit?.firstIsGlobal !== true ||
+        lst.afterDupEmit?.firstIsUndefined !== true ||
         lst.afterDupEmit?.dupIsUndefined !== true ||
         lst.afterUnsubDup?.fnCount !== 1 ||
-        lst.afterUnsubDup?.remainingIsGlobal !== true ||
+        lst.afterUnsubDup?.remainingIsUndefined !== true ||
         lst.afterUnsubAllFnCount !== 0 ||
         lst.afterUnsubAllArrowCount !== 0
       ) {
-        failures.push({ item: `R2-1.2 [${variantLabel}] listenSignal callback this semantics (regular fn -> globalThis, arrow -> lexical, duplicate fallback -> undefined)`, actual: lst });
+        failures.push({ item: `R3-1 [${variantLabel}] listenSignal callback this semantics (regular fn -> undefined, arrow -> lexical, duplicate fallback -> undefined)`, actual: lst });
       }
     }
   }
