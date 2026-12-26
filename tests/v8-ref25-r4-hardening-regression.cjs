@@ -1295,6 +1295,142 @@ function verifyJournaledAddChildEquivalence(requireSpeed, requireAll6, variantFi
   return results;
 }
 
+function verifyDekkerSeqCstInSourceAndStress() {
+  const dispatchSrc = read("native/godottsx_runtime/backends/v8/v8_lifecycle_dispatch.cpp");
+  const arenaH = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+  const arenaCpp = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+
+  const coldStart = dispatchSrc.indexOf("bool verify_hot_slot_owner_liveness_cold(");
+  assert.ok(coldStart >= 0, "Missing verify_hot_slot_owner_liveness_cold");
+  const coldEnd = dispatchSrc.indexOf("int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(", coldStart);
+  const coldBody = dispatchSrc.slice(coldStart, coldEnd);
+  assert.match(coldBody, /rec->hot_slot_bound\.exchange\(1u,\s*std::memory_order_seq_cst\)/u);
+  assert.match(coldBody, /g_v8_record_liveness_epoch\.load\(std::memory_order_seq_cst\)/u);
+  assert.match(coldBody, /rec->native_destroyed\.load\(std::memory_order_seq_cst\)/u);
+
+  const noteStart = arenaH.indexOf("inline void v8_note_record_liveness_mutation_for(");
+  assert.ok(noteStart >= 0, "Missing v8_note_record_liveness_mutation_for");
+  const noteBody = arenaH.slice(noteStart, noteStart + 700);
+  assert.match(noteBody, /record->hot_slot_bound\.load\(std::memory_order_seq_cst\)/u);
+  assert.match(noteBody, /g_v8_record_liveness_epoch\.fetch_add\(1u,\s*std::memory_order_seq_cst\)/u);
+
+  const nfStart = arenaCpp.indexOf("void V8TypedObjectArena::accept_engine_object_host_native_free(");
+  assert.ok(nfStart >= 0, "Missing accept_engine_object_host_native_free");
+  const nfBody = arenaCpp.slice(nfStart, nfStart + 2200);
+  assert.match(
+    nfBody,
+    /record->native_destroyed\.compare_exchange_strong\(\s*expected_destroyed,\s*true,\s*std::memory_order_seq_cst,\s*std::memory_order_seq_cst\)/u,
+  );
+
+  // Compile and run a 2-thread C++20 Dekker store-load stress fixture (100,000 rounds)
+  // verifying that concurrent hot_slot_bound=1 binding and native_destroyed=true CAS
+  // never allow Thread A to observe (native_destroyed==false && unchanged epoch)
+  // while Thread B observes (hot_slot_bound==0).
+  const os = require("node:os");
+  const { resolveMsvcCompiler } = require("./helpers/msvc-fixture-environment.cjs");
+  const { compiler, env } = resolveMsvcCompiler();
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-r4-dekker-"));
+  try {
+    const cpp = String.raw`
+#include <atomic>
+#include <cstdio>
+#include <cstdint>
+#include <thread>
+
+struct SlotRec {
+  std::atomic<uint8_t> hot_slot_bound{0};
+  std::atomic<bool> native_destroyed{false};
+};
+
+int main() {
+  constexpr int kRounds = 100000;
+  std::atomic<uint64_t> liveness_epoch{1};
+  SlotRec rec;
+  std::atomic<int> phase{0};
+  std::atomic<int> ready{0};
+  std::atomic<int> owner_saw_live{0};
+  std::atomic<uint64_t> owner_e1{0};
+  std::atomic<uint64_t> owner_e2{0};
+  std::atomic<int> mutator_bumped{0};
+  int violations = 0;
+
+  std::thread mutator([&]() {
+    for (int r = 1; r <= kRounds; ++r) {
+      while (phase.load(std::memory_order_acquire) != r) {}
+      ready.fetch_add(1, std::memory_order_acq_rel);
+      while (ready.load(std::memory_order_acquire) != 2) {}
+      // Thread B: mirrors accept_engine_object_host_native_free + v8_note_record_liveness_mutation_for
+      bool bumped = false;
+      if (rec.hot_slot_bound.load(std::memory_order_seq_cst) != 0) {
+        liveness_epoch.fetch_add(1, std::memory_order_seq_cst);
+        bumped = true;
+      }
+      bool exp = false;
+      (void)rec.native_destroyed.compare_exchange_strong(
+          exp, true, std::memory_order_seq_cst, std::memory_order_seq_cst);
+      if (rec.hot_slot_bound.load(std::memory_order_seq_cst) != 0) {
+        liveness_epoch.fetch_add(1, std::memory_order_seq_cst);
+        bumped = true;
+      }
+      mutator_bumped.store(bumped ? 1 : 0, std::memory_order_release);
+      phase.store(-r, std::memory_order_release);
+    }
+  });
+
+  for (int r = 1; r <= kRounds; ++r) {
+    rec.hot_slot_bound.store(0, std::memory_order_relaxed);
+    rec.native_destroyed.store(false, std::memory_order_relaxed);
+    const uint64_t expected_epoch = liveness_epoch.load(std::memory_order_seq_cst);
+    ready.store(0, std::memory_order_relaxed);
+    mutator_bumped.store(0, std::memory_order_relaxed);
+    phase.store(r, std::memory_order_release);
+    ready.fetch_add(1, std::memory_order_acq_rel);
+    while (ready.load(std::memory_order_acquire) != 2) {}
+
+    // Thread A: mirrors verify_hot_slot_owner_liveness_cold
+    rec.hot_slot_bound.exchange(1u, std::memory_order_seq_cst);
+    const uint64_t e1 = liveness_epoch.load(std::memory_order_seq_cst);
+    const bool destroyed = rec.native_destroyed.load(std::memory_order_seq_cst);
+    const uint64_t e2 = liveness_epoch.load(std::memory_order_seq_cst);
+    const bool cached_as_live = (!destroyed && e1 == expected_epoch && e2 == expected_epoch);
+    owner_saw_live.store(cached_as_live ? 1 : 0, std::memory_order_relaxed);
+    owner_e1.store(e1, std::memory_order_relaxed);
+    owner_e2.store(e2, std::memory_order_relaxed);
+
+    while (phase.load(std::memory_order_acquire) != -r) {}
+    // Safety invariant: if Thread A cached slot as live at expected_epoch,
+    // Thread B MUST have bumped liveness_epoch (so subsequent fast dispatches re-verify).
+    if (cached_as_live && liveness_epoch.load(std::memory_order_seq_cst) == expected_epoch) {
+      ++violations;
+    }
+  }
+  mutator.join();
+  std::printf("{\"passed\":%s,\"rounds\":%d,\"violations\":%d,\"finalEpoch\":%llu}\n",
+      violations == 0 ? "true" : "false", kRounds, violations,
+      static_cast<unsigned long long>(liveness_epoch.load()));
+  return violations == 0 ? 0 : 1;
+}
+`;
+    const cppPath = path.join(work, "dekker_stress.cpp");
+    const exePath = path.join(work, "dekker_stress.exe");
+    fs.writeFileSync(cppPath, cpp, "utf8");
+    const build = cp.spawnSync(
+      compiler,
+      ["/nologo", "/MT", "/EHsc", "/O2", "/std:c++20", "/utf-8", cppPath, `/Fo:${path.join(work, "dekker_stress.obj")}`, `/Fe:${exePath}`],
+      { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 60000 },
+    );
+    assert.equal(build.status, 0, `dekker_stress compile failed:\n${build.stdout}\n${build.stderr}`);
+    const run = cp.spawnSync(exePath, [], { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(run.status, 0, `dekker_stress failed:\n${run.stdout}\n${run.stderr}`);
+    const parsed = JSON.parse(run.stdout.trim());
+    assert.equal(parsed.passed, true);
+    assert.equal(parsed.violations, 0);
+    return { seqCstSourceVerified: true, stress: parsed };
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const requireAll6 = args.includes("--require-all-6-variants");
@@ -1304,6 +1440,7 @@ async function main() {
 
   const sourceGuard = verifyMicrotasksPolicyAutoInSource();
   const requiredObjectShortcutSource = verifyRequiredObjectShortcutUnifiedInSource();
+  const dekkerSeqCst = verifyDekkerSeqCstInSourceAndStress();
 
   const nonShippingVariants = [
     { name: "compact-release", bindingProfile: "compact", testProbes: false },
@@ -1342,6 +1479,7 @@ async function main() {
     timingCollected: false,
     sourceGuard,
     requiredObjectShortcutSource,
+    dekkerSeqCst,
     variantResults,
     journaledAddChildEquivalence,
   }));

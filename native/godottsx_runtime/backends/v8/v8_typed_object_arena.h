@@ -385,7 +385,7 @@ inline void v8_note_safepoint_work_mutation() noexcept {
 }
 inline std::atomic<uint64_t> g_v8_record_liveness_epoch{1u};
 inline void v8_note_record_liveness_mutation() noexcept {
-  g_v8_record_liveness_epoch.fetch_add(1u, std::memory_order_acq_rel);
+  g_v8_record_liveness_epoch.fetch_add(1u, std::memory_order_seq_cst);
 }
 #else
 inline void v8_note_safepoint_work_mutation() noexcept {}
@@ -566,8 +566,13 @@ struct V8TypedObjectRecord {
 
 #if GODOTTSX_NATIVE_CALL_SPEED
 inline void v8_note_record_liveness_mutation_for(const V8TypedObjectRecord *record) noexcept {
-  if (V8_UNLIKELY(record != nullptr && record->hot_slot_bound.load(std::memory_order_acquire) != 0)) {
-    g_v8_record_liveness_epoch.fetch_add(1u, std::memory_order_acq_rel);
+  // Dekker partner of verify_hot_slot_owner_liveness_cold():
+  // After the caller's seq_cst store/CAS to native_destroyed, this seq_cst load
+  // of hot_slot_bound participates in the single total order with the owner's
+  // hot_slot_bound.exchange(1, seq_cst) -> native_destroyed.load(seq_cst) so
+  // concurrent binding and native destruction can never both miss each other.
+  if (V8_UNLIKELY(record != nullptr && record->hot_slot_bound.load(std::memory_order_seq_cst) != 0)) {
+    g_v8_record_liveness_epoch.fetch_add(1u, std::memory_order_seq_cst);
   }
 }
 #else

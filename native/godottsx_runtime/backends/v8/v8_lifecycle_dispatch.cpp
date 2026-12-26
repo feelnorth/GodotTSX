@@ -1974,16 +1974,23 @@ _NO_INLINE_ bool verify_hot_slot_owner_liveness_cold(
       rec == nullptr || slot.owner_arena_runtime_id != arena->runtime_id() ||
       rec->opaque.arena != arena || rec->opaque.runtime_id != slot.owner_arena_runtime_id ||
       rec->opaque.generation != slot.owner_generation || rec->opaque.class_id != typed_class_id) return false;
+  // Dekker store-load handshake with accept_engine_object_host_native_free /
+  // v8_note_record_liveness_mutation_for: this owner thread stores
+  // hot_slot_bound=1 (seq_cst) before loading liveness epoch and native_destroyed
+  // (seq_cst); the mutator stores native_destroyed=true (seq_cst) before loading
+  // hot_slot_bound (seq_cst). Acquire/release does not forbid store-load
+  // reordering across distinct atomics under the C++ memory model, whereas
+  // seq_cst guarantees at least one side observes the other's store.
   if (V8_UNLIKELY(rec->hot_slot_bound.load(std::memory_order_relaxed) == 0)) {
-    rec->hot_slot_bound.exchange(1u, std::memory_order_acq_rel);
+    rec->hot_slot_bound.exchange(1u, std::memory_order_seq_cst);
   }
-  const uint64_t e1 = g_v8_record_liveness_epoch.load(std::memory_order_acquire);
+  const uint64_t e1 = g_v8_record_liveness_epoch.load(std::memory_order_seq_cst);
   if (!rec->active || rec->finalization_complete ||
-      rec->native_destroyed.load(std::memory_order_acquire) || rec->js_object.IsEmpty()) return false;
+      rec->native_destroyed.load(std::memory_order_seq_cst) || rec->js_object.IsEmpty()) return false;
   if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
     slot.typed_object_handle = typed_object_handle; dispatch->hot_slots_fast[idx].typed_object_handle = typed_object_handle;
   }
-  const uint64_t e2 = g_v8_record_liveness_epoch.load(std::memory_order_acquire);
+  const uint64_t e2 = g_v8_record_liveness_epoch.load(std::memory_order_seq_cst);
   if (e1 == expected_liveness && e2 == expected_liveness && expected_liveness != 0) {
     dispatch->hot_slots_fast[idx].verified_owner_seq = dispatch->active_owner_liveness_seq;
   }
@@ -2031,7 +2038,7 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
   }
   if (V8_UNLIKELY(!dispatch->deferred_reclaim_slots.empty())) dispatch->reclaim_flushed_hot_slots();
   const uint32_t matched_slot_idx = slot_hint.slot_index;
-  const uint64_t cur_liveness = g_v8_record_liveness_epoch.load(std::memory_order_acquire);
+  const uint64_t cur_liveness = g_v8_record_liveness_epoch.load(std::memory_order_seq_cst);
   if (V8_UNLIKELY(cur_liveness != dispatch->cached_owner_liveness_epoch ||
       typed_object_arena->runtime_id() != dispatch->cached_owner_arena_runtime_id)) {
     dispatch->advance_owner_liveness_seq_cold(cur_liveness, typed_object_arena->runtime_id());

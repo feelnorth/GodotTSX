@@ -4579,13 +4579,17 @@ void V8TypedObjectArena::accept_engine_object_host_native_free(
   record->engine_object_host_binding_active.store(
       false,
       std::memory_order_release);
-  // Seqlock-style pre+post bump ensures concurrent owner-thread readers
-  // invalidate cached record liveness even before native_destroyed is visible.
+  // Seqlock + Dekker store-load handshake with verify_hot_slot_owner_liveness_cold():
+  // Pre-bump invalidates already-bound hot slots; seq_cst CAS publishes
+  // native_destroyed = true in the global total order before the post-CAS
+  // v8_note_record_liveness_mutation_for() performs its seq_cst load of
+  // hot_slot_bound, preventing concurrent hot-slot binding from observing
+  // native_destroyed == false while this thread observes hot_slot_bound == 0.
   v8_note_record_liveness_mutation_for(record);
   // 必须在返回 Host 前同步失效/删索引，不能把仅入队误当成 identity 已撤销。
   bool expected_destroyed = false;
   const bool first_native_free = record->native_destroyed.compare_exchange_strong(
-      expected_destroyed, true, std::memory_order_acq_rel, std::memory_order_acquire);
+      expected_destroyed, true, std::memory_order_seq_cst, std::memory_order_seq_cst);
   v8_note_record_liveness_mutation_for(record);
   const bool identity_erased = erase_engine_identity_record(
       record,
@@ -7777,7 +7781,7 @@ bool V8TypedObjectArena::rollback_failed_allocation_on_owner_thread(
   record->opaque.native_ptr = nullptr;
   record->opaque.engine_object_ptr = nullptr;
   record->direct_ref_retained = false;
-  record->native_destroyed.store(true, std::memory_order_release);
+  record->native_destroyed.store(true, std::memory_order_seq_cst);
   clear_published_receiver_token(record);
   record->js_object.Reset();
   v8_note_record_liveness_mutation_for(record);
@@ -8478,7 +8482,7 @@ void V8TypedObjectArena::tombstone_host_binding_before_release(
 #endif
   unlink_js_owned_node_record(record);
   const bool was_active = record->active;
-  record->native_destroyed.store(true, std::memory_order_release);
+  record->native_destroyed.store(true, std::memory_order_seq_cst);
   record->active = false;
   v8_note_record_liveness_mutation_for(record);
   record->awaiting_gc_release = false;
@@ -8615,8 +8619,10 @@ void V8TypedObjectArena::recycle_record_on_owner_thread(
   record->host_binding_generation.store(0, std::memory_order_release);
   record->direct_native_release_confirmed.store(false, std::memory_order_relaxed);
   record->host_object_key = 0;
+  // Keep hot_slot_bound observation on the same seq_cst total order used by
+  // verify_hot_slot_owner_liveness_cold() and v8_note_record_liveness_mutation_for().
   const bool was_hot_slot_bound =
-      record->hot_slot_bound.load(std::memory_order_acquire) != 0;
+      record->hot_slot_bound.load(std::memory_order_seq_cst) != 0;
   uint32_t next_generation = 0;
   if (!advance_generation(record->opaque.generation, next_generation)) {
     record->opaque.generation = 0;
