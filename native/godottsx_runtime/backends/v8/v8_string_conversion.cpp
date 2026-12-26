@@ -298,8 +298,7 @@ String read_v8_primitive_string(
       return *fast_cached;
     }
   }
-  const int length = value->Length();
-  const bool cacheable_length = length <= GODOTTSX_STRING_INPUT_CAPACITY;
+  const bool cacheable_length = value->Length() <= GODOTTSX_STRING_INPUT_CAPACITY;
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
   int cal_state = g_v8_string_shape_cal.state.load(std::memory_order_acquire);
   if (V8_UNLIKELY(cal_state == 0)) {
@@ -328,7 +327,7 @@ String read_v8_primitive_string(
   if (bypass_input_cache && cacheable_length) {
     String converted;
     const bool decoded = is_one_byte
-        ? read_short_onebyte_v8_primitive_string_fast(isolate, value, length, converted)
+        ? read_short_onebyte_v8_primitive_string_fast(isolate, value, value->Length(), converted)
         : read_short_v8_primitive_string(isolate, value, converted);
     if (decoded) {
 #if GODOTTSX_ENABLE_TEST_PROBES

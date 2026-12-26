@@ -41,6 +41,12 @@ template<class T,class Thunk>bool dispatch_v8_generated_zero_arg_scalar_callback
 // SCALAR_AFTER
 
 struct V8TypedObjectRecord{v8::Global<v8::Object> js_object;};
+#ifndef V8_LIKELY
+#define V8_LIKELY(x) (x)
+#endif
+static inline bool v8_try_clear_typed_object_slot0_fast(v8::Isolate *, v8::internal::Address) noexcept {
+  return false;
+}
 constexpr int GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT=2;
 namespace before{
 class V8TypedObjectArena{public:v8::Isolate* isolate;uint64_t receiver_token_clear_count=0;void clear_published_receiver_token(V8TypedObjectRecord*);};

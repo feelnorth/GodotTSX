@@ -7114,14 +7114,16 @@ bool V8TypedObjectArena::is_terminal_signal_connection_entry(
 bool V8TypedObjectArena::begin_signal_disconnect_transaction_for_record(
     V8TypedObjectRecord *record,
     SignalDisconnectTransaction &transaction) {
-  if (record == nullptr) {
+  if (V8_LIKELY(record == nullptr || !record->has_signal_connections)) {
     transaction.connected_before.clear();
     return true;
   }
-  if (!record->has_signal_connections) {
-    transaction.connected_before.clear();
-    return true;
-  }
+  return begin_signal_disconnect_transaction_for_record_cold(record, transaction);
+}
+
+_NO_INLINE_ bool V8TypedObjectArena::begin_signal_disconnect_transaction_for_record_cold(
+    V8TypedObjectRecord *record,
+    SignalDisconnectTransaction &transaction) {
   const auto record_entries = signal_connection_cache_by_record.find(record);
   if (record_entries == signal_connection_cache_by_record.end()) {
     transaction.connected_before.clear();
@@ -7215,7 +7217,12 @@ void V8TypedObjectArena::erase_signal_connection_entry(
 
 void V8TypedObjectArena::clear_signal_connection_cache_for_record(
     V8TypedObjectRecord *record) {
-  if (record == nullptr || !record->has_signal_connections) return;
+  if (V8_LIKELY(record == nullptr || !record->has_signal_connections)) return;
+  clear_signal_connection_cache_for_record_cold(record);
+}
+
+_NO_INLINE_ void V8TypedObjectArena::clear_signal_connection_cache_for_record_cold(
+    V8TypedObjectRecord *record) {
   const auto record_entries = signal_connection_cache_by_record.find(record);
   if (record_entries == signal_connection_cache_by_record.end()) return;
   const std::vector<V8DirectSignalConnectionCacheEntry *> entries(
@@ -7999,8 +8006,7 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
     return false;
   }
   SignalDisconnectTransaction signal_transaction;
-  if (V8_UNLIKELY(record->has_signal_connections) &&
-      !begin_signal_disconnect_transaction_for_record(
+  if (!begin_signal_disconnect_transaction_for_record(
           record,
           signal_transaction)) return false;
 
@@ -8155,9 +8161,7 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
   const bool lifetime_released = !native_free_confirmed ||
       detach_engine_object_host_binding(record, &identity_revoked);
   if (!lifetime_released) return false;
-  if (V8_UNLIKELY(record->has_signal_connections)) {
-    clear_signal_connection_cache_for_record(record);
-  }
+  clear_signal_connection_cache_for_record(record);
   if (record->opaque.owns_handle && record->opaque.object_handle != 0 &&
       registry != nullptr) {
     if (record->lazy_handle_bound) lazy_handle_release_count += 1;

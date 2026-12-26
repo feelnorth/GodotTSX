@@ -1732,6 +1732,7 @@ public:
       const std::shared_ptr<V8DirectSignalCallableOwner> &callable_owner = nullptr,
       uint32_t native_signal_id = 0);
   void clear_signal_connection_cache_for_record(V8TypedObjectRecord *record);
+  void clear_signal_connection_cache_for_record_cold(V8TypedObjectRecord *record);
   void clear_signal_connection_cache();
 
   _FORCE_INLINE_ bool fast_api_context_valid() const noexcept {
@@ -1878,6 +1879,9 @@ private:
       const std::vector<V8DirectSignalConnectionCacheEntry *> &entries,
       SignalDisconnectTransaction &transaction);
   bool begin_signal_disconnect_transaction_for_record(
+      V8TypedObjectRecord *record,
+      SignalDisconnectTransaction &transaction);
+  bool begin_signal_disconnect_transaction_for_record_cold(
       V8TypedObjectRecord *record,
       SignalDisconnectTransaction &transaction);
   bool rollback_signal_disconnect_transaction(

@@ -10,6 +10,9 @@ module.exports=function run(){
 struct Scenario { int fault=0; bool gc=false; bool empty_global=false; bool pinned=false; };
 `;
  const world=String.raw`
+#ifndef V8_UNLIKELY
+#define V8_UNLIKELY(x) (x)
+#endif
 struct String { std::string v; String()=default; String(const char*s):v(s){} String(std::string s):v(std::move(s)){} static String num_int64(int64_t n){return std::to_string(n);} friend String operator+(const String&a,const String&b){return a.v+b.v;} };
 struct ObjectID { uint64_t id=17; bool is_valid()const{return id!=0;} };
 enum class V8TypedObjectOwnership { JS_OWNED_OBJECT, ENGINE_OWNED_OBJECT, REF_COUNTED_OBJECT, NAMESPACE_OBJECT };
@@ -43,6 +46,7 @@ struct V8TypedObjectRecord {
  V8TypedObjectOwnership ownership=V8TypedObjectOwnership::JS_OWNED_OBJECT; uintptr_t host_object_key=0x9000;
  bool node_state_journal_queued=true; bool active=true,finalization_complete=false,disposal_in_progress=false,recycle_requested=false,node_compatible=true,node_attached=false,has_signal_connections=false,awaiting_gc_release=false,lazy_handle_bound=false,direct_ref_retained=false;
 };
+static inline void v8_note_record_liveness_mutation_for(const V8TypedObjectRecord *) noexcept {}
 struct DirectNativeReleaseContext { V8TypedObjectArena*arena; V8TypedObjectRecord*record; uintptr_t owner_key; bool*identity_revoked; DirectNativeReleaseContext*previous; const v8::FunctionCallbackInfo<v8::Value>*scope=nullptr; };
 struct Host { uint32_t destroy(void*,void*,V8TypedObjectRecord*,int); };
 struct ObjectDB { static Object*get_instance(ObjectID); };

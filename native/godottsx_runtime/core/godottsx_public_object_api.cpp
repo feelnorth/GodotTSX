@@ -159,7 +159,7 @@ public:
     return fetch_sub_off_thread(delta, order);
   }
 
-  _FORCE_INLINE_ void add_void(uint64_t delta, std::memory_order order) noexcept {
+  void add_void(uint64_t delta, std::memory_order order) noexcept {
     if (current_os_thread_id() == owner_tid_) {
       const int64_t cur_owner = owner_count_.load(std::memory_order_relaxed);
       owner_count_.store(
@@ -170,7 +170,7 @@ public:
     (void)fetch_add_off_thread(delta, order);
   }
 
-  _FORCE_INLINE_ void sub_void(uint64_t delta, std::memory_order order) noexcept {
+  void sub_void(uint64_t delta, std::memory_order order) noexcept {
     if (current_os_thread_id() == owner_tid_) {
       const int64_t cur_owner = owner_count_.load(std::memory_order_relaxed);
       owner_count_.store(
