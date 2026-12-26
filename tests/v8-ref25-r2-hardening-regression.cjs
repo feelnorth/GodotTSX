@@ -337,6 +337,133 @@ int main() {
   return { ...result, ringSha256: sha256(ringBlock) };
 }
 
+function runOwnerBiasedSessionCounterStressTest() {
+  const publicHost = read("native/godottsx_runtime/core/godottsx_public_object_api.cpp");
+  const counterStart = publicHost.indexOf("class OwnerBiasedSessionCounter {");
+  assert.ok(counterStart >= 0, "Missing OwnerBiasedSessionCounter");
+  const commentWindow = publicHost.slice(Math.max(0, counterStart - 500), counterStart);
+  assert.match(commentWindow, /begin_close\/finish_close/u);
+  assert.match(commentWindow, /owner thread/iu);
+  const counterClass = extractBetween(
+    publicHost,
+    "class OwnerBiasedSessionCounter {",
+    "#endif\n\nstruct EngineObjectHostSession {",
+    "OwnerBiasedSessionCounter",
+  );
+
+  const cpp = String.raw`
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <intrin.h>
+#include <atomic>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <thread>
+#include <vector>
+
+#ifndef _NO_INLINE_
+#define _NO_INLINE_ __declspec(noinline)
+#endif
+
+static inline uint32_t current_os_thread_id() noexcept {
+  return __readgsdword(0x48);
+}
+
+${counterClass}
+
+int main() {
+  constexpr size_t kOffThreads = 3;
+
+  // Case 3A: Owner thread + 3 off-threads concurrently add & subtract with
+  // non-zero net target (owner +50,000, each worker +30,000 -> 140,000).
+  {
+    OwnerBiasedSessionCounter counter(current_os_thread_id());
+    std::atomic<bool> go{false};
+    std::vector<std::thread> workers;
+    workers.reserve(kOffThreads);
+    for (size_t t = 0; t < kOffThreads; ++t) {
+      workers.emplace_back([&]() {
+        while (!go.load(std::memory_order_acquire)) { _mm_pause(); }
+        for (uint64_t i = 0; i < 200000; ++i) {
+          counter.fetch_add(1, std::memory_order_acq_rel);
+          if (i < 170000) {
+            counter.fetch_sub(1, std::memory_order_acq_rel);
+          }
+        }
+      });
+    }
+    go.store(true, std::memory_order_release);
+    for (uint64_t i = 0; i < 200000; ++i) {
+      counter.fetch_add(1, std::memory_order_acq_rel);
+      if (i < 150000) {
+        counter.fetch_sub(1, std::memory_order_acq_rel);
+      }
+    }
+    for (auto &w : workers) w.join();
+    const uint64_t actual = counter.load(std::memory_order_acquire);
+    constexpr uint64_t kExpected = 50000 + kOffThreads * 30000;
+    if (actual != kExpected) {
+      std::fprintf(stderr, "Case 3A mismatch: got=%llu expected=%llu\n",
+                   static_cast<unsigned long long>(actual),
+                   static_cast<unsigned long long>(kExpected));
+      return 2;
+    }
+  }
+
+  // Case 3B: Cross-thread attach/notify_free drain converging cleanly to 0
+  // (owner adds 200,000 bindings, owner removes 50,000, 3 off-threads remove
+  // 50,000 each while pulsing callbacks_in_flight 100,000 times each).
+  {
+    const uint32_t owner_tid = current_os_thread_id();
+    OwnerBiasedSessionCounter live_bindings(owner_tid);
+    OwnerBiasedSessionCounter callbacks_in_flight(owner_tid);
+    // Pre-seed initial bindings so concurrent decrements mirror real session teardown.
+    for (uint64_t i = 0; i < 150000; ++i) {
+      live_bindings.fetch_add(1, std::memory_order_acq_rel);
+    }
+    std::atomic<bool> go{false};
+    std::vector<std::thread> workers;
+    workers.reserve(kOffThreads);
+    for (size_t t = 0; t < kOffThreads; ++t) {
+      workers.emplace_back([&]() {
+        while (!go.load(std::memory_order_acquire)) { _mm_pause(); }
+        for (uint64_t i = 0; i < 50000; ++i) {
+          callbacks_in_flight.fetch_add(1, std::memory_order_acq_rel);
+          live_bindings.fetch_sub(1, std::memory_order_acq_rel);
+          callbacks_in_flight.fetch_sub(1, std::memory_order_acq_rel);
+        }
+      });
+    }
+    go.store(true, std::memory_order_release);
+    for (uint64_t i = 0; i < 50000; ++i) {
+      live_bindings.fetch_add(1, std::memory_order_acq_rel);
+      live_bindings.fetch_sub(1, std::memory_order_acq_rel);
+    }
+    for (auto &w : workers) w.join();
+    const uint64_t live_after = live_bindings.load(std::memory_order_acquire);
+    const uint64_t in_flight_after = callbacks_in_flight.load(std::memory_order_acquire);
+    if (live_after != 0 || in_flight_after != 0) {
+      std::fprintf(stderr, "Case 3B mismatch: live=%llu in_flight=%llu\n",
+                   static_cast<unsigned long long>(live_after),
+                   static_cast<unsigned long long>(in_flight_after));
+      return 3;
+    }
+  }
+
+  std::printf("{\"passed\":true,\"case3aExpected\":140000,\"case3bConvergedZero\":true}\n");
+  return 0;
+}
+`;
+  const result = compileAndRunWindowsX64("v8-session-counter-stress", cpp, 60000);
+  assert.equal(result.passed, true);
+  assert.equal(result.case3aExpected, 140000);
+  assert.equal(result.case3bConvergedZero, true);
+  return { ...result, counterSha256: sha256(counterClass) };
+}
+
 function main() {
   const packageJson = JSON.parse(read("package.json"));
   assert.equal(
@@ -348,11 +475,13 @@ function main() {
 
   const mutexRes = runFastMutexStressTest();
   const ringRes = runStringRingTlsReuseTest();
+  const counterRes = runOwnerBiasedSessionCounterStressTest();
   console.log(JSON.stringify({
     passed: true,
     timingCollected: false,
     fastMutexStress: mutexRes,
     stringRingTlsReuse: ringRes,
+    sessionCounterStress: counterRes,
   }));
 }
 

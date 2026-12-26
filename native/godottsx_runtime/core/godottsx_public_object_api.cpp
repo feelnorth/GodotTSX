@@ -95,6 +95,11 @@ enum class ObjectHostSessionState : uint32_t {
 };
 
 #if GODOTTSX_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+// Correctness relies on begin_close/finish_close and the owner-side binding
+// transitions running on the session's owner thread.  Off-thread callbacks use
+// other_count_, so they never race a non-atomic owner_count_ update.  The
+// owner-thread paths still read other_count_ with acquire ordering before
+// reporting the combined count.
 class OwnerBiasedSessionCounter {
   uint32_t owner_tid_ = 0;
   std::atomic<int64_t> owner_count_{0};
