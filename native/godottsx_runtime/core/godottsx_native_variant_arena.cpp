@@ -86,7 +86,17 @@ GodotTSXNativeVariantArena::RecordPage::~RecordPage() {
 GodotTSXNativeVariantArena::GodotTSXNativeVariantArena(GodotTSXTypedBindingRegistry *p_registry)
     : registry(p_registry),
       arena_runtime_id(allocate_runtime_id()),
-      owner_thread(std::this_thread::get_id()) {}
+      owner_thread(std::this_thread::get_id()) {
+#if defined(_WIN32) && defined(_M_X64)
+  if constexpr (sizeof(std::thread::id) == sizeof(uint32_t)) {
+    uint32_t raw_id = 0;
+    std::memcpy(&raw_id, &owner_thread, sizeof(uint32_t));
+    if (raw_id != 0 && raw_id == __readgsdword(0x48)) {
+      owner_thread_os_id = raw_id;
+    }
+  }
+#endif
+}
 
 GodotTSXNativeVariantArena::~GodotTSXNativeVariantArena() {
   if (!is_owner_thread()) {
@@ -911,34 +921,10 @@ uint32_t GodotTSXNativeVariantArena::runtime_id() const {
   return arena_runtime_id;
 }
 
-uint32_t GodotTSXNativeVariantArena::owner_thread_runtime_id() const {
-  if (!is_owner_thread()) return 0;
-  return disposed ? 0 : arena_runtime_id;
-}
-
 bool GodotTSXNativeVariantArena::owns_record(
     const GodotTSXNativeVariantRecord *record) const {
   std::lock_guard<std::mutex> lock(state_mutex);
   return owns_record_locked(record);
-}
-
-bool GodotTSXNativeVariantArena::is_owner_thread() const {
-#if defined(_WIN32) && defined(_M_X64)
-  if constexpr (sizeof(std::thread::id) == sizeof(uint32_t)) {
-    static const bool use_gs48 = []() noexcept {
-      const std::thread::id cur = std::this_thread::get_id();
-      uint32_t raw_id = 0;
-      std::memcpy(&raw_id, &cur, sizeof(uint32_t));
-      return raw_id != 0 && raw_id == __readgsdword(0x48);
-    }();
-    if (use_gs48) {
-      uint32_t owner_tid = 0;
-      std::memcpy(&owner_tid, &owner_thread, sizeof(uint32_t));
-      return __readgsdword(0x48) == owner_tid;
-    }
-  }
-#endif
-  return std::this_thread::get_id() == owner_thread;
 }
 
 bool GodotTSXNativeVariantArena::allocate_page() {

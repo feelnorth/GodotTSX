@@ -276,7 +276,31 @@ bool read_index(
     int64_t size,
     int64_t &out_index,
     int argument_offset = 0) {
-  if (args.Length() <= argument_offset || !args[argument_offset]->IsInt32()) {
+  if (args.Length() <= argument_offset) {
+    throw_container_error(
+        isolate,
+        "JSB_TYPE_MISMATCH",
+        "Container index must be a signed integer.");
+    return false;
+  }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const v8::Local<v8::Value> idx_val = args[argument_offset];
+  const v8::internal::Address raw_idx =
+      v8::internal::ValueHelper::ValueAsAddress(*idx_val);
+  if (V8_LIKELY(!v8::internal::Internals::HasHeapObjectTag(raw_idx))) {
+    out_index = int64_t(v8::internal::Internals::SmiValue(raw_idx));
+  } else {
+    if (!idx_val->IsInt32()) {
+      throw_container_error(
+          isolate,
+          "JSB_TYPE_MISMATCH",
+          "Container index must be a signed integer.");
+      return false;
+    }
+    out_index = int64_t(idx_val.As<v8::Int32>()->Value());
+  }
+#else
+  if (!args[argument_offset]->IsInt32()) {
     throw_container_error(
         isolate,
         "JSB_TYPE_MISMATCH",
@@ -284,6 +308,7 @@ bool read_index(
     return false;
   }
   out_index = int64_t(args[argument_offset].As<v8::Int32>()->Value());
+#endif
   if (out_index < 0 || out_index >= size) {
     throw_container_error(
         isolate,
@@ -321,6 +346,15 @@ bool validate_container_receiver_after_input(
     GodotTSXNativeVariantRecord *record,
     int argument_offset,
     v8::Local<v8::Value> input) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const v8::internal::Address raw_in =
+      v8::internal::ValueHelper::ValueAsAddress(*input);
+  if (!v8::internal::Internals::HasHeapObjectTag(raw_in) ||
+      v8::internal::Internals::GetInstanceType(raw_in) <
+          v8::internal::Internals::kFirstNonstringType) {
+    return true;
+  }
+#endif
   // Primitive conversion cannot call a JS getter. Object conversion can dispose
   // the receiver and recycle its record even while this callback is on stack.
   if (!input->IsObject()) return true;
@@ -351,6 +385,21 @@ bool convert_variant_argument_for_receiver(
           args, registry, record, argument_offset, value);
 }
 
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+_FORCE_INLINE_ bool is_v8_smi_or_string_fast(v8::Local<v8::Value> value) noexcept {
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const v8::internal::Address raw =
+      v8::internal::ValueHelper::ValueAsAddress(*value);
+  return !v8::internal::Internals::HasHeapObjectTag(raw) ||
+      v8::internal::Internals::GetInstanceType(raw) <
+          v8::internal::Internals::kFirstNonstringType;
+#else
+  (void)value;
+  return false;
+#endif
+}
+#endif
+
 v8::MaybeLocal<v8::Value> public_variant_value(
     V8NativeVariantWrapperState *state,
     v8::Isolate *isolate,
@@ -362,6 +411,7 @@ v8::MaybeLocal<v8::Value> public_variant_value(
           isolate, context, value, scalar_value)) {
     return scalar_value;
   }
+  if (context.IsEmpty()) context = isolate->GetCurrentContext();
   if (is_container_type(value.get_type())) {
     v8::Local<v8::Object> wrapper;
     if (!make_v8_native_variant_wrapper(
@@ -380,6 +430,53 @@ v8::MaybeLocal<v8::Value> public_variant_value(
       registry,
       value);
 }
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zr")
+#endif
+_NO_INLINE_ void set_public_variant_return(
+    V8NativeVariantWrapperState *state,
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    GodotTSXTypedBindingRegistry *registry,
+    const Variant &value,
+    v8::ReturnValue<v8::Value> return_value) {
+  switch (value.get_type()) {
+    case Variant::NIL:
+      return_value.SetUndefined();
+      return;
+    case Variant::BOOL:
+      return_value.Set(*VariantInternal::get_bool(&value));
+      return;
+    case Variant::INT: {
+      const int64_t iv = *VariantInternal::get_int(&value);
+      if (V8_LIKELY(iv >= int64_t(std::numeric_limits<int32_t>::min()) &&
+                    iv <= int64_t(std::numeric_limits<int32_t>::max()))) {
+        return_value.Set(static_cast<int32_t>(iv));
+        return;
+      }
+      break;
+    }
+    case Variant::FLOAT:
+      return_value.Set(*VariantInternal::get_float(&value));
+      return;
+    case Variant::STRING:
+      return_value.Set(make_v8_string(isolate, *VariantInternal::get_string(&value)));
+      return;
+    default:
+      break;
+  }
+  if (context.IsEmpty()) context = isolate->GetCurrentContext();
+  v8::Local<v8::Value> result;
+  if (public_variant_value(state, isolate, context, registry, value).ToLocal(&result)) {
+    return_value.Set(result);
+  }
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+#endif
 
 bool is_lossless_dictionary_key_type(const Variant &key) {
   switch (key.get_type()) {
@@ -1423,13 +1520,14 @@ void array_length_callback(
 
 void array_get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
-  v8::Local<v8::Context> context = isolate->GetCurrentContext();
 #if GODOTTSX_NATIVE_CALL_SPEED
+  v8::Local<v8::Context> context;
   V8NativeVariantWrapperState *state = nullptr;
   GodotTSXTypedBindingRegistry *registry = nullptr;
   GodotTSXNativeVariantRecord *record = require_typed_receiver(
       isolate, args.Data(), args.This(), Variant::ARRAY, &registry, &state);
 #else
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
   V8NativeVariantWrapperState *state = callback_state(args.Data());
   GodotTSXTypedBindingRegistry *registry = nullptr;
   GodotTSXNativeVariantRecord *record = require_typed_receiver(
@@ -1440,6 +1538,10 @@ void array_get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (array == nullptr) return;
   int64_t index = -1;
   if (!read_index(isolate, args, array->size(), index)) return;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  set_public_variant_return(
+      state, isolate, context, registry, (*array)[index], args.GetReturnValue());
+#else
   v8::Local<v8::Value> result;
   if (public_variant_value(
           state,
@@ -1449,11 +1551,16 @@ void array_get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
           (*array)[index]).ToLocal(&result)) {
     args.GetReturnValue().Set(result);
   }
+#endif
 }
 
 void array_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  v8::Local<v8::Context> context;
+#else
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
+#endif
   int argument_offset = 0;
 #if GODOTTSX_NATIVE_CALL_SPEED
   GodotTSXTypedBindingRegistry *registry = nullptr;
@@ -1490,15 +1597,27 @@ void array_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
           argument_offset)) {
     return;
   }
-  if (args[argument_offset + 1]->IsObject() &&
+  if (
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+      !is_v8_smi_or_string_fast(args[argument_offset + 1]) &&
+#endif
+      args[argument_offset + 1]->IsObject() &&
       !read_index(isolate, args, array->size(), index, argument_offset)) return;
   array->set(index, converted.value());
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  args.GetReturnValue().SetUndefined();
+#else
   args.GetReturnValue().Set(v8::Undefined(isolate));
+#endif
 }
 
 void array_push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  v8::Local<v8::Context> context;
+#else
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
+#endif
   int argument_offset = 0;
 #if GODOTTSX_NATIVE_CALL_SPEED
   GodotTSXTypedBindingRegistry *registry = nullptr;
@@ -1529,7 +1648,16 @@ void array_push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
     Array *array = VariantInternal::get_array(&record->value);
     if (array == nullptr) return;
     array->push_back(item.value());
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    const int64_t new_size = array->size();
+    if (V8_LIKELY(new_size <= int64_t(std::numeric_limits<int32_t>::max()))) {
+      args.GetReturnValue().Set(static_cast<int32_t>(new_size));
+    } else {
+      args.GetReturnValue().Set(v8::Number::New(isolate, double(new_size)));
+    }
+#else
     args.GetReturnValue().Set(v8::Number::New(isolate, double(array->size())));
+#endif
     return;
   }
   std::vector<Variant> converted;
@@ -2297,14 +2425,15 @@ void packed_copy_from_callback(const v8::FunctionCallbackInfo<v8::Value> &args) 
 
 void get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
-  v8::Local<v8::Context> context = isolate->GetCurrentContext();
 #if GODOTTSX_NATIVE_CALL_SPEED
+  v8::Local<v8::Context> context;
   V8NativeVariantWrapperState *state = nullptr;
   GodotTSXTypedBindingRegistry *registry = nullptr;
   Variant::Type admitted_type = Variant::NIL;
   GodotTSXNativeVariantRecord *record = require_receiver(
       isolate, args.Data(), args.This(), &registry, &admitted_type, &state);
 #else
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
   V8NativeVariantWrapperState *state = callback_state(args.Data());
   GodotTSXTypedBindingRegistry *registry = nullptr;
   Variant::Type admitted_type = Variant::NIL;
@@ -2317,6 +2446,10 @@ void get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
     if (array == nullptr) return;
     int64_t index = -1;
     if (!read_index(isolate, args, array->size(), index)) return;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    set_public_variant_return(
+        state, isolate, context, registry, (*array)[index], args.GetReturnValue());
+#else
     v8::Local<v8::Value> result;
     if (public_variant_value(
             state,
@@ -2326,6 +2459,7 @@ void get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
             (*array)[index]).ToLocal(&result)) {
       args.GetReturnValue().Set(result);
     }
+#endif
     return;
   }
   if (container_type_in_input_segment(record, admitted_type) == Variant::DICTIONARY) {
@@ -2363,6 +2497,15 @@ void get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
     if (args.Length() <= 1) default_value.ensure_default();
     const Dictionary *dictionary = VariantInternal::get_dictionary(&record->value);
     if (dictionary == nullptr) return;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    set_public_variant_return(
+        state,
+        isolate,
+        context,
+        registry,
+        dictionary->get(key.value(), default_value.value()),
+        args.GetReturnValue());
+#else
     v8::Local<v8::Value> result;
     if (public_variant_value(
             state,
@@ -2372,11 +2515,13 @@ void get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
             dictionary->get(key.value(), default_value.value())).ToLocal(&result)) {
       args.GetReturnValue().Set(result);
     }
+#endif
     return;
   }
   const int64_t size = packed_size(record->value);
   int64_t index = -1;
   if (!read_index(isolate, args, size, index)) return;
+  if (context.IsEmpty()) context = isolate->GetCurrentContext();
   v8::Local<v8::Value> result;
   if (packed_get(
           isolate,
@@ -2389,7 +2534,11 @@ void get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
 
 void set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  v8::Local<v8::Context> context;
+#else
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
+#endif
   int argument_offset = 0;
   Variant::Type admitted_type = Variant::NIL;
 #if GODOTTSX_NATIVE_CALL_SPEED
@@ -2428,10 +2577,18 @@ void set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
             argument_offset)) {
       return;
     }
-    if (args[argument_offset + 1]->IsObject() &&
+    if (
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+        !is_v8_smi_or_string_fast(args[argument_offset + 1]) &&
+#endif
+        args[argument_offset + 1]->IsObject() &&
         !read_index(isolate, args, array->size(), index, argument_offset)) return;
     array->set(index, converted.value());
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    args.GetReturnValue().SetUndefined();
+#else
     args.GetReturnValue().Set(v8::Undefined(isolate));
+#endif
     return;
   }
   if (container_type_in_input_segment(record, admitted_type) == Variant::DICTIONARY) {
@@ -2460,12 +2617,17 @@ void set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
     Dictionary *dictionary = VariantInternal::get_dictionary(&record->value);
     if (dictionary == nullptr) return;
     const bool assigned = dictionary->set(key.value(), converted.value());
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    args.GetReturnValue().Set(assigned);
+#else
     args.GetReturnValue().Set(v8::Boolean::New(isolate, assigned));
+#endif
     return;
   }
   const int64_t size = packed_size(record->value);
   int64_t index = -1;
   PackedInput converted;
+  if (context.IsEmpty()) context = isolate->GetCurrentContext();
   if (!read_index(isolate, args, size, index, argument_offset) ||
       !convert_packed_input_for_receiver(
           isolate,
@@ -2489,7 +2651,11 @@ void set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
         "PackedArray.set received an unsupported container type.");
     return;
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  args.GetReturnValue().SetUndefined();
+#else
   args.GetReturnValue().Set(v8::Undefined(isolate));
+#endif
 }
 
 void push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -2624,7 +2790,11 @@ void clear_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
 
 void has_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  v8::Local<v8::Context> context;
+#else
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
+#endif
   GodotTSXTypedBindingRegistry *registry = nullptr;
   Variant::Type admitted_type = Variant::NIL;
   GodotTSXNativeVariantRecord *record =
@@ -2651,13 +2821,21 @@ void has_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   }
   const Dictionary *dictionary = VariantInternal::get_dictionary(&record->value);
   if (dictionary == nullptr) return;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  args.GetReturnValue().Set(dictionary->has(key.value()));
+#else
   args.GetReturnValue().Set(
       v8::Boolean::New(isolate, dictionary->has(key.value())));
+#endif
 }
 
 void erase_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  v8::Local<v8::Context> context;
+#else
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
+#endif
   int argument_offset = 0;
   Variant::Type admitted_type = Variant::NIL;
   GodotTSXTypedBindingRegistry *registry = nullptr;
@@ -2702,7 +2880,11 @@ void erase_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
     if (dictionary == nullptr) return;
     erased = dictionary->erase(key.value());
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  args.GetReturnValue().Set(erased);
+#else
   args.GetReturnValue().Set(v8::Boolean::New(isolate, erased));
+#endif
 }
 
 v8::MaybeLocal<v8::Array> dictionary_pairs(

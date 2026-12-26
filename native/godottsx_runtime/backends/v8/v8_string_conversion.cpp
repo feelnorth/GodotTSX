@@ -131,7 +131,7 @@ void write_utf16(
 
 #if GODOTTSX_NATIVE_CALL_SPEED
 #if defined(_MSC_VER)
-#pragma code_seg(push, ".text$zq")
+#pragma code_seg(push, ".text$zr")
 #endif
 bool read_short_onebyte_v8_primitive_string_fast(
     v8::Isolate *isolate,
@@ -159,6 +159,9 @@ bool read_short_onebyte_v8_primitive_string_fast(
   out = std::move(converted);
   return true;
 }
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
 
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
 struct V8StringShapeCalibration {
@@ -167,6 +170,9 @@ struct V8StringShapeCalibration {
 };
 V8StringShapeCalibration g_v8_string_shape_cal{};
 
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
 _NO_INLINE_ void calibrate_v8_string_shape_once(v8::Isolate *isolate) noexcept {
   if (g_v8_string_shape_cal.state.load(std::memory_order_acquire) != 0 ||
       isolate == nullptr) {
@@ -236,9 +242,9 @@ _NO_INLINE_ void calibrate_v8_string_shape_once(v8::Isolate *isolate) noexcept {
     g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
   }
 }
-#endif
 #if defined(_MSC_VER)
 #pragma code_seg(pop)
+#endif
 #endif
 #endif
 

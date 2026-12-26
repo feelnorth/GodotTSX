@@ -15,6 +15,10 @@
 #include <thread>
 #include <vector>
 
+#if defined(_WIN32) && defined(_M_X64)
+#include <intrin.h>
+#endif
+
 namespace godot {
 
 class GodotTSXTypedBindingRegistry;
@@ -82,8 +86,18 @@ public:
   GodotTSXNativeVariantError teardown();
   bool owns_record(const GodotTSXNativeVariantRecord *record) const;
   uint32_t runtime_id() const;
-  uint32_t owner_thread_runtime_id() const;
-  bool is_owner_thread() const;
+  inline uint32_t owner_thread_runtime_id() const noexcept {
+    if (!is_owner_thread()) return 0;
+    return disposed ? 0 : arena_runtime_id;
+  }
+  inline bool is_owner_thread() const noexcept {
+#if defined(_WIN32) && defined(_M_X64)
+    if (owner_thread_os_id != 0) {
+      return __readgsdword(0x48) == owner_thread_os_id;
+    }
+#endif
+    return std::this_thread::get_id() == owner_thread;
+  }
 
 #if GODOTTSX_ENABLE_NATIVE_VARIANT_TESTS
   void debug_enable_direct_recycle_teardown_probe();
@@ -165,6 +179,7 @@ private:
   uint64_t explicit_recycled_record_count = 0;
   bool teardown_in_progress = false;
   bool disposed = false;
+  uint32_t owner_thread_os_id = 0;
 
 #if GODOTTSX_ENABLE_NATIVE_VARIANT_TESTS
   std::mutex debug_probe_mutex;

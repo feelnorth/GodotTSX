@@ -21420,6 +21420,21 @@ V8ScalarConversionStatus convert_v8_scalar_to_variant_sink(
     v8::Local<v8::Context> context,
     v8::Local<v8::Value> value,
     Sink &out_value) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const v8::internal::Address raw =
+      v8::internal::ValueHelper::ValueAsAddress(*value);
+  if (!v8::internal::Internals::HasHeapObjectTag(raw)) {
+    out_value.construct(static_cast<int64_t>(
+        v8::internal::Internals::SmiValue(raw)));
+    return V8ScalarConversionStatus::CONVERTED;
+  }
+  const int instance_type = v8::internal::Internals::GetInstanceType(raw);
+  if (instance_type < v8::internal::Internals::kFirstNonstringType) {
+    String decoded = read_v8_primitive_string(isolate, value.As<v8::String>());
+    out_value.construct(decoded);
+    return V8ScalarConversionStatus::CONVERTED;
+  }
+#endif
   if (value->IsUndefined() || value->IsNull()) {
     out_value.construct();
     return V8ScalarConversionStatus::CONVERTED;
@@ -21429,6 +21444,7 @@ V8ScalarConversionStatus convert_v8_scalar_to_variant_sink(
     return V8ScalarConversionStatus::CONVERTED;
   }
   if (value->IsBigInt()) {
+    if (context.IsEmpty()) context = isolate->GetCurrentContext();
     int64_t integer = 0;
     if (!v8_bigint_to_int64(isolate, context, value, integer)) {
       return V8ScalarConversionStatus::ERROR;
@@ -21447,6 +21463,7 @@ V8ScalarConversionStatus convert_v8_scalar_to_variant_sink(
   }
 #endif
   if (value->IsNumber()) {
+    if (context.IsEmpty()) context = isolate->GetCurrentContext();
     const double number = value->NumberValue(context).FromMaybe(
         std::numeric_limits<double>::quiet_NaN());
     if (std::isfinite(number) && std::trunc(number) == number) {
@@ -21493,6 +21510,7 @@ bool v8_value_to_godot_variant_input(
   if (status == V8ScalarConversionStatus::CONVERTED) return true;
   if (status == V8ScalarConversionStatus::ERROR) return false;
   // Complex input uses the existing converter on a legally initialized value.
+  if (context.IsEmpty()) context = isolate->GetCurrentContext();
   return v8_value_to_variant_slow_path(
       isolate, context, registry, value, out_value.prepare_fallback());
 }
@@ -21507,19 +21525,37 @@ bool try_godot_scalar_variant_to_v8_value(
       out_value = v8::Undefined(isolate);
       return true;
     case Variant::BOOL:
+#if GODOTTSX_NATIVE_CALL_SPEED
+      out_value = v8::Boolean::New(isolate, *VariantInternal::get_bool(&value));
+#else
       out_value = v8::Boolean::New(isolate, bool(value));
+#endif
       return true;
-    case Variant::INT:
+    case Variant::INT: {
+#if GODOTTSX_NATIVE_CALL_SPEED
+      const int64_t iv = *VariantInternal::get_int(&value);
+      out_value = (iv >= int64_t(std::numeric_limits<int32_t>::min()) &&
+                   iv <= int64_t(std::numeric_limits<int32_t>::max()))
+          ? v8::Local<v8::Value>(v8::Integer::New(isolate, static_cast<int32_t>(iv)))
+          : make_v8_int64_value(isolate, iv);
+#else
       out_value = make_v8_int64_value(isolate, int64_t(value));
+#endif
       return true;
+    }
     case Variant::FLOAT:
+#if GODOTTSX_NATIVE_CALL_SPEED
+      out_value = v8::Number::New(isolate, *VariantInternal::get_float(&value));
+#else
       out_value = v8::Number::New(isolate, double(value));
+#endif
       return true;
     case Variant::STRING:
       out_value = make_v8_string(
           isolate, *VariantInternal::get_string(&value));
       return true;
     case Variant::STRING_NAME:
+      if (context.IsEmpty()) context = isolate->GetCurrentContext();
       out_value = make_v8_tagged_string_object(
           isolate, context, "StringName", String(StringName(value)));
       return true;

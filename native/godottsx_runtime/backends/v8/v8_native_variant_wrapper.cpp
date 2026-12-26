@@ -5,6 +5,7 @@
 #if defined(GODOTTSX_WITH_V8)
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -27,6 +28,199 @@ char v8_native_variant_disposed_lifetime_sentinel = 0;
 void *v8_native_variant_disposed_lifetime_tag() {
   return &v8_native_variant_disposed_lifetime_sentinel;
 }
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+std::atomic<int> g_fast_nv_wrapper_layout_state{0};
+std::atomic<int> g_fast_nv_external_value_offset{-1};
+
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
+_NO_INLINE_ void ensure_fast_nv_wrapper_layout_verified(
+    v8::Isolate *isolate,
+    v8::Local<v8::Object> sample,
+    void *expected_slot0,
+    void *expected_slot1_ext_value) noexcept {
+  if (g_fast_nv_wrapper_layout_state.load(std::memory_order_acquire) != 0 ||
+      isolate == nullptr || sample.IsEmpty() || expected_slot0 == nullptr ||
+      expected_slot1_ext_value == nullptr) {
+    return;
+  }
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  if (context.IsEmpty()) return;
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  constexpr uint8_t kExactTwoEmbedderWords = static_cast<uint8_t>(
+      (I::kJSAPIObjectWithEmbedderSlotsHeaderSize + 2 * I::kEmbedderDataSlotSize) /
+      v8::internal::kApiTaggedSize);
+  const auto matches_exact_two = [kExactTwoEmbedderWords](v8::Local<v8::Object> obj_local) -> bool {
+    const A obj = v8::internal::ValueHelper::ValueAsAddress(*obj_local);
+    if (!I::HasHeapObjectTag(obj)) return false;
+    const A map = I::LoadMap(obj);
+    if (map == v8::internal::kNullAddress) return false;
+    const int instance_type = I::ReadRawField<uint16_t>(map, I::kMapInstanceTypeOffset);
+    if (instance_type < I::kFirstJSApiObjectType ||
+        instance_type > I::kLastJSApiObjectType) {
+      return false;
+    }
+    const uint8_t instance_words = I::ReadRawField<uint8_t>(map, v8::internal::kApiTaggedSize);
+    const uint8_t inobj_start_words = I::ReadRawField<uint8_t>(map, v8::internal::kApiTaggedSize + 1);
+    return instance_words >= kExactTwoEmbedderWords &&
+        inobj_start_words == kExactTwoEmbedderWords;
+  };
+  v8::HandleScope scope(isolate);
+  v8::Local<v8::Object> plain_obj = v8::Object::New(isolate);
+  v8::Local<v8::ObjectTemplate> tpl1 = v8::ObjectTemplate::New(isolate);
+  tpl1->SetInternalFieldCount(1);
+  v8::Local<v8::ObjectTemplate> tpl2 = v8::ObjectTemplate::New(isolate);
+  tpl2->SetInternalFieldCount(2);
+  v8::Local<v8::ObjectTemplate> tpl3 = v8::ObjectTemplate::New(isolate);
+  tpl3->SetInternalFieldCount(3);
+  v8::Local<v8::Object> obj1;
+  v8::Local<v8::Object> obj2;
+  v8::Local<v8::Object> obj3;
+  v8::Local<v8::External> disposed_ext =
+      v8::External::New(isolate, v8_native_variant_disposed_lifetime_tag());
+  if (plain_obj.IsEmpty() || disposed_ext.IsEmpty() ||
+      !tpl1->NewInstance(context).ToLocal(&obj1) ||
+      !tpl2->NewInstance(context).ToLocal(&obj2) ||
+      !tpl3->NewInstance(context).ToLocal(&obj3)) {
+    g_fast_nv_wrapper_layout_state.store(-1, std::memory_order_release);
+    return;
+  }
+  obj2->SetInternalField(1, v8::Integer::NewFromUnsigned(isolate, 7u));
+  const A raw_obj2 = v8::internal::ValueHelper::ValueAsAddress(*obj2);
+  const A raw_obj2_slot1 = I::ReadRawField<A>(
+      raw_obj2, I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize);
+  const A raw_sample = v8::internal::ValueHelper::ValueAsAddress(*sample);
+  const void *raw_slot0 = reinterpret_cast<void *>(
+      I::ReadRawField<A>(raw_sample, I::kJSAPIObjectWithEmbedderSlotsHeaderSize));
+  const A raw_slot1 = I::ReadRawField<A>(
+      raw_sample, I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize);
+  const A raw_disposed_ext = v8::internal::ValueHelper::ValueAsAddress(*disposed_ext);
+  const A raw_plain = v8::internal::ValueHelper::ValueAsAddress(*plain_obj);
+  const bool verified =
+      !matches_exact_two(plain_obj) &&
+      !matches_exact_two(obj1) &&
+      matches_exact_two(obj2) &&
+      !I::HasHeapObjectTag(raw_obj2_slot1) &&
+      !matches_exact_two(obj3) &&
+      matches_exact_two(sample) &&
+      raw_slot0 == expected_slot0 &&
+      I::HasHeapObjectTag(raw_slot1) &&
+      I::GetInstanceType(raw_slot1) == I::kForeignType &&
+      I::HasHeapObjectTag(raw_disposed_ext) &&
+      I::GetInstanceType(raw_disposed_ext) == I::kForeignType &&
+      I::GetInstanceType(raw_plain) != I::kForeignType;
+  if (verified) {
+    int ext_off = -1;
+    const uintptr_t expected_a = reinterpret_cast<uintptr_t>(expected_slot1_ext_value);
+    const uintptr_t expected_b =
+        reinterpret_cast<uintptr_t>(v8_native_variant_disposed_lifetime_tag());
+    for (int off : { v8::internal::kApiTaggedSize, 2 * v8::internal::kApiTaggedSize }) {
+      if (I::ReadRawField<uintptr_t>(raw_slot1, off) == expected_a &&
+          I::ReadRawField<uintptr_t>(raw_disposed_ext, off) == expected_b) {
+        ext_off = (ext_off == -1) ? off : -2;
+      }
+    }
+    if (ext_off > 0) {
+      g_fast_nv_external_value_offset.store(ext_off, std::memory_order_release);
+    }
+  }
+  g_fast_nv_wrapper_layout_state.store(verified ? 1 : -1, std::memory_order_release);
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+
+_FORCE_INLINE_ bool is_v8_nv_wrapper_fast_ready() noexcept {
+  return g_fast_nv_wrapper_layout_state.load(std::memory_order_relaxed) == 1;
+}
+
+_FORCE_INLINE_ int check_v8_nv_wrapper_exact_two_fields_fast(
+    v8::Local<v8::Object> object) noexcept {
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  constexpr uint8_t kExactTwoEmbedderWords = static_cast<uint8_t>(
+      (I::kJSAPIObjectWithEmbedderSlotsHeaderSize + 2 * I::kEmbedderDataSlotSize) /
+      v8::internal::kApiTaggedSize);
+  const A obj = v8::internal::ValueHelper::ValueAsAddress(*object);
+  if (V8_UNLIKELY(!I::HasHeapObjectTag(obj))) return 0;
+  const A map = I::LoadMap(obj);
+  if (V8_UNLIKELY(map == v8::internal::kNullAddress)) return 0;
+  const int instance_type = I::ReadRawField<uint16_t>(map, I::kMapInstanceTypeOffset);
+  if (V8_LIKELY(instance_type >= I::kFirstJSApiObjectType &&
+                instance_type <= I::kLastJSApiObjectType)) {
+    const uint8_t instance_words = I::ReadRawField<uint8_t>(map, v8::internal::kApiTaggedSize);
+    const uint8_t inobj_start_words = I::ReadRawField<uint8_t>(map, v8::internal::kApiTaggedSize + 1);
+    return (instance_words >= kExactTwoEmbedderWords &&
+            inobj_start_words == kExactTwoEmbedderWords) ? 1 : 0;
+  }
+  return instance_type == I::kJSSpecialApiObjectType ? -1 : 0;
+}
+
+_FORCE_INLINE_ int check_v8_nv_wrapper_brand_fast(
+    v8::Local<v8::Object> object) noexcept {
+  const int fields_check = check_v8_nv_wrapper_exact_two_fields_fast(object);
+  if (V8_UNLIKELY(fields_check <= 0)) return fields_check;
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  const A obj = v8::internal::ValueHelper::ValueAsAddress(*object);
+  const A raw_slot1 = I::ReadRawField<A>(
+      obj, I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize);
+  return (I::HasHeapObjectTag(raw_slot1) &&
+          I::GetInstanceType(raw_slot1) == I::kForeignType) ? 1 : 0;
+}
+
+_FORCE_INLINE_ GodotTSXNativeVariantRecord *read_nv_wrapper_slot0_fast(
+    v8::Local<v8::Object> object) {
+  if (V8_LIKELY(is_v8_nv_wrapper_fast_ready() && !object.IsEmpty())) {
+    using A = v8::internal::Address;
+    using I = v8::internal::Internals;
+    const A obj = v8::internal::ValueHelper::ValueAsAddress(*object);
+    if (V8_LIKELY(I::HasHeapObjectTag(obj))) {
+      const A map = I::LoadMap(obj);
+      if (V8_LIKELY(map != v8::internal::kNullAddress)) {
+        const int instance_type = I::ReadRawField<uint16_t>(map, I::kMapInstanceTypeOffset);
+        if (V8_LIKELY(instance_type >= I::kFirstJSApiObjectType &&
+                      instance_type <= I::kLastJSApiObjectType)) {
+          return reinterpret_cast<GodotTSXNativeVariantRecord *>(
+              I::ReadRawField<A>(obj, I::kJSAPIObjectWithEmbedderSlotsHeaderSize));
+        }
+      }
+    }
+  }
+  return static_cast<GodotTSXNativeVariantRecord *>(
+      object->GetAlignedPointerFromInternalField(0));
+}
+
+_FORCE_INLINE_ int check_nv_wrapper_slot0_and_slot1_state_fast(
+    v8::Local<v8::Object> object,
+    const void *expected_record,
+    const void *expected_state) noexcept {
+  if (V8_UNLIKELY(!is_v8_nv_wrapper_fast_ready())) return -1;
+  const int ext_off = g_fast_nv_external_value_offset.load(std::memory_order_relaxed);
+  if (V8_UNLIKELY(ext_off <= 0)) return -1;
+  const int fields_check = check_v8_nv_wrapper_exact_two_fields_fast(object);
+  if (V8_UNLIKELY(fields_check <= 0)) return fields_check;
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  const A obj = v8::internal::ValueHelper::ValueAsAddress(*object);
+  if (reinterpret_cast<const void *>(
+          I::ReadRawField<A>(obj, I::kJSAPIObjectWithEmbedderSlotsHeaderSize)) !=
+      expected_record) {
+    return 0;
+  }
+  const A raw_slot1 = I::ReadRawField<A>(
+      obj, I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize);
+  if (!I::HasHeapObjectTag(raw_slot1) ||
+      I::GetInstanceType(raw_slot1) != I::kForeignType) {
+    return 0;
+  }
+  return reinterpret_cast<const void *>(
+      I::ReadRawField<uintptr_t>(raw_slot1, ext_off)) == expected_state ? 1 : 0;
+}
+#endif
 
 v8::Local<v8::String> make_v8_native_variant_string(
     v8::Isolate *isolate,
@@ -276,6 +470,8 @@ struct V8NativeVariantWrapperState {
       container_instance_templates;
   std::array<v8::Global<v8::Object>, Variant::VARIANT_MAX>
       container_prototypes;
+  std::array<v8::Global<v8::Object>, Variant::VARIANT_MAX>
+      container_boilerplates;
   v8::Global<v8::Object> container_factory_registry;
   V8NativeVariantLifetimeToken *lifetime_tokens = nullptr;
   // Explicitly disposed wrappers no longer own a weak handle, but their
@@ -284,6 +480,7 @@ struct V8NativeVariantWrapperState {
   std::vector<V8NativeVariantLifetimeToken *> free_lifetime_tokens;
   uint64_t lifetime_token_count = 0;
   bool container_factory_active = false;
+  bool container_boilerplate_clone_disabled = false;
 #ifdef DEBUG_ENABLED
   bool force_lifetime_install_failure = false;
   bool inject_pending_exception_on_lifetime_failure = false;
@@ -423,8 +620,23 @@ V8NativeVariantLifetimeToken *get_v8_native_variant_lifetime_token(
     V8NativeVariantWrapperState *state,
     v8::Local<v8::Object> object,
     GodotTSXNativeVariantRecord *record) {
-  if (state == nullptr || object.IsEmpty() || object->InternalFieldCount() != 2 ||
-      record == nullptr ||
+  if (state == nullptr || object.IsEmpty() || record == nullptr) {
+    return nullptr;
+  }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const int fast_check = check_nv_wrapper_slot0_and_slot1_state_fast(object, record, state);
+  if (V8_LIKELY(fast_check >= 0)) {
+    if (V8_UNLIKELY(fast_check == 0)) return nullptr;
+    V8NativeVariantLifetimeToken *token =
+        static_cast<V8NativeVariantLifetimeToken *>(record->lifetime_token);
+    if (token == nullptr || token->state != state || token->record != record ||
+        token->release_id == 0) {
+      return nullptr;
+    }
+    return token;
+  }
+#endif
+  if (object->InternalFieldCount() != 2 ||
       object->GetAlignedPointerFromInternalField(0) != record) {
     return nullptr;
   }
@@ -525,12 +737,16 @@ void clear_v8_native_container_factory_state(
   for (v8::Global<v8::Object> &prototype : state->container_prototypes) {
     prototype.Reset();
   }
+  for (v8::Global<v8::Object> &boilerplate : state->container_boilerplates) {
+    boilerplate.Reset();
+  }
   for (V8NativeContainerFactoryBinding &binding :
        state->container_factory_bindings) {
     binding = V8NativeContainerFactoryBinding();
   }
   state->container_factory_registry.Reset();
   state->container_factory_active = false;
+  state->container_boilerplate_clone_disabled = false;
 }
 
 bool v8_native_container_factory_state_is_empty(
@@ -549,6 +765,10 @@ bool v8_native_container_factory_state_is_empty(
   for (const v8::Global<v8::Object> &prototype :
        state->container_prototypes) {
     if (!prototype.IsEmpty()) return false;
+  }
+  for (const v8::Global<v8::Object> &boilerplate :
+       state->container_boilerplates) {
+    if (!boilerplate.IsEmpty()) return false;
   }
   for (const V8NativeContainerFactoryBinding &binding :
        state->container_factory_bindings) {
@@ -786,7 +1006,11 @@ void v8_native_variant_dispose_callback(
         "Native Variant wrapper disposal failed.");
     return;
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  args.GetReturnValue().SetUndefined();
+#else
   args.GetReturnValue().Set(v8::Undefined(isolate));
+#endif
 }
 
 V8NativeVariantWrapperState *create_v8_native_variant_wrapper_state(
@@ -1017,8 +1241,20 @@ bool initialize_v8_native_variant_wrapper(
     GodotTSXTypedBindingRegistry *registry,
     v8::Local<v8::Object> object,
     Variant value) {
+  bool valid_field_count = false;
+  if (!object.IsEmpty()) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+    if (V8_LIKELY(is_v8_nv_wrapper_fast_ready())) {
+      const int fast_fc = check_v8_nv_wrapper_exact_two_fields_fast(object);
+      valid_field_count = (fast_fc >= 0) ? (fast_fc == 1) : (object->InternalFieldCount() == 2);
+    } else
+#endif
+    {
+      valid_field_count = object->InternalFieldCount() == 2;
+    }
+  }
   if (state == nullptr || isolate == nullptr || registry == nullptr ||
-      object.IsEmpty() || object->InternalFieldCount() != 2 ||
+      !valid_field_count ||
       state->registry != registry) {
     if (isolate != nullptr) {
       throw_v8_native_variant_error(
@@ -1080,6 +1316,11 @@ bool initialize_v8_native_variant_wrapper(
   object->SetInternalField(
       1,
       state->active_lifetime_marker.Get(isolate));
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  if (V8_UNLIKELY(g_fast_nv_wrapper_layout_state.load(std::memory_order_relaxed) == 0)) {
+    ensure_fast_nv_wrapper_layout_verified(isolate, object, record, state);
+  }
+#endif
   bool lifetime_installed = true;
 #ifdef DEBUG_ENABLED
   if (state->force_lifetime_install_failure) {
@@ -1109,6 +1350,44 @@ bool initialize_v8_native_variant_wrapper(
   return true;
 #endif
 }
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zr")
+#endif
+_NO_INLINE_ v8::Local<v8::Object> clone_v8_native_variant_boilerplate_zr(
+    V8NativeVariantWrapperState *state,
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    size_t type_index,
+    v8::Local<v8::Object> expected_prototype) {
+  if (state->container_boilerplate_clone_disabled) return v8::Local<v8::Object>();
+  if (!state->container_boilerplates[type_index].IsEmpty()) {
+    return state->container_boilerplates[type_index].Get(isolate)->Clone(isolate);
+  }
+  v8::Local<v8::Object> boilerplate;
+  if (state->container_instance_templates[type_index]
+          .Get(isolate)
+          ->NewInstance(context)
+          .ToLocal(&boilerplate) &&
+      (boilerplate->GetPrototypeV2()->StrictEquals(expected_prototype) ||
+       boilerplate->SetPrototype(context, expected_prototype).FromMaybe(false))) {
+    v8::Local<v8::Object> probe_clone = boilerplate->Clone(isolate);
+    if (!probe_clone.IsEmpty() &&
+        probe_clone->InternalFieldCount() == 2 &&
+        probe_clone->GetPrototypeV2()->StrictEquals(expected_prototype)) {
+      state->container_boilerplates[type_index].Reset(isolate, boilerplate);
+      return probe_clone;
+    }
+    state->container_boilerplate_clone_disabled = true;
+    return boilerplate;
+  }
+  return v8::Local<v8::Object>();
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+#endif
 
 v8::MaybeLocal<v8::Object> make_v8_native_variant_wrapper(
     V8NativeVariantWrapperState *state,
@@ -1140,6 +1419,11 @@ v8::MaybeLocal<v8::Object> make_v8_native_variant_wrapper(
   v8::Local<v8::Object> object;
   const v8::Local<v8::Object> expected_prototype =
       state->container_prototypes[type_index].Get(isolate);
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  object = clone_v8_native_variant_boilerplate_zr(
+      state, isolate, context, type_index, expected_prototype);
+  if (object.IsEmpty())
+#endif
   if (!state->container_instance_templates[type_index]
            .Get(isolate)
            ->NewInstance(context)
@@ -1162,8 +1446,14 @@ v8::MaybeLocal<v8::Object> make_v8_native_variant_wrapper(
 }
 
 bool is_v8_native_variant_wrapper(v8::Local<v8::Object> object) {
-  return !object.IsEmpty() &&
-      object->InternalFieldCount() == 2 &&
+  if (object.IsEmpty()) return false;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  if (V8_LIKELY(is_v8_nv_wrapper_fast_ready())) {
+    const int fast_res = check_v8_nv_wrapper_brand_fast(object);
+    if (V8_LIKELY(fast_res >= 0)) return fast_res == 1;
+  }
+#endif
+  return object->InternalFieldCount() == 2 &&
       object->GetInternalField(1).As<v8::Value>()->IsExternal();
 }
 
@@ -1246,9 +1536,13 @@ GodotTSXNativeVariantRecord *require_trusted_v8_native_variant_callback(
     GodotTSXTypedBindingRegistry *registry,
     v8::Local<v8::Object> object,
     Variant::Type expected_type) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  GodotTSXNativeVariantRecord *record = read_nv_wrapper_slot0_fast(object);
+#else
   GodotTSXNativeVariantRecord *record =
       static_cast<GodotTSXNativeVariantRecord *>(
           object->GetAlignedPointerFromInternalField(0));
+#endif
   if (registry == nullptr) {
     throw_v8_native_variant_error(
         isolate,
