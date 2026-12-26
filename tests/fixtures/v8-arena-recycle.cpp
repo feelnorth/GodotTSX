@@ -4,12 +4,17 @@
 #include <vector>
 
 #define GODOTTSX_NATIVE_CALL_SPEED 1
+#ifndef V8_UNLIKELY
+#define V8_UNLIKELY(x) (x)
+#endif
+static inline void v8_note_record_liveness_mutation() noexcept {}
 
 struct V8TypedObjectRecord {
   struct { uint32_t generation; } opaque;
   bool finalization_complete = true;
   bool receiver_turn_pin_queued = false;
   uint16_t active_object_call_pin_count = 0;
+  std::atomic<uint8_t> hot_slot_bound{0};
   std::atomic<uint32_t> invocation_lease_count{0};
   std::atomic<bool> queued_for_gc_release{false}, queued_for_native_destroy{false}, queued_for_ref_transition{false};
   std::atomic<uint32_t> host_binding_runtime_id{7}, host_binding_generation{0};

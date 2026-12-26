@@ -96,10 +96,10 @@ function checkVarargHostInputs() {
       ensure(rejected, "old wrapper rejected after callback destruction"); cases.push("disconnect-destroy-stale-wrapper");
     }
     {
-      let globalThisSeen = false;
-      const callback = callable(function () { globalThisSeen = this === globalThis; return 42; });
+      let undefinedThisSeen = false;
+      const callback = callable(function () { "use strict"; undefinedThisSeen = this === undefined; return 42; });
       owner.connect("tree_exited", callback);
-      ensure(owner.emitSignal("tree_exited") === 0 && globalThisSeen, "ordinary callable this and discarded engine signal result retained");
+      ensure(owner.emitSignal("tree_exited") === 0 && undefinedThisSeen, "ordinary callable undefined this and discarded engine signal result retained");
       owner.disconnect("tree_exited", callback); cases.push("callable-this-return-contract");
     }
     {

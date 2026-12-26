@@ -21019,7 +21019,6 @@ bool try_run_v8_zero_arg_borrowed_object_fast_zq(
   if (V8_UNLIKELY(!try_read_v8_api_object_two_aligned_pointers_fast(
           args.Data(), fast_slot0, fast_slot1) ||
       !decode_v8_typed_receiver_uint32(fast_slot1, captured_epoch) ||
-      !arena->post_call_session_valid_on_owner_thread_fast(captured_epoch) ||
       fast_epoch != captured_epoch)) {
     return false;
   }
@@ -21070,11 +21069,14 @@ bool try_run_v8_zero_arg_borrowed_object_fast_zq(
 
   const bool receiver_turn_pinned =
       arena->receiver_turn_pin_valid_fast(fast_record, fast_epoch, fast_generation);
+  if (!receiver_turn_pinned && arena->receiver_turn_record_seen_before(fast_record)) {
+    return false;
+  }
+  if (V8_UNLIKELY(!arena->post_call_session_valid_on_owner_thread_fast(captured_epoch))) {
+    return false;
+  }
   std::optional<V8InvocationLease> invocation_lease;
   if (!receiver_turn_pinned) {
-    if (arena->receiver_turn_record_seen_before(fast_record)) {
-      return false;
-    }
     invocation_lease.emplace(arena, fast_record, fast_epoch, fast_generation, true);
     if (V8_UNLIKELY(!invocation_lease->held())) {
       return false;
@@ -21082,6 +21084,7 @@ bool try_run_v8_zero_arg_borrowed_object_fast_zq(
   }
 
 #if GODOTTSX_ENABLE_TEST_PROBES
+  arena->note_fast_api_direct_receiver_resolved_for_test(false);
   godottsx_note_v8_fast_ptrcall_success();
 #endif
   GodotTSXEngineObjectV1 returned_object = nullptr;
