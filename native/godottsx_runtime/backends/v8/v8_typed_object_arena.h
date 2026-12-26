@@ -538,10 +538,6 @@ struct V8DirectTypedMethodData {
   // receiver state is invariant and whose first required Object argument is
   // the only Node whose attached state can change.
   bool node_argument_post_call_state_projection = false;
-#if GODOTTSX_V8_PUBLIC_TARGET
-  mutable const void *raw_ptrcall_binding = nullptr;
-  mutable bool raw_ptrcall_checked = false;
-#endif
 #endif
   GodotTSXTypedDisposalMode disposal_mode = GodotTSXTypedDisposalMode::NONE;
   uint64_t packed_array_signature = 0;
@@ -965,6 +961,9 @@ public:
       callback_address_reuse_count += 1;
     }
     receiver_resolve_count += 1;
+  }
+  void note_fast_api_turn_pin_admission_reuse_for_test() noexcept {
+    receiver_turn_pin_admission_reuse_count += 1;
   }
 #endif
 #endif

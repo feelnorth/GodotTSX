@@ -6455,12 +6455,19 @@ struct V8ArenaFastValueCache {
     uint32_t method_id = 0;
     const char *godot_name = nullptr;
   };
+  struct DirectObjectReturnBindingSlot {
+    const V8DirectTypedMethodData *method_data = nullptr;
+    const void *raw_ptrcall = nullptr;
+    bool checked = false;
+  };
   static constexpr size_t kFixedVarargSnCacheSlots = 4u;
   static constexpr size_t kVarargMethodNameSlots = 32u;
+  static constexpr size_t kDirectObjectReturnBindingSlots = 16u;
   std::array<FixedVarargStringNameCacheEntry, kFixedVarargSnCacheSlots> fixed_vararg_sn_cache{};
   uint8_t fixed_vararg_sn_count = 0;
   std::array<VarargMethodNameEntry, kVarargMethodNameSlots> vararg_method_names{};
   uint8_t vararg_method_name_count = 0;
+  std::array<DirectObjectReturnBindingSlot, kDirectObjectReturnBindingSlots> direct_object_return_bindings{};
 #endif
 
   void reset_all() {
@@ -6530,6 +6537,7 @@ struct V8ArenaFastValueCache {
     fixed_vararg_sn_count = 0;
     vararg_method_names.fill(VarargMethodNameEntry{});
     vararg_method_name_count = 0;
+    direct_object_return_bindings.fill(DirectObjectReturnBindingSlot{});
 #endif
   }
 };
@@ -20415,11 +20423,29 @@ bool try_prepare_v8_direct_object_return_call_fast(
   v8::Isolate *isolate = args.GetIsolate();
   V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
   if (V8_UNLIKELY(arena == nullptr)) return false;
+  // Resolve the receiver first and require an already-established turn pin
+  // (2nd+ observation in this JS turn) before touching callback-context
+  // validation, preserving the bounded 64-slot turn-pin admission policy.
+  V8TypedObjectRecord *fast_record = nullptr;
+  GodotTSXEngineObjectV1 fast_engine_ptr = nullptr;
+  GodotTSXTypedBindingRegistry *fast_registry = nullptr;
+  uint32_t fast_class_id = 0;
+  uint32_t fast_epoch = 0;
+  uint32_t fast_generation = 0;
+  if (V8_UNLIKELY(!try_resolve_v8_fast_api_receiver_direct_with_record(
+          arena, args.This(), fast_record, fast_engine_ptr, fast_registry,
+          fast_class_id, fast_epoch, fast_generation) ||
+      !arena->receiver_turn_pin_valid_fast(fast_record, fast_epoch, fast_generation) ||
+      fast_registry != arena->binding_registry())) {
+    return false;
+  }
   uint32_t captured_epoch = 0;
   const V8DirectTypedMethodDispatchData *fast_dispatch =
       decode_v8_registered_direct_method_data(arena, args.Data(), &captured_epoch);
   if (V8_UNLIKELY(fast_dispatch == nullptr || fast_dispatch->method == nullptr ||
-                  fast_dispatch->method->native_plan == nullptr)) {
+                  fast_dispatch->method->native_plan == nullptr ||
+                  fast_epoch != captured_epoch ||
+                  fast_class_id != fast_dispatch->class_id)) {
     return false;
   }
   const V8DirectTypedMethodData *method_data = fast_dispatch->method;
@@ -20433,31 +20459,26 @@ bool try_prepare_v8_direct_object_return_call_fast(
                   !v8_direct_method_accepts_argument_count(*method_data, args.Length()))) {
     return false;
   }
-  const void *raw_ptrcall = method_data->raw_ptrcall_binding;
-  if (V8_UNLIKELY(!method_data->raw_ptrcall_checked)) {
+  const void *raw_ptrcall = nullptr;
 #if GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL
-    if (godottsx_engine_typed_host() == godottsx_public_typed_api()) {
-      raw_ptrcall = godottsx_public_typed::extract_ptrcall_binding(native_plan.engine_method);
-      method_data->raw_ptrcall_binding = raw_ptrcall;
+  V8ArenaFastValueCache *const fv = get_or_create_v8_arena_fast_value_cache(arena);
+  if (V8_LIKELY(fv != nullptr)) {
+    auto &binding_slot = fv->direct_object_return_bindings[
+        (reinterpret_cast<uintptr_t>(method_data) >> 5) &
+        (V8ArenaFastValueCache::kDirectObjectReturnBindingSlots - 1u)];
+    if (V8_LIKELY(binding_slot.method_data == method_data && binding_slot.checked)) {
+      raw_ptrcall = binding_slot.raw_ptrcall;
+    } else {
+      if (godottsx_engine_typed_host() == godottsx_public_typed_api()) {
+        raw_ptrcall = godottsx_public_typed::extract_ptrcall_binding(native_plan.engine_method);
+      }
+      binding_slot.method_data = method_data;
+      binding_slot.raw_ptrcall = raw_ptrcall;
+      binding_slot.checked = true;
     }
+  }
 #endif
-    method_data->raw_ptrcall_checked = true;
-  }
   if (V8_UNLIKELY(raw_ptrcall == nullptr)) return false;
-  V8TypedObjectRecord *fast_record = nullptr;
-  GodotTSXEngineObjectV1 fast_engine_ptr = nullptr;
-  GodotTSXTypedBindingRegistry *fast_registry = nullptr;
-  uint32_t fast_class_id = 0;
-  uint32_t fast_epoch = 0;
-  uint32_t fast_generation = 0;
-  if (V8_UNLIKELY(!try_resolve_v8_fast_api_receiver_direct_with_record(
-          arena, args.This(), fast_record, fast_engine_ptr, fast_registry,
-          fast_class_id, fast_epoch, fast_generation) ||
-      fast_epoch != captured_epoch ||
-      fast_class_id != fast_dispatch->class_id ||
-      fast_registry != arena->binding_registry())) {
-    return false;
-  }
   out.arena = arena;
   out.record = fast_record;
   out.engine_ptr = fast_engine_ptr;
@@ -20481,7 +20502,7 @@ V8NativePrimitiveFastCallResult finish_v8_direct_object_return_call_fast(
   }
   GodotTSXTypedBindingRegistry *const fast_registry = prepared.registry;
 #if GODOTTSX_ENABLE_TEST_PROBES
-  arena->note_fast_api_direct_receiver_resolved_for_test(true);
+  arena->note_fast_api_turn_pin_admission_reuse_for_test();
   fast_registry->note_v8_native_full_callback();
   fast_registry->note_native_slot_dispatch(
       prepared.spec->signature->signature_id, false, argument_slot_count);
