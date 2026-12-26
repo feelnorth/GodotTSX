@@ -19,11 +19,13 @@ namespace godot {
 
 #if defined(GODOTTSX_WITH_V8)
 namespace {
-_FORCE_INLINE_ bool v8_explicit_microtasks_pending(
-    v8::Isolate *iso, v8::Local<v8::Context> ctx) noexcept {
-  return iso != nullptr &&
-      iso->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit &&
+_FORCE_INLINE_ bool v8_explicit_microtasks_pending(v8::Isolate *iso, v8::Local<v8::Context> ctx) noexcept {
+#if GODOTTSX_NATIVE_CALL_SPEED
+  return iso != nullptr && iso->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit &&
       v8_microtask_queue_has_pending_fast(ctx->GetMicrotaskQueue());
+#else
+  (void)iso; (void)ctx; return false;
+#endif
 }
 } // namespace
 #endif
