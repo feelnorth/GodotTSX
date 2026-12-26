@@ -42,6 +42,7 @@ extern "C" __declspec(dllimport) int __stdcall SwitchToThread(void);
 
 #if defined(GODOTTSX_WITH_V8)
 #include <v8.h>
+#include <v8-version.h>
 #endif
 
 namespace godot {
@@ -54,6 +55,36 @@ class V8TypedObjectArena;
 #if GODOTTSX_NATIVE_CALL_SPEED
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
 inline std::atomic<int> g_fast_v8_api_object_layout_state{0};
+// Direct embedder-slot write/clear (slot 0 aligned pointer, slot 1 Smi generation)
+// is STRICTLY locked at compile time to V8 13.6, where disassembly of
+// wee8.lib (V8 13.6.233.17, wee8:api.obj) proved:
+//   - v8::Object::SetAlignedPointerInInternalField (RVA 0x6350):
+//       test sil,1; lea eax,[rax+rdi*8]; cdqe; mov qword ptr [rbx+rax-1],rsi;
+//       jmp epilogue; ret -> ZERO CppHeap check and ZERO write barrier.
+//   - v8::Object::SetInternalField (RVA 0x6080):
+//       mov qword ptr [r14+rax],rdi; test dil,1; je epilogue
+//       -> ZERO write barrier for Smi (LSB == 0).
+//   - CppHeap unified-heap write barrier (MarkingSlowFromCppHeapWrappable, RVA 0x59190)
+//     exists ONLY in v8::Object::Wrap (RVA 0x6430, writing [rdx+17h]), which this
+//     runtime never invokes on typed wrapper objects (and create_params.cpp_heap == nullptr,
+//     embedder_wrapper_type_index == -1, embedder_wrapper_object_index == -1).
+// Note: V8 13.6 automatically attaches an internal default CppHeap to every Isolate
+// (isolate->GetCppHeap() != nullptr), so gating on GetCppHeap() == nullptr would
+// disable direct writes unconditionally. Any future V8 upgrade beyond 13.6 MUST
+// automatically fall back to SetAlignedPointerInInternalField/SetInternalField
+// until re-verified by disassembly.
+#if defined(V8_MAJOR_VERSION) && defined(V8_MINOR_VERSION) && \
+    V8_MAJOR_VERSION == 13 && V8_MINOR_VERSION == 6
+#define GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED 1
+#else
+#define GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED 0
+#endif
+// 0 = uncalibrated, 1 = verified on V8 13.6, -1 = disabled / unsupported V8 version.
+inline std::atomic<int> g_fast_v8_direct_embedder_write_state{0};
+#if !GODOTTSX_SHIPPING
+inline std::atomic<bool> g_fast_v8_direct_embedder_write_observed{false};
+inline std::atomic<bool> g_fast_v8_direct_embedder_clear_observed{false};
+#endif
 
 _FORCE_INLINE_ bool v8_api_object_has_two_embedder_slots_fast(
     v8::internal::Address obj) noexcept {
@@ -84,9 +115,14 @@ _FORCE_INLINE_ bool v8_try_write_typed_object_token_fast(
     v8::Local<v8::Object> object,
     void *locator,
     uint32_t generation) noexcept {
+#if !GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED
+  (void)isolate; (void)object; (void)locator; (void)generation;
+  return false;
+#else
   using A = v8::internal::Address;
   using I = v8::internal::Internals;
-  if (V8_UNLIKELY(isolate == nullptr || object.IsEmpty() ||
+  if (V8_UNLIKELY(g_fast_v8_direct_embedder_write_state.load(std::memory_order_relaxed) != 1 ||
+                  isolate == nullptr || object.IsEmpty() ||
                   (reinterpret_cast<uintptr_t>(locator) & uintptr_t(1)) != 0 ||
                   generation == 0 ||
                   !I::IsValidSmi(static_cast<intptr_t>(generation)))) {
@@ -109,15 +145,26 @@ _FORCE_INLINE_ bool v8_try_write_typed_object_token_fast(
       reinterpret_cast<A>(locator);
   *reinterpret_cast<A *>(obj - v8::internal::kHeapObjectTag + kSlot1Off) =
       I::IntToSmi(static_cast<int>(generation));
+#if !GODOTTSX_SHIPPING
+  if (V8_UNLIKELY(!g_fast_v8_direct_embedder_write_observed.load(std::memory_order_relaxed))) {
+    g_fast_v8_direct_embedder_write_observed.store(true, std::memory_order_relaxed);
+  }
+#endif
   return true;
+#endif
 }
 
 _FORCE_INLINE_ bool v8_try_clear_typed_object_slot0_fast(
     v8::Isolate *isolate,
     v8::internal::Address obj) noexcept {
+#if !GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED
+  (void)isolate; (void)obj;
+  return false;
+#else
   using A = v8::internal::Address;
   using I = v8::internal::Internals;
-  if (V8_UNLIKELY(isolate == nullptr ||
+  if (V8_UNLIKELY(g_fast_v8_direct_embedder_write_state.load(std::memory_order_relaxed) != 1 ||
+                  isolate == nullptr ||
                   !v8_api_object_has_two_embedder_slots_fast(obj))) {
     return false;
   }
@@ -128,7 +175,13 @@ _FORCE_INLINE_ bool v8_try_clear_typed_object_slot0_fast(
     return false;
   }
   *reinterpret_cast<A *>(obj - v8::internal::kHeapObjectTag + kSlot0Off) = 0;
+#if !GODOTTSX_SHIPPING
+  if (V8_UNLIKELY(!g_fast_v8_direct_embedder_clear_observed.load(std::memory_order_relaxed))) {
+    g_fast_v8_direct_embedder_clear_observed.store(true, std::memory_order_relaxed);
+  }
+#endif
   return true;
+#endif
 }
 #endif
 

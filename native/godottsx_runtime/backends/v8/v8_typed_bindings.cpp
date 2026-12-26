@@ -509,18 +509,30 @@ void tombstone_v8_typed_object_token(
 #if GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
 static_assert(GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT == 2);
 std::atomic<int> g_fast_v8_heap_number_instance_type{-1};
+#if !GODOTTSX_SHIPPING
+std::atomic<uint8_t> g_v8_force_slow_required_object_post_call{0};
+#endif
 
 void ensure_fast_v8_api_object_layout_verified(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context) {
-  if (g_fast_v8_api_object_layout_state.load(std::memory_order_acquire) != 0 ||
-      isolate == nullptr || context.IsEmpty()) {
+  if (isolate == nullptr || context.IsEmpty()) {
+    return;
+  }
+#if !GODOTTSX_SHIPPING
+  if (const char *force_slow = std::getenv("JSB_TEST_FORCE_SLOW_REQUIRED_OBJECT_POST_CALL");
+      force_slow != nullptr && force_slow[0] == '1' && force_slow[1] == '\0') {
+    g_v8_force_slow_required_object_post_call.store(1u, std::memory_order_relaxed);
+  }
+#endif
+  if (g_fast_v8_api_object_layout_state.load(std::memory_order_acquire) != 0) {
     return;
   }
 #if !GODOTTSX_SHIPPING
   if (const char *force_fail = std::getenv("JSB_TEST_FORCE_V8_CALIBRATION_FAIL");
       force_fail != nullptr && force_fail[0] == '1' && force_fail[1] == '\0') {
     g_fast_v8_api_object_layout_state.store(-1, std::memory_order_release);
+    g_fast_v8_direct_embedder_write_state.store(-1, std::memory_order_release);
     return;
   }
 #endif
@@ -557,6 +569,7 @@ void ensure_fast_v8_api_object_layout_verified(
       !tpl2->NewInstance(context).ToLocal(&obj2) ||
       !tpl2->NewInstance(context).ToLocal(&obj2b)) {
     g_fast_v8_api_object_layout_state.store(-1, std::memory_order_release);
+    g_fast_v8_direct_embedder_write_state.store(-1, std::memory_order_release);
     return;
   }
   void *const sentinel_ptr = reinterpret_cast<void *>(uintptr_t(0x12345678u));
@@ -622,6 +635,9 @@ void ensure_fast_v8_api_object_layout_verified(
     }
   }
   g_fast_v8_api_object_layout_state.store(verified ? 1 : -1, std::memory_order_release);
+  const int write_state =
+      (GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED && verified) ? 1 : -1;
+  g_fast_v8_direct_embedder_write_state.store(write_state, std::memory_order_release);
 }
 #endif
 
@@ -19751,15 +19767,8 @@ lookup_v8_required_object_fast_plan(
 }
 
 #if !GODOTTSX_SHIPPING
-std::atomic<int8_t> g_v8_force_slow_required_object_post_call{-1};
 _FORCE_INLINE_ bool v8_force_slow_required_object_post_call() noexcept {
-  int8_t v = g_v8_force_slow_required_object_post_call.load(std::memory_order_relaxed);
-  if (V8_UNLIKELY(v < 0)) {
-    const char *env = std::getenv("JSB_TEST_FORCE_SLOW_REQUIRED_OBJECT_POST_CALL");
-    v = (env != nullptr && env[0] == '1' && env[1] == '\0') ? 1 : 0;
-    g_v8_force_slow_required_object_post_call.store(v, std::memory_order_relaxed);
-  }
-  return v != 0;
+  return g_v8_force_slow_required_object_post_call.load(std::memory_order_relaxed) != 0;
 }
 #else
 constexpr bool v8_force_slow_required_object_post_call() noexcept { return false; }
@@ -26502,12 +26511,16 @@ Dictionary get_v8_calibration_diagnostics(V8TypedObjectArena *arena, void *isola
       : v8::Isolate::GetCurrent();
   if (diag_isolate == nullptr) {
     report["microtasksPolicy"] = String("unknown");
+    report["cppHeapAttached"] = false;
   } else {
     const v8::MicrotasksPolicy policy = diag_isolate->GetMicrotasksPolicy();
     report["microtasksPolicy"] = policy == v8::MicrotasksPolicy::kAuto
         ? String("kAuto")
         : (policy == v8::MicrotasksPolicy::kExplicit ? String("kExplicit") : String("kScoped"));
+    report["cppHeapAttached"] = diag_isolate->GetCppHeap() != nullptr;
   }
+  report["v8MajorVersion"] = int(V8_MAJOR_VERSION);
+  report["v8MinorVersion"] = int(V8_MINOR_VERSION);
   int ext_state = 0;
   int ext_type = -1;
   int ext_off = -1;
@@ -26518,6 +26531,12 @@ Dictionary get_v8_calibration_diagnostics(V8TypedObjectArena *arena, void *isola
 #if GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
   report["apiObjectLayoutState"] =
       g_fast_v8_api_object_layout_state.load(std::memory_order_acquire);
+  report["directEmbedderWriteState"] =
+      g_fast_v8_direct_embedder_write_state.load(std::memory_order_acquire);
+  report["directEmbedderWriteObserved"] =
+      g_fast_v8_direct_embedder_write_observed.load(std::memory_order_relaxed);
+  report["directEmbedderClearObserved"] =
+      g_fast_v8_direct_embedder_clear_observed.load(std::memory_order_relaxed);
 #endif
 
   int str_state = 0;

@@ -696,7 +696,12 @@ function assertCalibrationSucceeded(cal) {
   assert.ok(cal.externalValueOffset > 0, `externalValueOffset must be calibrated > 0: ${JSON.stringify(cal)}`);
   assert.equal(cal.microtasksPolicy, "kAuto", `microtasksPolicy must remain kAuto: ${JSON.stringify(cal)}`);
   assert.equal(cal.microtaskQueueSizeOffset, undefined, `microtaskQueueSizeOffset must be removed: ${JSON.stringify(cal)}`);
+  assert.equal(cal.v8MajorVersion, 13, `Expected V8 major 13: ${JSON.stringify(cal)}`);
+  assert.equal(cal.v8MinorVersion, 6, `Expected V8 minor 6: ${JSON.stringify(cal)}`);
   assert.equal(cal.apiObjectLayoutState, 1, `apiObjectLayoutState must be 1: ${JSON.stringify(cal)}`);
+  assert.equal(cal.directEmbedderWriteState, 1, `directEmbedderWriteState must be 1 on V8 13.6: ${JSON.stringify(cal)}`);
+  assert.equal(cal.directEmbedderWriteObserved, true, `Published speed DLL must actually execute direct embedder-slot write: ${JSON.stringify(cal)}`);
+  assert.equal(cal.directEmbedderClearObserved, true, `Published speed DLL must actually execute direct embedder-slot clear: ${JSON.stringify(cal)}`);
   assert.equal(cal.stringShapeState, 1, `String shape calibration failed: ${JSON.stringify(cal)}`);
   assert.ok(cal.notInternalizedMask > 0, `notInternalizedMask must be calibrated > 0: ${JSON.stringify(cal)}`);
   assert.ok(cal.flatShapes && typeof cal.flatShapes === "object", `Missing flatShapes: ${JSON.stringify(cal)}`);
@@ -722,7 +727,12 @@ function assertCalibrationForcedFailed(cal) {
   assert.equal(cal.externalValueOffset, -1, `Expected forced externalValueOffset=-1: ${JSON.stringify(cal)}`);
   assert.equal(cal.microtasksPolicy, "kAuto", `microtasksPolicy must remain kAuto even under forced calibration fail: ${JSON.stringify(cal)}`);
   assert.equal(cal.microtaskQueueSizeOffset, undefined, `microtaskQueueSizeOffset must be removed: ${JSON.stringify(cal)}`);
+  assert.equal(cal.v8MajorVersion, 13, `Expected V8 major 13: ${JSON.stringify(cal)}`);
+  assert.equal(cal.v8MinorVersion, 6, `Expected V8 minor 6: ${JSON.stringify(cal)}`);
   assert.equal(cal.apiObjectLayoutState, -1, `Expected forced apiObjectLayoutState=-1: ${JSON.stringify(cal)}`);
+  assert.equal(cal.directEmbedderWriteState, -1, `Expected forced directEmbedderWriteState=-1: ${JSON.stringify(cal)}`);
+  assert.equal(cal.directEmbedderWriteObserved, false, `Forced calibration fail must fall back to SetAlignedPointerInInternalField: ${JSON.stringify(cal)}`);
+  assert.equal(cal.directEmbedderClearObserved, false, `Forced calibration fail must fall back to SetAlignedPointerInInternalField on clear: ${JSON.stringify(cal)}`);
   assert.equal(cal.stringShapeState, -1, `Expected forced stringShapeState=-1: ${JSON.stringify(cal)}`);
   assert.equal(cal.notInternalizedMask, 0, `Expected forced notInternalizedMask=0: ${JSON.stringify(cal)}`);
   for (const name of ["Vector2", "Vector3", "Vector4", "Color"]) {

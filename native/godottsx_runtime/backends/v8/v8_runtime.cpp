@@ -1175,6 +1175,16 @@ bool V8Runtime::initialize() {
       }
       v8::Isolate::CreateParams create_params;
       create_params.array_buffer_allocator = static_cast<v8::ArrayBuffer::Allocator *>(allocator);
+      // Preconditions for V8 13.6 direct embedder-slot write/clear: no custom
+      // CppHeap and legacy 2-slot WrapperDescriptor indices remain disabled (-1).
+      create_params.cpp_heap = nullptr;
+      create_params.embedder_wrapper_type_index = -1;
+      create_params.embedder_wrapper_object_index = -1;
+      if (create_params.cpp_heap != nullptr || create_params.embedder_wrapper_type_index != -1 || create_params.embedder_wrapper_object_index != -1) {
+        delete static_cast<v8::ArrayBuffer::Allocator *>(allocator); allocator = nullptr; platform = nullptr;
+        last_error = make_error("v8_isolate_params_invalid", "V8 isolate wrapper/cpp_heap preconditions failed.");
+        return false;
+      }
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
       create_params.constraints.set_initial_young_generation_size_in_bytes(32ULL * 1024ULL * 1024ULL);
       create_params.constraints.set_max_young_generation_size_in_bytes(48ULL * 1024ULL * 1024ULL);

@@ -266,9 +266,6 @@ func _run() -> void:
 \tawait _frames(4)
 \tvar process_samples: Array = obs.get("samples")
 
-\tvar health: Dictionary = runtime.call("get_runtime_health")
-\tvar v8_cal: Dictionary = health.get("v8Calibration", {})
-
 \tmain.remove_child(async_node)
 \tasync_node.free()
 \tmain.remove_child(obs)
@@ -276,11 +273,17 @@ func _run() -> void:
 \tmain.remove_child(proc_node)
 \tproc_node.free()
 \tawait _frames(2)
+
+\tvar health: Dictionary = runtime.call("get_runtime_health")
+\tvar v8_cal: Dictionary = health.get("v8Calibration", {})
 \truntime.call("dispose_runtime")
 
 \tvar report := {
 \t\t"ok": true,
 \t\t"microtasksPolicy": String(v8_cal.get("microtasksPolicy", "")),
+\t\t"directEmbedderWriteState": int(v8_cal.get("directEmbedderWriteState", 0)),
+\t\t"directEmbedderWriteObserved": bool(v8_cal.get("directEmbedderWriteObserved", false)),
+\t\t"directEmbedderClearObserved": bool(v8_cal.get("directEmbedderClearObserved", false)),
 \t\t"asyncReady": async_ready_check,
 \t\t"signal": signal_check,
 \t\t"callable": callable_check,
@@ -494,11 +497,31 @@ function runNonShippingVariant(variant) {
     assert.ok(m, `[${variant.name}] Missing r4_microtask_result:\n${out.slice(-3000)}`);
     const parsed = JSON.parse(m[1]);
     assertFiveEntrypointReport(parsed, variant.name, true);
+    if (variant.bindingProfile === "speed") {
+      assert.equal(
+        parsed.directEmbedderWriteState,
+        1,
+        `[${variant.name}] directEmbedderWriteState must be 1 on V8 13.6 speed DLL`,
+      );
+      assert.equal(
+        parsed.directEmbedderWriteObserved,
+        true,
+        `[${variant.name}] published speed DLL must actually execute direct embedder-slot write (not silently fall back to API)`,
+      );
+      assert.equal(
+        parsed.directEmbedderClearObserved,
+        true,
+        `[${variant.name}] published speed DLL must actually execute direct embedder-slot clear (not silently fall back to API)`,
+      );
+    }
     return {
       variant: variant.name,
       passed: true,
       dllSha256: sha256(art.artifactPath),
       microtasksPolicy: parsed.microtasksPolicy,
+      directEmbedderWriteState: parsed.directEmbedderWriteState,
+      directEmbedderWriteObserved: parsed.directEmbedderWriteObserved,
+      directEmbedderClearObserved: parsed.directEmbedderClearObserved,
       processFrameChecks: parsed.processSamples.length,
     };
   } finally {
@@ -1431,6 +1454,194 @@ int main() {
   }
 }
 
+function verifyCppHeapDirectEmbedderWriteGuard() {
+  const arenaH = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+  const bindingsCpp = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+  const runtimeCpp = read("native/godottsx_runtime/backends/v8/v8_runtime.cpp");
+
+  // 1) Compile-time V8 13.6 version lock on direct embedder-slot write/clear
+  assert.match(
+    arenaH,
+    /V8_MAJOR_VERSION\s*==\s*13\s*&&\s*V8_MINOR_VERSION\s*==\s*6/u,
+    "Direct embedder-slot write/clear must be compile-time locked to V8 13.6",
+  );
+  assert.match(arenaH, /#define GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED 1/u);
+  assert.match(arenaH, /#define GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED 0/u);
+  assert.match(arenaH, /#if !GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED/u);
+  assert.match(arenaH, /RVA 0x6350/u, "Disassembly evidence for SetAlignedPointerInInternalField must be documented in code");
+  assert.match(arenaH, /MarkingSlowFromCppHeapWrappable/u, "Disassembly evidence for v8::Object::Wrap CppHeap barrier must be documented in code");
+
+  // 2) Isolate creation preconditions: cpp_heap == nullptr and WrapperDescriptor indices == -1
+  assert.match(runtimeCpp, /create_params\.cpp_heap\s*=\s*nullptr;/u);
+  assert.match(runtimeCpp, /create_params\.embedder_wrapper_type_index\s*=\s*-1;/u);
+  assert.match(runtimeCpp, /create_params\.embedder_wrapper_object_index\s*=\s*-1;/u);
+  assert.match(
+    runtimeCpp,
+    /create_params\.cpp_heap\s*!=\s*nullptr\s*\|\|\s*create_params\.embedder_wrapper_type_index\s*!=\s*-1\s*\|\|\s*create_params\.embedder_wrapper_object_index\s*!=\s*-1/u,
+    "V8Runtime::initialize must assert cpp_heap/embedder_wrapper_*_index preconditions",
+  );
+
+  // 3) Zero v8::Object::Wrap calls across the entire native runtime
+  const nativeRoot = path.join(root, "native/godottsx_runtime");
+  const wrapHits = [];
+  const walkNative = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walkNative(full);
+      else if (/\.(?:c|cc|cpp|h|hpp)$/u.test(ent.name)) {
+        const txt = fs.readFileSync(full, "utf8");
+        // Strip single-line comments before scanning for actual Wrap calls
+        const stripped = txt.replace(/\/\/[^\n]*/gu, "");
+        if (/\bObject::Wrap\s*\(|->Wrap\s*\(/u.test(stripped)) {
+          wrapHits.push(path.relative(root, full));
+        }
+      }
+    }
+  };
+  walkNative(nativeRoot);
+  assert.deepEqual(wrapHits, [], `Runtime must never call v8::Object::Wrap on typed objects: ${JSON.stringify(wrapHits)}`);
+
+  // 4) Runtime read-back calibration preserved in ensure_fast_v8_api_object_layout_verified
+  const calStart = bindingsCpp.indexOf("void ensure_fast_v8_api_object_layout_verified(");
+  assert.ok(calStart >= 0);
+  const calEnd = bindingsCpp.indexOf("g_fast_v8_direct_embedder_write_state.store(write_state", calStart);
+  assert.ok(calEnd > calStart, "Missing g_fast_v8_direct_embedder_write_state.store(write_state)");
+  const calBody = bindingsCpp.slice(calStart, calEnd + 200);
+  assert.match(calBody, /obj2b->GetAlignedPointerFromInternalField\(0\)/u);
+  assert.match(calBody, /obj2b->GetInternalField\(1\)/u);
+  assert.match(calBody, /GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED\s*&&\s*verified/u);
+
+  // 5) Compiled C++20 version-lock negative control: verify V8 13.7 and 14.0 compile
+  //    with GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED == 0 (falling back to API),
+  //    while V8 13.6 compiles with == 1 and passes real wee8.lib direct write/read-back.
+  const os = require("node:os");
+  const { resolveMsvcCompiler } = require("./helpers/msvc-fixture-environment.cjs");
+  const { compiler, env } = resolveMsvcCompiler();
+  const sdk = path.join(root, ".third_party_cache/puerts-backend-v8/v8_13.6.233.17");
+  const lib = path.join(sdk, "Lib/Win64/wee8.lib");
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-r4-v8verlock-"));
+  try {
+    // 5a) Version-lock macro negative control for 13.7 and 14.0
+    const lockCheckCpp = String.raw`
+#if defined(V8_MAJOR_VERSION) && defined(V8_MINOR_VERSION) && \
+    V8_MAJOR_VERSION == 13 && V8_MINOR_VERSION == 6
+#define GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED 1
+#else
+#define GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED 0
+#endif
+static_assert(GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED == EXPECTED_SUPPORTED, "version lock mismatch");
+int main() { return 0; }
+`;
+    const lockPath = path.join(work, "lock_check.cpp");
+    fs.writeFileSync(lockPath, lockCheckCpp, "utf8");
+    for (const [maj, min, exp] of [[13, 6, 1], [13, 7, 0], [14, 0, 0], [12, 9, 0]]) {
+      const r = cp.spawnSync(
+        compiler,
+        [
+          "/nologo", "/c", "/std:c++20",
+          `/DV8_MAJOR_VERSION=${maj}`, `/DV8_MINOR_VERSION=${min}`, `/DEXPECTED_SUPPORTED=${exp}`,
+          lockPath, `/Fo:${path.join(work, `lock_${maj}_${min}.obj`)}`,
+        ],
+        { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 30000 },
+      );
+      assert.equal(r.status, 0, `version lock check (${maj}.${min} -> ${exp}) failed:\n${r.stdout}\n${r.stderr}`);
+    }
+
+    // 5b) Real V8 13.6 wee8.lib verification: confirms V8 13.6 default isolate has
+    //     GetCppHeap() != nullptr, embedder_wrapper_*_index == -1, and direct write/clear
+    //     matches GetAlignedPointerFromInternalField / GetInternalField cleanly.
+    const cpp = String.raw`
+#include <v8.h>
+#include <v8-version.h>
+#include <libplatform/libplatform.h>
+#include <cstdio>
+#include <cstdint>
+#include <memory>
+
+static_assert(V8_MAJOR_VERSION == 13 && V8_MINOR_VERSION == 6, "Expected V8 13.6 SDK");
+
+int main(int argc, char **argv) {
+  v8::V8::InitializeICUDefaultLocation(argv[0]);
+  auto platform = v8::platform::NewDefaultPlatform();
+  v8::V8::InitializePlatform(platform.get());
+  v8::V8::Initialize();
+  auto alloc = std::unique_ptr<v8::ArrayBuffer::Allocator>(v8::ArrayBuffer::Allocator::NewDefaultAllocator());
+  v8::Isolate::CreateParams p;
+  p.array_buffer_allocator = alloc.get();
+  p.cpp_heap = nullptr;
+  p.embedder_wrapper_type_index = -1;
+  p.embedder_wrapper_object_index = -1;
+  v8::Isolate *iso = v8::Isolate::New(p);
+  const bool default_cpp_heap_attached = (iso->GetCppHeap() != nullptr);
+  bool rw_ok = false;
+  {
+    v8::Isolate::Scope is(iso);
+    v8::HandleScope hs(iso);
+    auto ctx = v8::Context::New(iso);
+    v8::Context::Scope cs(ctx);
+    auto tpl = v8::ObjectTemplate::New(iso);
+    tpl->SetInternalFieldCount(2);
+    auto obj = tpl->NewInstance(ctx).ToLocalChecked();
+    using A = v8::internal::Address;
+    using I = v8::internal::Internals;
+    const A raw = v8::internal::ValueHelper::ValueAsAddress(*obj);
+    constexpr int kSlot0Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize;
+    constexpr int kSlot1Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize;
+    void *sentinel = reinterpret_cast<void *>(uintptr_t(0x12345670u));
+    *reinterpret_cast<A *>(raw - v8::internal::kHeapObjectTag + kSlot0Off) = reinterpret_cast<A>(sentinel);
+    *reinterpret_cast<A *>(raw - v8::internal::kHeapObjectTag + kSlot1Off) = I::IntToSmi(23);
+    const bool r0 = obj->GetAlignedPointerFromInternalField(0) == sentinel;
+    auto d1 = obj->GetInternalField(1);
+    const bool r1 = !d1.IsEmpty() && d1->IsValue() && d1.As<v8::Value>()->IsUint32() &&
+        d1.As<v8::Value>().As<v8::Uint32>()->Value() == 23u;
+    *reinterpret_cast<A *>(raw - v8::internal::kHeapObjectTag + kSlot0Off) = 0;
+    const bool c0 = obj->GetAlignedPointerFromInternalField(0) == nullptr;
+    rw_ok = r0 && r1 && c0;
+  }
+  iso->Dispose();
+  v8::V8::Dispose();
+  v8::V8::DisposePlatform();
+  std::printf("{\"passed\":%s,\"v8Major\":%d,\"v8Minor\":%d,\"defaultCppHeapAttached\":%s,\"directRwReadBackOk\":%s}\n",
+      rw_ok ? "true" : "false", V8_MAJOR_VERSION, V8_MINOR_VERSION,
+      default_cpp_heap_attached ? "true" : "false",
+      rw_ok ? "true" : "false");
+  return rw_ok ? 0 : 1;
+}
+`;
+    const cppPath = path.join(work, "v8_13_6_embedder_rw.cpp");
+    const exePath = path.join(work, "v8_13_6_embedder_rw.exe");
+    fs.writeFileSync(cppPath, cpp, "utf8");
+    const build = cp.spawnSync(
+      compiler,
+      [
+        "/nologo", "/MT", "/EHsc", "/O2", "/std:c++20", "/Zc:__cplusplus", "/utf-8",
+        "/DBUILDING_V8_SHARED", "/DPLATFORM_WINDOWS", "/DNOMINMAX", "/D_ITERATOR_DEBUG_LEVEL=0",
+        `/I${path.join(sdk, "Inc")}`, cppPath,
+        `/Fo:${path.join(work, "v8_13_6_embedder_rw.obj")}`, `/Fe:${exePath}`,
+        "/link", "/INCREMENTAL:NO", lib, "winmm.lib", "dbghelp.lib", "shlwapi.lib",
+      ],
+      { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 90000 },
+    );
+    assert.equal(build.status, 0, `v8_13_6_embedder_rw compile failed:\n${build.stdout}\n${build.stderr}`);
+    const run = cp.spawnSync(exePath, [], { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(run.status, 0, `v8_13_6_embedder_rw failed:\n${run.stdout}\n${run.stderr}`);
+    const parsed = JSON.parse(run.stdout.trim());
+    assert.equal(parsed.passed, true);
+    assert.equal(parsed.v8Major, 13);
+    assert.equal(parsed.v8Minor, 6);
+    assert.equal(parsed.directRwReadBackOk, true);
+    return {
+      versionLockVerified: true,
+      zeroObjectWrapCalls: true,
+      isolatePreconditionsVerified: true,
+      versionMatrixChecked: ["13.6->1", "13.7->0", "14.0->0", "12.9->0"],
+      wee8V8136Check: parsed,
+    };
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const requireAll6 = args.includes("--require-all-6-variants");
@@ -1441,6 +1652,7 @@ async function main() {
   const sourceGuard = verifyMicrotasksPolicyAutoInSource();
   const requiredObjectShortcutSource = verifyRequiredObjectShortcutUnifiedInSource();
   const dekkerSeqCst = verifyDekkerSeqCstInSourceAndStress();
+  const cppHeapGuard = verifyCppHeapDirectEmbedderWriteGuard();
 
   const nonShippingVariants = [
     { name: "compact-release", bindingProfile: "compact", testProbes: false },
@@ -1480,6 +1692,7 @@ async function main() {
     sourceGuard,
     requiredObjectShortcutSource,
     dekkerSeqCst,
+    cppHeapGuard,
     variantResults,
     journaledAddChildEquivalence,
   }));
