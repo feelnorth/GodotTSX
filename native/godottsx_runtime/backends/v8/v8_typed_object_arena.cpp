@@ -5812,11 +5812,23 @@ __declspec(thread) static V8StringInputFastRing *g_tl_last_str_ring = nullptr;
 thread_local const V8TypedObjectArena *g_tl_last_str_ring_arena = nullptr;
 thread_local V8StringInputFastRing *g_tl_last_str_ring = nullptr;
 #endif
+// The arena address can be reused after teardown.  Keep the runtime epoch with
+// the TLS pointer so a cache from a different arena cannot be returned after
+// cross-thread destruction and address reuse.
+#if defined(_MSC_VER)
+__declspec(thread) static uint32_t g_tl_last_str_ring_runtime_id = 0;
+#else
+thread_local uint32_t g_tl_last_str_ring_runtime_id = 0;
+#endif
 
 V8StringInputFastRing *get_or_create_string_input_fast_ring(
     const V8TypedObjectArena *arena) noexcept {
   if (arena == nullptr) return nullptr;
-  if (g_tl_last_str_ring_arena == arena && g_tl_last_str_ring != nullptr) {
+  const uint32_t rid = arena->runtime_id();
+  if (rid != 0 &&
+      g_tl_last_str_ring_arena == arena &&
+      g_tl_last_str_ring != nullptr &&
+      g_tl_last_str_ring_runtime_id == rid) {
     return g_tl_last_str_ring;
   }
   std::lock_guard<std::mutex> lock(g_v8_string_input_fast_ring_mutex);
@@ -5826,13 +5838,18 @@ V8StringInputFastRing *get_or_create_string_input_fast_ring(
   }
   g_tl_last_str_ring_arena = arena;
   g_tl_last_str_ring = entry.get();
+  g_tl_last_str_ring_runtime_id = rid;
   return g_tl_last_str_ring;
 }
 
 void clear_string_input_fast_ring_for_arena(
     const V8TypedObjectArena *arena) noexcept {
   if (arena == nullptr) return;
-  if (g_tl_last_str_ring_arena == arena && g_tl_last_str_ring != nullptr) {
+  const uint32_t rid = arena->runtime_id();
+  if (rid != 0 &&
+      g_tl_last_str_ring_arena == arena &&
+      g_tl_last_str_ring != nullptr &&
+      g_tl_last_str_ring_runtime_id == rid) {
     g_tl_last_str_ring->clear();
     return;
   }
@@ -5849,6 +5866,7 @@ void destroy_string_input_fast_ring_for_arena(
   if (g_tl_last_str_ring_arena == arena) {
     g_tl_last_str_ring_arena = nullptr;
     g_tl_last_str_ring = nullptr;
+    g_tl_last_str_ring_runtime_id = 0;
   }
   std::lock_guard<std::mutex> lock(g_v8_string_input_fast_ring_mutex);
   g_v8_string_input_fast_rings.erase(arena);

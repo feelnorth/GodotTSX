@@ -219,6 +219,124 @@ int main() {
   return { ...result, mutexSha256: sha256(mutexClass) };
 }
 
+function runStringRingTlsReuseTest() {
+  const arenaSource = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+  const ringBlock = extractBetween(
+    arenaSource,
+    "std::mutex g_v8_string_input_fast_ring_mutex;",
+    "} // namespace\n\nconst String *V8TypedObjectArena::find_string_input_pointer_fast",
+    "string_input_fast_ring TLS block",
+  );
+  assert.match(ringBlock, /g_tl_last_str_ring_runtime_id/u);
+  assert.match(ringBlock, /rid != 0/u);
+
+  const cpp = String.raw`
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <memory>
+#include <mutex>
+#include <new>
+#include <thread>
+#include <unordered_map>
+
+struct FakeString { int tag = 0; };
+struct FakeKey { int id = 0; };
+
+struct V8StringInputFastRing {
+  static constexpr size_t kSlots = 16;
+  struct Slot {
+    const FakeKey *key = nullptr;
+    const FakeString *text = nullptr;
+  };
+  std::array<Slot, kSlots> slots{};
+  size_t next_slot = 0;
+  uint64_t generation_marker = 0;
+  void clear() noexcept {
+    slots.fill(Slot{});
+    next_slot = 0;
+  }
+};
+
+struct V8TypedObjectArena {
+  uint32_t rid = 0;
+  explicit V8TypedObjectArena(uint32_t id) : rid(id) {}
+  uint32_t runtime_id() const noexcept { return rid; }
+};
+
+${ringBlock}
+
+int main() {
+  alignas(V8TypedObjectArena) unsigned char storage[sizeof(V8TypedObjectArena)]{};
+  auto *arena1 = new (storage) V8TypedObjectArena(101);
+  FakeKey k1{1};
+  FakeString s1{11};
+
+  // Populate Thread A TLS with (arena1, rid=101).
+  V8StringInputFastRing *ring1 = get_or_create_string_input_fast_ring(arena1);
+  assert(ring1 != nullptr);
+  ring1->slots[0] = {&k1, &s1};
+  ring1->generation_marker = 0xAA55AA55ULL;
+  assert(g_tl_last_str_ring_arena == arena1);
+  assert(g_tl_last_str_ring == ring1);
+  assert(g_tl_last_str_ring_runtime_id == 101u);
+
+  // Destroy arena1 from a DIFFERENT thread (Thread B): Thread B clears only its
+  // own TLS and erases the map entry, leaving Thread A's TLS pointing at the
+  // freed ring1 with stale runtime_id=101.
+  std::thread destroyer([&]() {
+    destroy_string_input_fast_ring_for_arena(arena1);
+  });
+  destroyer.join();
+  arena1->~V8TypedObjectArena();
+
+  // Reuse the EXACT same address for a new arena with runtime_id=102.
+  auto *arena2 = new (storage) V8TypedObjectArena(102);
+  assert(reinterpret_cast<uintptr_t>(arena2) == reinterpret_cast<uintptr_t>(arena1));
+  // Thread A still holds the stale TLS pointer before lookup.
+  assert(g_tl_last_str_ring_arena == arena2);
+  assert(g_tl_last_str_ring_runtime_id == 101u);
+
+  // Lookup on Thread A MUST reject stale runtime_id=101 != 102 and allocate a
+  // brand-new, empty ring under the mutex without dereferencing freed ring1.
+  V8StringInputFastRing *ring2 = get_or_create_string_input_fast_ring(arena2);
+  assert(ring2 != nullptr);
+  assert(ring2->generation_marker == 0);
+  assert(ring2->slots[0].key == nullptr);
+  assert(g_tl_last_str_ring == ring2);
+  assert(g_tl_last_str_ring_runtime_id == 102u);
+
+  // Verify clear_string_input_fast_ring_for_arena also rejects stale rid when
+  // another thread destroys arena2 and a new arena3 (rid=0 exhausted) reuses
+  // the same address.
+  std::thread destroyer2([&]() {
+    destroy_string_input_fast_ring_for_arena(arena2);
+  });
+  destroyer2.join();
+  arena2->~V8TypedObjectArena();
+  auto *arena3 = new (storage) V8TypedObjectArena(0);
+  clear_string_input_fast_ring_for_arena(arena3);
+  V8StringInputFastRing *ring3 = get_or_create_string_input_fast_ring(arena3);
+  assert(ring3 != nullptr);
+  assert(ring3->slots[0].key == nullptr);
+  destroy_string_input_fast_ring_for_arena(arena3);
+  assert(g_tl_last_str_ring_arena == nullptr);
+  assert(g_tl_last_str_ring == nullptr);
+  assert(g_tl_last_str_ring_runtime_id == 0u);
+  arena3->~V8TypedObjectArena();
+
+  std::printf("{\"passed\":true,\"crossThreadAddressReuseVerified\":true,\"zeroEpochGuarded\":true}\n");
+  return 0;
+}
+`;
+  const result = compileAndRunWindowsX64("v8-string-ring-tls-reuse", cpp, 30000);
+  assert.equal(result.passed, true);
+  assert.equal(result.crossThreadAddressReuseVerified, true);
+  assert.equal(result.zeroEpochGuarded, true);
+  return { ...result, ringSha256: sha256(ringBlock) };
+}
+
 function main() {
   const packageJson = JSON.parse(read("package.json"));
   assert.equal(
@@ -229,10 +347,12 @@ function main() {
   assert.equal(process.arch, "x64", "V8-REF25/R2 Win64 concurrency stress test requires Windows x64");
 
   const mutexRes = runFastMutexStressTest();
+  const ringRes = runStringRingTlsReuseTest();
   console.log(JSON.stringify({
     passed: true,
     timingCollected: false,
     fastMutexStress: mutexRes,
+    stringRingTlsReuse: ringRes,
   }));
 }
 
