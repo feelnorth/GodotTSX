@@ -442,7 +442,7 @@ _NO_INLINE_ void set_public_variant_return(
     GodotTSXTypedBindingRegistry *registry,
     const Variant &value,
     v8::ReturnValue<v8::Value> return_value) {
-  switch (value.get_type()) {
+  switch (*reinterpret_cast<const uint32_t *>(value._native_ptr())) {
     case Variant::NIL:
       return_value.SetUndefined();
       return;
@@ -551,11 +551,54 @@ struct PackedInput {
   Color color;
 };
 
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+template <Variant::Type ExpectedType>
+struct TypedPackedInput {
+  int64_t integer = 0;
+};
+template <>
+struct TypedPackedInput<Variant::PACKED_FLOAT32_ARRAY> {
+  double number = 0.0;
+};
+template <>
+struct TypedPackedInput<Variant::PACKED_FLOAT64_ARRAY> {
+  double number = 0.0;
+};
+template <>
+struct TypedPackedInput<Variant::PACKED_STRING_ARRAY> {
+  String string;
+};
+template <>
+struct TypedPackedInput<Variant::PACKED_VECTOR2_ARRAY> {
+  Vector2 vector2;
+};
+template <>
+struct TypedPackedInput<Variant::PACKED_VECTOR3_ARRAY> {
+  Vector3 vector3;
+};
+template <>
+struct TypedPackedInput<Variant::PACKED_VECTOR4_ARRAY> {
+  Vector4 vector4;
+};
+template <>
+struct TypedPackedInput<Variant::PACKED_COLOR_ARRAY> {
+  Color color;
+};
+#endif
+
 bool read_int64(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     v8::Local<v8::Value> value,
     int64_t &out_value) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  const v8::internal::Address raw =
+      v8::internal::ValueHelper::ValueAsAddress(*value);
+  if (!v8::internal::Internals::HasHeapObjectTag(raw)) {
+    out_value = int64_t(v8::internal::Internals::SmiValue(raw));
+    return true;
+  }
+#endif
   if (value->IsBigInt()) {
     bool lossless = false;
     out_value = value.As<v8::BigInt>()->Int64Value(&lossless);
@@ -574,8 +617,13 @@ bool read_int64(
         "PackedInt64Array element must be bigint or a safe integer number.");
     return false;
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  (void)context;
+  const double number = value.As<v8::Number>()->Value();
+#else
   const double number = value->NumberValue(context).FromMaybe(
       std::numeric_limits<double>::quiet_NaN());
+#endif
   if (!std::isfinite(number) || std::trunc(number) != number ||
       std::abs(number) > double(GODOTTSX_MAX_SAFE_INTEGER)) {
     throw_container_error(
@@ -992,15 +1040,31 @@ v8::MaybeLocal<v8::Value> packed_get_typed(
   }
 }
 
-template <Variant::Type ExpectedType>
+template <Variant::Type ExpectedType, typename InputT = PackedInput>
 bool convert_packed_input_typed(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     GodotTSXTypedBindingRegistry *registry,
     v8::Local<v8::Value> value,
-    PackedInput &out_value) {
+    InputT &out_value) {
   (void)registry;
   if constexpr (ExpectedType == Variant::PACKED_BYTE_ARRAY) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+    const v8::internal::Address raw =
+        v8::internal::ValueHelper::ValueAsAddress(*value);
+    if (V8_LIKELY(!v8::internal::Internals::HasHeapObjectTag(raw))) {
+      const int smi = v8::internal::Internals::SmiValue(raw);
+      if (V8_LIKELY(smi >= 0 && smi <= 255)) {
+        out_value.integer = int64_t(smi);
+        return true;
+      }
+      throw_container_error(
+          isolate,
+          "JSB_OUT_OF_RANGE",
+          "Packed integer array element is outside its exact range.");
+      return false;
+    }
+#endif
     if (value->IsUint32()) {
       const uint32_t integer = value.As<v8::Uint32>()->Value();
       if (integer <= uint32_t(std::numeric_limits<uint8_t>::max())) {
@@ -1028,6 +1092,14 @@ bool convert_packed_input_typed(
         "Packed integer array element is outside its exact range.");
     return false;
   } else if constexpr (ExpectedType == Variant::PACKED_INT32_ARRAY) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+    const v8::internal::Address raw =
+        v8::internal::ValueHelper::ValueAsAddress(*value);
+    if (V8_LIKELY(!v8::internal::Internals::HasHeapObjectTag(raw))) {
+      out_value.integer = int64_t(v8::internal::Internals::SmiValue(raw));
+      return true;
+    }
+#endif
     if (value->IsInt32()) {
       out_value.integer = int64_t(value.As<v8::Int32>()->Value());
       return true;
@@ -1056,6 +1128,14 @@ bool convert_packed_input_typed(
   } else if constexpr (
       ExpectedType == Variant::PACKED_FLOAT32_ARRAY ||
       ExpectedType == Variant::PACKED_FLOAT64_ARRAY) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+    const v8::internal::Address raw =
+        v8::internal::ValueHelper::ValueAsAddress(*value);
+    if (!v8::internal::Internals::HasHeapObjectTag(raw)) {
+      out_value.number = double(v8::internal::Internals::SmiValue(raw));
+      return true;
+    }
+#endif
     if (!value->IsNumber()) {
       throw_container_error(
           isolate,
@@ -1066,6 +1146,19 @@ bool convert_packed_input_typed(
     out_value.number = value.As<v8::Number>()->Value();
     return true;
   } else if constexpr (ExpectedType == Variant::PACKED_STRING_ARRAY) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+    const v8::internal::Address raw =
+        v8::internal::ValueHelper::ValueAsAddress(*value);
+    if (V8_UNLIKELY(!v8::internal::Internals::HasHeapObjectTag(raw) ||
+                    v8::internal::Internals::GetInstanceType(raw) >=
+                        v8::internal::Internals::kFirstNonstringType)) {
+      throw_container_error(
+          isolate,
+          "JSB_TYPE_MISMATCH",
+          "PackedStringArray element must be a string.");
+      return false;
+    }
+#else
     if (!value->IsString()) {
       throw_container_error(
           isolate,
@@ -1073,6 +1166,7 @@ bool convert_packed_input_typed(
           "PackedStringArray element must be a string.");
       return false;
     }
+#endif
     out_value.string = read_v8_primitive_string(isolate, value.As<v8::String>());
     return true;
   } else if constexpr (ExpectedType == Variant::PACKED_VECTOR2_ARRAY) {
@@ -1095,13 +1189,13 @@ bool convert_packed_input_typed(
   return false;
 }
 
-template <Variant::Type ExpectedType>
+template <Variant::Type ExpectedType, typename InputT = PackedInput>
 bool convert_packed_input_typed_for_receiver(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     GodotTSXTypedBindingRegistry *registry,
     v8::Local<v8::Value> value,
-    PackedInput &out_value,
+    InputT &out_value,
     const v8::FunctionCallbackInfo<v8::Value> &args,
     GodotTSXNativeVariantRecord *record,
     int argument_offset) {
@@ -1111,13 +1205,39 @@ bool convert_packed_input_typed_for_receiver(
           args, registry, record, argument_offset, value);
 }
 
-template <Variant::Type ExpectedType>
+template <Variant::Type ExpectedType, typename InputT = PackedInput>
 bool packed_set_typed(
     GodotTSXNativeVariantRecord *record,
     int64_t index,
-    const PackedInput &input) {
+    const InputT &input) {
   auto *array = packed_array_typed<ExpectedType>(&record->value);
   if (array == nullptr) return false;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  if (auto *ptr = array->ptrw(); V8_LIKELY(ptr != nullptr)) {
+    if constexpr (ExpectedType == Variant::PACKED_BYTE_ARRAY) {
+      ptr[index] = static_cast<uint8_t>(input.integer);
+    } else if constexpr (ExpectedType == Variant::PACKED_INT32_ARRAY) {
+      ptr[index] = static_cast<int32_t>(input.integer);
+    } else if constexpr (ExpectedType == Variant::PACKED_INT64_ARRAY) {
+      ptr[index] = input.integer;
+    } else if constexpr (ExpectedType == Variant::PACKED_FLOAT32_ARRAY) {
+      ptr[index] = static_cast<float>(input.number);
+    } else if constexpr (ExpectedType == Variant::PACKED_FLOAT64_ARRAY) {
+      ptr[index] = input.number;
+    } else if constexpr (ExpectedType == Variant::PACKED_STRING_ARRAY) {
+      ptr[index] = input.string;
+    } else if constexpr (ExpectedType == Variant::PACKED_VECTOR2_ARRAY) {
+      ptr[index] = input.vector2;
+    } else if constexpr (ExpectedType == Variant::PACKED_VECTOR3_ARRAY) {
+      ptr[index] = input.vector3;
+    } else if constexpr (ExpectedType == Variant::PACKED_VECTOR4_ARRAY) {
+      ptr[index] = input.vector4;
+    } else {
+      ptr[index] = input.color;
+    }
+    return true;
+  }
+#endif
   if constexpr (ExpectedType == Variant::PACKED_BYTE_ARRAY ||
                 ExpectedType == Variant::PACKED_INT32_ARRAY ||
                 ExpectedType == Variant::PACKED_INT64_ARRAY) {
@@ -1139,12 +1259,39 @@ bool packed_set_typed(
   return true;
 }
 
-template <Variant::Type ExpectedType>
+template <Variant::Type ExpectedType, typename InputT = PackedInput>
 bool packed_push_one_typed(
     GodotTSXNativeVariantRecord *record,
-    const PackedInput &input) {
+    const InputT &input,
+    int64_t *out_new_size = nullptr) {
   auto *array = packed_array_typed<ExpectedType>(&record->value);
   if (array == nullptr) return false;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  bool failed = false;
+  if constexpr (ExpectedType == Variant::PACKED_BYTE_ARRAY ||
+                ExpectedType == Variant::PACKED_INT32_ARRAY ||
+                ExpectedType == Variant::PACKED_INT64_ARRAY) {
+    failed = array->push_back(input.integer);
+  } else if constexpr (ExpectedType == Variant::PACKED_FLOAT32_ARRAY ||
+                       ExpectedType == Variant::PACKED_FLOAT64_ARRAY) {
+    failed = array->push_back(input.number);
+  } else if constexpr (ExpectedType == Variant::PACKED_STRING_ARRAY) {
+    failed = array->push_back(input.string);
+  } else if constexpr (ExpectedType == Variant::PACKED_VECTOR2_ARRAY) {
+    failed = array->push_back(input.vector2);
+  } else if constexpr (ExpectedType == Variant::PACKED_VECTOR3_ARRAY) {
+    failed = array->push_back(input.vector3);
+  } else if constexpr (ExpectedType == Variant::PACKED_VECTOR4_ARRAY) {
+    failed = array->push_back(input.vector4);
+  } else {
+    failed = array->push_back(input.color);
+  }
+  if (V8_UNLIKELY(failed)) return false;
+  if (out_new_size != nullptr) {
+    *out_new_size = array->size();
+  }
+  return true;
+#else
   const int64_t size_before = array->size();
   if constexpr (ExpectedType == Variant::PACKED_BYTE_ARRAY ||
                 ExpectedType == Variant::PACKED_INT32_ARRAY ||
@@ -1164,7 +1311,10 @@ bool packed_push_one_typed(
   } else {
     array->push_back(input.color);
   }
-  return array->size() == size_before + 1;
+  const int64_t size_after = array->size();
+  if (out_new_size != nullptr) *out_new_size = size_after;
+  return size_after == size_before + 1;
+#endif
 }
 
 template <Variant::Type ExpectedType>
@@ -1756,6 +1906,60 @@ void packed_length_callback(
 template <Variant::Type ExpectedType>
 void packed_get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  GodotTSXNativeVariantRecord *record = require_typed_receiver(
+      isolate, args.Data(), args.This(), ExpectedType);
+  if (record == nullptr) return;
+  const auto *array = packed_array_typed<ExpectedType>(&record->value);
+  if (array == nullptr) return;
+  const int64_t size = array->size();
+  int64_t index = -1;
+  if (!read_index(isolate, args, size, index)) return;
+  const auto *ptr = array->ptr();
+  if constexpr (ExpectedType == Variant::PACKED_BYTE_ARRAY ||
+                ExpectedType == Variant::PACKED_INT32_ARRAY) {
+    args.GetReturnValue().Set(
+        int32_t(V8_LIKELY(ptr != nullptr) ? ptr[index] : array->get(index)));
+  } else if constexpr (ExpectedType == Variant::PACKED_INT64_ARRAY) {
+    args.GetReturnValue().Set(v8::BigInt::New(
+        isolate, V8_LIKELY(ptr != nullptr) ? ptr[index] : array->get(index)));
+  } else if constexpr (ExpectedType == Variant::PACKED_FLOAT32_ARRAY ||
+                       ExpectedType == Variant::PACKED_FLOAT64_ARRAY) {
+    args.GetReturnValue().Set(
+        double(V8_LIKELY(ptr != nullptr) ? ptr[index] : array->get(index)));
+  } else if constexpr (ExpectedType == Variant::PACKED_STRING_ARRAY) {
+    args.GetReturnValue().Set(make_v8_string(
+        isolate, V8_LIKELY(ptr != nullptr) ? ptr[index] : array->get(index)));
+  } else {
+    v8::Local<v8::Context> context = isolate->GetCurrentContext();
+    v8::Local<v8::Value> result;
+    if constexpr (ExpectedType == Variant::PACKED_VECTOR2_ARRAY) {
+      if (encode_v8_typed_vector2(
+              isolate, context, V8_LIKELY(ptr != nullptr) ? ptr[index] : array->get(index))
+              .ToLocal(&result)) {
+        args.GetReturnValue().Set(result);
+      }
+    } else if constexpr (ExpectedType == Variant::PACKED_VECTOR3_ARRAY) {
+      if (encode_v8_typed_vector3(
+              isolate, context, V8_LIKELY(ptr != nullptr) ? ptr[index] : array->get(index))
+              .ToLocal(&result)) {
+        args.GetReturnValue().Set(result);
+      }
+    } else if constexpr (ExpectedType == Variant::PACKED_VECTOR4_ARRAY) {
+      if (encode_v8_typed_vector4(
+              isolate, context, V8_LIKELY(ptr != nullptr) ? ptr[index] : array->get(index))
+              .ToLocal(&result)) {
+        args.GetReturnValue().Set(result);
+      }
+    } else {
+      if (encode_v8_typed_color(
+              isolate, context, V8_LIKELY(ptr != nullptr) ? ptr[index] : array->get(index))
+              .ToLocal(&result)) {
+        args.GetReturnValue().Set(result);
+      }
+    }
+  }
+#else
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   GodotTSXNativeVariantRecord *record = require_typed_receiver(
       isolate, args.Data(), args.This(), ExpectedType);
@@ -1771,12 +1975,23 @@ void packed_get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
           index).ToLocal(&result)) {
     args.GetReturnValue().Set(result);
   }
+#endif
 }
 
 template <Variant::Type ExpectedType>
 void packed_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  v8::Local<v8::Context> context;
+  if constexpr (ExpectedType == Variant::PACKED_VECTOR2_ARRAY ||
+                ExpectedType == Variant::PACKED_VECTOR3_ARRAY ||
+                ExpectedType == Variant::PACKED_VECTOR4_ARRAY ||
+                ExpectedType == Variant::PACKED_COLOR_ARRAY) {
+    context = isolate->GetCurrentContext();
+  }
+#else
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
+#endif
   int argument_offset = 0;
 #if GODOTTSX_NATIVE_CALL_SPEED
   GodotTSXTypedBindingRegistry *registry = nullptr;
@@ -1799,7 +2014,11 @@ void packed_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   }
   const int64_t size = packed_size_typed<ExpectedType>(record->value);
   int64_t index = -1;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  TypedPackedInput<ExpectedType> converted;
+#else
   PackedInput converted;
+#endif
   if (!read_index(isolate, args, size, index, argument_offset) ||
       !convert_packed_input_typed_for_receiver<ExpectedType>(
           isolate,
@@ -1812,7 +2031,11 @@ void packed_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
           argument_offset)) {
     return;
   }
-  if (args[argument_offset + 1]->IsObject() &&
+  if (
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+      !is_v8_smi_or_string_fast(args[argument_offset + 1]) &&
+#endif
+      args[argument_offset + 1]->IsObject() &&
       !read_index(isolate, args, packed_size_typed<ExpectedType>(record->value),
           index, argument_offset)) return;
   if (!packed_set_typed<ExpectedType>(record, index, converted)) {
@@ -1822,13 +2045,27 @@ void packed_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
         "PackedArray.set received an unsupported container type.");
     return;
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  args.GetReturnValue().SetUndefined();
+#else
   args.GetReturnValue().Set(v8::Undefined(isolate));
+#endif
 }
 
 template <Variant::Type ExpectedType>
 void packed_push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  v8::Local<v8::Context> context;
+  if constexpr (ExpectedType == Variant::PACKED_VECTOR2_ARRAY ||
+                ExpectedType == Variant::PACKED_VECTOR3_ARRAY ||
+                ExpectedType == Variant::PACKED_VECTOR4_ARRAY ||
+                ExpectedType == Variant::PACKED_COLOR_ARRAY) {
+    context = isolate->GetCurrentContext();
+  }
+#else
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
+#endif
   int argument_offset = 0;
 #if GODOTTSX_NATIVE_CALL_SPEED
   GodotTSXTypedBindingRegistry *registry = nullptr;
@@ -1844,7 +2081,11 @@ void packed_push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (record == nullptr) return;
   const int argument_count = args.Length() - argument_offset;
   if (argument_count == 1) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    TypedPackedInput<ExpectedType> item;
+#else
     PackedInput item;
+#endif
     if (!convert_packed_input_typed_for_receiver<ExpectedType>(
             isolate,
             context,
@@ -1856,16 +2097,23 @@ void packed_push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
             argument_offset)) {
       return;
     }
-    if (!packed_push_one_typed<ExpectedType>(record, item)) {
+    int64_t new_size = 0;
+    if (!packed_push_one_typed<ExpectedType>(record, item, &new_size)) {
       throw_container_error(
           isolate,
           "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
           "PackedArray.push could not append its value.");
       return;
     }
-    args.GetReturnValue().Set(
-        v8::Number::New(
-            isolate, double(packed_size_typed<ExpectedType>(record->value))));
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    if (V8_LIKELY(new_size <= int64_t(std::numeric_limits<int32_t>::max()))) {
+      args.GetReturnValue().Set(static_cast<int32_t>(new_size));
+    } else {
+      args.GetReturnValue().Set(v8::Number::New(isolate, double(new_size)));
+    }
+#else
+    args.GetReturnValue().Set(v8::Number::New(isolate, double(new_size)));
+#endif
     return;
   }
   std::vector<PackedInput> converted;
@@ -1910,7 +2158,11 @@ void packed_clear_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
 #endif
   if (record == nullptr) return;
   packed_clear_typed<ExpectedType>(record);
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  args.GetReturnValue().SetUndefined();
+#else
   args.GetReturnValue().Set(v8::Undefined(isolate));
+#endif
 }
 
 template <Variant::Type ExpectedType>

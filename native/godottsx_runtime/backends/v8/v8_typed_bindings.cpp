@@ -6392,6 +6392,8 @@ struct V8ArenaFastValueCache {
     uint8_t comp_count = 0;
     uint8_t mode = 0;
     uint8_t can_fast_clone = 0;
+    uint8_t tag_offset = 0;
+    uint8_t tag_kind = 0;
     uint8_t offsets[4]{};
   };
   std::array<std::array<CalibratedFlatShape, 4>, 7> cal_shapes{};
@@ -6511,6 +6513,8 @@ struct V8ArenaFastValueCache {
         sh.comp_count = 0;
         sh.mode = 0;
         sh.can_fast_clone = 0;
+        sh.tag_offset = 0;
+        sh.tag_kind = 0;
       }
     }
 #endif
@@ -7757,6 +7761,8 @@ bool ensure_v8_fast_f64_flat_helpers(
         sh.comp_count = 0;
         sh.mode = 0;
         sh.can_fast_clone = 0;
+        sh.tag_offset = 0;
+        sh.tag_kind = 0;
       }
     }
 #endif
@@ -8069,6 +8075,76 @@ _FORCE_INLINE_ bool try_read_calibrated_v8_flat_no_js(
   return false;
 }
 
+_FORCE_INLINE_ bool try_read_exact_calibrated_v8_flat_slot_no_js(
+    v8::Isolate *isolate,
+    const V8ArenaFastValueCache::CalibratedFlatShape &sh,
+    v8::internal::Address obj,
+    v8::internal::Address obj_map,
+    double *out_vals) noexcept {
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  if (sh.tag_kind == 0 || sh.mode == 0 || sh.exemplar.IsEmpty()) {
+    return false;
+  }
+  const v8::Local<v8::Object> ex_local = sh.exemplar.Get(isolate);
+  const A ex = v8::internal::ValueHelper::ValueAsAddress(*ex_local);
+  if (obj_map != I::ReadRawField<A>(ex, 0) ||
+      I::ReadRawField<A>(obj, 8) != I::ReadRawField<A>(ex, 8) ||
+      I::ReadRawField<A>(obj, 16) != I::ReadRawField<A>(ex, 16)) {
+    return false;
+  }
+  if (sh.tag_kind == 1 &&
+      I::ReadRawField<A>(obj, sh.tag_offset) != I::ReadRawField<A>(ex, sh.tag_offset)) {
+    return false;
+  }
+  if (sh.mode == 1) {
+    for (uint8_t c = 0; c < sh.comp_count; ++c) {
+      out_vals[c] = I::ReadRawField<double>(obj, sh.offsets[c]);
+    }
+    return true;
+  }
+  if (sh.mode == 2) {
+    const A ex_f0 = I::ReadRawField<A>(ex, sh.offsets[0]);
+    if (!I::HasHeapObjectTag(ex_f0)) {
+      return false;
+    }
+    const A hnum_map = I::ReadRawField<A>(ex_f0, 0);
+    for (uint8_t c = 0; c < sh.comp_count; ++c) {
+      const A raw = I::ReadRawField<A>(obj, sh.offsets[c]);
+      if (!I::HasHeapObjectTag(raw)) {
+        out_vals[c] = static_cast<double>(I::SmiValue(raw));
+      } else if (I::ReadRawField<A>(raw, 0) == hnum_map) {
+        out_vals[c] = I::ReadRawField<double>(raw, 8);
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+_FORCE_INLINE_ bool try_read_exact_calibrated_v8_flat_no_js(
+    v8::Isolate *isolate,
+    const V8ArenaFastValueCache *fv,
+    v8::Local<v8::Value> value,
+    int cal_idx,
+    double *out_vals) noexcept {
+  if (fv == nullptr || cal_idx < 2 || cal_idx > 5 || value.IsEmpty()) {
+    return false;
+  }
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  const A obj = v8::internal::ValueHelper::ValueAsAddress(*value);
+  if (!I::HasHeapObjectTag(obj)) {
+    return false;
+  }
+  const A obj_map = I::ReadRawField<A>(obj, 0);
+  const auto &slots = fv->cal_shapes[size_t(cal_idx)];
+  return try_read_exact_calibrated_v8_flat_slot_no_js(isolate, slots[0], obj, obj_map, out_vals) ||
+      try_read_exact_calibrated_v8_flat_slot_no_js(isolate, slots[1], obj, obj_map, out_vals);
+}
+
 _FORCE_INLINE_ v8::MaybeLocal<v8::Object> try_clone_calibrated_v8_flat_no_js(
     v8::Isolate *isolate,
     const V8ArenaFastValueCache *fv,
@@ -8081,7 +8157,7 @@ _FORCE_INLINE_ v8::MaybeLocal<v8::Object> try_clone_calibrated_v8_flat_no_js(
     return v8::MaybeLocal<v8::Object>();
   }
   const auto &sh = fv->cal_shapes[size_t(cal_idx)][0];
-  if (sh.can_fast_clone != 1 || sh.mode != 1 || sh.exemplar.IsEmpty()) {
+  if (sh.can_fast_clone == 0 || sh.exemplar.IsEmpty()) {
     return v8::MaybeLocal<v8::Object>();
   }
   using A = v8::internal::Address;
@@ -8097,16 +8173,41 @@ _FORCE_INLINE_ v8::MaybeLocal<v8::Object> try_clone_calibrated_v8_flat_no_js(
       I::ReadRawField<A>(cl_addr, 0) != I::ReadRawField<A>(ex_addr, 0)) {
     return v8::MaybeLocal<v8::Object>();
   }
-  const A base = cl_addr - v8::internal::kHeapObjectTag;
-  *reinterpret_cast<double *>(base + sh.offsets[0]) = c0;
-  *reinterpret_cast<double *>(base + sh.offsets[1]) = c1;
-  if (sh.comp_count >= 3) {
-    *reinterpret_cast<double *>(base + sh.offsets[2]) = c2;
-    if (sh.comp_count >= 4) {
-      *reinterpret_cast<double *>(base + sh.offsets[3]) = c3;
+  if (sh.can_fast_clone == 1 && sh.mode == 1) {
+    const A base = cl_addr - v8::internal::kHeapObjectTag;
+    *reinterpret_cast<double *>(base + sh.offsets[0]) = c0;
+    *reinterpret_cast<double *>(base + sh.offsets[1]) = c1;
+    if (sh.comp_count >= 3) {
+      *reinterpret_cast<double *>(base + sh.offsets[2]) = c2;
+      if (sh.comp_count >= 4) {
+        *reinterpret_cast<double *>(base + sh.offsets[3]) = c3;
+      }
     }
+    return cloned;
   }
-  return cloned;
+  if (sh.can_fast_clone == 2 && sh.mode == 2) {
+    const A ex_f0 = I::ReadRawField<A>(ex_addr, sh.offsets[0]);
+    if (V8_UNLIKELY(!I::HasHeapObjectTag(ex_f0))) {
+      return v8::MaybeLocal<v8::Object>();
+    }
+    const A hnum_map = I::ReadRawField<A>(ex_f0, 0);
+    const double vals[4] = { c0, c1, c2, c3 };
+    A cl_fields[4]{};
+    for (uint8_t c = 0; c < sh.comp_count; ++c) {
+      const A ex_f = I::ReadRawField<A>(ex_addr, sh.offsets[c]);
+      const A cl_f = I::ReadRawField<A>(cl_addr, sh.offsets[c]);
+      if (V8_UNLIKELY(!I::HasHeapObjectTag(cl_f) || cl_f == ex_f ||
+                      I::ReadRawField<A>(cl_f, 0) != hnum_map)) {
+        return v8::MaybeLocal<v8::Object>();
+      }
+      cl_fields[c] = cl_f;
+    }
+    for (uint8_t c = 0; c < sh.comp_count; ++c) {
+      *reinterpret_cast<double *>(cl_fields[c] - v8::internal::kHeapObjectTag + 8) = vals[c];
+    }
+    return cloned;
+  }
+  return v8::MaybeLocal<v8::Object>();
 }
 
 v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
@@ -8186,6 +8287,79 @@ _NO_INLINE_ void ensure_calibrated_v8_flat_shapes(
   v8::TryCatch tc(isolate);
   constexpr double v1[4] = { 1.125, -2.25, 3.5, -4.75 };
   constexpr double v2[4] = { 9.375, 13.625, -21.875, 29.125 };
+  const auto calibrate_exact_type_tag =
+      [&](v8::Local<v8::Object> o1,
+          v8::Local<v8::Object> o2,
+          V8ArenaFastValueCache::CalibratedFlatShape &sh) {
+        sh.tag_offset = 0;
+        sh.tag_kind = 0;
+        if (sh.mode == 0 || sh.exemplar.IsEmpty()) return;
+        const v8::Local<v8::String> tag_key = cached_v8_name_godot_type(isolate);
+        const v8::Local<v8::String> expected_tag =
+            cached_v8_type_name(isolate, type_slot, type_str);
+        v8::Local<v8::Value> tv1, tv2;
+        if (!o1->Get(context, tag_key).ToLocal(&tv1) || !tv1->StrictEquals(expected_tag) ||
+            !o2->Get(context, tag_key).ToLocal(&tv2) || !tv2->StrictEquals(expected_tag)) {
+          return;
+        }
+        using A = v8::internal::Address;
+        using I = v8::internal::Internals;
+        const bool has_own1 = !o1->HasRealNamedCallbackProperty(context, tag_key).FromMaybe(true) &&
+            o1->HasOwnProperty(context, tag_key).FromMaybe(false);
+        const bool has_own2 = !o2->HasRealNamedCallbackProperty(context, tag_key).FromMaybe(true) &&
+            o2->HasOwnProperty(context, tag_key).FromMaybe(false);
+        if (has_own1 && has_own2) {
+          const A a1 = v8::internal::ValueHelper::ValueAsAddress(*o1);
+          const A a2 = v8::internal::ValueHelper::ValueAsAddress(*o2);
+          const A tag1_addr = v8::internal::ValueHelper::ValueAsAddress(*tv1);
+          const A tag2_addr = v8::internal::ValueHelper::ValueAsAddress(*tv2);
+          if (!I::HasHeapObjectTag(tag1_addr) || tag1_addr != tag2_addr) return;
+          int found = -1;
+          for (int off = 3 * v8::internal::kApiTaggedSize; off <= 80;
+               off += v8::internal::kApiTaggedSize) {
+            bool is_comp = false;
+            for (uint8_t c = 0; c < sh.comp_count; ++c) {
+              if (sh.offsets[c] == off) {
+                is_comp = true;
+                break;
+              }
+            }
+            if (is_comp) continue;
+            if (I::ReadRawField<A>(a1, off) == tag1_addr &&
+                I::ReadRawField<A>(a2, off) == tag1_addr) {
+              found = (found == -1) ? off : -2;
+            }
+          }
+          if (found > 0) {
+            v8::Local<v8::Object> mut_cl = o1->Clone(isolate);
+            const v8::Local<v8::String> other_tag =
+                make_v8_ascii_string(isolate, "__godottsx_other_tag__");
+            if (!mut_cl.IsEmpty() &&
+                mut_cl->Set(context, tag_key, other_tag).FromMaybe(false)) {
+              const A ma = v8::internal::ValueHelper::ValueAsAddress(*mut_cl);
+              if (I::HasHeapObjectTag(ma) &&
+                  I::ReadRawField<A>(ma, 0) == I::ReadRawField<A>(a1, 0) &&
+                  I::ReadRawField<A>(ma, found) != tag1_addr &&
+                  I::ReadRawField<A>(a1, found) == tag1_addr) {
+                sh.tag_offset = static_cast<uint8_t>(found);
+                sh.tag_kind = 1;
+              }
+            }
+          }
+        } else if (!has_own1 && !has_own2) {
+          v8::Local<v8::Value> proto_v = o1->GetPrototype();
+          if (!proto_v.IsEmpty() && proto_v->IsObject()) {
+            v8::Maybe<v8::PropertyAttribute> attrs =
+                proto_v.As<v8::Object>()->GetPropertyAttributes(context, tag_key);
+            if (attrs.IsJust() &&
+                (attrs.FromJust() & (v8::ReadOnly | v8::DontDelete)) ==
+                    (v8::ReadOnly | v8::DontDelete)) {
+              sh.tag_kind = 2;
+            }
+          }
+        }
+      };
+
   auto &sh0 = fv->cal_shapes[size_t(cal_idx)][0];
   for (int w = 0; w < 8; ++w) {
     (void)try_make_v8_fast_f64_flat_object(
@@ -8200,32 +8374,32 @@ _NO_INLINE_ void ensure_calibrated_v8_flat_shapes(
           isolate, context, type_slot, proto_slot, type_str, helper_kind,
           v2[0], v2[1], v2[2], v2[3]).ToLocal(&lit2)) {
     if (try_calibrate_v8_flat_shape_pair(
-            isolate, lit1, lit2, comp_count, v1, v2, sh0) &&
-        sh0.mode == 1) {
+            isolate, lit1, lit2, comp_count, v1, v2, sh0)) {
+      calibrate_exact_type_tag(lit1, lit2, sh0);
       using A = v8::internal::Address;
       using I = v8::internal::Internals;
       v8::Local<v8::Object> ex_obj = sh0.exemplar.Get(isolate);
       v8::Local<v8::Object> test_cl = ex_obj->Clone(isolate);
-      if (!test_cl.IsEmpty()) {
+      const v8::Local<v8::String> prop_names[4] = {
+        helper_kind == 5 ? cached_v8_name_r(isolate) : cached_v8_name_x(isolate),
+        helper_kind == 5 ? cached_v8_name_g(isolate) : cached_v8_name_y(isolate),
+        helper_kind == 5 ? cached_v8_name_b(isolate) : cached_v8_name_z(isolate),
+        helper_kind == 5 ? cached_v8_name_a(isolate) : cached_v8_name_w(isolate),
+      };
+      constexpr double tv[4] = { -17.5, 42.125, -99.75, 123.875 };
+      if (!test_cl.IsEmpty() && sh0.mode == 1) {
         const A ex_addr = v8::internal::ValueHelper::ValueAsAddress(*ex_obj);
         const A cl_addr = v8::internal::ValueHelper::ValueAsAddress(*test_cl);
         if (I::HasHeapObjectTag(cl_addr) &&
             I::ReadRawField<A>(cl_addr, 0) == I::ReadRawField<A>(ex_addr, 0) &&
             I::ReadRawField<A>(cl_addr, 8) == I::ReadRawField<A>(ex_addr, 8) &&
             I::ReadRawField<A>(cl_addr, 16) == I::ReadRawField<A>(ex_addr, 16)) {
-          constexpr double tv[4] = { -17.5, 42.125, -99.75, 123.875 };
           const A base = cl_addr - v8::internal::kHeapObjectTag;
           for (uint8_t c = 0; c < comp_count; ++c) {
             *reinterpret_cast<double *>(base + sh0.offsets[c]) = tv[c];
           }
           bool verified = I::ReadRawField<double>(ex_addr, sh0.offsets[0]) == v1[0] &&
               test_cl->GetPrototype()->StrictEquals(ex_obj->GetPrototype());
-          const v8::Local<v8::String> prop_names[4] = {
-            helper_kind == 5 ? cached_v8_name_r(isolate) : cached_v8_name_x(isolate),
-            helper_kind == 5 ? cached_v8_name_g(isolate) : cached_v8_name_y(isolate),
-            helper_kind == 5 ? cached_v8_name_b(isolate) : cached_v8_name_z(isolate),
-            helper_kind == 5 ? cached_v8_name_a(isolate) : cached_v8_name_w(isolate),
-          };
           for (uint8_t c = 0; verified && c < comp_count; ++c) {
             v8::Local<v8::Value> cv;
             verified = test_cl->Get(context, prop_names[c]).ToLocal(&cv) &&
@@ -8237,6 +8411,69 @@ _NO_INLINE_ void ensure_calibrated_v8_flat_shapes(
               tag_v->StrictEquals(cached_v8_type_name(isolate, type_slot, type_str)) &&
               !tc.HasCaught()) {
             sh0.can_fast_clone = 1;
+          }
+        }
+      } else if (!test_cl.IsEmpty() && sh0.mode == 2) {
+        v8::Local<v8::Object> test_cl2 = ex_obj->Clone(isolate);
+        if (!test_cl2.IsEmpty()) {
+          const A ex_addr = v8::internal::ValueHelper::ValueAsAddress(*ex_obj);
+          const A cl_addr = v8::internal::ValueHelper::ValueAsAddress(*test_cl);
+          const A cl2_addr = v8::internal::ValueHelper::ValueAsAddress(*test_cl2);
+          const A ex_f0 = I::ReadRawField<A>(ex_addr, sh0.offsets[0]);
+          if (I::HasHeapObjectTag(ex_f0) &&
+              I::HasHeapObjectTag(cl_addr) &&
+              I::HasHeapObjectTag(cl2_addr) &&
+              I::ReadRawField<A>(cl_addr, 0) == I::ReadRawField<A>(ex_addr, 0) &&
+              I::ReadRawField<A>(cl_addr, 8) == I::ReadRawField<A>(ex_addr, 8) &&
+              I::ReadRawField<A>(cl_addr, 16) == I::ReadRawField<A>(ex_addr, 16) &&
+              I::ReadRawField<A>(cl2_addr, 0) == I::ReadRawField<A>(ex_addr, 0)) {
+            const A hnum_map = I::ReadRawField<A>(ex_f0, 0);
+            A cl1_fields[4]{};
+            A cl2_fields[4]{};
+            bool distinct_boxes = true;
+            for (uint8_t c = 0; c < comp_count; ++c) {
+              const A ef = I::ReadRawField<A>(ex_addr, sh0.offsets[c]);
+              const A f1 = I::ReadRawField<A>(cl_addr, sh0.offsets[c]);
+              const A f2 = I::ReadRawField<A>(cl2_addr, sh0.offsets[c]);
+              if (!I::HasHeapObjectTag(ef) || !I::HasHeapObjectTag(f1) || !I::HasHeapObjectTag(f2) ||
+                  I::ReadRawField<A>(f1, 0) != hnum_map ||
+                  I::ReadRawField<A>(f2, 0) != hnum_map ||
+                  f1 == ef || f2 == ef || f1 == f2) {
+                distinct_boxes = false;
+                break;
+              }
+              for (uint8_t k = 0; k < c; ++k) {
+                if (f1 == cl1_fields[k] || f2 == cl2_fields[k] || f1 == cl2_fields[k]) {
+                  distinct_boxes = false;
+                  break;
+                }
+              }
+              if (!distinct_boxes) break;
+              cl1_fields[c] = f1;
+              cl2_fields[c] = f2;
+            }
+            if (distinct_boxes) {
+              for (uint8_t c = 0; c < comp_count; ++c) {
+                *reinterpret_cast<double *>(cl1_fields[c] - v8::internal::kHeapObjectTag + 8) = tv[c];
+              }
+              bool verified = test_cl->GetPrototype()->StrictEquals(ex_obj->GetPrototype());
+              for (uint8_t c = 0; verified && c < comp_count; ++c) {
+                v8::Local<v8::Value> cv1, ev1, cv2;
+                verified = test_cl->Get(context, prop_names[c]).ToLocal(&cv1) &&
+                    cv1->IsNumber() && cv1.As<v8::Number>()->Value() == tv[c] &&
+                    ex_obj->Get(context, prop_names[c]).ToLocal(&ev1) &&
+                    ev1->IsNumber() && ev1.As<v8::Number>()->Value() == v1[c] &&
+                    test_cl2->Get(context, prop_names[c]).ToLocal(&cv2) &&
+                    cv2->IsNumber() && cv2.As<v8::Number>()->Value() == v1[c];
+              }
+              v8::Local<v8::Value> tag_v;
+              if (verified &&
+                  test_cl->Get(context, cached_v8_name_godot_type(isolate)).ToLocal(&tag_v) &&
+                  tag_v->StrictEquals(cached_v8_type_name(isolate, type_slot, type_str)) &&
+                  !tc.HasCaught()) {
+                sh0.can_fast_clone = 2;
+              }
+            }
           }
         }
       }
@@ -8272,8 +8509,11 @@ _NO_INLINE_ void ensure_calibrated_v8_flat_shapes(
       v8::Local<v8::Object> inst1, inst2;
       if (ctor_fn->NewInstance(context, int(comp_count), args1).ToLocal(&inst1) &&
           ctor_fn->NewInstance(context, int(comp_count), args2).ToLocal(&inst2)) {
-        (void)try_calibrate_v8_flat_shape_pair(
-            isolate, inst1, inst2, comp_count, v1, v2, fv->cal_shapes[size_t(cal_idx)][1]);
+        auto &sh1 = fv->cal_shapes[size_t(cal_idx)][1];
+        if (try_calibrate_v8_flat_shape_pair(
+                isolate, inst1, inst2, comp_count, v1, v2, sh1)) {
+          calibrate_exact_type_tag(inst1, inst2, sh1);
+        }
       }
     }
   }
@@ -21572,12 +21812,77 @@ bool rebind_v8_typed_session_for_probe(
     V8TypedObjectArena *typed_object_arena,
     String *out_diagnostic);
 
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+namespace {
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zr")
+#endif
+_NO_INLINE_ bool try_decode_v8_typed_exact_flat_zr(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> value,
+    int cal_idx,
+    double *out_vals,
+    bool &out_non_finite) noexcept {
+  out_non_finite = false;
+  V8TypedObjectArena *const arena = V8TypedObjectArena::from_isolate(isolate);
+  V8ArenaFastValueCache *const fv = get_or_create_v8_arena_fast_value_cache_inline(arena);
+  if (V8_UNLIKELY(fv == nullptr)) return false;
+  if (V8_LIKELY(fv->fast_ctor_context == context &&
+                try_read_exact_calibrated_v8_flat_no_js(isolate, fv, value, cal_idx, out_vals))) {
+    const int n = cal_idx == 2 ? 2 : (cal_idx == 3 ? 3 : 4);
+    for (int i = 0; i < n; ++i) {
+      if (V8_UNLIKELY(!std::isfinite(out_vals[i]))) {
+        out_non_finite = true;
+        return true;
+      }
+    }
+    return true;
+  }
+  if (V8_UNLIKELY(!context.IsEmpty() &&
+                  (fv->fast_ctor_context != context ||
+                   (fv->cal_attempted_mask & static_cast<uint8_t>(1u << cal_idx)) == 0))) {
+    if (ensure_v8_fast_f64_flat_helpers(isolate, context, fv)) {
+      ensure_calibrated_v8_flat_shapes(isolate, context, fv, cal_idx);
+      if (try_read_exact_calibrated_v8_flat_no_js(isolate, fv, value, cal_idx, out_vals)) {
+        const int n = cal_idx == 2 ? 2 : (cal_idx == 3 ? 3 : 4);
+        for (int i = 0; i < n; ++i) {
+          if (V8_UNLIKELY(!std::isfinite(out_vals[i]))) {
+            out_non_finite = true;
+            return true;
+          }
+        }
+        return true;
+      }
+    }
+  }
+  return false;
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+} // namespace
+#endif
+
 bool decode_v8_typed_vector2(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     v8::Local<v8::Value> value,
     Vector2 &out_value) {
   if (!value->IsObject()) return false;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  {
+    double vals[4]{};
+    bool non_finite = false;
+    if (V8_LIKELY(try_decode_v8_typed_exact_flat_zr(
+            isolate, context, value, 2, vals, non_finite))) {
+      if (V8_UNLIKELY(non_finite)) return false;
+      out_value = Vector2(real_t(vals[0]), real_t(vals[1]));
+      return std::isfinite(double(out_value.x)) &&
+          std::isfinite(double(out_value.y));
+    }
+  }
+#endif
   v8::Local<v8::Object> object = value.As<v8::Object>();
   double x = 0.0;
   double y = 0.0;
@@ -21599,6 +21904,20 @@ bool decode_v8_typed_vector3(
     v8::Local<v8::Value> value,
     Vector3 &out_value) {
   if (!value->IsObject()) return false;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  {
+    double vals[4]{};
+    bool non_finite = false;
+    if (V8_LIKELY(try_decode_v8_typed_exact_flat_zr(
+            isolate, context, value, 3, vals, non_finite))) {
+      if (V8_UNLIKELY(non_finite)) return false;
+      out_value = Vector3(real_t(vals[0]), real_t(vals[1]), real_t(vals[2]));
+      return std::isfinite(double(out_value.x)) &&
+          std::isfinite(double(out_value.y)) &&
+          std::isfinite(double(out_value.z));
+    }
+  }
+#endif
   v8::Local<v8::Object> object = value.As<v8::Object>();
   double x = 0.0;
   double y = 0.0;
@@ -21623,6 +21942,21 @@ bool decode_v8_typed_vector4(
     v8::Local<v8::Value> value,
     Vector4 &out_value) {
   if (!value->IsObject()) return false;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  {
+    double vals[4]{};
+    bool non_finite = false;
+    if (V8_LIKELY(try_decode_v8_typed_exact_flat_zr(
+            isolate, context, value, 4, vals, non_finite))) {
+      if (V8_UNLIKELY(non_finite)) return false;
+      out_value = Vector4(real_t(vals[0]), real_t(vals[1]), real_t(vals[2]), real_t(vals[3]));
+      return std::isfinite(double(out_value.x)) &&
+          std::isfinite(double(out_value.y)) &&
+          std::isfinite(double(out_value.z)) &&
+          std::isfinite(double(out_value.w));
+    }
+  }
+#endif
   v8::Local<v8::Object> object = value.As<v8::Object>();
   double x = 0.0;
   double y = 0.0;
@@ -21651,6 +21985,21 @@ bool decode_v8_typed_color(
     v8::Local<v8::Value> value,
     Color &out_value) {
   if (!value->IsObject()) return false;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  {
+    double vals[4]{};
+    bool non_finite = false;
+    if (V8_LIKELY(try_decode_v8_typed_exact_flat_zr(
+            isolate, context, value, 5, vals, non_finite))) {
+      if (V8_UNLIKELY(non_finite)) return false;
+      out_value = Color(real_t(vals[0]), real_t(vals[1]), real_t(vals[2]), real_t(vals[3]));
+      return std::isfinite(double(out_value.r)) &&
+          std::isfinite(double(out_value.g)) &&
+          std::isfinite(double(out_value.b)) &&
+          std::isfinite(double(out_value.a));
+    }
+  }
+#endif
   v8::Local<v8::Object> object = value.As<v8::Object>();
   double r = 0.0;
   double g = 0.0;
