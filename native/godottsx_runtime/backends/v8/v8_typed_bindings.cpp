@@ -8333,7 +8333,7 @@ _NO_INLINE_ void ensure_calibrated_v8_flat_shapes(
           if (found > 0) {
             v8::Local<v8::Object> mut_cl = o1->Clone(isolate);
             const v8::Local<v8::String> other_tag =
-                make_v8_ascii_string(isolate, "__godottsx_other_tag__");
+                make_v8_ascii_string(isolate, "__flat_tag_mismatch___");
             if (!mut_cl.IsEmpty() &&
                 mut_cl->Set(context, tag_key, other_tag).FromMaybe(false)) {
               const A ma = v8::internal::ValueHelper::ValueAsAddress(*mut_cl);
