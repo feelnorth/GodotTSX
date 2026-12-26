@@ -1191,6 +1191,15 @@ bool V8Runtime::initialize() {
         last_error = make_error("v8_isolate_create_failed", "V8 isolate cannot be created.");
         return false;
       }
+      if (static_cast<v8::Isolate *>(isolate)->GetMicrotasksPolicy() != v8::MicrotasksPolicy::kAuto) {
+        static_cast<v8::Isolate *>(isolate)->Dispose();
+        isolate = nullptr;
+        delete static_cast<v8::ArrayBuffer::Allocator *>(allocator);
+        allocator = nullptr;
+        platform = nullptr;
+        last_error = make_error("v8_microtasks_policy_invalid", "V8 isolate microtasks policy must remain kAuto.");
+        return false;
+      }
       // 仅本isolate保留有界原始异常栈；错误结果无需执行用户stack getter。
       static_cast<v8::Isolate *>(isolate)->SetCaptureStackTraceForUncaughtExceptions(
           true, 16, v8::StackTrace::kDetailed);
@@ -1242,7 +1251,6 @@ bool V8Runtime::initialize() {
       if (!local_context.IsEmpty()) {
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
         v8::Context::Scope context_scope(local_context);
-        (void)v8_try_enable_calibrated_explicit_microtasks(v8_isolate, local_context);
         v8::Local<v8::Function> wake_timers;
         JSB_SCOPED_OBF_STR(wake_sym, "__godottsxNativeWakeSessionTimers", 0x42b3c407u);
         const bool wake_installed = v8::Function::New(local_context,
@@ -3536,7 +3544,7 @@ bool V8Runtime::enter_fast_turn_safepoint() {
 
 bool V8Runtime::exit_fast_turn_safepoint(bool checkpoint_already_ran) {
 #if defined(GODOTTSX_WITH_V8)
-  if (isolate != nullptr && (!checkpoint_already_ran || static_cast<v8::Isolate *>(isolate)->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit)) {
+  if (!checkpoint_already_ran && isolate != nullptr) {
     static_cast<v8::Isolate *>(isolate)->PerformMicrotaskCheckpoint();
   }
   if (typed_object_arena != nullptr && !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy()) {
@@ -3582,7 +3590,7 @@ bool V8Runtime::enter_js_turn_safepoint() {
 
 bool V8Runtime::exit_js_turn_safepoint(bool checkpoint_already_ran) {
 #if defined(GODOTTSX_WITH_V8)
-  if (isolate != nullptr && (!checkpoint_already_ran || static_cast<v8::Isolate *>(isolate)->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit)) {
+  if (!checkpoint_already_ran && isolate != nullptr) {
     static_cast<v8::Isolate *>(isolate)->PerformMicrotaskCheckpoint();
   }
   if (typed_object_arena != nullptr && !typed_object_arena->drain_gc_queue_at_safepoint_fast()) {

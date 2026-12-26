@@ -17,19 +17,6 @@ extern "C" __declspec(dllimport) void __stdcall GetSystemTimeAsFileTime(void *lp
 
 namespace godot {
 
-#if defined(GODOTTSX_WITH_V8)
-namespace {
-_FORCE_INLINE_ bool v8_explicit_microtasks_pending(v8::Isolate *iso, v8::Local<v8::Context> ctx) noexcept {
-#if GODOTTSX_NATIVE_CALL_SPEED
-  return iso != nullptr && iso->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit &&
-      v8_microtask_queue_has_pending_fast(ctx->GetMicrotaskQueue());
-#else
-  (void)iso; (void)ctx; return false;
-#endif
-}
-} // namespace
-#endif
-
 #if defined(GODOTTSX_WITH_V8) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
 
 namespace {
@@ -1485,8 +1472,7 @@ bool V8Runtime::try_call_native_destroy_fast(
         }
         const bool destroy_checkpoint_ran =
             (typed_object_arena == nullptr || !typed_object_arena->js_turn_journal_active_fast()) &&
-            (was_destroy_idle || v8::MicrotasksScope::GetCurrentDepth(v8_isolate) == 0) &&
-            !v8_explicit_microtasks_pending(v8_isolate, local_context);
+            (was_destroy_idle || v8::MicrotasksScope::GetCurrentDepth(v8_isolate) == 0);
         if ((!destroy_checkpoint_ran ||
              typed_object_arena == nullptr ||
              typed_object_arena->has_pending_fast_exit_gc_work() ||
@@ -1761,8 +1747,7 @@ _NO_INLINE_ int V8Runtime::complete_outer_delta_slot_turn_post_call_cold(
 #if GODOTTSX_ENABLE_TEST_PROBES
     script_instance_debug_state_installs += 1;
 #endif
-    const bool skip_cp = !typed_object_arena->js_turn_journal_active_fast() &&
-        !v8_explicit_microtasks_pending(v8_isolate, local_context);
+    const bool skip_cp = !typed_object_arena->js_turn_journal_active_fast();
     if ((!skip_cp ||
          typed_object_arena->has_pending_fast_exit_gc_work() ||
          has_allocated_v8_native_variant_wrappers(native_variant_wrapper_state) ||
@@ -1841,8 +1826,7 @@ _NO_INLINE_ int V8Runtime::complete_outer_delta_slot_turn_post_call_cold(
 #if GODOTTSX_ENABLE_TEST_PROBES
   script_instance_debug_state_installs += 1;
 #endif
-  const bool skip_cp = !typed_object_arena->js_turn_journal_active_fast() &&
-      !v8_explicit_microtasks_pending(v8_isolate, local_context);
+  const bool skip_cp = !typed_object_arena->js_turn_journal_active_fast();
   if ((!skip_cp ||
        typed_object_arena->has_pending_fast_exit_gc_work() ||
        has_allocated_v8_native_variant_wrappers(native_variant_wrapper_state) ||
@@ -2126,10 +2110,6 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
   {
     ScopedV8OwnerThreadJsTurn turn_scope(typed_object_arena);
     invoked = fn_local->Call(pscope->local_context, pscope->undefined_value, 0, nullptr).ToLocal(&call_result);
-    if (V8_UNLIKELY(invoked && pscope->callable_cache.explicit_microtask_policy &&
-                    v8_microtask_queue_has_pending_fast(pscope->callable_cache.microtask_queue))) {
-      v8_isolate->PerformMicrotaskCheckpoint();
-    }
   }
   if (V8_UNLIKELY(!dispatch->deferred_reclaim_slots.empty())) dispatch->reclaim_flushed_hot_slots();
 
@@ -3351,10 +3331,9 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
 #endif
   const bool journal_still_active = typed_object_arena->js_turn_journal_active_fast();
   const bool skip_inner_checkpoint =
-      ((!journal_still_active &&
-        (was_isolate_idle || v8::MicrotasksScope::GetCurrentDepth(v8_isolate) == 0)) ||
-       (journal_still_active && call_result->IsInt32())) &&
-      !v8_explicit_microtasks_pending(v8_isolate, local_context);
+      (!journal_still_active &&
+       (was_isolate_idle || v8::MicrotasksScope::GetCurrentDepth(v8_isolate) == 0)) ||
+      (journal_still_active && call_result->IsInt32());
   if (!(already_entered_isolate && skip_inner_checkpoint) &&
       (!skip_inner_checkpoint ||
        typed_object_arena->has_pending_fast_exit_gc_work() ||
@@ -3957,7 +3936,6 @@ int V8Runtime::try_call_compact_delta_lifecycle(
       !cache.await_sync_fn.Get(v8_isolate)->Call(local_context, local_context->Global(), 1, &call_result).ToLocal(&envelope_val)) {
     return fail_exception();
   }
-  if (nested && v8_explicit_microtasks_pending(v8_isolate, local_context)) v8_isolate->PerformMicrotaskCheckpoint();
   if (!nested && !exit_js_turn_safepoint()) { out_js_result = last_error.duplicate(true); return -1; }
   v8::Local<v8::String> json_str;
   if (!v8::JSON::Stringify(local_context, envelope_val).ToLocal(&json_str)) {
@@ -3982,17 +3960,5 @@ int V8Runtime::try_call_compact_delta_lifecycle(
   return 0;
 #endif
 }
-
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-void V8Runtime::perform_frame_microtask_checkpoint() noexcept {
-#if defined(GODOTTSX_WITH_V8)
-  if (isolate == nullptr || active_v8_entry_depth != 0u) return;
-  auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  if (v8_isolate->GetMicrotasksPolicy() != v8::MicrotasksPolicy::kExplicit) return;
-  if (v8::Isolate::GetCurrent() != v8_isolate) return;
-  v8_isolate->PerformMicrotaskCheckpoint();
-#endif
-}
-#endif
 
 } // namespace godot

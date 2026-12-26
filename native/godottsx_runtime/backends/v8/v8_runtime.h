@@ -30,7 +30,7 @@ class V8TypedObjectArena;
 
 Dictionary shutdown_v8_runtime_platform();
 #if defined(GODOTTSX_WITH_V8) && !GODOTTSX_SHIPPING
-Dictionary get_v8_calibration_diagnostics(V8TypedObjectArena *arena);
+Dictionary get_v8_calibration_diagnostics(V8TypedObjectArena *arena, void *isolate_ptr = nullptr);
 #endif
 
 class V8Runtime : public NativeJsRuntimeBackend {
@@ -248,7 +248,6 @@ public:
 #endif
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   void flush_hookless_after_worker_turn();
-  void perform_frame_microtask_checkpoint() noexcept;
 #endif
   void configure_worker_pool_dev_bundle(
       const Dictionary &module_sources,

@@ -76,9 +76,6 @@ bool v8_value_to_variant_slow_path(v8::Isolate* i,v8::Local<v8::Context> c,Godot
   if(v->IsObject()){out=Variant::resource(5);return !v.As<v8::Object>()->HasOwnProperty(c,S(i,"fail")).FromMaybe(false);}
   return false;
 }
-static inline bool v8_microtask_queue_has_pending_fast(v8::MicrotaskQueue *) noexcept {
-  return true;
-}
 struct Base { virtual ~Base()=default; virtual void call(const Variant**,int,Variant&,GDExtensionCallError&)const=0; };
 // COMPLETE_PRODUCTION_CLASSES
 

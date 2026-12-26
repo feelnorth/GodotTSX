@@ -52,7 +52,6 @@ class V8TypedObjectArena;
 #if defined(GODOTTSX_WITH_V8)
 
 #if GODOTTSX_NATIVE_CALL_SPEED
-inline std::atomic<intptr_t> g_v8_microtask_queue_size_offset{0};
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
 inline std::atomic<int> g_fast_v8_api_object_layout_state{0};
 
@@ -133,25 +132,12 @@ _FORCE_INLINE_ bool v8_try_clear_typed_object_slot0_fast(
 }
 #endif
 
-_FORCE_INLINE_ bool v8_microtask_queue_has_pending_fast(v8::MicrotaskQueue *mq) noexcept {
-  const intptr_t off = g_v8_microtask_queue_size_offset.load(std::memory_order_relaxed);
-  if (V8_UNLIKELY(off <= 0 || mq == nullptr)) return true;
-  return *reinterpret_cast<const intptr_t *>(
-             reinterpret_cast<const uint8_t *>(mq) + off) != 0;
-}
-
-bool v8_try_enable_calibrated_explicit_microtasks(
-    v8::Isolate *isolate,
-    v8::Local<v8::Context> context);
-
 struct V8PersistentCallableFastCache {
   static constexpr int32_t kSmallIntMin = -16;
   static constexpr int32_t kSmallIntMax = 63;
   static constexpr size_t kSmallIntCount = size_t(kSmallIntMax - kSmallIntMin + 1);
   v8::Isolate *isolate = nullptr;
   const uint32_t *active_runtime_entry_depth = nullptr;
-  v8::MicrotaskQueue *microtask_queue = nullptr;
-  bool explicit_microtask_policy = false;
   v8::Local<v8::Context> local_context;
   v8::Local<v8::Value> global_value;
   v8::Local<v8::Value> undefined_value;

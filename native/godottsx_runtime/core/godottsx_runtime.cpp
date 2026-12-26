@@ -7980,7 +7980,6 @@ void GodotTSXRuntime::tick_language_frame() {
       !hot_reload_watch_enabled &&
       !v8_backend.has_pending_worker_completions() &&
       (!v8_backend.has_pending_session_timers() || !v8_backend.has_due_session_timers())) {
-    v8_backend.perform_frame_microtask_checkpoint();
     return;
   }
   on_process_notification();
@@ -8888,7 +8887,9 @@ Dictionary GodotTSXRuntime::get_runtime_health() const {
   health["quickjs"] = runtime_backend().get_runtime_stats();
 #if defined(GODOTTSX_WITH_V8) && !GODOTTSX_SHIPPING
   if (active_runtime_backend == &v8_backend) {
-    health["v8Calibration"] = get_v8_calibration_diagnostics(v8_backend.get_typed_object_arena());
+    health["v8Calibration"] = get_v8_calibration_diagnostics(
+        v8_backend.get_typed_object_arena(),
+        v8_backend.get_v8_isolate_internal());
   }
 #endif
   health["dispatcherBackend"] = dispatcher_backend;

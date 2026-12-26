@@ -269,8 +269,6 @@ struct V8PersistentOwnerScopeState final {
 #if GODOTTSX_NATIVE_CALL_SPEED
     callable_cache.isolate = iso;
     callable_cache.active_runtime_entry_depth = entry_depth_ptr;
-    callable_cache.microtask_queue = local_context->GetMicrotaskQueue();
-    callable_cache.explicit_microtask_policy = (iso->GetMicrotasksPolicy() == v8::MicrotasksPolicy::kExplicit);
     callable_cache.local_context = local_context;
     callable_cache.global_value = local_context->Global();
     callable_cache.undefined_value = undefined_value;
