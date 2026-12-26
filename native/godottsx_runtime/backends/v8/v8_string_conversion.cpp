@@ -289,8 +289,17 @@ String read_v8_primitive_string(
     v8::Local<v8::String> value) {
 #if GODOTTSX_NATIVE_CALL_SPEED
   auto *arena = V8TypedObjectArena::from_isolate(isolate);
+  // Check the 8-slot pointer-equality ring BEFORE calling value->Length() or
+  // inspecting V8 heap instance_type: every ring entry already satisfied
+  // cacheable_length and is internalized, so repeated literal keys (e.g.
+  // Dictionary set/get/erase) return in a single pointer compare.
+  if (arena != nullptr) {
+    if (const String *fast_cached = arena->find_string_input_pointer_fast(value)) {
+      return *fast_cached;
+    }
+  }
   const int length = value->Length();
-  const bool cacheable_length = value->Length() <= GODOTTSX_STRING_INPUT_CAPACITY;
+  const bool cacheable_length = length <= GODOTTSX_STRING_INPUT_CAPACITY;
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
   int cal_state = g_v8_string_shape_cal.state.load(std::memory_order_acquire);
   if (V8_UNLIKELY(cal_state == 0)) {
@@ -331,11 +340,6 @@ String read_v8_primitive_string(
     }
   }
 #endif
-  if (arena != nullptr && cacheable_length) {
-    if (const String *fast_cached = arena->find_string_input_pointer_fast(value)) {
-      return *fast_cached;
-    }
-  }
   const int hash = cacheable_length ? value->GetIdentityHash() : 0;
   if (arena != nullptr && cacheable_length) {
     if (const String *cached = arena->find_string_input(value, hash)) {

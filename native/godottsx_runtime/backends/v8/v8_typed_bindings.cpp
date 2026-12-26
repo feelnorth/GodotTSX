@@ -8617,7 +8617,7 @@ V8TypedFlatConversionResult try_decode_v8_typed_flat_value_no_js(
   if (!value->IsObject()) {
     return V8TypedFlatConversionResult::TYPE_MISMATCH;
   }
-  V8ArenaFastValueCache *fv = get_or_create_v8_arena_fast_value_cache(arena);
+  V8ArenaFastValueCache *fv = get_or_create_v8_arena_fast_value_cache_inline(arena);
   double vals[4]{};
   if (!try_read_calibrated_v8_flat_no_js(isolate, fv, value, cal_idx, vals)) {
     return V8TypedFlatConversionResult::NOT_APPLICABLE;
@@ -16190,7 +16190,6 @@ bool try_execute_trusted_v8_direct_property_set(
     }
   }
   std::optional<v8::HandleScope> hs;
-  if (!caller_has_handle_scope) hs.emplace(isolate);
   if (property_fast.property->flat_value_kind !=
           GodotTSXTypedFlatValueKind::NONE &&
       property_fast.property->flat_setter != nullptr) {
@@ -16208,11 +16207,13 @@ bool try_execute_trusted_v8_direct_property_set(
         ValidatedV8TypedReceiver validated_receiver;
         if (!decode_v8_typed_object_receiver_after_callback_validation(
                 property_fast.arena, receiver, validated_receiver)) {
+          if (!caller_has_handle_scope) hs.emplace(isolate);
           throw_invalid_v8_typed_receiver(isolate, receiver, "flat property set");
           return true;
         }
         if (validated_receiver.registry == nullptr ||
             property_fast.class_id != validated_receiver.class_id) {
+          if (!caller_has_handle_scope) hs.emplace(isolate);
           throw_typed_error(
               isolate,
               "JSB_METHOD_NOT_BOUND",
@@ -16222,6 +16223,7 @@ bool try_execute_trusted_v8_direct_property_set(
         if (fast_flat_value.kind != property_fast.property->flat_value_kind ||
             !property_fast.property->flat_setter(
                 validated_receiver.engine_object_ptr, fast_flat_value)) {
+          if (!caller_has_handle_scope) hs.emplace(isolate);
           throw_typed_error(
               isolate,
               "JSB_TYPE_MISMATCH",
@@ -16234,6 +16236,7 @@ bool try_execute_trusted_v8_direct_property_set(
       }
       if (no_js_conv == V8TypedFlatConversionResult::TYPE_MISMATCH) {
         if (!isolate->HasPendingException()) {
+          if (!caller_has_handle_scope) hs.emplace(isolate);
           throw_typed_error(
               isolate,
               "JSB_TYPE_MISMATCH",
@@ -16243,6 +16246,7 @@ bool try_execute_trusted_v8_direct_property_set(
       }
     }
 #endif
+    if (!caller_has_handle_scope) hs.emplace(isolate);
     V8TypedReceiverTokenSnapshot pre_receiver_token;
     if (!snapshot_v8_typed_object_receiver(
             property_fast.arena, receiver, pre_receiver_token)) {
@@ -16312,6 +16316,7 @@ bool try_execute_trusted_v8_direct_property_set(
       return true;
     }
   }
+  if (!caller_has_handle_scope && !hs.has_value()) hs.emplace(isolate);
   if (property_fast.property->native_variant_setter != nullptr &&
       value->IsObject() &&
       is_v8_native_variant_wrapper(value.As<v8::Object>())) {
