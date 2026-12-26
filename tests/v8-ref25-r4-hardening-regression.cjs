@@ -1642,6 +1642,738 @@ int main(int argc, char **argv) {
   }
 }
 
+function verifyPooledStateReaderInventoryInSource() {
+  const rootsToScan = [
+    "native/godottsx_runtime",
+    "js-core",
+    "tools/godottsx-debug-instrumenter",
+  ];
+  const descriptorHits = [];
+  const readerFiles = new Set();
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (/\.(?:c|cc|cpp|h|hpp|ts|js|cjs|mjs|inc)$/u.test(ent.name)) {
+        const rel = path.relative(root, full).replace(/\\/gu, "/");
+        const txt = fs.readFileSync(full, "utf8");
+        if (!/__godottsxNativeDebugState|pooledState/u.test(txt)) continue;
+        readerFiles.add(rel);
+        // Ensure no code inspects own data property descriptors on pooledState/debugState properties
+        if (/getOwnPropertyDescriptors?\s*\(\s*(?:pooledState|__godottsxNativeDebugState|globalThis\.__godottsxNativeDebugState|state)\s*[,)]/u.test(txt)) {
+          descriptorHits.push(rel);
+        }
+      }
+    }
+  };
+  for (const r of rootsToScan) walk(path.join(root, r));
+  assert.deepEqual(
+    descriptorHits,
+    [],
+    `Found descriptor inspection on pooledState/__godottsxNativeDebugState: ${JSON.stringify(descriptorHits)}`,
+  );
+  // Confirm __godottsxNativeDebugProbe reads state.breakpoints as a value
+  const coreRt = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
+  assert.match(coreRt, /const state = globalThis\.__godottsxNativeDebugState \|\| \{\};/u);
+  assert.match(coreRt, /Array\.isArray\(state\.breakpoints\)/u);
+  return {
+    zeroDescriptorReads: true,
+    scannedReferenceFiles: Array.from(readerFiles).sort(),
+  };
+}
+
+function runLivePooledStateAndHotSlotLivenessTest(variant) {
+  const defs = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+  const art = defs.windowsV8RuntimeArtifactDefinition(root, {
+    bindingProfile: variant.bindingProfile,
+    testProbes: variant.testProbes,
+    shipping: false,
+  });
+  if (!fs.existsSync(art.artifactPath)) {
+    return { variant: variant.name, skipped: true, reason: "dll-missing" };
+  }
+  try {
+    defs.assertNativeRuntimeArtifactFresh({
+      root,
+      artifactPath: art.artifactPath,
+      artifactLabel: art.artifactLabel,
+      requireProvenance: true,
+      expectedBuild: art.build,
+      buildInputPaths: defs.windowsV8RuntimeBuildInputPaths(root),
+    });
+  } catch (err) {
+    return { variant: variant.name, skipped: true, reason: `dll-stale:${err.message}` };
+  }
+
+  const hostAdmission = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost();
+  const host = hostAdmission.commonHost.realPath;
+  assert.equal(sha256(host), hostAdmission.commonHost.sha256);
+
+  const runRoot = fs.mkdtempSync(path.join(root, `.generated-checks/v8-r4-dbgstate-${variant.name}-`));
+  try {
+    const projectDir = path.join(runRoot, "project");
+    const write = (rel, data) => {
+      const full = path.join(projectDir, rel);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, data, { flag: "wx" });
+    };
+    const sdkModules = [
+      "godottsx/async-module-loader.js",
+      "godottsx/behaviour-runtime.js",
+      "godottsx/generated/godot.full.generated.js",
+      "godottsx/generated/godot.full.ids.js",
+      "godottsx/generated/godot.full.public.js",
+      "godottsx/generated/godot.typed.generated.js",
+      "godottsx/generated/godot.typed.ids.js",
+      "godottsx/godot-native-containers.js",
+      "godottsx/godot-runtime-context.js",
+      "godottsx/godot-typed-api.js",
+      "godottsx/godot-typed-internal.js",
+      "godottsx/godot-variant-types.js",
+      "godottsx/hot-update.js",
+      "godottsx/index.js",
+      "godottsx/struct-view.js",
+      "godottsx/worker-runtime.js",
+    ];
+    require("./helpers/v8-current-sdk.cjs")(root, path.join(projectDir, "bundle"), sdkModules, variant.bindingProfile);
+    write("bundle/godottsx/godot.js", '"use strict";\nmodule.exports = require("./index.js");\n');
+    write("bundle/node_modules/godottsx/godot.js", '"use strict";\nmodule.exports = require("../../godottsx/index.js");\n');
+    write(
+      "bundle/entry.js",
+      `"use strict";
+const {
+  GodotBehaviour,
+  GodotBehaviourRegistry,
+  GodotJsBehaviourHost,
+  Node3D,
+} = require("godottsx/godot");
+
+let latestHotCapture = null;
+let targetTicks = 0;
+
+class DebugStateHotNode extends GodotBehaviour {
+  constructor(owner, timers) {
+    super(owner, timers);
+    this._ticks = 0;
+  }
+  _process(_delta) {
+    this._ticks += 1;
+    // Let frames 1..4 stay pure so hotUpd1 activates and sets dbgLazySlot/dbgLazyMethod.
+    if (this._ticks === 5) {
+      const s = globalThis.__godottsxNativeDebugState;
+      const dEv = Object.getOwnPropertyDescriptor(s, "eventType");
+      const dSrc = Object.getOwnPropertyDescriptor(s, "sourcePath");
+      const dH = Object.getOwnPropertyDescriptor(s, "handle");
+      // Debugger-style property value reads (NOT descriptor data assumptions):
+      const direct = {
+        schemaVersion: s.schemaVersion,
+        eventType: s.eventType,
+        sourcePath: s.sourcePath,
+        handle: s.handle,
+        breakpointsLen: Array.isArray(s.breakpoints) ? s.breakpoints.length : -1,
+      };
+      const jsonRoundTrip = JSON.parse(JSON.stringify(s));
+      const assigned = Object.assign({}, s);
+      const keys = Object.keys(s).sort();
+      const probeRes = typeof globalThis.__godottsxNativeDebugProbe === "function"
+        ? globalThis.__godottsxNativeDebugProbe({
+            sourcePath: s.sourcePath,
+            line: 12,
+            column: 1,
+            functionName: "_process",
+          })
+        : { ok: false };
+      latestHotCapture = {
+        hasGetterEventType: Boolean(dEv && typeof dEv.get === "function" && typeof dEv.set === "function"),
+        hasGetterSourcePath: Boolean(dSrc && typeof dSrc.get === "function" && typeof dSrc.set === "function"),
+        hasGetterHandle: Boolean(dH && typeof dH.get === "function" && typeof dH.set === "function"),
+        direct,
+        jsonRoundTrip,
+        assigned,
+        keys,
+        probeOk: Boolean(probeRes && probeRes.ok),
+      };
+    }
+    if (this._ticks === 6) {
+      // Exercise setter materialization on live pooledState while dbgLazySlot >= 0:
+      const s = globalThis.__godottsxNativeDebugState;
+      const prevEv = s.eventType;
+      const prevSrc = s.sourcePath;
+      const prevH = s.handle;
+      s.eventType = "godot.behaviour.custom_check";
+      s.sourcePath = "res://scripts/ts/CustomCheck.ts";
+      s.handle = "custom_handle_check";
+      const afterSet = {
+        eventType: s.eventType,
+        sourcePath: s.sourcePath,
+        handle: s.handle,
+      };
+      // Restore original values
+      s.eventType = prevEv;
+      s.sourcePath = prevSrc;
+      s.handle = prevH;
+      latestHotCapture.setterRoundTrip = afterSet;
+      latestHotCapture.restoredMatch =
+        s.eventType === prevEv && s.sourcePath === prevSrc && s.handle === prevH;
+    }
+    if (this._ticks === 7) {
+      // §2.5 item 1 live test: churn 64 non-hot-slot Node3Ds inside active hotUpd1 tick
+      for (let i = 0; i < 64; i += 1) {
+        const tmp = new Node3D();
+        tmp.free();
+      }
+    }
+  }
+  getHotCapture() {
+    return {
+      ticks: this._ticks,
+      capture: latestHotCapture,
+      targetTicks,
+    };
+  }
+}
+
+class HotSlotTargetNode extends GodotBehaviour {
+  _process(_delta) {
+    targetTicks += 1;
+  }
+}
+
+const registry = new GodotBehaviourRegistry()
+  .register("DebugStateHotNode", DebugStateHotNode)
+  .register("HotSlotTargetNode", HotSlotTargetNode);
+const factories = registry.factories;
+function createGodotJsBehaviourHost(context) {
+  return new GodotJsBehaviourHost(factories, context);
+}
+module.exports = {
+  factories,
+  createGodotJsBehaviourHost,
+  DebugStateHotNode: factories.DebugStateHotNode,
+  HotSlotTargetNode: factories.HotSlotTargetNode,
+};
+`,
+    );
+    write(
+      "bundle/godottsx.bundle.json",
+      JSON.stringify({
+        name: `r4-dbgstate-${variant.name}`,
+        entry: "entry.js",
+        modules: ["entry.js", ...sdkModules, "godottsx/godot.js", "node_modules/godottsx/godot.js"],
+        runtimeContract: "godottsx-jsenv-v1",
+        supportedBackends: ["v8"],
+        businessLogicOwner: "typescript",
+        moduleFormat: "commonjs",
+      }, null, 2),
+    );
+    write(
+      "scripts/ts/DebugStateHotNode.ts",
+      [
+        'import { gdclass } from "godottsx/godot";',
+        'import { DebugStateHotNode as Base } from "../../bundle/entry";',
+        '@gdclass({ name: "DebugStateHotNode", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: true, lifecycle: ["start", "update", "dispose"] })',
+        "export class DebugStateHotNode extends Base {",
+        "  getHotCapture() { return super.getHotCapture(); }",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    write(
+      "scripts/ts/HotSlotTargetNode.ts",
+      [
+        'import { gdclass } from "godottsx/godot";',
+        'import { HotSlotTargetNode as Base } from "../../bundle/entry";',
+        '@gdclass({ name: "HotSlotTargetNode", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: true, lifecycle: ["start", "update", "dispose"] })',
+        "export class HotSlotTargetNode extends Base {}",
+        "",
+      ].join("\n"),
+    );
+    write(
+      "run.gd",
+      [
+        "extends SceneTree",
+        "func _init() -> void:",
+        '\tcall_deferred("_run")',
+        "func _frames(n: int) -> void:",
+        "\tfor _i in range(n): await process_frame",
+        "func _run() -> void:",
+        "\tvar main := Node.new()",
+        '\tmain.name = "Main"',
+        "\troot.add_child(main)",
+        '\tvar rt: Node = ClassDB.instantiate("GodotTSXRuntime")',
+        '\trt.name = "GodotTSXRuntime"',
+        "\tmain.add_child(rt)",
+        "\tawait _frames(2)",
+        '\tvar s_hot: Script = ResourceLoader.load("res://scripts/ts/DebugStateHotNode.ts")',
+        '\tvar s_tgt: Script = ResourceLoader.load("res://scripts/ts/HotSlotTargetNode.ts")',
+        "\tvar hot := Node3D.new()",
+        '\thot.name = "HotNode"',
+        "\thot.set_script(s_hot)",
+        "\tmain.add_child(hot)",
+        "\tawait _frames(6)",
+        '\tvar cap_mid: Dictionary = hot.call("getHotCapture")',
+        '\tvar handle_str := String(cap_mid.get("capture", {}).get("direct", {}).get("handle", ""))',
+        "\t# Advance 1 frame so hotUpd1 runs _process (setting lazy dbgLazySlot/dbgLazyMethod=2)",
+        "\t# with zero intervening method calls before the debugger watch-expression read:",
+        "\tawait _frames(1)",
+        "\t# Exact debugger watch-expression evaluator reading lazy pooledState properties:",
+        '\tvar ev_type = rt.call("evaluate_debug_expression", {"handle": handle_str, "expression": "globalThis.__godottsxNativeDebugState.eventType"})',
+        '\tvar ev_src = rt.call("evaluate_debug_expression", {"handle": handle_str, "expression": "globalThis.__godottsxNativeDebugState.sourcePath"})',
+        '\tvar ev_hdl = rt.call("evaluate_debug_expression", {"handle": handle_str, "expression": "globalThis.__godottsxNativeDebugState.handle"})',
+        "\t# Add second hot-slot node, tick, then natively free it while ticking (§2.5 item 1 + materializeLazyDbg):",
+        "\tvar tgt := Node3D.new()",
+        '\ttgt.name = "TgtNode"',
+        "\ttgt.set_script(s_tgt)",
+        "\tmain.add_child(tgt)",
+        "\tawait _frames(4)",
+        '\tvar before_free: Dictionary = hot.call("getHotCapture")',
+        "\t# Also churn 32 native non-hot-slot Node3Ds from GDScript:",
+        "\tfor _i in range(32):",
+        "\t\tvar n := Node3D.new()",
+        "\t\tmain.add_child(n)",
+        "\t\tmain.remove_child(n)",
+        "\t\tn.free()",
+        "\tmain.remove_child(tgt)",
+        "\ttgt.free()",
+        "\t# Immediately read pooledState via debugger watch evaluator right after tgt slot disposal (no intervening call_method):",
+        '\tvar post_ev = rt.call("evaluate_debug_expression", {"handle": handle_str, "expression": "globalThis.__godottsxNativeDebugState.eventType"})',
+        '\tvar post_src = rt.call("evaluate_debug_expression", {"handle": handle_str, "expression": "globalThis.__godottsxNativeDebugState.sourcePath"})',
+        '\tvar post_hdl = rt.call("evaluate_debug_expression", {"handle": handle_str, "expression": "globalThis.__godottsxNativeDebugState.handle"})',
+        "\tawait _frames(4)",
+        '\tvar after_free: Dictionary = hot.call("getHotCapture")',
+        "\tmain.remove_child(hot)",
+        "\thot.free()",
+        "\tawait _frames(2)",
+        '\trt.call("dispose_runtime")',
+        "\tvar report := {",
+        '\t\t"ok": true,',
+        '\t\t"capMid": cap_mid,',
+        '\t\t"evalEventType": ev_type,',
+        '\t\t"evalSourcePath": ev_src,',
+        '\t\t"evalHandle": ev_hdl,',
+        '\t\t"beforeFree": before_free,',
+        '\t\t"postSlotFree": {"eventType": post_ev, "sourcePath": post_src, "handle": post_hdl},',
+        '\t\t"afterFree": after_free,',
+        "\t}",
+        '\tprint("r4_dbgstate_result:" + JSON.stringify(report))',
+        "\tmain.free()",
+        "\tawait _frames(1)",
+        "\tquit(0)",
+        "",
+      ].join("\n"),
+    );
+    write("addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll", fs.readFileSync(art.artifactPath));
+    write(
+      "addons/godottsx_runtime/runtime.gdextension",
+      [
+        "[configuration]",
+        'entry_symbol = "godottsx_runtime_library_init"',
+        'compatibility_minimum = "4.4"',
+        "reloadable = false",
+        "[libraries]",
+        'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        "",
+      ].join("\n"),
+    );
+    write(
+      "addons/godottsx_runtime/native-runtime-selection.json",
+      JSON.stringify({ engine: "v8", platform: "windows", typedHostMode: "public-gdextension", bindingProfile: variant.bindingProfile }, null, 2),
+    );
+    write(".godot/extension_list.cfg", "res://addons/godottsx_runtime/runtime.gdextension\n");
+    write(".godot/global_script_class_cache.cfg", "list=[]\n");
+    write("project.godot", 'config_version=5\n[application]\nconfig/name="R4DbgState"\nrun/flush_stdout_on_print=true\n');
+
+    const userHome = path.join(runRoot, "user-home");
+    fs.mkdirSync(path.join(userHome, "xdg-config"), { recursive: true });
+    const launch = require("./helpers/v8-validation-launch.cjs").prepareValidationLaunch({
+      executable: host,
+      args: ["--headless", "--path", projectDir, "--script", "res://run.gd", "--quit-after", "600"],
+      cwd: root,
+    });
+    const run = cp.spawnSync(launch.executable, launch.args, {
+      cwd: launch.cwd,
+      windowsHide: true,
+      encoding: "utf8",
+      timeout: 90000,
+      maxBuffer: 8 * 1024 * 1024,
+      env: {
+        ...process.env,
+        APPDATA: userHome,
+        XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
+        GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
+        GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
+      },
+    });
+    const out = `${run.stdout || ""}${run.stderr || ""}`;
+    assert.equal(run.status, 0, `[§2.4 ${variant.name}] Godot exited ${run.status}:\n${out.slice(-3000)}`);
+    const m = out.match(/r4_dbgstate_result:([^\r\n]+)/u);
+    assert.ok(m, `[§2.4 ${variant.name}] Missing r4_dbgstate_result:\n${out.slice(-3000)}`);
+    const parsed = JSON.parse(m[1]);
+    assert.equal(parsed.ok, true);
+    const cap = parsed.capMid.capture;
+    assert.ok(cap, `[§2.4 ${variant.name}] hotUpd1 did not run frame 5 capture: ${JSON.stringify(parsed)}`);
+    assert.equal(cap.hasGetterEventType, true, "pooledState.eventType must be getter/setter accessor");
+    assert.equal(cap.hasGetterSourcePath, true, "pooledState.sourcePath must be getter/setter accessor");
+    assert.equal(cap.hasGetterHandle, true, "pooledState.handle must be getter/setter accessor");
+    assert.equal(cap.direct.schemaVersion, "godottsx-debug-probe-state-v1");
+    assert.equal(cap.direct.eventType, "godot.behaviour.update");
+    assert.equal(cap.direct.sourcePath, "res://scripts/ts/DebugStateHotNode.ts");
+    assert.ok(typeof cap.direct.handle === "string" && cap.direct.handle.length > 0);
+    assert.equal(cap.direct.breakpointsLen, 0);
+    assert.equal(cap.jsonRoundTrip.eventType, cap.direct.eventType);
+    assert.equal(cap.jsonRoundTrip.sourcePath, cap.direct.sourcePath);
+    assert.equal(cap.jsonRoundTrip.handle, cap.direct.handle);
+    assert.equal(cap.assigned.eventType, cap.direct.eventType);
+    assert.equal(cap.assigned.sourcePath, cap.direct.sourcePath);
+    assert.equal(cap.assigned.handle, cap.direct.handle);
+    assert.deepEqual(cap.keys, ["breakpoints", "eventType", "handle", "schemaVersion", "sourcePath"]);
+    assert.equal(cap.probeOk, true);
+
+    // Debugger watch-expression evaluator assertions:
+    assert.equal(parsed.evalEventType.ok, true, JSON.stringify(parsed.evalEventType));
+    assert.equal(parsed.evalEventType.value, "godot.behaviour.update");
+    assert.equal(parsed.evalSourcePath.ok, true, JSON.stringify(parsed.evalSourcePath));
+    assert.equal(parsed.evalSourcePath.value, "res://scripts/ts/DebugStateHotNode.ts");
+    assert.equal(parsed.evalHandle.ok, true, JSON.stringify(parsed.evalHandle));
+    assert.equal(parsed.evalHandle.value, cap.direct.handle);
+
+    // Setter materialization check (frame 6):
+    assert.deepEqual(cap.setterRoundTrip, {
+      eventType: "godot.behaviour.custom_check",
+      sourcePath: "res://scripts/ts/CustomCheck.ts",
+      handle: "custom_handle_check",
+    });
+    assert.equal(cap.restoredMatch, true);
+
+    // Post-slot-free debugger watch-expression check (right after tgt.free() triggers materializeLazyDbg()):
+    assert.equal(parsed.postSlotFree.eventType.ok, true, JSON.stringify(parsed.postSlotFree));
+    assert.equal(parsed.postSlotFree.sourcePath.ok, true, JSON.stringify(parsed.postSlotFree));
+    assert.equal(parsed.postSlotFree.handle.ok, true, JSON.stringify(parsed.postSlotFree));
+    assert.ok(typeof parsed.postSlotFree.eventType.value === "string" && parsed.postSlotFree.eventType.value.length > 0);
+    assert.ok(typeof parsed.postSlotFree.sourcePath.value === "string" && parsed.postSlotFree.sourcePath.value.length > 0);
+    assert.ok(typeof parsed.postSlotFree.handle.value === "string" && parsed.postSlotFree.handle.value.length > 0);
+
+    // §2.5 item 1 live check: hot node keeps ticking after 64 JS + 32 native non-hot-slot frees,
+    // while freed HotSlotTargetNode stops immediately (0 post-free ticks).
+    assert.ok(parsed.beforeFree.targetTicks >= 3, JSON.stringify(parsed.beforeFree));
+    assert.equal(
+      parsed.afterFree.targetTicks,
+      parsed.beforeFree.targetTicks,
+      "Freed hot-slot node must stop ticking immediately with 0 post-free ticks",
+    );
+    assert.ok(
+      parsed.afterFree.ticks >= parsed.beforeFree.ticks + 3,
+      "Surviving hot-slot node must continue ticking cleanly across non-hot-slot churn and peer free",
+    );
+
+    return {
+      variant: variant.name,
+      passed: true,
+      dllSha256: sha256(art.artifactPath),
+      accessorVerified: true,
+      watchEvaluatorVerified: true,
+      postSlotFreeMaterializeVerified: true,
+      hotSlotInvalidationLiveVerified: true,
+    };
+  } finally {
+    fs.rmSync(runRoot, { recursive: true, force: true });
+  }
+}
+
+function verifySection25InvariantProofsAndStress() {
+  // Item 1 source proof: sole readers of g_v8_record_liveness_epoch are hot-slot verification in v8_lifecycle_dispatch.cpp
+  const nativeRoot = path.join(root, "native/godottsx_runtime");
+  const livenessEpochFiles = new Set();
+  const safepointEpochFiles = new Set();
+  const walkNative = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walkNative(full);
+      else if (/\.(?:c|cc|cpp|h|hpp)$/u.test(ent.name)) {
+        const rel = path.relative(root, full).replace(/\\/gu, "/");
+        const txt = fs.readFileSync(full, "utf8");
+        if (/\bg_v8_record_liveness_epoch\b/u.test(txt)) livenessEpochFiles.add(rel);
+        if (/\bg_v8_safepoint_work_epoch\b/u.test(txt)) safepointEpochFiles.add(rel);
+      }
+    }
+  };
+  walkNative(nativeRoot);
+  assert.deepEqual(
+    Array.from(livenessEpochFiles).sort(),
+    [
+      "native/godottsx_runtime/backends/v8/v8_lifecycle_dispatch.cpp",
+      "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h",
+    ],
+    `Unexpected reader/writer of g_v8_record_liveness_epoch: ${JSON.stringify(Array.from(livenessEpochFiles))}`,
+  );
+  assert.deepEqual(
+    Array.from(safepointEpochFiles).sort(),
+    [
+      "native/godottsx_runtime/backends/v8/v8_runtime_internal.h",
+      "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h",
+    ],
+    `Unexpected reader/writer of g_v8_safepoint_work_epoch: ${JSON.stringify(Array.from(safepointEpochFiles))}`,
+  );
+
+  // Item 3 source proof: clean safepoint caching requires both node_state_journal_head == nullptr and pending_native_destroy_head == nullptr
+  const arenaH = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+  const cleanFnStart = arenaH.indexOf("has_clean_pre_call_safepoint_on_owner_thread_fast()");
+  assert.ok(cleanFnStart >= 0);
+  const cleanFnBody = arenaH.slice(cleanFnStart, cleanFnStart + 900);
+  assert.match(cleanFnBody, /node_state_journal_head\s*!=\s*nullptr/u);
+  assert.match(cleanFnBody, /pending_native_destroy_head\.load\(std::memory_order_acquire\)\s*==\s*nullptr/u);
+
+  // Item 4 source proof: notify_free discards callbacks_in_flight return values and uses add_void/sub_void
+  const pubApi = read("native/godottsx_runtime/core/godottsx_public_object_api.cpp");
+  const nfStart = pubApi.indexOf("void notify_free(");
+  assert.ok(nfStart >= 0);
+  const nfEnd = pubApi.indexOf("GDExtensionBool notify_reference(", nfStart);
+  const nfBody = pubApi.slice(nfStart, nfEnd);
+  assert.match(nfBody, /session->callbacks_in_flight\.add_void\(1,\s*std::memory_order_acq_rel\);/u);
+  assert.match(nfBody, /session->callbacks_in_flight\.sub_void\(1,\s*std::memory_order_acq_rel\);/u);
+
+  const counterStart = pubApi.indexOf("class OwnerBiasedSessionCounter {");
+  assert.ok(counterStart >= 0, "Missing OwnerBiasedSessionCounter in godottsx_public_object_api.cpp");
+  const counterEnd = pubApi.indexOf("\n};", counterStart);
+  assert.ok(counterEnd > counterStart);
+  const counterClassSource = pubApi.slice(counterStart, counterEnd + 3);
+  assert.match(counterClassSource, /void add_void\(/u);
+  assert.match(counterClassSource, /void sub_void\(/u);
+
+  const os = require("node:os");
+  const { resolveMsvcCompiler } = require("./helpers/msvc-fixture-environment.cjs");
+  const { compiler, env } = resolveMsvcCompiler();
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-r4-s25-"));
+  try {
+    // Compiled C++20 multithreaded test for §2.5 item 3 (safepoint_work 0->1 gating + negative control)
+    const safepointCpp = String.raw`
+#include <atomic>
+#include <cstdio>
+#include <cstdint>
+#include <thread>
+#include <vector>
+
+struct Node {
+  std::atomic<Node *> next{nullptr};
+};
+
+static int run_model(bool skip_zero_to_one_bump) {
+  constexpr int kRounds = 50000;
+  std::atomic<Node *> head{nullptr};
+  std::atomic<uint64_t> epoch{1};
+  std::atomic<int> phase{0};
+  std::atomic<int> producers_done{0};
+  uint64_t verified_clean_epoch = 0;
+  int missed_invalidations = 0;
+  Node nodes[2];
+
+  auto push = [&](int idx) {
+    Node *rec = &nodes[idx];
+    Node *old_head = head.load(std::memory_order_relaxed);
+    do {
+      rec->next.store(old_head, std::memory_order_relaxed);
+    } while (!head.compare_exchange_weak(
+        old_head, rec, std::memory_order_release, std::memory_order_relaxed));
+    if (!skip_zero_to_one_bump && old_head == nullptr) {
+      epoch.fetch_add(1, std::memory_order_acq_rel);
+    }
+  };
+
+  auto verify_clean_and_cache = [&]() -> bool {
+    const uint64_t e = epoch.load(std::memory_order_acquire);
+    if (e == verified_clean_epoch) {
+      return true; // cached clean fast hit
+    }
+    if (head.load(std::memory_order_acquire) != nullptr) {
+      return false; // dirty: cannot cache clean epoch
+    }
+    if (epoch.load(std::memory_order_acquire) == e) {
+      verified_clean_epoch = e;
+    }
+    return true;
+  };
+
+  std::vector<std::thread> producers;
+  for (int tid = 0; tid < 2; ++tid) {
+    producers.emplace_back([&, tid]() {
+      for (int r = 1; r <= kRounds; ++r) {
+        while (phase.load(std::memory_order_acquire) != r) {}
+        push(tid);
+        producers_done.fetch_add(1, std::memory_order_release);
+        while (phase.load(std::memory_order_acquire) == r) {}
+      }
+    });
+  }
+
+  for (int r = 1; r <= kRounds; ++r) {
+    // Establish cached clean state while head == nullptr
+    head.store(nullptr, std::memory_order_release);
+    const bool cached_ok = verify_clean_and_cache();
+    if (!cached_ok) ++missed_invalidations;
+
+    producers_done.store(0, std::memory_order_relaxed);
+    phase.store(r, std::memory_order_release);
+    // Wait until BOTH concurrent producers finish push() (1 sees 0->1, 1 sees 1->2)
+    while (producers_done.load(std::memory_order_acquire) != 2) {}
+
+    // Now head is guaranteed non-empty; verify_clean_and_cache MUST NOT take cached clean hit!
+    if (verify_clean_and_cache()) {
+      ++missed_invalidations;
+    }
+    // Drain completely to nullptr so next round transitions 0->1 again
+    (void)head.exchange(nullptr, std::memory_order_acq_rel);
+    phase.store(-r, std::memory_order_release);
+  }
+  for (auto &t : producers) t.join();
+  return missed_invalidations;
+}
+
+int main() {
+  const int real_missed = run_model(false);
+  const int neg_ctrl_missed = run_model(true);
+  const bool passed = (real_missed == 0 && neg_ctrl_missed > 0);
+  std::printf("{\"passed\":%s,\"rounds\":50000,\"realMissed\":%d,\"negCtrlMissed\":%d}\n",
+      passed ? "true" : "false", real_missed, neg_ctrl_missed);
+  return passed ? 0 : 1;
+}
+`;
+    const spPath = path.join(work, "safepoint_01_stress.cpp");
+    const spExe = path.join(work, "safepoint_01_stress.exe");
+    fs.writeFileSync(spPath, safepointCpp, "utf8");
+    const spBuild = cp.spawnSync(
+      compiler,
+      ["/nologo", "/MT", "/EHsc", "/O2", "/std:c++20", "/utf-8", spPath, `/Fo:${path.join(work, "safepoint_01_stress.obj")}`, `/Fe:${spExe}`],
+      { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 60000 },
+    );
+    assert.equal(spBuild.status, 0, `safepoint_01_stress compile failed:\n${spBuild.stdout}\n${spBuild.stderr}`);
+    const spRun = cp.spawnSync(spExe, [], { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(spRun.status, 0, `safepoint_01_stress failed:\n${spRun.stdout}\n${spRun.stderr}`);
+    const safepointStress = JSON.parse(spRun.stdout.trim());
+    assert.equal(safepointStress.passed, true);
+    assert.equal(safepointStress.realMissed, 0);
+    assert.ok(safepointStress.negCtrlMissed > 0);
+
+    // Compiled C++20 multithreaded test for §2.5 item 4 (ACTUAL OwnerBiasedSessionCounter extracted from source!)
+    const counterCpp = String.raw`
+#define NOMINMAX
+#include <windows.h>
+#include <atomic>
+#include <cstdio>
+#include <cstdint>
+#include <thread>
+#include <vector>
+
+#define _NO_INLINE_ __declspec(noinline)
+static inline uint32_t current_os_thread_id() noexcept {
+  return static_cast<uint32_t>(GetCurrentThreadId());
+}
+
+${counterClassSource}
+
+int main() {
+  const uint32_t owner_tid = current_os_thread_id();
+  OwnerBiasedSessionCounter counter(owner_tid);
+
+  // Phase 1: Multithreaded conservation stress (owner + 3 workers calling add_void/sub_void)
+  constexpr int kOpsPerThread = 100000;
+  std::atomic<bool> start{false};
+  std::atomic<int> underflow_violations{0};
+  std::vector<std::thread> workers;
+  for (int w = 0; w < 3; ++w) {
+    workers.emplace_back([&]() {
+      while (!start.load(std::memory_order_acquire)) {}
+      for (int i = 0; i < kOpsPerThread; ++i) {
+        counter.add_void(1, std::memory_order_acq_rel);
+        if (counter.load(std::memory_order_acquire) == 0) {
+          underflow_violations.fetch_add(1, std::memory_order_relaxed);
+        }
+        counter.sub_void(1, std::memory_order_acq_rel);
+      }
+    });
+  }
+  start.store(true, std::memory_order_release);
+  for (int i = 0; i < kOpsPerThread; ++i) {
+    counter.add_void(1, std::memory_order_acq_rel);
+    if (counter.load(std::memory_order_acquire) == 0) {
+      underflow_violations.fetch_add(1, std::memory_order_relaxed);
+    }
+    counter.sub_void(1, std::memory_order_acq_rel);
+  }
+  for (auto &t : workers) t.join();
+  const uint64_t after_phase1 = counter.load(std::memory_order_acquire);
+
+  // Phase 2: Cross-thread in-flight visibility barrier (owner add_void(1) observed by off-thread load(acquire), and vice versa)
+  constexpr int kBarrierRounds = 20000;
+  std::atomic<int> step{0};
+  int visibility_violations = 0;
+  std::thread observer([&]() {
+    for (int r = 1; r <= kBarrierRounds; ++r) {
+      while (step.load(std::memory_order_acquire) != (r * 2 - 1)) {}
+      if (counter.load(std::memory_order_acquire) < 1) {
+        ++visibility_violations;
+      }
+      counter.add_void(1, std::memory_order_acq_rel);
+      step.store(r * 2, std::memory_order_release);
+      while (step.load(std::memory_order_acquire) != -(r * 2 - 1)) {}
+      counter.sub_void(1, std::memory_order_acq_rel);
+      step.store(-(r * 2), std::memory_order_release);
+    }
+  });
+  for (int r = 1; r <= kBarrierRounds; ++r) {
+    counter.add_void(1, std::memory_order_acq_rel);
+    step.store(r * 2 - 1, std::memory_order_release);
+    while (step.load(std::memory_order_acquire) != r * 2) {}
+    if (counter.load(std::memory_order_acquire) != 2) {
+      ++visibility_violations;
+    }
+    counter.sub_void(1, std::memory_order_acq_rel);
+    if (counter.load(std::memory_order_acquire) != 1) {
+      ++visibility_violations;
+    }
+    step.store(-(r * 2 - 1), std::memory_order_release);
+    while (step.load(std::memory_order_acquire) != -(r * 2)) {}
+    if (counter.load(std::memory_order_acquire) != 0) {
+      ++visibility_violations;
+    }
+  }
+  observer.join();
+  const uint64_t final_load = counter.load(std::memory_order_acquire);
+  const bool passed = (underflow_violations.load() == 0 && after_phase1 == 0 && visibility_violations == 0 && final_load == 0);
+  std::printf("{\"passed\":%s,\"opsPerThread\":%d,\"barrierRounds\":%d,\"underflowViolations\":%d,\"visibilityViolations\":%d,\"finalLoad\":%llu}\n",
+      passed ? "true" : "false", kOpsPerThread, kBarrierRounds,
+      underflow_violations.load(), visibility_violations,
+      static_cast<unsigned long long>(final_load));
+  return passed ? 0 : 1;
+}
+`;
+    const cPath = path.join(work, "owner_biased_void_stress.cpp");
+    const cExe = path.join(work, "owner_biased_void_stress.exe");
+    fs.writeFileSync(cPath, counterCpp, "utf8");
+    const cBuild = cp.spawnSync(
+      compiler,
+      ["/nologo", "/MT", "/EHsc", "/O2", "/std:c++20", "/utf-8", cPath, `/Fo:${path.join(work, "owner_biased_void_stress.obj")}`, `/Fe:${cExe}`],
+      { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 60000 },
+    );
+    assert.equal(cBuild.status, 0, `owner_biased_void_stress compile failed:\n${cBuild.stdout}\n${cBuild.stderr}`);
+    const cRun = cp.spawnSync(cExe, [], { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(cRun.status, 0, `owner_biased_void_stress failed:\n${cRun.stdout}\n${cRun.stderr}`);
+    const counterStress = JSON.parse(cRun.stdout.trim());
+    assert.equal(counterStress.passed, true);
+
+    return {
+      livenessEpochSoleReadersVerified: true,
+      safepointEpochSoleReadersVerified: true,
+      safepoint01Stress: safepointStress,
+      ownerBiasedAddSubVoidStress: counterStress,
+    };
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const requireAll6 = args.includes("--require-all-6-variants");
@@ -1653,6 +2385,8 @@ async function main() {
   const requiredObjectShortcutSource = verifyRequiredObjectShortcutUnifiedInSource();
   const dekkerSeqCst = verifyDekkerSeqCstInSourceAndStress();
   const cppHeapGuard = verifyCppHeapDirectEmbedderWriteGuard();
+  const pooledStateInventory = verifyPooledStateReaderInventoryInSource();
+  const section25Invariants = verifySection25InvariantProofsAndStress();
 
   const nonShippingVariants = [
     { name: "compact-release", bindingProfile: "compact", testProbes: false },
@@ -1686,6 +2420,19 @@ async function main() {
     variantFilter,
   );
 
+  const pooledStateLiveChecks = [];
+  for (const v of [
+    { name: "speed-release", bindingProfile: "speed", testProbes: false },
+    { name: "speed-test-probes", bindingProfile: "speed", testProbes: true },
+  ]) {
+    if (variantFilter && !variantFilter.has(v.name)) continue;
+    const res = runLivePooledStateAndHotSlotLivenessTest(v);
+    if (res.skipped && (requireAll6 || (requireSpeed && v.name === "speed-release"))) {
+      assert.fail(`[§2.4 ${v.name}] required variant unavailable: ${res.reason}`);
+    }
+    pooledStateLiveChecks.push(res);
+  }
+
   console.log(JSON.stringify({
     passed: true,
     timingCollected: false,
@@ -1693,8 +2440,11 @@ async function main() {
     requiredObjectShortcutSource,
     dekkerSeqCst,
     cppHeapGuard,
+    pooledStateInventory,
+    section25Invariants,
     variantResults,
     journaledAddChildEquivalence,
+    pooledStateLiveChecks,
   }));
 }
 
