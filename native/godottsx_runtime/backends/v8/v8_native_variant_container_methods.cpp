@@ -65,6 +65,13 @@ void throw_container_error(
           v8::NewStringType::kNormal).ToLocalChecked()));
 }
 
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(push, ".text$ab")
+#define GODOTTSX_V8_CONTAINER_HOT_SEG __declspec(code_seg(".text$ab"))
+#else
+#define GODOTTSX_V8_CONTAINER_HOT_SEG
+#endif
+
 V8NativeVariantWrapperState *callback_state(v8::Local<v8::Value> data) {
   return data->IsExternal()
       ? static_cast<V8NativeVariantWrapperState *>(
@@ -586,6 +593,9 @@ struct TypedPackedInput<Variant::PACKED_COLOR_ARRAY> {
 };
 #endif
 
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(push, ".text$ad")
+#endif
 bool read_int64(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -598,7 +608,22 @@ bool read_int64(
     out_value = int64_t(v8::internal::Internals::SmiValue(raw));
     return true;
   }
-#endif
+  const int bi_type = g_v8_nv_bigint_instance_type.load(std::memory_order_relaxed);
+  const bool is_bigint = bi_type >= 0
+      ? (v8::internal::Internals::GetInstanceType(raw) == bi_type)
+      : value->IsBigInt();
+  if (V8_LIKELY(is_bigint)) {
+    bool lossless = false;
+    out_value = value.As<v8::BigInt>()->Int64Value(&lossless);
+    if (!lossless) {
+      throw_container_error(
+          isolate,
+          "JSB_OUT_OF_RANGE",
+          "PackedInt64Array bigint is outside the signed 64-bit range.");
+    }
+    return lossless;
+  }
+#else
   if (value->IsBigInt()) {
     bool lossless = false;
     out_value = value.As<v8::BigInt>()->Int64Value(&lossless);
@@ -610,6 +635,7 @@ bool read_int64(
     }
     return lossless;
   }
+#endif
   if (!value->IsNumber()) {
     throw_container_error(
         isolate,
@@ -635,6 +661,9 @@ bool read_int64(
   out_value = int64_t(number);
   return true;
 }
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(pop)
+#endif
 
 bool convert_packed_input(
     v8::Isolate *isolate,
@@ -1041,6 +1070,7 @@ v8::MaybeLocal<v8::Value> packed_get_typed(
 }
 
 template <Variant::Type ExpectedType, typename InputT = PackedInput>
+GODOTTSX_V8_CONTAINER_HOT_SEG
 bool convert_packed_input_typed(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -1189,7 +1219,16 @@ bool convert_packed_input_typed(
   return false;
 }
 
+template <Variant::Type ExpectedType>
+constexpr bool packed_input_accepts_js_object() noexcept {
+  return ExpectedType == Variant::PACKED_VECTOR2_ARRAY ||
+      ExpectedType == Variant::PACKED_VECTOR3_ARRAY ||
+      ExpectedType == Variant::PACKED_VECTOR4_ARRAY ||
+      ExpectedType == Variant::PACKED_COLOR_ARRAY;
+}
+
 template <Variant::Type ExpectedType, typename InputT = PackedInput>
+GODOTTSX_V8_CONTAINER_HOT_SEG
 bool convert_packed_input_typed_for_receiver(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -1199,18 +1238,25 @@ bool convert_packed_input_typed_for_receiver(
     const v8::FunctionCallbackInfo<v8::Value> &args,
     GodotTSXNativeVariantRecord *record,
     int argument_offset) {
+  if constexpr (!packed_input_accepts_js_object<ExpectedType>()) {
+    // Primitive PackedArray elements (number, bigint, string) are validated
+    // strictly as primitives inside convert_packed_input_typed and cannot
+    // execute user JS or invalidate the container receiver.
+    return convert_packed_input_typed<ExpectedType>(
+        isolate, context, registry, value, out_value);
+  }
   return convert_packed_input_typed<ExpectedType>(
              isolate, context, registry, value, out_value) &&
       validate_container_receiver_after_input(
           args, registry, record, argument_offset, value);
 }
 
-template <Variant::Type ExpectedType, typename InputT = PackedInput>
-bool packed_set_typed(
-    GodotTSXNativeVariantRecord *record,
+template <Variant::Type ExpectedType, typename ArrayT, typename InputT = PackedInput>
+GODOTTSX_V8_CONTAINER_HOT_SEG
+bool packed_set_array_typed(
+    ArrayT *array,
     int64_t index,
     const InputT &input) {
-  auto *array = packed_array_typed<ExpectedType>(&record->value);
   if (array == nullptr) return false;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
   if (auto *ptr = array->ptrw(); V8_LIKELY(ptr != nullptr)) {
@@ -1260,6 +1306,17 @@ bool packed_set_typed(
 }
 
 template <Variant::Type ExpectedType, typename InputT = PackedInput>
+GODOTTSX_V8_CONTAINER_HOT_SEG
+bool packed_set_typed(
+    GodotTSXNativeVariantRecord *record,
+    int64_t index,
+    const InputT &input) {
+  return packed_set_array_typed<ExpectedType>(
+      packed_array_typed<ExpectedType>(&record->value), index, input);
+}
+
+template <Variant::Type ExpectedType, typename InputT = PackedInput>
+GODOTTSX_V8_CONTAINER_HOT_SEG
 bool packed_push_one_typed(
     GodotTSXNativeVariantRecord *record,
     const InputT &input,
@@ -1904,6 +1961,7 @@ void packed_length_callback(
 }
 
 template <Variant::Type ExpectedType>
+GODOTTSX_V8_CONTAINER_HOT_SEG
 void packed_get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
@@ -1979,6 +2037,7 @@ void packed_get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
 }
 
 template <Variant::Type ExpectedType>
+GODOTTSX_V8_CONTAINER_HOT_SEG
 void packed_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
@@ -2012,7 +2071,8 @@ void packed_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
         "PackedArray.set requires an index and a value.");
     return;
   }
-  const int64_t size = packed_size_typed<ExpectedType>(record->value);
+  auto *array = packed_array_typed<ExpectedType>(&record->value);
+  const int64_t size = array == nullptr ? -1 : array->size();
   int64_t index = -1;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
   TypedPackedInput<ExpectedType> converted;
@@ -2031,14 +2091,22 @@ void packed_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
           argument_offset)) {
     return;
   }
-  if (
+  if constexpr (packed_input_accepts_js_object<ExpectedType>()) {
+    if (
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-      !is_v8_smi_or_string_fast(args[argument_offset + 1]) &&
+        !is_v8_smi_or_string_fast(args[argument_offset + 1]) &&
 #endif
-      args[argument_offset + 1]->IsObject() &&
-      !read_index(isolate, args, packed_size_typed<ExpectedType>(record->value),
-          index, argument_offset)) return;
-  if (!packed_set_typed<ExpectedType>(record, index, converted)) {
+        args[argument_offset + 1]->IsObject() &&
+        !read_index(isolate, args, packed_size_typed<ExpectedType>(record->value),
+            index, argument_offset)) return;
+    if (!packed_set_typed<ExpectedType>(record, index, converted)) {
+      throw_container_error(
+          isolate,
+          "JSB_TYPE_MISMATCH",
+          "PackedArray.set received an unsupported container type.");
+      return;
+    }
+  } else if (!packed_set_array_typed<ExpectedType>(array, index, converted)) {
     throw_container_error(
         isolate,
         "JSB_TYPE_MISMATCH",
@@ -2053,6 +2121,7 @@ void packed_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
 }
 
 template <Variant::Type ExpectedType>
+GODOTTSX_V8_CONTAINER_HOT_SEG
 void packed_push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
@@ -2146,6 +2215,7 @@ void packed_push_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
 }
 
 template <Variant::Type ExpectedType>
+GODOTTSX_V8_CONTAINER_HOT_SEG
 void packed_clear_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
 #if GODOTTSX_NATIVE_CALL_SPEED
@@ -2279,6 +2349,11 @@ struct PackedBulkTypedArrayTraits<Variant::PACKED_COLOR_ARRAY> {
     return v8::Float32Array::New(buf, 0, len);
   }
 };
+
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(pop)
+#endif
+#undef GODOTTSX_V8_CONTAINER_HOT_SEG
 
 v8::MaybeLocal<v8::Object> lookup_intrinsic_typed_array_prototype(
     v8::Isolate *isolate,

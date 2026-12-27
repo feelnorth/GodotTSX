@@ -10,7 +10,7 @@ function verify(f){
  assert.equal((f.slot.match(/assert\(storage.has_value\(\)\)/g)||[]).length,2);assert.match(f.slot,/if \(!storage.has_value\(\)\) storage.emplace\(\)/);
  assert.match(f.cache,/const Text text;/);assert.match(f.cache,/entries.size\(\) >= Capacity/);assert.match(f.cache,/oldest->key.Reset\(\)/);assert.match(f.cache,/for \(auto &entry : entries\) entry.key.Reset\(\)/);
  const primitive=body(f.strings,"String read_v8_primitive_string");
- assert.match(primitive,/value->Length\(\) <= GODOTTSX_STRING_INPUT_CAPACITY/);assert.match(primitive,/arena->find_string_input\(value, hash\)/);
+ assert.match(primitive,/const int length = value->Length\(\);/);assert.match(primitive,/length <= GODOTTSX_STRING_INPUT_CAPACITY/);assert.match(primitive,/arena->find_string_input\(value, hash\)/);
  assert.match(primitive,/NewFromTwoByte\(isolate, snapshot.data\(\)/);assert.match(primitive,/arena->store_string_input\(independent_key, hash, converted\)/);
  assert.ok(primitive.indexOf("read_short_v8_primitive_string(")<primitive.indexOf("arena->store_string_input("));
  assert.doesNotMatch(primitive,/store_string_input\(value|Reset\(isolate, value\)/);
@@ -27,7 +27,7 @@ verify(files);
 const mutations=[
  ["slot","std::optional<Value> storage;","Value storage;"],["slot","storage.emplace(std::forward<Args>(args)...)","storage.emplace(Value(std::forward<Args>(args)...))"],
  ["slot","assert(storage.has_value())","assert(true)"],["cache","const Text text;","Text text;"],["cache","entries.size() >= Capacity","false"],["cache","oldest->key.Reset()","/* no reset */"],
- ["strings","value->Length() <= GODOTTSX_STRING_INPUT_CAPACITY","true"],["strings","arena->store_string_input(independent_key, hash, converted)","arena->store_string_input(value, hash, converted)"],
+ ["strings","length <= GODOTTSX_STRING_INPUT_CAPACITY","true"],["strings","arena->store_string_input(independent_key, hash, converted)","arena->store_string_input(value, hash, converted)"],
  ["arena","cached->StrictEquals(value)","cached == value"],["arena","!is_owner_thread() || disposed || isolate == nullptr || value.IsEmpty()","value.IsEmpty()"],
  ["arena","string_input_cache.clear();","/* no cache teardown */"],["bindings","value->IsUint32()","false"],["bindings","std::abs(number) > double(GODOTTSX_MAX_SAFE_INTEGER)","false"],
  ["containers","default_value.ensure_default()","default_value.construct()"],

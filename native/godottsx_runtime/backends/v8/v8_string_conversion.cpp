@@ -284,22 +284,15 @@ void write_utf16(
 
 } // namespace
 
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(push, ".text$zr")
+#endif
 String read_v8_primitive_string(
     v8::Isolate *isolate,
     v8::Local<v8::String> value) {
 #if GODOTTSX_NATIVE_CALL_SPEED
   auto *arena = V8TypedObjectArena::from_isolate(isolate);
-  // Check the 8-slot pointer-equality ring BEFORE calling value->Length() or
-  // inspecting V8 heap instance_type: every ring entry already satisfied
-  // cacheable_length and is internalized, so repeated literal keys (e.g.
-  // Dictionary set/get/erase) return in a single pointer compare.
-  if (arena != nullptr) {
-    if (const String *fast_cached = arena->find_string_input_pointer_fast(value)) {
-      return *fast_cached;
-    }
-  }
-  const bool cacheable_length = value->Length() <= GODOTTSX_STRING_INPUT_CAPACITY;
-  const int length = value->Length();
+  bool bypass_input_cache = false;
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
   int cal_state = g_v8_string_shape_cal.state.load(std::memory_order_acquire);
   if (V8_UNLIKELY(cal_state == 0)) {
@@ -319,16 +312,31 @@ String read_v8_primitive_string(
     const int not_int_mask = g_v8_string_shape_cal.not_internalized_mask;
     is_non_internalized = not_int_mask != 0 && (instance_type & not_int_mask) != 0;
   }
-  const bool bypass_input_cache =
+  bypass_input_cache =
 #if GODOTTSX_ENABLE_TEST_PROBES
       is_cons_string;
 #else
       is_cons_string || is_non_internalized;
 #endif
+#endif
+  // Check the 8-slot pointer-equality ring BEFORE calling value->Length() ONLY
+  // for internalized strings (e.g. Dictionary literal keys). Dynamic cons and
+  // non-internalized strings (e.g. Array / PackedStringArray mutations) bypass
+  // the pointer ring completely so they never pay an 8-slot linear miss.
+  if (V8_LIKELY(!bypass_input_cache)) {
+    if (arena != nullptr) {
+      if (const String *fast_cached = arena->find_string_input_pointer_fast(value)) {
+        return *fast_cached;
+      }
+    }
+  }
+  const int length = value->Length();
+  const bool cacheable_length = length <= GODOTTSX_STRING_INPUT_CAPACITY;
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
   if (bypass_input_cache && cacheable_length) {
     String converted;
     const bool decoded = is_one_byte
-        ? read_short_onebyte_v8_primitive_string_fast(isolate, value, value->Length(), converted)
+        ? read_short_onebyte_v8_primitive_string_fast(isolate, value, length, converted)
         : read_short_v8_primitive_string(isolate, value, converted);
     if (decoded) {
 #if GODOTTSX_ENABLE_TEST_PROBES
@@ -462,6 +470,9 @@ v8::Local<v8::String> make_v8_string(
       v8::NewStringType::kNormal,
       static_cast<int>(target_length)).ToLocalChecked();
 }
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(pop)
+#endif
 
 #if !GODOTTSX_SHIPPING
 void get_v8_string_shape_calibration_for_diagnostics(

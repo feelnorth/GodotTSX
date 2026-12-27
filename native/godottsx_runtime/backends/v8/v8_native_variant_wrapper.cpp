@@ -22,6 +22,10 @@
 
 namespace godot {
 
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+std::atomic<int> g_v8_nv_bigint_instance_type{-1};
+#endif
+
 namespace {
 
 char v8_native_variant_disposed_lifetime_sentinel = 0;
@@ -90,7 +94,10 @@ _NO_INLINE_ void ensure_fast_nv_wrapper_layout_verified(
   v8::Local<v8::Object> obj3;
   v8::Local<v8::External> disposed_ext =
       v8::External::New(isolate, v8_native_variant_disposed_lifetime_tag());
+  v8::Local<v8::BigInt> sample_bigint = v8::BigInt::New(isolate, 0);
+  v8::Local<v8::Number> sample_number = v8::Number::New(isolate, 1.5);
   if (plain_obj.IsEmpty() || disposed_ext.IsEmpty() ||
+      sample_bigint.IsEmpty() || sample_number.IsEmpty() ||
       !tpl1->NewInstance(context).ToLocal(&obj1) ||
       !tpl2->NewInstance(context).ToLocal(&obj2) ||
       !tpl3->NewInstance(context).ToLocal(&obj3)) {
@@ -146,6 +153,22 @@ _NO_INLINE_ void ensure_fast_nv_wrapper_layout_verified(
     g_fast_nv_external_instance_type.store(ext_type, std::memory_order_release);
     if (ext_off > 0) {
       g_fast_nv_external_value_offset.store(ext_off, std::memory_order_release);
+    }
+    const A raw_bi = v8::internal::ValueHelper::ValueAsAddress(*sample_bigint);
+    const A raw_num = v8::internal::ValueHelper::ValueAsAddress(*sample_number);
+    const int bi_type = I::HasHeapObjectTag(raw_bi) ? I::GetInstanceType(raw_bi) : -1;
+    const int num_type = I::HasHeapObjectTag(raw_num) ? I::GetInstanceType(raw_num) : -1;
+    const int plain_type = I::HasHeapObjectTag(raw_plain) ? I::GetInstanceType(raw_plain) : -1;
+    if (bi_type >= I::kFirstNonstringType &&
+        bi_type != I::kOddballType &&
+        bi_type != ext_type &&
+        bi_type != num_type &&
+        bi_type != plain_type &&
+        sample_bigint->IsBigInt() &&
+        !sample_number->IsBigInt() &&
+        !plain_obj->IsBigInt() &&
+        !disposed_ext->IsBigInt()) {
+      g_v8_nv_bigint_instance_type.store(bi_type, std::memory_order_release);
     }
   }
   g_fast_nv_wrapper_layout_state.store(verified ? 1 : -1, std::memory_order_release);
@@ -514,6 +537,10 @@ struct V8NativeVariantWrapperState {
 };
 static_assert(offsetof(V8NativeVariantWrapperState, has_allocated_wrappers) == 0,
     "has_allocated_wrappers must remain at offset 0 for inline safepoint check");
+
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(push, ".text$ab")
+#endif
 
 #if GODOTTSX_NATIVE_VARIANT_VALUE_FAST
 // V8 destroys a BackingStore exactly once.  The arena keeps the record
@@ -1038,6 +1065,10 @@ void v8_native_variant_dispose_callback(
 #endif
 }
 
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(pop)
+#endif
+
 V8NativeVariantWrapperState *create_v8_native_variant_wrapper_state(
     v8::Isolate *isolate,
     GodotTSXTypedBindingRegistry *registry) {
@@ -1259,6 +1290,10 @@ bool uninstall_v8_native_container_factory(
   state->container_factory_active = false;
   return true;
 }
+
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(push, ".text$ab")
+#endif
 
 bool initialize_v8_native_variant_wrapper(
     V8NativeVariantWrapperState *state,
@@ -1608,6 +1643,10 @@ GodotTSXNativeVariantRecord *require_trusted_v8_native_variant_callback(
   }
   return record;
 }
+
+#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+#pragma code_seg(pop)
+#endif
 
 #ifdef DEBUG_ENABLED
 Dictionary prepare_v8_native_variant_teardown_fixture(

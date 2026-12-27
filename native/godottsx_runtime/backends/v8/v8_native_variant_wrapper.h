@@ -3,6 +3,7 @@
 #include "../../core/godottsx_typed_binding_registry.h"
 
 #if defined(GODOTTSX_WITH_V8)
+#include <atomic>
 #include <v8.h>
 
 #ifndef GODOTTSX_NATIVE_VARIANT_VALUE_FAST
@@ -80,6 +81,10 @@ void get_v8_external_layout_calibration_for_diagnostics(
     int &out_state,
     int &out_instance_type,
     int &out_value_offset) noexcept;
+#endif
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+extern std::atomic<int> g_v8_nv_bigint_instance_type;
 #endif
 
 } // namespace godot
