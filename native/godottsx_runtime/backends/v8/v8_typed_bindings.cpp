@@ -14828,12 +14828,8 @@ void v8_required_object_native_method_call(const v8::FunctionCallbackInfo<v8::Va
               state_projected = arena->accept_strong_non_ref_object_after_native_call(
                   argument_token, argument_token.candidate, &address_proof, 1);
             }
-#if GODOTTSX_ENABLE_TEST_PROBES
-            if (!state_projected) {
-#else
             if (!state_projected &&
                 argument_token.candidate->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT) {
-#endif
               state_projected =
                   arena->project_js_owned_node_state_from_native_after_validated_call(
                       argument_token, argument_token.candidate, &address_proof, 1,
@@ -14937,7 +14933,7 @@ void v8_required_object_native_method_call(const v8::FunctionCallbackInfo<v8::Va
               return;
             }
             bool state_projected = false;
-#if GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_ENABLE_TEST_PROBES
+#if GODOTTSX_PUBLIC_GDEXTENSION
             if (method_data.node_argument_post_call_state_projection) {
               if (arena->strong_non_ref_wrapper_policy_enabled()) {
                 state_projected = arena->accept_strong_non_ref_object_after_native_call(
@@ -19480,12 +19476,9 @@ _FORCE_INLINE_ bool complete_v8_generated_required_object_method_post_call(
           address_proof,
           1);
     }
-    if (!state_projected
-#if !GODOTTSX_ENABLE_TEST_PROBES
-        && argument_token.candidate->ownership ==
-            V8TypedObjectOwnership::JS_OWNED_OBJECT
-#endif
-        ) {
+    if (!state_projected &&
+        argument_token.candidate->ownership ==
+            V8TypedObjectOwnership::JS_OWNED_OBJECT) {
       state_projected = arena->project_js_owned_node_state_from_native_after_validated_call(
           argument_token,
           argument_token.candidate,
@@ -19837,8 +19830,12 @@ bool try_dispatch_v8_generated_required_object_fast(
     return false;
   }
 
+  // Keep the active-call pair pin held across post-call convergence (matching
+  // dispatch_v8_generated_required_object_method and v8_required_object_native_method_call)
+  // so a mid-call native free of receiver/argument cannot defer-recycle and bump
+  // opaque.generation before post-call state convergence validates the token.
+  ScopedV8ActiveObjectCallPairPin active_call_pin(arena, recv_record, arg_record);
   {
-    ScopedV8ActiveObjectCallPairPin active_call_pin(arena, recv_record, arg_record);
     const void *ptrcall_args[4] = {
         &arg_engine_ptr,
         plan->default_bytes[1],
