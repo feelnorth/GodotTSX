@@ -3,6 +3,16 @@
 // 只检查调用语义，不采集耗时。源码由独立 release/test-probes 进程加载。
 function createV8CallSafetySource() {
   return String.raw`
+function readSafetyChildCount(node) {
+  return node.getChildCount();
+}
+function warmSafetyFastApiChunk(iterations) {
+  const hot = new sdk.Node3D();
+  let sink = 0;
+  for (let index = 0; index < iterations; index += 1) sink += Number(readSafetyChildCount(hot));
+  hot.free();
+  return { ok: sink === 0, jsCallCount: iterations };
+}
 function runCallSafety() {
   const checks = [];
   globalThis.__godottsxCallSafetyProgress = checks;
@@ -21,7 +31,7 @@ function runCallSafety() {
   }
 
   const hot = new sdk.Node3D();
-  const readCount = node => node.getChildCount();
+  const readCount = readSafetyChildCount;
   let sink = 0;
   for (let index = 0; index < 20000; index += 1) sink += Number(readCount(hot));
   ensure(sink === 0, "hot scalar result");

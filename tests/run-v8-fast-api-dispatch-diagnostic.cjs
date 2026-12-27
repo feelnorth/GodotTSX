@@ -787,6 +787,9 @@ function entrySource() {
     '  if (MODE === "receiver-turn-pin" && type === "godottsx.diagnostic.receiverTurnPin") {',
     '    try { return runReceiverTurnPin(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
+    '  if (MODE === "safety" && type === "godottsx.diagnostic.warmSafetyFastApi") {',
+    '    try { return warmSafetyFastApiChunk(4000); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
     '  if (type !== "godottsx.diagnostic.fastApiHotLoop") {',
     '    return { ok: false, error: "unhandled_event", type: String(type) };',
     '  }',
@@ -930,6 +933,19 @@ func _run() -> void:
     if lifecycle_turn2.get("ok", false) != true:
       failures.append("lifecycleTurn2")
     lifecycle_turn2_snapshot = _arena_snapshot(runtime)
+
+  if DIAGNOSTIC_MODE == "safety" and "${bindingProfile}" == "speed":
+    var has_fast_probe := _arena_snapshot(runtime).has("fastApiMethodCallCount")
+    var max_warm_rounds := 40 if has_fast_probe else 2
+    for _w in range(max_warm_rounds):
+      var prev_fast := int(_arena_snapshot(runtime).get("fastApiMethodCallCount", 0))
+      var warm_res: Dictionary = runtime.call_ts_instance("godottsx.diagnostic.warmSafetyFastApi", {})
+      if warm_res.get("ok", false) != true:
+        failures.append("warmSafetyFastApi")
+        break
+      await process_frame
+      if has_fast_probe and int(_arena_snapshot(runtime).get("fastApiMethodCallCount", 0)) - prev_fast >= 500:
+        break
 
   print("fast_api_diagnostic_stage:hot-loop-enter")
   var health: Dictionary = ${MODE === "binding-plan" ? "_run_binding_plan(runtime)" : MODE === "node-state-journal" ? 'runtime.call_ts_instance("godottsx.diagnostic.nodeStateJournal", {})' : MODE === "receiver-turn-pin" ? 'runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPin", {})' : 'runtime.call_ts_instance("godottsx.diagnostic.fastApiHotLoop", {})'}

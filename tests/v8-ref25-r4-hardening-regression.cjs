@@ -908,6 +908,7 @@ const {
 } = require("godottsx/godot");
 
 let retainedParentCase1a = null;
+let retainedEngineChildCase4 = null;
 let case3Parent = null;
 let case3Child = null;
 let anchorNode = null;
@@ -932,13 +933,13 @@ class ReqObjCasesNode extends GodotBehaviour {
   warmAttachFastApi() {
     const wp = new Node3D();
     const wc = new Node3D();
-    for (let i = 0; i < 6000; i += 1) {
+    for (let i = 0; i < 2000; i += 1) {
       attachChildFast(wp, wc);
       wp.removeChild(wc);
     }
     wc.free();
     wp.free();
-    return { warmed: 6000 };
+    return { warmed: 2000 };
   }
   case1aCreateRetainedParentAndChild() {
     // Both parent and child are newborn JS-created nodes -> both are in node_state_journal.
@@ -1024,6 +1025,33 @@ class ReqObjCasesNode extends GodotBehaviour {
       postTurnChildDisposed: expectDisposed(() => c.getChildCount()),
     };
   }
+  case4NonJsOwnedEngineArgRoundtrip() {
+    // Pass a non-JS-owned (engine-created) Node3D argument through warmed
+    // attachChildFast so both release and test-probes exercise identical
+    // post-call convergence when ownership != JS_OWNED_OBJECT.
+    const mainNode = anchorNode.getParent();
+    const engChild = mainNode.getNode("EngineOwnedChild");
+    retainedEngineChildCase4 = engChild;
+    engChild.__r5EngineMarker = "engine_owned_ok";
+    mainNode.removeChild(engChild);
+    const parent = new Node3D();
+    attachChildFast(parent, engChild);
+    const attachedCount = Number(parent.getChildCount());
+    const fetched = parent.getChild(0);
+    const markerPreserved = fetched.__r5EngineMarker === "engine_owned_ok";
+    parent.removeChild(engChild);
+    attachChildFast(mainNode, engChild);
+    parent.free();
+    return {
+      attachedCount,
+      markerPreserved,
+      restoredInTree: Boolean(engChild.isInsideTree()),
+      parentDisposed: expectDisposed(() => parent.getChildCount()),
+    };
+  }
+  _exit_tree() {
+    retainedEngineChildCase4 = null;
+  }
 }
 
 const registry = new GodotBehaviourRegistry().register("ReqObjCasesNode", ReqObjCasesNode);
@@ -1061,6 +1089,7 @@ module.exports = { factories, createGodotJsBehaviourHost, ReqObjCasesNode: facto
         "  case2VerifyTreeIdentityAndCleanup() { return super.case2VerifyTreeIdentityAndCleanup(); }",
         "  case3CreateParentChildThenFreeParentSameTurn() { return super.case3CreateParentChildThenFreeParentSameTurn(); }",
         "  case3VerifyPostTurnDisposed() { return super.case3VerifyPostTurnDisposed(); }",
+        "  case4NonJsOwnedEngineArgRoundtrip() { return super.case4NonJsOwnedEngineArgRoundtrip(); }",
         "}",
         "",
       ].join("\n"),
@@ -1095,14 +1124,31 @@ module.exports = { factories, createGodotJsBehaviourHost, ReqObjCasesNode: facto
         "\tvar anchor := Node3D.new()",
         '\tanchor.name = "TreeAnchor"',
         "\tmain.add_child(anchor)",
+        "\tvar eng_child := Node3D.new()",
+        '\teng_child.name = "EngineOwnedChild"',
+        "\tmain.add_child(eng_child)",
         '\tvar s: Script = ResourceLoader.load("res://scripts/ts/ReqObjCasesNode.ts")',
         "\tvar subj := Node3D.new()",
         '\tsubj.name = "Subj"',
         "\tsubj.set_script(s)",
         "\tmain.add_child(subj)",
         "\tawait _frames(1)",
-        '\tsubj.call("warmAttachFastApi")',
-        "\tawait _frames(1)",
+        "\tvar warmup_fast_activated := false",
+        "\tvar warmup_rounds_used := 0",
+        "\tvar warmup_fast_delta := 0",
+        '\tvar has_fast_probe := _arena(rt).has("fastApiMethodCallCount")',
+        "\tvar max_warm_rounds := 40 if has_fast_probe else 3",
+        "\tfor _w in range(max_warm_rounds):",
+        '\t\tvar prev_fast := int(_arena(rt).get("fastApiMethodCallCount", 0))',
+        '\t\tsubj.call("warmAttachFastApi")',
+        "\t\tawait _frames(1)",
+        "\t\twarmup_rounds_used += 1",
+        "\t\tif has_fast_probe:",
+        '\t\t\tvar cur_fast := int(_arena(rt).get("fastApiMethodCallCount", 0))',
+        "\t\t\twarmup_fast_delta = cur_fast - prev_fast",
+        "\t\t\tif warmup_fast_delta >= 500:",
+        "\t\t\t\twarmup_fast_activated = true",
+        "\t\t\t\tbreak",
         '\trt.call("run_runtime_gc")',
         "\tawait _frames(1)",
         "\tvar a0 := _arena(rt)",
@@ -1146,6 +1192,11 @@ module.exports = { factories, createGodotJsBehaviourHost, ReqObjCasesNode: facto
         '\tvar c3_verify = subj.call("case3VerifyPostTurnDisposed")',
         "\tawait _frames(1)",
         "\tvar a3_final := _pick(_arena(rt), base_active, base_js_nodes)",
+        "",
+        "\t# Case 4: non-JS-owned (engine-created) Node3D passed to warmed attachChildFast",
+        '\tvar c4_res = subj.call("case4NonJsOwnedEngineArgRoundtrip")',
+        "\tawait _frames(1)",
+        "\tvar a4_final := _pick(_arena(rt), base_active, base_js_nodes)",
         '\tvar end_arena := _arena(rt)',
         '\tvar end_proj_attempts := int(end_arena.get("publicNativeNodeStateProjectionAttemptCount", 0))',
         '\tvar end_fast_api_calls := int(end_arena.get("fastApiMethodCallCount", 0))',
@@ -1160,8 +1211,12 @@ module.exports = { factories, createGodotJsBehaviourHost, ReqObjCasesNode: facto
         '\t\t"case1b": {"create": c1b_create, "beforeGc": a1b_before_gc, "afterGc": a1b_after_gc},',
         '\t\t"case2": {"create": c2_create, "afterGc": a2_after_gc, "verify": c2_verify, "afterFree": a2_after_free},',
         '\t\t"case3": {"create": c3_create, "afterTurn": a3_after_turn, "verify": c3_verify, "final": a3_final},',
+        '\t\t"case4": {"result": c4_res, "final": a4_final},',
         '\t\t"projectionAttemptDelta": end_proj_attempts - base_proj_attempts,',
         '\t\t"fastApiMethodCallDelta": end_fast_api_calls - base_fast_api_calls,',
+        '\t\t"warmupFastActivated": warmup_fast_activated,',
+        '\t\t"warmupRoundsUsed": warmup_rounds_used,',
+        '\t\t"warmupFastDelta": warmup_fast_delta,',
         "\t}",
         '\tprint("r4_reqobj_result:" + JSON.stringify(report))',
         "\tmain.free()",
@@ -1247,6 +1302,13 @@ module.exports = { factories, createGodotJsBehaviourHost, ReqObjCasesNode: facto
     assert.deepEqual(parsed.case3.afterTurn, { activeDelta: 0, jsOwnedNodeDelta: 0, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
     assert.deepEqual(parsed.case3.verify, { postTurnParentDisposed: true, postTurnChildDisposed: true });
     assert.deepEqual(parsed.case3.final, { activeDelta: 0, jsOwnedNodeDelta: 0, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
+    assert.deepEqual(parsed.case4.result, {
+      attachedCount: 1,
+      markerPreserved: true,
+      restoredInTree: true,
+      parentDisposed: true,
+    });
+    assert.deepEqual(parsed.case4.final, { activeDelta: 1, jsOwnedNodeDelta: 0, journalCount: 0, pendingGc: 0, pendingDestroy: 0 });
     return {
       variant: variant.name,
       forceSlowPostCall,
@@ -1254,11 +1316,15 @@ module.exports = { factories, createGodotJsBehaviourHost, ReqObjCasesNode: facto
       dllSha256: sha256(art.artifactPath),
       projectionAttemptDelta: parsed.projectionAttemptDelta,
       fastApiMethodCallDelta: parsed.fastApiMethodCallDelta,
+      warmupFastActivated: parsed.warmupFastActivated,
+      warmupRoundsUsed: parsed.warmupRoundsUsed,
+      warmupFastDelta: parsed.warmupFastDelta,
       semantics: {
         case1a: parsed.case1a,
         case1b: parsed.case1b,
         case2: parsed.case2,
         case3: parsed.case3,
+        case4: parsed.case4,
       },
     };
   } finally {
@@ -1289,6 +1355,16 @@ function verifyJournaledAddChildEquivalence(requireSpeed, requireAll6, variantFi
       `[§2.1 ${v.name}] shortcut and full slow post-call must produce identical ownership/anti-leak outcomes`,
     );
     if (v.testProbes) {
+      assert.equal(
+        fastRes.warmupFastActivated,
+        true,
+        `[§2.1 ${v.name}] bounded warmup polling did not observe Fast API activation within ceiling (rounds=${fastRes.warmupRoundsUsed}, lastDelta=${fastRes.warmupFastDelta})`,
+      );
+      assert.equal(
+        slowRes.warmupFastActivated,
+        true,
+        `[§2.1 ${v.name}] slow post-call bounded warmup polling did not observe Fast API activation within ceiling (rounds=${slowRes.warmupRoundsUsed}, lastDelta=${slowRes.warmupFastDelta})`,
+      );
       assert.ok(
         fastRes.fastApiMethodCallDelta >= 20,
         `[§2.1 ${v.name}] warmed attachChildFast must hit V8 Fast API path (>=20 calls, got ${fastRes.fastApiMethodCallDelta})`,
@@ -1472,13 +1548,20 @@ function verifyCppHeapDirectEmbedderWriteGuard() {
   assert.match(arenaH, /MarkingSlowFromCppHeapWrappable/u, "Disassembly evidence for v8::Object::Wrap CppHeap barrier must be documented in code");
 
   // 2) Isolate creation preconditions: cpp_heap == nullptr and WrapperDescriptor indices == -1
+  //    (without redundant tautological post-assignment if-check)
   assert.match(runtimeCpp, /create_params\.cpp_heap\s*=\s*nullptr;/u);
   assert.match(runtimeCpp, /create_params\.embedder_wrapper_type_index\s*=\s*-1;/u);
   assert.match(runtimeCpp, /create_params\.embedder_wrapper_object_index\s*=\s*-1;/u);
-  assert.match(
+  assert.doesNotMatch(
     runtimeCpp,
-    /create_params\.cpp_heap\s*!=\s*nullptr\s*\|\|\s*create_params\.embedder_wrapper_type_index\s*!=\s*-1\s*\|\|\s*create_params\.embedder_wrapper_object_index\s*!=\s*-1/u,
-    "V8Runtime::initialize must assert cpp_heap/embedder_wrapper_*_index preconditions",
+    /if\s*\(\s*create_params\.cpp_heap\s*!=\s*nullptr/u,
+    "Redundant post-assignment tautological create_params check should stay removed",
+  );
+  // 2b) Unified post-call ownership projection condition across release and test-probes
+  assert.doesNotMatch(
+    bindingsCpp,
+    /#if\s+!GODOTTSX_ENABLE_TEST_PROBES[\s\S]{0,160}JS_OWNED_OBJECT/u,
+    "Required-object post-call ownership check must be unified across release and test-probes",
   );
 
   // 3) Zero v8::Object::Wrap calls across the entire native runtime

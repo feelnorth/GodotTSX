@@ -313,7 +313,11 @@ class ProbeRunner extends GodotBehaviour {
     try {
       const nativeNode = this.getNativeNode();
       mode = String(nativeNode.getMeta("probe_phase") || "turn1");
-      if (mode === "turn1") {
+      if (mode === "warm_fast_api") {
+        const iterations = Number(nativeNode.getMeta("warm_iterations") || 2000);
+        const result = runWarmFastApiChunk(nativeNode.getParent(), iterations);
+        console.log("sec3_probe_warm:" + JSON.stringify(result));
+      } else if (mode === "turn1") {
         const childScene = nativeNode.hasMeta("reentrant_child_scene")
           ? nativeNode.getMeta("reentrant_child_scene")
           : null;
@@ -987,6 +991,75 @@ function runTwoTierChecks(mainNode, childScene, gdFreeHelper) {
   };
 }
 
+function runWarmFastApiChunk(mainNode, iterations) {
+  const n3d = new sdk.Node3D();
+  const plainNode = new sdk.Node();
+  const childNode = new sdk.Node3D();
+  const cam = new sdk.Camera3D();
+  const n2d = new sdk.Node2D();
+  const rng = new sdk.RandomNumberGenerator();
+  const resObj = new sdk.Resource();
+  const reparentTargetA = new sdk.Node3D();
+  const reparentTargetB = new sdk.Node3D();
+  const reparentChild = new sdk.Node3D();
+  mainNode.addChild(n3d);
+  mainNode.addChild(plainNode);
+  mainNode.addChild(cam);
+  mainNode.addChild(n2d);
+  mainNode.addChild(reparentTargetA);
+  mainNode.addChild(reparentTargetB);
+  reparentTargetA.addChild(reparentChild);
+  const bigState = 9007199254740993n;
+  const bigSeed = 9007199254740995n;
+  let hotSink = 0;
+  for (let i = 0; i < iterations; i += 1) {
+    hotSink += Number(warmedGetChildCount(n3d));
+    hotSink += warmedIsVisibleInTree(n3d) ? 1 : 0;
+    hotSink += Number(warmedGetProcessDeltaTime(n3d));
+    hotSink += Number(warmedRngRandi(rng)) & 1;
+    warmedSetVisible(n3d, (i & 1) === 0);
+    warmedSetProcess(plainNode, (i & 1) === 0);
+    warmedAddChild(n3d, childNode);
+    warmedRemoveChild(n3d, childNode);
+    warmedReparent(reparentChild, (i & 1) === 0 ? reparentTargetB : reparentTargetA);
+    warmedSetProcessMode(n3d, (i & 1) === 0 ? 1 : 0);
+    hotSink += Number(warmedGetProcessMode(n3d));
+    warmedSetProcessPriority(n3d, i & 3);
+    hotSink += Number(warmedGetProcessPriority(n3d));
+    warmedSetVisibleProp(n3d, (i & 1) === 1);
+    hotSink += warmedGetVisibleProp(n3d) ? 1 : 0;
+    warmedSetCameraFov(cam, 70.0 + (i & 3));
+    hotSink += Number(warmedGetCameraFov(cam));
+    warmedSetNode2dRot(n2d, (i & 1) === 0 ? 0.5 : -0.5);
+    hotSink += Number(warmedGetNode2dRot(n2d));
+    warmedSetRngSeed(rng, bigSeed);
+    warmedSetRngState(rng, bigState);
+    const st = warmedGetRngState(rng);
+    const sd = warmedGetRngSeed(rng);
+    if (st === bigState) hotSink += 1;
+    if (sd === bigSeed) hotSink += 1;
+    hotSink += warmedObjIsBlockingSignals(n3d) ? 1 : 0;
+    hotSink += warmedObjIsQueuedForDeletion(n3d) ? 1 : 0;
+    hotSink += Number(warmedRefGetReferenceCount(resObj));
+    hotSink += warmedNodeIsInsideTree(n3d) ? 1 : 0;
+    hotSink += warmedNodeIsNodeReady(n3d) ? 1 : 0;
+    hotSink += Number(warmedNodeGetIndex(n3d));
+    hotSink += warmedCanvasIsVisible(n2d) ? 1 : 0;
+    hotSink += Number(warmedCanvasGetZIndex2(n2d));
+    hotSink += Number(warmedNode2dGetRotation2(n2d));
+    hotSink += Number(warmedNode2dGetSkew2(n2d));
+    hotSink += warmedNode3dIsVisible(n3d) ? 1 : 0;
+  }
+  reparentTargetA.free();
+  reparentTargetB.free();
+  childNode.free();
+  cam.free();
+  plainNode.free();
+  n2d.free();
+  n3d.free();
+  return { ok: true, iterations, hotSink };
+}
+
 function runTurn1Checks(mainNode, childScene, gdFreeHelper) {
   // 1. Section 3.2: Frozen builtins & locked runtime globals
   const frozenChecks = {
@@ -1251,6 +1324,35 @@ func _run() -> void:
 	main_node.add_child(vis_victim_node)
 	await _frames(2)
 
+	# Bounded warmup polling: confirm TurboFan Fast API is active for methods,
+	# property getters, and property setters before capturing before_arena and
+	# entering turn1 (cold* helpers remain uninvoked so cold vs hot equivalence
+	# stays exact).
+	var warm_fast_activated := false
+	var warm_rounds_used := 0
+	var has_fast_probe := _arena_snapshot(runtime).has("fastApiMethodCallCount")
+	var max_warm_rounds := 40 if has_fast_probe else 2
+	for _w in range(max_warm_rounds):
+		var a_prev := _arena_snapshot(runtime)
+		var wp := Node.new()
+		wp.name = "ProbeWarm_%d" % _w
+		wp.set_meta("probe_phase", "warm_fast_api")
+		wp.set_meta("warm_iterations", 2000)
+		wp.set_script(probe_script)
+		main_node.add_child(wp)
+		main_node.remove_child(wp)
+		wp.free()
+		await _frames(1)
+		warm_rounds_used += 1
+		if has_fast_probe:
+			var a_cur := _arena_snapshot(runtime)
+			var d_calls := int(a_cur.get("fastApiMethodCallCount", 0)) - int(a_prev.get("fastApiMethodCallCount", 0))
+			var d_gets := int(a_cur.get("fastApiPropertyGetCount", 0)) - int(a_prev.get("fastApiPropertyGetCount", 0))
+			var d_sets := int(a_cur.get("fastApiPropertySetCount", 0)) - int(a_prev.get("fastApiPropertySetCount", 0))
+			if d_calls >= 5000 and d_gets >= 4000 and d_sets >= 4000:
+				warm_fast_activated = true
+				break
+
 	var before_arena := _arena_snapshot(runtime)
 
 	var probe1 := Node.new()
@@ -1329,6 +1431,8 @@ func _run() -> void:
 		"consoleCount": (runtime.call("get_recent_console_entries") as Array).size(),
 		"beforeArena": before_arena,
 		"afterArena": after_arena,
+		"warmFastActivated": warm_fast_activated,
+		"warmRoundsUsed": warm_rounds_used,
 		"reload": {
 			"ok": bool(reload_res.get("ok", false)),
 			"restoredInstanceCount": int(reload_res.get("restoredInstanceCount", -1)),
@@ -1690,6 +1794,11 @@ function runForMode(runtimeMode) {
     assert.equal(report.reload.restoredInstanceCount, 1);
 
     if (runtimeMode === "test-probes") {
+      assert.equal(
+        report.warmFastActivated,
+        true,
+        `[test-probes] bounded warmup polling did not observe Fast API activation within ceiling (rounds=${report.warmRoundsUsed})`,
+      );
       const fastCalls =
         Number(report.afterArena?.fastApiMethodCallCount || 0) -
         Number(report.beforeArena?.fastApiMethodCallCount || 0);
