@@ -8046,17 +8046,9 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
     return false;
   }
   SignalDisconnectTransaction signal_transaction;
-#if GODOTTSX_NATIVE_CALL_SPEED
-  if (V8_UNLIKELY(record->has_signal_connections)) {
-    if (!begin_signal_disconnect_transaction_for_record(
-            record,
-            signal_transaction)) return false;
-  }
-#else
   if (!begin_signal_disconnect_transaction_for_record(
           record,
           signal_transaction)) return false;
-#endif
 
   record->disposal_in_progress = true;
   const bool recycle_requested_before = record->recycle_requested;
