@@ -1103,6 +1103,42 @@ V8TypedObjectRecord *V8TypedObjectArena::allocate_in_valid_context(
   const bool engine_attached_constructor_reservation =
       allocation_source ==
       V8TypedObjectAllocationSource::ENGINE_ATTACHED_CONSTRUCTOR_RESERVATION;
+#if GODOTTSX_NATIVE_CALL_SPEED
+  if (V8_LIKELY(engine_attached_constructor_reservation &&
+                object == nullptr && object_handle == 0)) {
+    if (V8_UNLIKELY(free_list.empty())) {
+      if (pending_native_destroy_head.load(std::memory_order_acquire) != nullptr) {
+        (void)drain_native_destroy_queue_at_safepoint();
+      }
+      if (free_list.empty() && !allocate_page()) {
+        return fail(V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
+      }
+    }
+    V8TypedObjectRecord *record = free_list.back();
+    free_list.pop_back();
+    if (V8_UNLIKELY(record->opaque.generation == 1)) record_allocation_count += 1;
+    else record_reuse_count += 1;
+    record->opaque.arena = this;
+    record->opaque.registry = registry;
+    record->opaque.runtime_id = arena_runtime_id;
+    record->opaque.class_id = class_id;
+    record->opaque.object_handle = 0;
+    record->opaque.native_ptr = nullptr;
+    record->opaque.engine_object_ptr = nullptr;
+    record->opaque.owns_handle = false;
+    record->opaque.owns_native_object = js_owned;
+    record->ownership = V8TypedObjectOwnership::JS_OWNED_OBJECT;
+    record->js_created = js_owned;
+    record->node_compatible = false;
+    record->host_binding_runtime_id.store(arena_runtime_id, std::memory_order_release);
+    record->host_binding_generation.store(record->opaque.generation, std::memory_order_release);
+    record->host_object_key = 0;
+    record->active = true;
+    active_record_count += 1;
+    record->awaiting_gc_release = false;
+    return record;
+  }
+#endif
   if (object == nullptr && object_handle != 0) {
     object = registry->resolve_object_ptr(object_handle, class_id);
   }
@@ -8010,9 +8046,17 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
     return false;
   }
   SignalDisconnectTransaction signal_transaction;
+#if GODOTTSX_NATIVE_CALL_SPEED
+  if (V8_UNLIKELY(record->has_signal_connections)) {
+    if (!begin_signal_disconnect_transaction_for_record(
+            record,
+            signal_transaction)) return false;
+  }
+#else
   if (!begin_signal_disconnect_transaction_for_record(
           record,
           signal_transaction)) return false;
+#endif
 
   record->disposal_in_progress = true;
   const bool recycle_requested_before = record->recycle_requested;
