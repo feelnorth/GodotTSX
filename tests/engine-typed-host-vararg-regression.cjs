@@ -40,7 +40,7 @@ function run() {
     [host, "method->is_static() ||", "", verifyHost],
     [host, "method->get_argument_type(0) != Variant::STRING_NAME", "false", verifyHost],
     [host, "if (int_return != nullptr) *int_return = int64_t(result);", "", verifyHost],
-    [host, "  return 1;\n}\n\n} // namespace\n\nnamespace godottsx_public_typed", "  return error.error == 0;\n}\n\n} // namespace\n\nnamespace godottsx_public_typed", verifyHost],
+    [host, "  return 1;\n}\n\n} // namespace pub_typed_detail\n\nnamespace godottsx_public_typed", "  return error.error == 0;\n}\n\n} // namespace pub_typed_detail\n\nnamespace godottsx_public_typed", verifyHost],
     [client, "host->struct_size < offsetof(GodotTSXEngineTypedHostV1, resolve_vararg_method)", "host->struct_size < sizeof(GodotTSXEngineTypedHostV1)", verifyClient],
     [client, "host->struct_size >=\n          offsetof(GodotTSXEngineTypedHostV1, call_fixed_vararg_string_name) +\n              sizeof(host->call_fixed_vararg_string_name) &&", "true &&", verifyClient],
   ]) {
