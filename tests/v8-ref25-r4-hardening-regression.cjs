@@ -2481,8 +2481,9 @@ function verifyR6CleanupAndHotOrderContract() {
   const allocEnd = arenaCpp.indexOf("V8TypedObjectRecord *V8TypedObjectArena::allocate_borrowed_non_ref_engine_object(", allocStart);
   assert.ok(allocEnd > allocStart);
   const allocBody = arenaCpp.slice(allocStart, allocEnd);
+  const allocCodeOnly = allocBody.replace(/\/\/[^\n]*/gu, "");
   assert.equal(
-    (allocBody.match(/\bpop_and_init_record_base\(/gu) || []).length,
+    (allocCodeOnly.match(/\bpop_and_init_record_base\(/gu) || []).length,
     2,
     "allocate_in_valid_context must call pop_and_init_record_base on both reservation and general paths",
   );
@@ -2524,7 +2525,7 @@ function verifyR6CleanupAndHotOrderContract() {
     /pending_native_destroy_count\.load\([^)]*\)\s*>=\s*kRecordsPerPage/u,
   );
 
-  // §2: hot-function linker order file sanity
+  // §2: hot-function linker order file sanity + stale-order LNK4037 fail-closed contract
   assert.ok(fs.existsSync(orderPath), "Missing windows_v8_speed_hot_order.txt");
   const syms = fs.readFileSync(orderPath, "utf8")
     .split(/\r?\n/u)
@@ -2543,11 +2544,119 @@ function verifyR6CleanupAndHotOrderContract() {
       `Hot order file missing required symbol: ${requiredSubstr}`,
     );
   }
+
+  // Verify SConstruct fails if hot-order file is missing and shipping stealth renames match preinclude header 1-to-1
+  const sconstructText = read("native/godottsx_runtime/SConstruct");
+  assert.match(
+    sconstructText,
+    /if not os\.path\.isfile\(order_src\):\s*raise RuntimeError\(/u,
+    "SConstruct must fail loudly if windows_v8_speed_hot_order.txt is missing",
+  );
+  const preincludeText = read("native/godottsx_runtime/include/godottsx/shipping_stealth_preinclude.h");
+  const headerRenames = new Map();
+  for (const m of preincludeText.matchAll(/^#define\s+(GodotTSX\w+)\s+(GdNative\w+)\s*$/gmu)) {
+    headerRenames.set(m[1], m[2]);
+  }
+  assert.ok(headerRenames.size >= 6, `Expected >=6 shipping stealth renames in header, got ${headerRenames.size}`);
+  const sconstructOrderStart = sconstructText.indexOf("windows_v8_speed_hot_order_shipping.txt");
+  const sconstructOrderEnd = sconstructText.indexOf("/ORDER:@", sconstructOrderStart);
+  assert.ok(sconstructOrderStart >= 0 && sconstructOrderEnd > sconstructOrderStart);
+  const sconstructRenameBlock = sconstructText.slice(sconstructOrderStart, sconstructOrderEnd);
+  const sconstructRenames = [];
+  for (const m of sconstructRenameBlock.matchAll(/\(\s*"(GodotTSX\w+)"\s*,\s*"(GdNative\w+)"\s*\)/gu)) {
+    sconstructRenames.push([m[1], m[2]]);
+  }
+  assert.equal(
+    sconstructRenames.length,
+    headerRenames.size,
+    `SConstruct shipping hot-order rename count (${sconstructRenames.length}) must match shipping_stealth_preinclude.h (${headerRenames.size})`,
+  );
+  for (let i = 0; i < sconstructRenames.length; i += 1) {
+    const [orig, ship] = sconstructRenames[i];
+    assert.equal(headerRenames.get(orig), ship, `Shipping rename mismatch for ${orig}`);
+    for (let j = i + 1; j < sconstructRenames.length; j += 1) {
+      assert.ok(
+        !sconstructRenames[j][0].startsWith(orig),
+        `SConstruct shipping rename "${orig}" must appear after longer prefix "${sconstructRenames[j][0]}"`,
+      );
+    }
+  }
+
+  // Verify build-windows-v8.cjs fails on LNK4037 for all 3 speed variants (release, test-probes, shipping)
+  const buildWinV8Text = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
+  const lnkCallIdx = buildWinV8Text.indexOf("assertNoStaleHotOrderWarnings({");
+  const provCallIdx = buildWinV8Text.indexOf("writeNativeRuntimeArtifactProvenance({");
+  assert.ok(
+    lnkCallIdx > 0 && provCallIdx > lnkCallIdx,
+    "build-windows-v8.cjs must check LNK4037 before writing artifact provenance",
+  );
+  const {
+    assertNoStaleHotOrderWarnings,
+    findStaleHotOrderWarningLines,
+  } = require(path.join(root, "tools/native-runtime-build-toolchain/build-windows-v8.cjs"));
+  assert.equal(findStaleHotOrderWarningLines("clean link output\n").length, 0);
+  assert.equal(
+    findStaleHotOrderWarningLines("LINK : warning LNK4037: 'foo' does not exist; ignored\n").length,
+    1,
+  );
+  assert.equal(
+    findStaleHotOrderWarningLines("LINK : 警告 LNK4037: “foo”不存在；已忽略\n").length,
+    1,
+  );
+  const os = require("node:os");
+  for (const variant of [
+    { label: "speed-release", shipping: false, testProbes: false },
+    { label: "speed-test-probes", shipping: false, testProbes: true },
+    { label: "speed-shipping", shipping: true, testProbes: false },
+  ]) {
+    assertNoStaleHotOrderWarnings({
+      bindingProfile: "speed",
+      target: "template_release",
+      shipping: variant.shipping,
+      testProbes: variant.testProbes,
+      output: "Creating library godottsx_runtime.lib and object godottsx_runtime.exp\n",
+    });
+    const tmpDll = path.join(os.tmpdir(), `r6-lnk4037-test-${process.pid}-${variant.label}.dll`);
+    const tmpProv = `${tmpDll}.provenance.json`;
+    fs.writeFileSync(tmpDll, "dummy");
+    fs.writeFileSync(tmpProv, "{}");
+    try {
+      assert.throws(
+        () => assertNoStaleHotOrderWarnings({
+          bindingProfile: "speed",
+          target: "template_release",
+          shipping: variant.shipping,
+          testProbes: variant.testProbes,
+          output: "godottsx_runtime.dll : warning LNK4037: '?stale@godot@@YAXXZ' does not exist; ignored\n",
+          artifactPath: tmpDll,
+        }),
+        (err) => {
+          assert.match(err.message, /LNK4037/u);
+          assert.match(err.message, new RegExp(variant.label, "u"));
+          if (variant.shipping) assert.match(err.message, /shipping_stealth_preinclude\.h/u);
+          return true;
+        },
+      );
+      assert.equal(fs.existsSync(tmpDll), false, `Degraded DLL must be removed on LNK4037 (${variant.label})`);
+      assert.equal(fs.existsSync(tmpProv), false, `Stale provenance must be removed on LNK4037 (${variant.label})`);
+    } finally {
+      if (fs.existsSync(tmpDll)) fs.unlinkSync(tmpDll);
+      if (fs.existsSync(tmpProv)) fs.unlinkSync(tmpProv);
+    }
+  }
+  assertNoStaleHotOrderWarnings({
+    bindingProfile: "compact",
+    target: "template_release",
+    output: "warning LNK4037: ignored in non-speed build",
+  });
+
   return {
     passed: true,
     popAndInitCalls: 2,
     unifiedProbeDiffs: 3,
     orderedHotSymbolCount: syms.length,
+    shippingRenameCount: sconstructRenames.length,
+    staleHotOrderLnk4037GuardVerified: true,
   };
 }
 

@@ -13,6 +13,54 @@ const {
 } = require("./native-runtime-artifact-freshness.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
+
+function findStaleHotOrderWarningLines(output) {
+  return String(output || "")
+    .split(/\r?\n/u)
+    .map(line => line.trim())
+    .filter(line => /\bLNK4037\b/iu.test(line));
+}
+
+function assertNoStaleHotOrderWarnings({
+  bindingProfile,
+  target,
+  shipping = false,
+  testProbes = false,
+  output = "",
+  artifactPath = null,
+}) {
+  if (bindingProfile !== "speed" || target !== "template_release") {
+    return;
+  }
+  const warningLines = findStaleHotOrderWarningLines(output);
+  if (warningLines.length === 0) {
+    return;
+  }
+  if (artifactPath) {
+    if (fs.existsSync(artifactPath)) {
+      fs.unlinkSync(artifactPath);
+    }
+    const provenancePath = `${artifactPath}.provenance.json`;
+    if (fs.existsSync(provenancePath)) {
+      fs.unlinkSync(provenancePath);
+    }
+  }
+  const variantLabel = shipping
+    ? "speed-shipping"
+    : testProbes
+      ? "speed-test-probes"
+      : "speed-release";
+  const shippingHint = shipping
+    ? " and verify shipping stealth renames in native/godottsx_runtime/SConstruct match include/godottsx/shipping_stealth_preinclude.h"
+    : "";
+  const preview = warningLines.slice(0, 10).join("\n  ");
+  throw new Error(
+    `Windows V8 ${variantLabel} link emitted ${warningLines.length} LNK4037 stale hot-order warning(s). ` +
+    `Refresh native/godottsx_runtime/build/scons/windows_v8_speed_hot_order.txt${shippingHint}:\n  ${preview}`
+  );
+}
+
+function main() {
 const cliArguments = process.argv.slice(2);
 const debug = cliArguments.includes("--debug");
 const testProbes = cliArguments.includes("--test-probes");
@@ -111,6 +159,14 @@ const result = childProcess.spawnSync(resolvePython(), sconsArguments, {
 if (result.stdout) process.stdout.write(result.stdout);
 if (result.stderr) process.stderr.write(result.stderr);
 if (result.error) throw result.error;
+assertNoStaleHotOrderWarnings({
+  bindingProfile,
+  target,
+  shipping,
+  testProbes,
+  output: `${result.stdout || ""}\n${result.stderr || ""}`,
+  artifactPath,
+});
 if (result.status !== 0) process.exit(result.status ?? 1);
 if (!fs.existsSync(artifactPath)) {
   throw new Error(`Windows V8 native runtime artifact missing after build: ${artifactPath}`);
@@ -141,6 +197,7 @@ const written = writeNativeRuntimeArtifactProvenance({
 console.log(`native_runtime_artifact:${normalizePath(path.relative(root, artifactPath))}`);
 console.log(`native_runtime_artifact_sha256:${written.provenance.artifactSha256}`);
 console.log(`native_runtime_input_sha256:${written.provenance.inputFingerprint}`);
+}
 
 function resolvePython() {
   const candidates = [
@@ -154,4 +211,13 @@ function resolvePython() {
 
 function normalizePath(value) {
   return String(value).replace(/\\/g, "/");
+}
+
+module.exports = {
+  assertNoStaleHotOrderWarnings,
+  findStaleHotOrderWarningLines,
+};
+
+if (require.main === module) {
+  main();
 }

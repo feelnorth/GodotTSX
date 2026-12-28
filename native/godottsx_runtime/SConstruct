@@ -556,33 +556,34 @@ if (
     order_src = os.path.abspath(
         os.path.join("build", "scons", "windows_v8_speed_hot_order.txt")
     )
-    if os.path.isfile(order_src):
-        windows_v8_speed_order_source = order_src
-        effective_order_file = order_src
-        if shipping:
-            effective_order_file = os.path.join(
-                compiler_pdb_dir, "windows_v8_speed_hot_order_shipping.txt"
-            )
-            if not GetOption("no_exec"):
-                with open(order_src, "r", encoding="utf-8") as order_in:
-                    order_text = order_in.read()
-                for orig_name, ship_name in (
-                    ("GodotTSXRuntime", "GdNativeCoreNode"),
-                    ("GodotTSXScriptResourceLoader", "GdNativeResLoader"),
-                    ("GodotTSXScriptResourceSaver", "GdNativeResSaver"),
-                    ("GodotTSXScriptLanguage", "GdNativeScriptLang"),
-                    ("GodotTSXScriptInstance", "GdNativeScriptInst"),
-                    ("GodotTSXScript", "GdNativeScriptRes"),
-                ):
-                    order_text = order_text.replace(orig_name, ship_name)
-                with open(effective_order_file, "w", encoding="utf-8") as order_out:
-                    order_out.write(order_text)
-        replace_flags(
-            env,
-            "LINKFLAGS",
-            ["/INCREMENTAL", "/INCREMENTAL:YES", "/INCREMENTAL:NO"],
-            ["/INCREMENTAL:NO", f"/ORDER:@{effective_order_file}"],
+    if not os.path.isfile(order_src):
+        raise RuntimeError(f"Missing Windows V8 speed hot-order file: {order_src}")
+    windows_v8_speed_order_source = order_src
+    effective_order_file = order_src
+    if shipping:
+        effective_order_file = os.path.join(
+            compiler_pdb_dir, "windows_v8_speed_hot_order_shipping.txt"
         )
+        if not GetOption("no_exec"):
+            with open(order_src, "r", encoding="utf-8") as order_in:
+                order_text = order_in.read()
+            for orig_name, ship_name in (
+                ("GodotTSXRuntime", "GdNativeCoreNode"),
+                ("GodotTSXScriptResourceLoader", "GdNativeResLoader"),
+                ("GodotTSXScriptResourceSaver", "GdNativeResSaver"),
+                ("GodotTSXScriptLanguage", "GdNativeScriptLang"),
+                ("GodotTSXScriptInstance", "GdNativeScriptInst"),
+                ("GodotTSXScript", "GdNativeScriptRes"),
+            ):
+                order_text = order_text.replace(orig_name, ship_name)
+            with open(effective_order_file, "w", encoding="utf-8") as order_out:
+                order_out.write(order_text)
+    replace_flags(
+        env,
+        "LINKFLAGS",
+        ["/INCREMENTAL", "/INCREMENTAL:YES", "/INCREMENTAL:NO"],
+        ["/INCREMENTAL:NO", f"/ORDER:@{effective_order_file}"],
+    )
 
 shared_objects = []
 for source in sources:
