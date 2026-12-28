@@ -2,11 +2,14 @@
 "use strict";
 // 静态接线与破坏变异；动态字符串内容/类型/路径由原生与 JS 差分执行。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
+const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8").replace(/\r\n/g,"\n");
 const files={strings:read("native/godottsx_runtime/backends/v8/v8_string_conversion.cpp"),bindings:read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),containers:read("native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp"),registry:read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h")};
 function validate(s){
  assert.match(s.strings,/String read_v8_primitive_string\(/);
- const start=s.strings.indexOf("#if GODOTTSX_NATIVE_CALL_SPEED"),end=s.strings.indexOf("#endif",start);
+ const start=s.strings.indexOf("#if GODOTTSX_NATIVE_CALL_SPEED");
+ const fnStart=s.strings.indexOf("bool read_short_v8_primitive_string(",start);
+ assert.ok(start>=0&&fnStart>start);
+ const end=s.strings.indexOf("\n}\n",fnStart)+3;
  const fast=s.strings.slice(start,end);
  assert.match(fast,/length > GODOTTSX_STRING_INPUT_CAPACITY/);
  assert.match(fast,/length == 0/);
