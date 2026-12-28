@@ -141,7 +141,9 @@ static Variant serialize_exported_property_for_js(
   }
 }
 
-namespace {
+namespace script_inst_detail {}
+using namespace script_inst_detail;
+namespace script_inst_detail {
 
 inline bool sn_raw_eq(const StringName &a, const StringName &b) noexcept {
   return *reinterpret_cast<const uintptr_t *>(a._native_ptr()) ==
@@ -656,9 +658,6 @@ _NO_INLINE_ void call_func_slow_cold(GodotTSXScriptInstance *instance, const Str
 #pragma code_seg()
 #endif
 
-#if defined(_MSC_VER)
-#pragma code_seg(".text$zp")
-#endif
 void call_func(GodotTSXScriptInstance *instance, const StringName *name, const Variant **args, GDExtensionInt argument_count, Variant *ret,
     GDExtensionCallError *error) {
   if (instance == nullptr || name == nullptr) [[unlikely]] {
@@ -771,9 +770,6 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
 
   call_func_slow_cold(instance, name, args, argument_count, ret, error);
 }
-#if defined(_MSC_VER)
-#pragma code_seg()
-#endif
 
 Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool known_inside_tree);
 
@@ -985,9 +981,6 @@ void register_for_notification(GodotTSXScriptInstance *instance) {
   instance->dispatch_typed_lifecycle(GodotTSXLifecycleMethodId::READY, nullptr, 0);
 }
 
-#if defined(_MSC_VER)
-#pragma code_seg(".text$zp")
-#endif
 void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensionBool) {
   static_assert(Node::NOTIFICATION_ENTER_TREE == 10);
   static_assert(Node::NOTIFICATION_EXIT_TREE == 11);
@@ -1186,9 +1179,6 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
       return;
   }
 }
-#if defined(_MSC_VER)
-#pragma code_seg()
-#endif
 
 // 只在脚本声明了通知方法时选择这张回调表，普通实例仍直接走 notification_func。
 void script_notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensionBool reversed) {
@@ -1333,7 +1323,7 @@ GDExtensionScriptInstanceInfo3 script_instance_info_no_exports = {
   (GDExtensionScriptInstanceFree)free_func,
 };
 
-} // namespace
+} // namespace script_inst_detail
 
 GodotTSXScriptInstance::GodotTSXScriptInstance(Object *owner, Ref<GodotTSXScript> &&p_script) :
     owner_node(nullptr),
@@ -1548,7 +1538,7 @@ void *GodotTSXScriptInstance::create(Object *owner, GodotTSXScript *script) {
   return script_instance;
 }
 
-namespace {
+namespace script_inst_detail {
 Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool known_inside_tree) {
   if (instance == nullptr) {
     return nullptr;
@@ -1734,7 +1724,7 @@ Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool kno
   }
   return nullptr;
 }
-} // namespace
+} // namespace script_inst_detail
 
 Node *GodotTSXScriptInstance::resolve_runtime_node() const {
   return resolve_runtime_node_impl(this, /*known_inside_tree=*/false);

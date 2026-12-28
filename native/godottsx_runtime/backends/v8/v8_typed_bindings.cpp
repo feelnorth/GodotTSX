@@ -185,7 +185,9 @@ struct V8RefNoticeProbe {
 };
 #endif
 
-namespace {
+namespace v8_tb_detail {}
+using namespace v8_tb_detail;
+namespace v8_tb_detail {
 
 void ensure_generated_bindings_registered(GodotTSXTypedBindingRegistry *registry) {
   if (registry != nullptr) register_generated_godot_typed_bindings(*registry);
@@ -304,10 +306,10 @@ std::vector<std::weak_ptr<V8FunctionCallableState>> g_v8_function_callable_state
 std::vector<std::shared_ptr<V8FunctionCallableState>>
     g_v8_function_callable_pending_cleanup;
 #if GODOTTSX_NATIVE_CALL_SPEED
-} // namespace
+} // namespace v8_tb_detail
 std::atomic<uint64_t> g_v8_function_callable_pending_cleanup_count{0};
 std::atomic<bool> g_v8_function_callable_needs_prune{false};
-namespace {
+namespace v8_tb_detail {
 #else
 std::atomic<uint64_t> g_v8_function_callable_pending_cleanup_count{0};
 std::atomic<bool> g_v8_function_callable_needs_prune{false};
@@ -16651,10 +16653,6 @@ _NO_INLINE_ V8TypedScalarConversionResult convert_v8_fast_property_scalar_cold(
   return conv;
 }
 
-#if defined(_MSC_VER)
-#pragma code_seg(push, ".text$aa")
-#endif
-
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
 _FORCE_INLINE_ bool try_resolve_v8_fast_api_receiver_direct_with_record(
     V8TypedObjectArena *arena,
@@ -17157,10 +17155,6 @@ _FORCE_INLINE_ void execute_v8_generated_scalar_property_set(
   arena->note_fast_api_property_set_result(!isolate->HasPendingException());
 #endif
 }
-
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
 
 void v8_fast_c_functions_for_direct_property(
     const V8DirectTypedPropertyDispatchData *dispatch,
@@ -19206,12 +19200,9 @@ void register_v8_generated_class_constructor(
 
 #endif
 
-} // namespace
+} // namespace v8_tb_detail
 
 #if defined(GODOTTSX_WITH_V8)
-#if defined(_MSC_VER)
-#pragma code_seg(push, ".text$aa")
-#endif
 
 bool dispatch_v8_generated_scalar_bool_property_get(
     v8::Local<v8::Object> receiver,
@@ -19276,9 +19267,6 @@ void dispatch_v8_generated_scalar_float_property_set(
       receiver, value, isolate, declaring_class_id, scalar_setter, pre_resolved_ptrcall);
 }
 
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
 #endif
 
 #if defined(GODOTTSX_WITH_V8) && GODOTTSX_NATIVE_CALL_SPEED
@@ -19404,7 +19392,7 @@ bool V8TypedObjectArena::restore_js_owned_node_wrapper_root_on_owner_thread(
 }
 #endif
 
-namespace {
+namespace v8_tb_detail {
 
 enum class V8FastApiRejectionKind : uint8_t {
   INVALID_RECEIVER = 0,
@@ -19656,9 +19644,6 @@ _NO_INLINE_ ResultT execute_v8_zero_arg_scalar_with_lease_cold(
 #endif
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
-#if defined(_MSC_VER)
-#pragma code_seg(push, ".text$zq")
-#endif
 
 void register_v8_required_object_fast_plan(
     V8TypedObjectArena *arena,
@@ -19933,12 +19918,9 @@ bool try_dispatch_v8_generated_required_object_fast(
 }
 #endif
 
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
 #endif
 
-} // namespace
+} // namespace v8_tb_detail
 
 void dispatch_v8_generated_required_object_method(
     v8::Local<v8::Object> receiver,
@@ -20116,10 +20098,6 @@ void dispatch_v8_generated_required_object_method(
 #endif
   finish();
 }
-
-#if defined(_MSC_VER)
-#pragma code_seg(push, ".text$aa")
-#endif
 
 bool dispatch_v8_generated_zero_arg_bool_method(
     v8::Local<v8::Object> receiver,
@@ -20714,12 +20692,8 @@ double dispatch_v8_generated_zero_arg_float_method(
   return result;
 }
 
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
-
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
-namespace {
+namespace v8_tb_detail {
 #if defined(_MSC_VER)
 #pragma code_seg(push, ".text$zz")
 #endif
@@ -20754,10 +20728,6 @@ _NO_INLINE_ V8NativePrimitiveFastCallResult materialize_v8_direct_object_return_
 }
 #if defined(_MSC_VER)
 #pragma code_seg(pop)
-#endif
-
-#if defined(_MSC_VER)
-#pragma code_seg(push, ".text$zq")
 #endif
 
 V8NativePrimitiveFastCallResult try_run_v8_direct_object_return_fast_zq(
@@ -21503,10 +21473,7 @@ _NO_INLINE_ bool try_dispatch_v8_fixed_vararg_string_name_fast_zq(
 }
 #endif
 
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
-} // namespace
+} // namespace v8_tb_detail
 #endif
 
 void dispatch_v8_generated_bool_arg_void_method(
@@ -22045,10 +22012,7 @@ bool rebind_v8_typed_session_for_probe(
     String *out_diagnostic);
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
-namespace {
-#if defined(_MSC_VER)
-#pragma code_seg(push, ".text$zr")
-#endif
+namespace v8_tb_detail {
 _NO_INLINE_ bool try_decode_v8_typed_exact_flat_zr(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -22090,10 +22054,7 @@ _NO_INLINE_ bool try_decode_v8_typed_exact_flat_zr(
   }
   return false;
 }
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
-} // namespace
+} // namespace v8_tb_detail
 #endif
 
 bool decode_v8_typed_vector2(
@@ -22285,7 +22246,7 @@ v8::MaybeLocal<v8::Value> encode_v8_typed_color(
       isolate, context, value.r, value.g, value.b, value.a);
 }
 
-namespace {
+namespace v8_tb_detail {
 struct V8InitializedVariantSink {
   Variant &value;
   template <typename... Args> void construct(Args &&...args) {
@@ -22367,7 +22328,7 @@ V8ScalarConversionStatus convert_v8_scalar_to_variant_sink(
   }
   return V8ScalarConversionStatus::NOT_SCALAR;
 }
-} // namespace
+} // namespace v8_tb_detail
 
 V8ScalarConversionStatus try_v8_scalar_value_to_godot_variant(
     v8::Isolate *isolate,

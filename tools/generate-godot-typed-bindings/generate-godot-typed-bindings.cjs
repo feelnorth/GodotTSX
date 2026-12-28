@@ -8320,14 +8320,12 @@ function emitV8FastBindingsCpp(
     '#include "../backends/v8/v8_typed_bindings.h"',
     "",
     "namespace godot {",
-    "namespace {",
+    "namespace v8_fb_detail {}",
+    "using namespace v8_fb_detail;",
+    "namespace v8_fb_detail {",
     "",
   ];
   const coldInfoLines = [];
-  lines.push("#if defined(_MSC_VER)");
-  lines.push('#pragma code_seg(push, ".text$zp")');
-  lines.push("#endif");
-  lines.push("");
   for (const { cls, method, postCallPolicy } of methods) {
     const symbol = v8FastWrapperSymbol(cls, method);
     lines.push(`void ${symbol}(`);
@@ -8388,10 +8386,6 @@ function emitV8FastBindingsCpp(
     coldInfoLines.push("}");
     coldInfoLines.push("");
   }
-  lines.push("#if defined(_MSC_VER)");
-  lines.push("#pragma code_seg(pop)");
-  lines.push("#endif");
-  lines.push("");
   lines.push("#if GODOTTSX_NATIVE_CALL_SPEED");
   for (const { cls, method, kind, callbackSymbol } of directZeroArgScalarCallbacks) {
     const dispatchName = kind === "bool"
@@ -8408,10 +8402,6 @@ function emitV8FastBindingsCpp(
     lines.push("}");
     lines.push("");
   }
-  lines.push("#endif");
-  lines.push("");
-  lines.push("#if defined(_MSC_VER)");
-  lines.push('#pragma code_seg(push, ".text$zp")');
   lines.push("#endif");
   lines.push("");
   for (const { cls, method, kind } of scalarArgVoidMethods) {
@@ -8453,10 +8443,6 @@ function emitV8FastBindingsCpp(
     coldInfoLines.push("}");
     coldInfoLines.push("");
   }
-  lines.push("#if defined(_MSC_VER)");
-  lines.push("#pragma code_seg(pop)");
-  lines.push("#endif");
-  lines.push("");
   for (const { cls, method, returnKind } of specializedFixedVarargStringNameMethods) {
     const symbol = v8SpecializedFixedVarargStringNameWrapperSymbol(cls, method, returnKind);
     const dispatchName = returnKind === "void"
@@ -8473,10 +8459,6 @@ function emitV8FastBindingsCpp(
     lines.push("}");
     lines.push("");
   }
-  lines.push("#if defined(_MSC_VER)");
-  lines.push('#pragma code_seg(push, ".text$zp")');
-  lines.push("#endif");
-  lines.push("");
   for (const { cls, method, kinds } of twoScalarArgVoidMethods) {
     const symbol = v8FastTwoScalarArgVoidWrapperSymbol(cls, method, kinds);
     lines.push(`void ${symbol}(`);
@@ -8625,10 +8607,6 @@ function emitV8FastBindingsCpp(
     coldInfoLines.push("}");
     coldInfoLines.push("");
   }
-  lines.push("#if defined(_MSC_VER)");
-  lines.push("#pragma code_seg(pop)");
-  lines.push("#endif");
-  lines.push("");
   lines.push("#if defined(_MSC_VER)");
   lines.push('#pragma code_seg(push, ".text$zz")');
   lines.push("#endif");
@@ -8826,10 +8804,6 @@ function emitV8FastBindingsCpp(
     }
   }
   lines.push("");
-  lines.push("#if defined(_MSC_VER)");
-  lines.push('#pragma code_seg(push, ".text$zp")');
-  lines.push("#endif");
-  lines.push("");
   lines.push("bool jsb_v8_fast_prop_typeinfo_bool_get(v8::Local<v8::Object>, v8::FastApiCallbackOptions &) { return false; }");
   lines.push("int64_t jsb_v8_fast_prop_typeinfo_int_get(v8::Local<v8::Object>, v8::FastApiCallbackOptions &) { return 0; }");
   lines.push("double jsb_v8_fast_prop_typeinfo_float_get(v8::Local<v8::Object>, v8::FastApiCallbackOptions &) { return 0.0; }");
@@ -8868,10 +8842,6 @@ function emitV8FastBindingsCpp(
       lines.push("");
     }
   }
-  lines.push("#if defined(_MSC_VER)");
-  lines.push("#pragma code_seg(pop)");
-  lines.push("#endif");
-  lines.push("");
   lines.push("struct V8FastScalarPropertyEntry {");
   lines.push("  uint64_t key;");
   lines.push("  uint8_t kind;");
@@ -8927,7 +8897,7 @@ function emitV8FastBindingsCpp(
   lines.push("};");
   lines.push("");
 
-  lines.push("} // namespace");
+  lines.push("} // namespace v8_fb_detail");
   lines.push("");
   lines.push("bool generated_v8_fast_scalar_property(");
   lines.push("    uint32_t declaring_class_id,");

@@ -26,7 +26,9 @@ extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(_RTL_SRW
 #endif
 
 namespace godot {
-namespace {
+namespace pub_obj_detail {}
+using namespace pub_obj_detail;
+namespace pub_obj_detail {
 #if defined(_WIN32) && defined(_M_X64)
 inline uint32_t current_os_thread_id() noexcept {
   return __readgsdword(0x48);
@@ -74,11 +76,11 @@ GodotTSXClassdbConstructObject original_classdb_construct_object = nullptr;
 GDExtensionInterfaceObjectGetInstanceBinding original_get_binding = nullptr;
 GDExtensionInterfaceObjectSetInstanceBinding original_set_binding = nullptr;
 GDExtensionInterfaceObjectFreeInstanceBinding original_free_binding = nullptr;
-} // namespace
+} // namespace pub_obj_detail
 #if GODOTTSX_HAS_FAST_OS_THREAD_ID
 GodotTSXPublicMtTreeFastState g_godottsx_public_mt_tree_fast{};
 #endif
-namespace {
+namespace pub_obj_detail {
 
 std::thread::id library_init_thread;
 std::thread::id main_thread;
@@ -105,9 +107,6 @@ class OwnerBiasedSessionCounter {
   std::atomic<int64_t> owner_count_{0};
   std::atomic<int64_t> other_count_{0};
 
-#if defined(_MSC_VER)
-  __declspec(code_seg(".text$zq"))
-#endif
   _NO_INLINE_ uint64_t fetch_add_off_thread(
       uint64_t delta, std::memory_order order) noexcept {
     const int64_t prev_other =
@@ -117,9 +116,6 @@ class OwnerBiasedSessionCounter {
     return prev_total <= 0 ? 0u : static_cast<uint64_t>(prev_total);
   }
 
-#if defined(_MSC_VER)
-  __declspec(code_seg(".text$zq"))
-#endif
   _NO_INLINE_ uint64_t fetch_sub_off_thread(
       uint64_t delta, std::memory_order order) noexcept {
     const int64_t prev_other =
@@ -1969,7 +1965,7 @@ const GodotTSXObjectHostV1 *public_object_api_impl() {
   return &host;
 }
 
-} // namespace
+} // namespace pub_obj_detail
 
 const GodotTSXObjectHostV1 *godottsx_public_object_api() {
   return public_object_api_impl();

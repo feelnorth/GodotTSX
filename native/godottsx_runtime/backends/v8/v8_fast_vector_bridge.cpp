@@ -42,7 +42,9 @@ namespace godot {
 bool godottsx_v8_fast_api_object_layout_and_hnum_type(int &out_hnum_type) noexcept;
 #endif
 
-namespace {
+namespace v8_vb_detail {}
+using namespace v8_vb_detail;
+namespace v8_vb_detail {
 
 enum class V8FastVecSigKind : uint8_t {
   GET_VEC3 = 1,
@@ -482,9 +484,6 @@ _NO_INLINE_ void v8_slow_set_vec3_fallback_zz(
 #pragma code_seg(pop)
 #endif
 
-#if defined(_MSC_VER)
-#pragma code_seg(push, ".text$zs")
-#endif
 void v8_slow_set_vec3(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (V8_UNLIKELY(args.Length() != 6)) {
     v8_slow_set_vec3_fallback_zz(args);
@@ -616,9 +615,6 @@ void v8_slow_set_vec3(const v8::FunctionCallbackInfo<v8::Value> &args) {
   }
   v8_slow_set_vec3_fallback_zz(args);
 }
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
 #else
 void v8_slow_set_vec3(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (args.Length() != 6 || !args[1]->IsUint32() || !args[2]->IsUint32() ||
@@ -1792,7 +1788,7 @@ void v8_batch_set_vec2(const v8::FunctionCallbackInfo<v8::Value> &args) {
   args.GetReturnValue().Set(static_cast<int32_t>(done));
 }
 
-} // namespace
+} // namespace v8_vb_detail
 
 void dispose_v8_fast_vector_transform_bridge(V8TypedObjectArena *arena) noexcept {
   if (arena == nullptr) return;

@@ -77,6 +77,7 @@ def configure_v8(env, arguments, platform_name, arch_name):
                 defines += ["BUILDING_V8_SHARED", "PLATFORM_WINDOWS"]
                 env.Append(LIBS=["winmm", "dbghelp", "shlwapi"])
                 remove_compiler_flag(env, "/std:c++17")
+                env.Append(CCFLAGS=["/Gy"])
                 env.Append(CXXFLAGS=["/std:c++20", "/Zc:__cplusplus", "/EHsc"])
             elif str(platform_name) == "android":
                 if str(arch_name) in ("x86_64", "x64"):

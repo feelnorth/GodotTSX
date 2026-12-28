@@ -26,7 +26,9 @@ namespace godot {
 std::atomic<int> g_v8_nv_bigint_instance_type{-1};
 #endif
 
-namespace {
+namespace v8_nw_detail {}
+using namespace v8_nw_detail;
+namespace v8_nw_detail {
 
 char v8_native_variant_disposed_lifetime_sentinel = 0;
 
@@ -477,7 +479,7 @@ bool wrapper_has_no_public_lifetime_property(
 }
 #endif
 
-} // namespace
+} // namespace v8_nw_detail
 
 struct V8NativeContainerFactoryBinding {
   V8NativeVariantWrapperState *state = nullptr;
@@ -537,10 +539,6 @@ struct V8NativeVariantWrapperState {
 };
 static_assert(offsetof(V8NativeVariantWrapperState, has_allocated_wrappers) == 0,
     "has_allocated_wrappers must remain at offset 0 for inline safepoint check");
-
-#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-#pragma code_seg(push, ".text$ab")
-#endif
 
 #if GODOTTSX_NATIVE_VARIANT_VALUE_FAST
 // V8 destroys a BackingStore exactly once.  The arena keeps the record
@@ -1065,10 +1063,6 @@ void v8_native_variant_dispose_callback(
 #endif
 }
 
-#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-#pragma code_seg(pop)
-#endif
-
 V8NativeVariantWrapperState *create_v8_native_variant_wrapper_state(
     v8::Isolate *isolate,
     GodotTSXTypedBindingRegistry *registry) {
@@ -1291,10 +1285,6 @@ bool uninstall_v8_native_container_factory(
   return true;
 }
 
-#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-#pragma code_seg(push, ".text$ab")
-#endif
-
 bool initialize_v8_native_variant_wrapper(
     V8NativeVariantWrapperState *state,
     v8::Isolate *isolate,
@@ -1412,9 +1402,6 @@ bool initialize_v8_native_variant_wrapper(
 }
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-#if defined(_MSC_VER)
-#pragma code_seg(push, ".text$zr")
-#endif
 _NO_INLINE_ v8::Local<v8::Object> clone_v8_native_variant_boilerplate_zr(
     V8NativeVariantWrapperState *state,
     v8::Isolate *isolate,
@@ -1444,9 +1431,6 @@ _NO_INLINE_ v8::Local<v8::Object> clone_v8_native_variant_boilerplate_zr(
   }
   return v8::Local<v8::Object>();
 }
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
 #endif
 
 v8::MaybeLocal<v8::Object> make_v8_native_variant_wrapper(
@@ -1643,10 +1627,6 @@ GodotTSXNativeVariantRecord *require_trusted_v8_native_variant_callback(
   }
   return record;
 }
-
-#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-#pragma code_seg(pop)
-#endif
 
 #ifdef DEBUG_ENABLED
 Dictionary prepare_v8_native_variant_teardown_fixture(

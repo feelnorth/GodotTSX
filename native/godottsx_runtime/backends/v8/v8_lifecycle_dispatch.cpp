@@ -1998,7 +1998,7 @@ _NO_INLINE_ bool verify_hot_slot_owner_liveness_cold(
 }
 #endif
 #if defined(_MSC_VER)
-#pragma code_seg(".text$zp")
+#pragma code_seg()
 #endif
 int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
     uint32_t typed_class_id,
@@ -2160,9 +2160,6 @@ int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
   return 0;
 #endif
 }
-#if defined(_MSC_VER)
-#pragma code_seg()
-#endif
 
 int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
     uint32_t typed_class_id, uint64_t typed_object_handle, uint32_t method_id,

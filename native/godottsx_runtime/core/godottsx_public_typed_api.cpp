@@ -11,7 +11,9 @@
 #include <string>
 
 namespace godot {
-namespace {
+namespace pub_typed_detail {}
+using namespace pub_typed_detail;
+namespace pub_typed_detail {
 
 // Metadata is cold. The handle keeps only immutable registration data; ptrcall
 // never performs reflection or creates godot-cpp Object wrappers.
@@ -502,7 +504,7 @@ uint8_t call_fixed_vararg_string_name(
   return 1;
 }
 
-} // namespace
+} // namespace pub_typed_detail
 
 namespace godottsx_public_typed {
 
@@ -607,7 +609,7 @@ uint8_t call_raw_ptrcall_with_binding_state(
 
 } // namespace godottsx_public_typed
 
-namespace {
+namespace pub_typed_detail {
 
 uint8_t call_bool_arg_void(
     GodotTSXEngineMethodHandleV1 method_handle,
@@ -683,7 +685,7 @@ const GodotTSXEngineTypedHostV1 *godottsx_public_typed_api_impl() {
   return &host;
 }
 
-} // namespace
+} // namespace pub_typed_detail
 
 const GodotTSXEngineTypedHostV1 *godottsx_public_typed_api() {
   return godottsx_public_typed_api_impl();

@@ -565,6 +565,7 @@ function windowsV8RuntimeBuildInputPaths(
     throw new Error(`Unsupported Windows V8 provenance target: ${target}`);
   }
   return [
+    path.join(repoRoot, "native", "godottsx_runtime", "build", "scons", "windows_v8_speed_hot_order.txt"),
     path.join(repoRoot, "tools", "native-runtime-build-toolchain", "build-windows-v8.cjs"),
     path.join(repoRoot, "tools", "native-runtime-build-toolchain", "native-runtime-artifact-freshness.cjs"),
     path.join(repoRoot, "tools", "engine-typed-host-signature-analysis"),

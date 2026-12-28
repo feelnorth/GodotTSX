@@ -16,7 +16,9 @@
 
 namespace godot {
 
-namespace {
+namespace v8_sc_detail {}
+using namespace v8_sc_detail;
+namespace v8_sc_detail {
 
 #if GODOTTSX_NATIVE_CALL_SPEED
 constexpr int GODOTTSX_STRING_INPUT_CAPACITY = 256;
@@ -72,9 +74,6 @@ bool read_short_v8_primitive_string(
   return true;
 }
 
-#if defined(_MSC_VER)
-#pragma code_seg(push, ".text$zr")
-#endif
 bool read_short_onebyte_v8_primitive_string_fast(
     v8::Isolate *isolate,
     v8::Local<v8::String> value,
@@ -103,9 +102,6 @@ bool read_short_onebyte_v8_primitive_string_fast(
   out = std::move(converted);
   return true;
 }
-#if defined(_MSC_VER)
-#pragma code_seg(pop)
-#endif
 
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
 struct V8StringShapeCalibration {
@@ -282,11 +278,8 @@ void write_utf16(
   }
 }
 
-} // namespace
+} // namespace v8_sc_detail
 
-#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-#pragma code_seg(push, ".text$zr")
-#endif
 String read_v8_primitive_string(
     v8::Isolate *isolate,
     v8::Local<v8::String> value) {
@@ -470,9 +463,6 @@ v8::Local<v8::String> make_v8_string(
       v8::NewStringType::kNormal,
       static_cast<int>(target_length)).ToLocalChecked();
 }
-#if defined(_MSC_VER) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-#pragma code_seg(pop)
-#endif
 
 #if !GODOTTSX_SHIPPING
 void get_v8_string_shape_calibration_for_diagnostics(
