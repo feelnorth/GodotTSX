@@ -1086,6 +1086,58 @@ bool V8TypedObjectArena::allocation_context_valid() const {
       !runtime_epoch_exhausted && !generation_exhausted;
 }
 
+_FORCE_INLINE_ V8TypedObjectRecord *V8TypedObjectArena::pop_and_init_record_base(
+    uint32_t class_id, uint64_t object_handle, Object *object,
+    bool owns_handle, bool js_owned,
+    bool engine_attached_constructor_reservation) {
+#if GODOTTSX_NATIVE_CALL_SPEED
+  if (V8_UNLIKELY(free_list.empty())) {
+    if (pending_native_destroy_head.load(std::memory_order_acquire) != nullptr) {
+      (void)drain_native_destroy_queue_at_safepoint();
+    }
+    if (free_list.empty() && !allocate_page()) {
+      return nullptr;
+    }
+  }
+#else
+  if (free_list.empty() && !allocate_page()) {
+    return nullptr;
+  }
+#endif
+  V8TypedObjectRecord *record = free_list.back();
+  free_list.pop_back();
+  if (V8_UNLIKELY(record->opaque.generation == 1)) record_allocation_count += 1;
+  else record_reuse_count += 1;
+  record->opaque.arena = this;
+  record->opaque.registry = registry;
+  record->opaque.runtime_id = arena_runtime_id;
+  record->opaque.class_id = class_id;
+  record->opaque.object_handle = object_handle;
+  record->opaque.native_ptr = object;
+  record->opaque.engine_object_ptr = object == nullptr
+      ? nullptr
+      : reinterpret_cast<GodotTSXEngineObjectV1>(object->_owner);
+  record->opaque.owns_handle = owns_handle && object_handle != 0;
+  record->opaque.owns_native_object = js_owned;
+  record->ownership = object == nullptr
+      ? (engine_attached_constructor_reservation
+            ? V8TypedObjectOwnership::JS_OWNED_OBJECT
+            : V8TypedObjectOwnership::NAMESPACE_OBJECT)
+      : V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
+  record->js_created = js_owned;
+  record->node_compatible = object != nullptr &&
+      registry->is_typed_class_compatible(class_id, JSB_CLASS_NODE);
+  record->host_binding_runtime_id.store(
+      arena_runtime_id,
+      std::memory_order_release);
+  record->host_binding_generation.store(
+      record->opaque.generation,
+      std::memory_order_release);
+  record->host_object_key = reinterpret_cast<uintptr_t>(
+      record->opaque.engine_object_ptr);
+  return record;
+}
+
 V8TypedObjectRecord *V8TypedObjectArena::allocate_in_valid_context(
     uint32_t class_id, uint64_t object_handle, bool owns_handle,
     Object *native_ptr, bool js_owned, bool identity_already_checked,
@@ -1104,35 +1156,15 @@ V8TypedObjectRecord *V8TypedObjectArena::allocate_in_valid_context(
       allocation_source ==
       V8TypedObjectAllocationSource::ENGINE_ATTACHED_CONSTRUCTOR_RESERVATION;
 #if GODOTTSX_NATIVE_CALL_SPEED
+  // Reservation fast path shares pop_and_init_record_base() with the general
+  // path so future V8TypedObjectRecord field additions stay synchronized.
   if (V8_LIKELY(engine_attached_constructor_reservation &&
                 object == nullptr && object_handle == 0)) {
-    if (V8_UNLIKELY(free_list.empty())) {
-      if (pending_native_destroy_head.load(std::memory_order_acquire) != nullptr) {
-        (void)drain_native_destroy_queue_at_safepoint();
-      }
-      if (free_list.empty() && !allocate_page()) {
-        return fail(V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
-      }
+    V8TypedObjectRecord *record = pop_and_init_record_base(
+        class_id, 0, nullptr, false, js_owned, true);
+    if (V8_UNLIKELY(record == nullptr)) {
+      return fail(V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
     }
-    V8TypedObjectRecord *record = free_list.back();
-    free_list.pop_back();
-    if (V8_UNLIKELY(record->opaque.generation == 1)) record_allocation_count += 1;
-    else record_reuse_count += 1;
-    record->opaque.arena = this;
-    record->opaque.registry = registry;
-    record->opaque.runtime_id = arena_runtime_id;
-    record->opaque.class_id = class_id;
-    record->opaque.object_handle = 0;
-    record->opaque.native_ptr = nullptr;
-    record->opaque.engine_object_ptr = nullptr;
-    record->opaque.owns_handle = false;
-    record->opaque.owns_native_object = js_owned;
-    record->ownership = V8TypedObjectOwnership::JS_OWNED_OBJECT;
-    record->js_created = js_owned;
-    record->node_compatible = false;
-    record->host_binding_runtime_id.store(arena_runtime_id, std::memory_order_release);
-    record->host_binding_generation.store(record->opaque.generation, std::memory_order_release);
-    record->host_object_key = 0;
     record->active = true;
     active_record_count += 1;
     record->awaiting_gc_release = false;
@@ -1162,46 +1194,12 @@ V8TypedObjectRecord *V8TypedObjectArena::allocate_in_valid_context(
     }
   }
 
-#if GODOTTSX_NATIVE_CALL_SPEED
-  if (free_list.empty() &&
-      pending_native_destroy_head.load(std::memory_order_acquire) != nullptr) {
-    (void)drain_native_destroy_queue_at_safepoint();
-  }
-#endif
-  if (free_list.empty() && !allocate_page()) {
+  V8TypedObjectRecord *record = pop_and_init_record_base(
+      class_id, object_handle, object, owns_handle, js_owned,
+      engine_attached_constructor_reservation);
+  if (record == nullptr) {
     return fail(V8TypedObjectAllocationFailure::CALLER_RETAINS_OWNERSHIP);
   }
-  V8TypedObjectRecord *record = free_list.back();
-  free_list.pop_back();
-  if (record->opaque.generation == 1) record_allocation_count += 1;
-  else record_reuse_count += 1;
-  record->opaque.arena = this;
-  record->opaque.registry = registry;
-  record->opaque.runtime_id = arena_runtime_id;
-  record->opaque.class_id = class_id;
-  record->opaque.object_handle = object_handle;
-  record->opaque.native_ptr = object;
-  record->opaque.engine_object_ptr = object == nullptr
-      ? nullptr
-      : reinterpret_cast<GodotTSXEngineObjectV1>(object->_owner);
-  record->opaque.owns_handle = owns_handle && object_handle != 0;
-  record->opaque.owns_native_object = js_owned;
-  record->ownership = object == nullptr
-      ? (engine_attached_constructor_reservation
-            ? V8TypedObjectOwnership::JS_OWNED_OBJECT
-            : V8TypedObjectOwnership::NAMESPACE_OBJECT)
-      : V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
-  record->js_created = js_owned;
-  record->node_compatible = object != nullptr &&
-      registry->is_typed_class_compatible(class_id, JSB_CLASS_NODE);
-  record->host_binding_runtime_id.store(
-      arena_runtime_id,
-      std::memory_order_release);
-  record->host_binding_generation.store(
-      record->opaque.generation,
-      std::memory_order_release);
-  record->host_object_key = reinterpret_cast<uintptr_t>(
-      record->opaque.engine_object_ptr);
   if (object != nullptr) {
     const ObjectID object_id(object->get_instance_id());
     RefCounted *const ref_counted = registry->is_typed_object_compatible(
@@ -6005,10 +6003,14 @@ const StringName *V8TypedObjectArena::borrow_cached_string_name_for_immediate_co
   if (!is_owner_thread() || disposed || isolate == nullptr || value.IsEmpty()) {
     return nullptr;
   }
-#if GODOTTSX_NATIVE_CALL_SPEED && !GODOTTSX_ENABLE_TEST_PROBES
+#if GODOTTSX_NATIVE_CALL_SPEED
   if (!string_name_cache_lru.empty()) {
     const StringNameCacheEntry &mru = string_name_cache_lru.back();
     if (mru.key == value) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+      ++string_name_cache_hit_count;
+      ++string_name_cache_borrow_hit_count;
+#endif
       return &mru.value;
     }
   }

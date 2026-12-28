@@ -154,9 +154,7 @@ inline void v8_sync_live_isolate_count(uint64_t count) noexcept {
   g_v8_live_isolate_count.store(count, std::memory_order_release);
 }
 _FORCE_INLINE_ bool v8_isolate_matches_current_fast(v8::Isolate *v8_isolate) noexcept {
-#if !GODOTTSX_ENABLE_TEST_PROBES
   if (V8_LIKELY(g_v8_live_isolate_count.load(std::memory_order_acquire) == 1u)) return true;
-#endif
   return v8::Isolate::GetCurrent() == v8_isolate;
 }
 _FORCE_INLINE_ bool try_decode_v8_int32_fast(v8::Local<v8::Value> value, int32_t &out) noexcept {

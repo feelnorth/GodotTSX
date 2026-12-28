@@ -2457,6 +2457,100 @@ int main() {
   }
 }
 
+function verifyR6CleanupAndHotOrderContract() {
+  const arenaCpp = fs.readFileSync(
+    path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),
+    "utf8",
+  );
+  const arenaH = fs.readFileSync(
+    path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),
+    "utf8",
+  );
+  const rtInternalH = fs.readFileSync(
+    path.join(root, "native/godottsx_runtime/backends/v8/v8_runtime_internal.h"),
+    "utf8",
+  );
+  const orderPath = path.join(
+    root,
+    "native/godottsx_runtime/build/scons/windows_v8_speed_hot_order.txt",
+  );
+
+  // §4.1: allocate_in_valid_context must delegate common record init to pop_and_init_record_base on both paths
+  const allocStart = arenaCpp.indexOf("V8TypedObjectRecord *V8TypedObjectArena::allocate_in_valid_context(");
+  assert.ok(allocStart >= 0, "Missing allocate_in_valid_context definition");
+  const allocEnd = arenaCpp.indexOf("V8TypedObjectRecord *V8TypedObjectArena::allocate_borrowed_non_ref_engine_object(", allocStart);
+  assert.ok(allocEnd > allocStart);
+  const allocBody = arenaCpp.slice(allocStart, allocEnd);
+  assert.equal(
+    (allocBody.match(/\bpop_and_init_record_base\(/gu) || []).length,
+    2,
+    "allocate_in_valid_context must call pop_and_init_record_base on both reservation and general paths",
+  );
+  assert.doesNotMatch(
+    allocBody,
+    /record->opaque\.arena\s*=\s*this;/u,
+    "Common record field initialization must live in pop_and_init_record_base, not duplicated in allocate_in_valid_context",
+  );
+
+  // §4.2: all 3 legacy release vs test-probes divergences must be unified
+  const borrowStart = arenaCpp.indexOf("const StringName *V8TypedObjectArena::borrow_cached_string_name_for_immediate_copy(");
+  const borrowEnd = arenaCpp.indexOf("bool V8TypedObjectArena::string_name_from_v8_with_identity_hash(", borrowStart);
+  assert.ok(borrowStart >= 0 && borrowEnd > borrowStart);
+  const borrowBody = arenaCpp.slice(borrowStart, borrowEnd);
+  assert.doesNotMatch(borrowBody, /!GODOTTSX_ENABLE_TEST_PROBES/u, "StringName MRU must not diverge on !GODOTTSX_ENABLE_TEST_PROBES");
+  assert.match(borrowBody, /mru\.key == value/u);
+  assert.match(borrowBody, /\+\+string_name_cache_borrow_hit_count;/u);
+
+  const isoStart = rtInternalH.indexOf("v8_isolate_matches_current_fast(");
+  const isoEnd = rtInternalH.indexOf("try_decode_v8_int32_fast(", isoStart);
+  assert.ok(isoStart >= 0 && isoEnd > isoStart);
+  assert.doesNotMatch(
+    rtInternalH.slice(isoStart, isoEnd),
+    /!GODOTTSX_ENABLE_TEST_PROBES/u,
+    "v8_isolate_matches_current_fast must not diverge on !GODOTTSX_ENABLE_TEST_PROBES",
+  );
+
+  const turnStart = arenaH.indexOf("has_pending_fast_turn_safepoint_work(");
+  const exitEnd = arenaH.indexOf("refresh_js_owned_node_states_at_safepoint_fast(", turnStart);
+  assert.ok(turnStart >= 0 && exitEnd > turnStart);
+  const fastWorkBlock = arenaH.slice(turnStart, exitEnd);
+  assert.doesNotMatch(
+    fastWorkBlock,
+    /!GODOTTSX_ENABLE_TEST_PROBES/u,
+    "has_pending_fast_turn_safepoint_work / has_pending_fast_exit_gc_work must not diverge on !GODOTTSX_ENABLE_TEST_PROBES",
+  );
+  assert.doesNotMatch(
+    fastWorkBlock,
+    /pending_native_destroy_count\.load\([^)]*\)\s*>=\s*kRecordsPerPage/u,
+  );
+
+  // §2: hot-function linker order file sanity
+  assert.ok(fs.existsSync(orderPath), "Missing windows_v8_speed_hot_order.txt");
+  const syms = fs.readFileSync(orderPath, "utf8")
+    .split(/\r?\n/u)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith(";"));
+  assert.ok(syms.length >= 200, `Expected >=200 ordered hot symbols, got ${syms.length}`);
+  assert.equal(new Set(syms).size, syms.length, "Duplicate symbols in windows_v8_speed_hot_order.txt");
+  for (const requiredSubstr of [
+    "push_back@PackedByteArray@godot@@",
+    "push_back@Array@godot@@",
+    "allocate_in_valid_context@V8TypedObjectArena@godot@@",
+    "try_dispatch_fused_clean_delta_turn_fast@V8Runtime@godot@@",
+  ]) {
+    assert.ok(
+      syms.some((s) => s.includes(requiredSubstr)),
+      `Hot order file missing required symbol: ${requiredSubstr}`,
+    );
+  }
+  return {
+    passed: true,
+    popAndInitCalls: 2,
+    unifiedProbeDiffs: 3,
+    orderedHotSymbolCount: syms.length,
+  };
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const requireAll6 = args.includes("--require-all-6-variants");
@@ -2470,6 +2564,7 @@ async function main() {
   const cppHeapGuard = verifyCppHeapDirectEmbedderWriteGuard();
   const pooledStateInventory = verifyPooledStateReaderInventoryInSource();
   const section25Invariants = verifySection25InvariantProofsAndStress();
+  const r6CleanupAndLayout = verifyR6CleanupAndHotOrderContract();
 
   const nonShippingVariants = [
     { name: "compact-release", bindingProfile: "compact", testProbes: false },
@@ -2525,6 +2620,7 @@ async function main() {
     cppHeapGuard,
     pooledStateInventory,
     section25Invariants,
+    r6CleanupAndLayout,
     variantResults,
     journaledAddChildEquivalence,
     pooledStateLiveChecks,

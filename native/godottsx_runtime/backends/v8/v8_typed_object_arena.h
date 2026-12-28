@@ -1405,11 +1405,7 @@ public:
     if (js_owned_node_head != nullptr || js_owned_node_count != 0) return true;
 #endif
     return pending_gc_head.load(std::memory_order_acquire) != nullptr ||
-#if GODOTTSX_NATIVE_CALL_SPEED && !GODOTTSX_ENABLE_TEST_PROBES
-        pending_native_destroy_count.load(std::memory_order_acquire) >= kRecordsPerPage ||
-#else
         pending_native_destroy_head.load(std::memory_order_acquire) != nullptr ||
-#endif
         pending_ref_transition_head.load(std::memory_order_acquire) != nullptr ||
         rejected_ref_transition_count.load(std::memory_order_acquire) != 0 ||
         !owned_rids.empty() ||
@@ -1436,11 +1432,7 @@ public:
   _FORCE_INLINE_ bool has_pending_fast_exit_gc_work() const noexcept {
     if (disposed) return true;
     return pending_gc_head.load(std::memory_order_acquire) != nullptr ||
-#if GODOTTSX_NATIVE_CALL_SPEED && !GODOTTSX_ENABLE_TEST_PROBES
-        pending_native_destroy_count.load(std::memory_order_acquire) >= kRecordsPerPage ||
-#else
         pending_native_destroy_head.load(std::memory_order_acquire) != nullptr ||
-#endif
         pending_ref_transition_head.load(std::memory_order_acquire) != nullptr ||
         rejected_ref_transition_count.load(std::memory_order_acquire) != 0 ||
         !owned_rids.empty() ||
@@ -1858,6 +1850,10 @@ private:
       V8CallbackSlotRole expected_role,
       uint32_t captured_epoch) const;
   static constexpr size_t kRecordsPerPage = 256;
+  _FORCE_INLINE_ V8TypedObjectRecord *pop_and_init_record_base(
+      uint32_t class_id, uint64_t object_handle, Object *object,
+      bool owns_handle, bool js_owned,
+      bool engine_attached_constructor_reservation);
   V8TypedObjectRecord *allocate_in_valid_context(
       uint32_t class_id, uint64_t object_handle, bool owns_handle,
       Object *native_ptr, bool js_owned, bool identity_already_checked,
