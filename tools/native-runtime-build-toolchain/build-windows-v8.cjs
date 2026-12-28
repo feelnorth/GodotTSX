@@ -13,12 +13,51 @@ const {
 } = require("./native-runtime-artifact-freshness.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
+const HOT_ORDER_FILE_PATH = path.join(
+  root,
+  "native",
+  "godottsx_runtime",
+  "build",
+  "scons",
+  "windows_v8_speed_hot_order.txt",
+);
+
+function parseRecordedHotOrderCompilerVersion(orderFileContent) {
+  for (const rawLine of String(orderFileContent || "").split(/\r?\n/u)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (!line.startsWith(";")) break;
+    const match = /^;\s*Generated-By-MSVC-Compiler-Version:\s*([0-9]+(?:\.[0-9]+){2,3})\s*$/iu.exec(line);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+function parseCurrentCompilerVersionFromOutput(output) {
+  const match = /^godottsx_current_msvc_version:([0-9]+(?:\.[0-9]+){2,3})\s*$/mu.exec(
+    String(output || ""),
+  );
+  return match ? match[1] : null;
+}
 
 function findStaleHotOrderWarningLines(output) {
   return String(output || "")
     .split(/\r?\n/u)
     .map(line => line.trim())
-    .filter(line => /\bLNK4037\b/iu.test(line));
+    .filter(line => /\bLNK4037\s*:/iu.test(line));
+}
+
+function extractStaleHotOrderSymbols(warningLines) {
+  const symbols = [];
+  const seen = new Set();
+  for (const line of warningLines) {
+    const match = /\bLNK4037\b\s*:\s*[^?_A-Za-z0-9]*([?_A-Za-z0-9@$]+)/iu.exec(String(line || ""));
+    if (match && match[1] && !seen.has(match[1])) {
+      seen.add(match[1]);
+      symbols.push(match[1]);
+    }
+  }
+  return symbols;
 }
 
 function assertNoStaleHotOrderWarnings({
@@ -28,14 +67,57 @@ function assertNoStaleHotOrderWarnings({
   testProbes = false,
   output = "",
   artifactPath = null,
+  recordedCompilerVersion = undefined,
+  currentCompilerVersion = undefined,
+  onWarning = null,
 }) {
   if (bindingProfile !== "speed" || target !== "template_release") {
-    return;
+    return { status: "skipped", warningCount: 0, missingSymbols: [] };
   }
   const warningLines = findStaleHotOrderWarningLines(output);
   if (warningLines.length === 0) {
-    return;
+    return { status: "clean", warningCount: 0, missingSymbols: [] };
   }
+  const recorded = recordedCompilerVersion !== undefined
+    ? recordedCompilerVersion
+    : (fs.existsSync(HOT_ORDER_FILE_PATH)
+      ? parseRecordedHotOrderCompilerVersion(fs.readFileSync(HOT_ORDER_FILE_PATH, "utf8"))
+      : null);
+  const current = currentCompilerVersion !== undefined
+    ? currentCompilerVersion
+    : parseCurrentCompilerVersionFromOutput(output);
+  const missingSymbols = extractStaleHotOrderSymbols(warningLines);
+  const variantLabel = shipping
+    ? "speed-shipping"
+    : testProbes
+      ? "speed-test-probes"
+      : "speed-release";
+
+  if (recorded && current && current !== recorded) {
+    const symbolList = missingSymbols.length > 0
+      ? missingSymbols.slice(0, 50).map(sym => `  - ${sym}`).join("\n")
+      : warningLines.slice(0, 10).map(line => `  ${line}`).join("\n");
+    const extraCount = missingSymbols.length > 50 ? `\n  ... (+${missingSymbols.length - 50} more)` : "";
+    const warningMessage =
+      `WARNING: Windows V8 ${variantLabel} link emitted ${warningLines.length} LNK4037 stale hot-order warning(s), ` +
+      `but current MSVC cl.exe (${current}) differs from windows_v8_speed_hot_order.txt recorded compiler version (${recorded}). ` +
+      `Continuing build with degraded hot-function ordering; regenerate native/godottsx_runtime/build/scons/windows_v8_speed_hot_order.txt ` +
+      `with MSVC ${current} to restore full layout pinning.\nMissing symbol(s):\n${symbolList}${extraCount}`;
+    if (typeof onWarning === "function") {
+      onWarning(warningMessage);
+    } else {
+      console.warn(warningMessage);
+    }
+    return {
+      status: "warned-compiler-mismatch",
+      warningCount: warningLines.length,
+      missingSymbols,
+      recordedCompilerVersion: recorded,
+      currentCompilerVersion: current,
+      warningMessage,
+    };
+  }
+
   if (artifactPath) {
     if (fs.existsSync(artifactPath)) {
       fs.unlinkSync(artifactPath);
@@ -45,17 +127,17 @@ function assertNoStaleHotOrderWarnings({
       fs.unlinkSync(provenancePath);
     }
   }
-  const variantLabel = shipping
-    ? "speed-shipping"
-    : testProbes
-      ? "speed-test-probes"
-      : "speed-release";
   const shippingHint = shipping
     ? " and verify shipping stealth renames in native/godottsx_runtime/SConstruct match include/godottsx/shipping_stealth_preinclude.h"
     : "";
+  const versionDetail = recorded && current
+    ? ` (MSVC cl.exe ${current} matches recorded ${recorded})`
+    : recorded
+      ? ` (recorded MSVC ${recorded}, current cl.exe version unavailable; failing closed)`
+      : " (recorded MSVC compiler version missing from hot-order header; failing closed)";
   const preview = warningLines.slice(0, 10).join("\n  ");
   throw new Error(
-    `Windows V8 ${variantLabel} link emitted ${warningLines.length} LNK4037 stale hot-order warning(s). ` +
+    `Windows V8 ${variantLabel} link emitted ${warningLines.length} LNK4037 stale hot-order warning(s)${versionDetail}. ` +
     `Refresh native/godottsx_runtime/build/scons/windows_v8_speed_hot_order.txt${shippingHint}:\n  ${preview}`
   );
 }
@@ -214,8 +296,12 @@ function normalizePath(value) {
 }
 
 module.exports = {
+  HOT_ORDER_FILE_PATH,
   assertNoStaleHotOrderWarnings,
+  extractStaleHotOrderSymbols,
   findStaleHotOrderWarningLines,
+  parseCurrentCompilerVersionFromOutput,
+  parseRecordedHotOrderCompilerVersion,
 };
 
 if (require.main === module) {

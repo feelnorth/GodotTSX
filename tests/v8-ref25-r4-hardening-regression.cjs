@@ -2582,7 +2582,7 @@ function verifyR6CleanupAndHotOrderContract() {
     }
   }
 
-  // Verify build-windows-v8.cjs fails on LNK4037 for all 3 speed variants (release, test-probes, shipping)
+  // Verify build-windows-v8.cjs compiler-version-aware LNK4037 handling for all 3 speed variants
   const buildWinV8Text = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
   const lnkCallIdx = buildWinV8Text.indexOf("assertNoStaleHotOrderWarnings({");
   const provCallIdx = buildWinV8Text.indexOf("writeNativeRuntimeArtifactProvenance({");
@@ -2592,8 +2592,31 @@ function verifyR6CleanupAndHotOrderContract() {
   );
   const {
     assertNoStaleHotOrderWarnings,
+    extractStaleHotOrderSymbols,
     findStaleHotOrderWarningLines,
+    parseCurrentCompilerVersionFromOutput,
+    parseRecordedHotOrderCompilerVersion,
   } = require(path.join(root, "tools/native-runtime-build-toolchain/build-windows-v8.cjs"));
+  const recordedCompilerVersion = parseRecordedHotOrderCompilerVersion(fs.readFileSync(orderPath, "utf8"));
+  assert.ok(
+    recordedCompilerVersion && /^\d+\.\d+\.\d+(?:\.\d+)?$/u.test(recordedCompilerVersion),
+    `windows_v8_speed_hot_order.txt must record Generated-By-MSVC-Compiler-Version header, got ${recordedCompilerVersion}`,
+  );
+  assert.match(
+    sconstructText,
+    /parse_hot_order_msvc_compiler_version/u,
+    "SConstruct must parse Generated-By-MSVC-Compiler-Version from windows_v8_speed_hot_order.txt",
+  );
+  assert.match(
+    sconstructText,
+    /godottsx_current_msvc_version:/u,
+    "SConstruct must print godottsx_current_msvc_version:<ver> for build-windows-v8.cjs",
+  );
+  assert.match(
+    sconstructText,
+    /if compiler_version_mismatch:[\s\S]*replace_flags\(env,\s*"LINKFLAGS",\s*\["\/WX",\s*"\/wx"\],\s*\["\/WX:NO"\]\)/u,
+    "SConstruct must relax /WX to /WX:NO only on MSVC compiler version mismatch",
+  );
   assert.equal(findStaleHotOrderWarningLines("clean link output\n").length, 0);
   assert.equal(
     findStaleHotOrderWarningLines("LINK : warning LNK4037: 'foo' does not exist; ignored\n").length,
@@ -2603,7 +2626,23 @@ function verifyR6CleanupAndHotOrderContract() {
     findStaleHotOrderWarningLines("LINK : 警告 LNK4037: “foo”不存在；已忽略\n").length,
     1,
   );
+  assert.deepEqual(
+    extractStaleHotOrderSymbols([
+      "LINK : warning LNK4037: '?stale_a@godot@@YAXXZ' does not exist; ignored",
+      "LINK : 警告 LNK4037: “?stale_b@godot@@YAXXZ”不存在；已忽略",
+    ]),
+    ["?stale_a@godot@@YAXXZ", "?stale_b@godot@@YAXXZ"],
+  );
+  assert.equal(
+    parseCurrentCompilerVersionFromOutput(`foo\ngodottsx_current_msvc_version:${recordedCompilerVersion}\nbar\n`),
+    recordedCompilerVersion,
+  );
+  assert.equal(
+    parseCurrentCompilerVersionFromOutput("godottsx_current_msvc_version:unknown\n"),
+    null,
+  );
   const os = require("node:os");
+  const differentCompilerVersion = recordedCompilerVersion === "19.44.35207" ? "19.51.36252" : "19.44.35207";
   for (const variant of [
     { label: "speed-release", shipping: false, testProbes: false },
     { label: "speed-test-probes", shipping: false, testProbes: true },
@@ -2614,12 +2653,28 @@ function verifyR6CleanupAndHotOrderContract() {
       target: "template_release",
       shipping: variant.shipping,
       testProbes: variant.testProbes,
-      output: "Creating library godottsx_runtime.lib and object godottsx_runtime.exp\n",
+      output: `godottsx_current_msvc_version:${recordedCompilerVersion}\nCreating library godottsx_runtime.lib and object godottsx_runtime.exp\n`,
     });
-    const tmpDll = path.join(os.tmpdir(), `r6-lnk4037-test-${process.pid}-${variant.label}.dll`);
-    const tmpProv = `${tmpDll}.provenance.json`;
-    fs.writeFileSync(tmpDll, "dummy");
-    fs.writeFileSync(tmpProv, "{}");
+    const cleanMismatchWarnings = [];
+    const cleanMismatchRes = assertNoStaleHotOrderWarnings({
+      bindingProfile: "speed",
+      target: "template_release",
+      shipping: variant.shipping,
+      testProbes: variant.testProbes,
+      output:
+        `godottsx_current_msvc_version:${differentCompilerVersion}\n` +
+        "warning: Windows V8 speed hot-order file was generated with MSVC cl.exe 19.51.36252; relaxing linker /WX to /WX:NO so compiler-version order-file warnings do not abort link.\n" +
+        "Creating library godottsx_runtime.lib and object godottsx_runtime.exp\n",
+      onWarning: (msg) => cleanMismatchWarnings.push(msg),
+    });
+    assert.equal(cleanMismatchRes.status, "clean");
+    assert.equal(cleanMismatchWarnings.length, 0);
+
+    // Case 1 (same MSVC compiler version): LNK4037 must fail closed and delete degraded DLL + provenance
+    const tmpDllSame = path.join(os.tmpdir(), `r7-lnk4037-same-${process.pid}-${variant.label}.dll`);
+    const tmpProvSame = `${tmpDllSame}.provenance.json`;
+    fs.writeFileSync(tmpDllSame, "dummy");
+    fs.writeFileSync(tmpProvSame, "{}");
     try {
       assert.throws(
         () => assertNoStaleHotOrderWarnings({
@@ -2627,21 +2682,60 @@ function verifyR6CleanupAndHotOrderContract() {
           target: "template_release",
           shipping: variant.shipping,
           testProbes: variant.testProbes,
-          output: "godottsx_runtime.dll : warning LNK4037: '?stale@godot@@YAXXZ' does not exist; ignored\n",
-          artifactPath: tmpDll,
+          output:
+            `godottsx_current_msvc_version:${recordedCompilerVersion}\n` +
+            "godottsx_runtime.dll : warning LNK4037: '?stale@godot@@YAXXZ' does not exist; ignored\n",
+          artifactPath: tmpDllSame,
         }),
         (err) => {
           assert.match(err.message, /LNK4037/u);
           assert.match(err.message, new RegExp(variant.label, "u"));
+          assert.match(err.message, new RegExp(recordedCompilerVersion.replace(/\./gu, "\\."), "u"));
           if (variant.shipping) assert.match(err.message, /shipping_stealth_preinclude\.h/u);
           return true;
         },
       );
-      assert.equal(fs.existsSync(tmpDll), false, `Degraded DLL must be removed on LNK4037 (${variant.label})`);
-      assert.equal(fs.existsSync(tmpProv), false, `Stale provenance must be removed on LNK4037 (${variant.label})`);
+      assert.equal(fs.existsSync(tmpDllSame), false, `Degraded DLL must be removed on matching-compiler LNK4037 (${variant.label})`);
+      assert.equal(fs.existsSync(tmpProvSame), false, `Stale provenance must be removed on matching-compiler LNK4037 (${variant.label})`);
     } finally {
-      if (fs.existsSync(tmpDll)) fs.unlinkSync(tmpDll);
-      if (fs.existsSync(tmpProv)) fs.unlinkSync(tmpProv);
+      if (fs.existsSync(tmpDllSame)) fs.unlinkSync(tmpDllSame);
+      if (fs.existsSync(tmpProvSame)) fs.unlinkSync(tmpProvSame);
+    }
+
+    // Case 2 (different MSVC compiler version): LNK4037 must warn with missing symbols & regeneration hint, keep DLL/provenance, and continue
+    const tmpDllDiff = path.join(os.tmpdir(), `r7-lnk4037-diff-${process.pid}-${variant.label}.dll`);
+    const tmpProvDiff = `${tmpDllDiff}.provenance.json`;
+    fs.writeFileSync(tmpDllDiff, "dummy");
+    fs.writeFileSync(tmpProvDiff, "{}");
+    try {
+      const capturedWarnings = [];
+      const warnRes = assertNoStaleHotOrderWarnings({
+        bindingProfile: "speed",
+        target: "template_release",
+        shipping: variant.shipping,
+        testProbes: variant.testProbes,
+        output:
+          `godottsx_current_msvc_version:${differentCompilerVersion}\n` +
+          "windows_v8_speed_hot_order.txt : warning LNK4037: '?inline_a@godot@@YAXXZ' does not exist; ignored\n" +
+          "windows_v8_speed_hot_order.txt : 警告 LNK4037: “?inline_b@godot@@YAXXZ”不存在；已忽略\n",
+        artifactPath: tmpDllDiff,
+        onWarning: (msg) => capturedWarnings.push(msg),
+      });
+      assert.equal(warnRes.status, "warned-compiler-mismatch");
+      assert.equal(warnRes.warningCount, 2);
+      assert.deepEqual(warnRes.missingSymbols, ["?inline_a@godot@@YAXXZ", "?inline_b@godot@@YAXXZ"]);
+      assert.equal(capturedWarnings.length, 1);
+      assert.match(capturedWarnings[0], /LNK4037/u);
+      assert.match(capturedWarnings[0], /\?inline_a@godot@@YAXXZ/u);
+      assert.match(capturedWarnings[0], /\?inline_b@godot@@YAXXZ/u);
+      assert.match(capturedWarnings[0], /regenerate.*windows_v8_speed_hot_order\.txt/iu);
+      assert.match(capturedWarnings[0], new RegExp(recordedCompilerVersion.replace(/\./gu, "\\."), "u"));
+      assert.match(capturedWarnings[0], new RegExp(differentCompilerVersion.replace(/\./gu, "\\."), "u"));
+      assert.equal(fs.existsSync(tmpDllDiff), true, `DLL must be kept on mismatched-compiler LNK4037 (${variant.label})`);
+      assert.equal(fs.existsSync(tmpProvDiff), true, `Provenance must be kept on mismatched-compiler LNK4037 (${variant.label})`);
+    } finally {
+      if (fs.existsSync(tmpDllDiff)) fs.unlinkSync(tmpDllDiff);
+      if (fs.existsSync(tmpProvDiff)) fs.unlinkSync(tmpProvDiff);
     }
   }
   assertNoStaleHotOrderWarnings({
@@ -2655,8 +2749,10 @@ function verifyR6CleanupAndHotOrderContract() {
     popAndInitCalls: 2,
     unifiedProbeDiffs: 3,
     orderedHotSymbolCount: syms.length,
+    recordedHotOrderMsvcVersion: recordedCompilerVersion,
     shippingRenameCount: sconstructRenames.length,
     staleHotOrderLnk4037GuardVerified: true,
+    staleHotOrderCompilerMismatchWarningVerified: true,
   };
 }
 

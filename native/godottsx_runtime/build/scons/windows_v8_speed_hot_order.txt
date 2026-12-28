@@ -1,4 +1,5 @@
 ; Windows V8 speed hot-function linker order file (/ORDER:@...)
+; Generated-By-MSVC-Compiler-Version: 19.51.36252
 ; Generated from xperf CPU profiles across ref25-default, ref25-recommended, and perframe (w360).
 ; Intersected across speed-release, speed-test-probes, and speed-shipping (.text$mn COMDATs only).
 ; Tiers: 1=Composite/Lifecycle/Dispatch, 2=Containers+libgodot-cpp, 3=PerFrame/Signals/FastBindings, 4=OtherHot
