@@ -1015,18 +1015,6 @@ public:
 #if GODOTTSX_NATIVE_CALL_SPEED
   bool bind_borrowed_non_ref_wrapper_after_allocation(
       V8TypedObjectRecord *record, v8::Local<v8::Object> wrapper);
-  _FORCE_INLINE_ bool owns_record_with_proof_fast(
-      const V8TypedObjectRecord *record,
-      V8TypedCallbackAddressProof *address_proof) const {
-    if (V8_LIKELY(address_proof != nullptr && address_proof->has(0) &&
-                  record != nullptr)) {
-#if GODOTTSX_ENABLE_TEST_PROBES
-      callback_address_reuse_count += 1;
-#endif
-      return true;
-    }
-    return owns_record(record, address_proof);
-  }
   _FORCE_INLINE_ bool encode_admitted_record_locator_fast(
       const V8TypedObjectRecord *record, void *&out,
       const V8TypedCallbackAddressProof *address_proof = nullptr) const {
@@ -1042,43 +1030,6 @@ public:
       }
     }
     return encode_record_locator(record, out, address_proof);
-  }
-  _FORCE_INLINE_ bool bind_admitted_wrapper_fast(
-      V8TypedObjectRecord *record,
-      v8::Local<v8::Object> wrapper,
-      V8TypedCallbackAddressProof *address_proof) {
-    if (V8_UNLIKELY(!is_owner_thread() ||
-                    !owns_record_with_proof_fast(record, address_proof) ||
-                    !record->active || !record->js_object.IsEmpty() ||
-                    wrapper.IsEmpty())) {
-      return false;
-    }
-    record->js_object.Reset(isolate, wrapper);
-    record->awaiting_gc_release = false;
-    wrapper_bind_count += 1;
-    return true;
-  }
-  _FORCE_INLINE_ bool keep_wrapper_strong_after_bind(
-      const V8TypedObjectRecord *record) const noexcept {
-    if (V8_UNLIKELY(record == nullptr || !record->active)) {
-      return false;
-    }
-    if (strong_non_ref_wrapper_policy &&
-        record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
-        !record->direct_ref_retained) {
-      return true;
-    }
-    if (record->ownership == V8TypedObjectOwnership::ENGINE_OWNED_OBJECT) {
-      return true;
-    }
-    if (record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
-        record->node_compatible && record->node_attached) {
-      return true;
-    }
-    return record->ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT &&
-        (record->ref_external_reference ||
-         (record->ref_transition_published.load(
-              std::memory_order_acquire) >> 1) != record->ref_transition_consumed_count);
   }
 #endif
   bool keep_wrapper_strong(const V8TypedObjectRecord *record
@@ -1305,8 +1256,11 @@ public:
       V8CallbackSlotRole expected_role,
       uint32_t captured_epoch) const;
   // Metadata admission only; never establishes an Object address/liveness proof.
-  _FORCE_INLINE_ bool registered_method_callback_epoch_valid(uint32_t captured_epoch) const {
+  bool registered_method_callback_epoch_valid(uint32_t captured_epoch) const {
+    return callback_context_valid(captured_epoch) && captured_epoch == arena_runtime_id;
+  }
 #if GODOTTSX_NATIVE_CALL_SPEED
+  _FORCE_INLINE_ bool registered_method_callback_epoch_valid_fast(uint32_t captured_epoch) const {
     const bool owner = is_owner_thread();
 #if GODOTTSX_ENABLE_TEST_PROBES
     if (owner) callback_context_validation_count += 1;
@@ -1314,10 +1268,8 @@ public:
     return owner && !disposed && registry != nullptr && !runtime_epoch_exhausted &&
         captured_epoch != 0 && captured_epoch <= kV8TypedReceiverTokenMaxValue &&
         captured_epoch == arena_runtime_id;
-#else
-    return callback_context_valid(captured_epoch) && captured_epoch == arena_runtime_id;
-#endif
   }
+#endif
 #if GODOTTSX_NATIVE_CALL_SPEED
   bool encode_callback_slot_data(V8StableCallbackSlot *candidate, uint64_t &out) const;
   void *resolve_indexed_callback_slot(

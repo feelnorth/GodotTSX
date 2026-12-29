@@ -18357,12 +18357,11 @@ bool bind_v8_typed_object_receiver(
     return false;
   }
 
-  if (arena == nullptr ||
+  if (arena == nullptr || !arena->owns_record(record
 #if GODOTTSX_NATIVE_CALL_SPEED
-      !arena->owns_record_with_proof_fast(record, &address_proof) ||
-#else
-      !arena->owns_record(record) ||
+          , &address_proof
 #endif
+          ) ||
       record->opaque.arena != arena ||
       record->opaque.registry != arena->binding_registry() ||
       record->opaque.class_id == 0 ||
@@ -18376,32 +18375,15 @@ bool bind_v8_typed_object_receiver(
 #if GODOTTSX_NATIVE_CALL_SPEED
   const bool token_written = write_v8_typed_object_token_with_arena(
       isolate, arena, receiver, record, &address_proof, fast_two_slots);
-  bool wrapper_watched = false;
-  if (V8_LIKELY(token_written &&
-                arena->bind_admitted_wrapper_fast(record, receiver, &address_proof))) {
-#if GODOTTSX_V8_PUBLIC_TARGET
-    if (V8_LIKELY(record->node_state_journal_queued && record->node_state_journal_pinned)) {
-      wrapper_watched = true;
-    } else
-#endif
-    {
-      if (!arena->keep_wrapper_strong_after_bind(record)) {
-        if (!record->node_compatible ||
-            !arena->retain_new_js_owned_node_for_js_turn(record, &address_proof)) {
-          record->js_object.SetWeak(
-              opaque,
-              v8_typed_object_weak_callback,
-              v8::WeakCallbackType::kParameter);
-        }
-      }
-      wrapper_watched = true;
-    }
-  }
 #else
   const bool token_written = write_v8_typed_object_token(isolate, receiver, record);
-  const bool wrapper_watched = token_written &&
-      watch_v8_typed_object(isolate, opaque, receiver);
 #endif
+  const bool wrapper_watched = token_written &&
+      watch_v8_typed_object(isolate, opaque, receiver
+#if GODOTTSX_NATIVE_CALL_SPEED
+          , &address_proof
+#endif
+          );
   if (!token_written || !wrapper_watched || record->js_object.IsEmpty()) {
     clear_v8_typed_object_token(isolate, receiver);
     release_record();
@@ -18543,7 +18525,7 @@ inline V8TypedConstructorData *decode_v8_generated_constructor_callback_data_val
           value, raw_payload, raw_epoch))) {
     uint32_t captured_epoch = 0;
     if (!decode_v8_typed_receiver_uint32(raw_epoch, captured_epoch) ||
-        !arena->registered_method_callback_epoch_valid(captured_epoch)) return nullptr;
+        !arena->registered_method_callback_epoch_valid_fast(captured_epoch)) return nullptr;
     return static_cast<V8TypedConstructorData *>(raw_payload);
   }
 #endif

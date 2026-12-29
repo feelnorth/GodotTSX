@@ -3408,7 +3408,7 @@ bool V8TypedObjectArena::mark_js_owned_node_state_dirty_after_validated_call(
     V8TypedObjectRecord *known_record,
     V8TypedCallbackAddressProof *address_proof,
     uint32_t proof_index) {
-  if (!js_turn_journal_active_fast() || known_record == nullptr ||
+  if (!js_turn_journal_active() || known_record == nullptr ||
       token.arena != this || token.candidate != known_record ||
       token.runtime_epoch == 0 || token.generation == 0 ||
       !(address_proof != nullptr
@@ -8245,10 +8245,7 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
         false);
   }
   const bool lifetime_released = !native_free_confirmed ||
-      (V8_LIKELY(identity_revoked &&
-                 !record->engine_object_host_binding_active.load(std::memory_order_acquire))
-           ? true
-           : detach_engine_object_host_binding(record, &identity_revoked));
+      detach_engine_object_host_binding(record, &identity_revoked);
   if (!lifetime_released) return false;
   clear_signal_connection_cache_for_record(record);
   if (record->opaque.owns_handle && record->opaque.object_handle != 0 &&
@@ -8569,9 +8566,7 @@ void V8TypedObjectArena::tombstone_host_binding_before_release(
 #else
   clear_published_receiver_token(record);
 #endif
-  if (V8_UNLIKELY(record != nullptr && record->js_owned_node_listed)) {
-    unlink_js_owned_node_record(record);
-  }
+  unlink_js_owned_node_record(record);
   const bool was_active = record->active;
   record->native_destroyed.store(true, std::memory_order_seq_cst);
   record->active = false;
