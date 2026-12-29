@@ -19645,16 +19645,100 @@ _NO_INLINE_ ResultT execute_v8_zero_arg_scalar_with_lease_cold(
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED
 
+void invalidate_v8_required_object_fast_plan_mru(
+    V8ArenaFastValueCache *fv,
+    const V8ArenaFastValueCache::RequiredObjectFastPlanEntry *slot) noexcept {
+  if (fv->mru_required_object_plan_0 == slot) {
+    fv->mru_required_object_plan_0 = fv->mru_required_object_plan_1;
+    fv->mru_required_object_plan_1 = nullptr;
+  } else if (fv->mru_required_object_plan_1 == slot) {
+    fv->mru_required_object_plan_1 = nullptr;
+  }
+}
+
+bool required_object_fast_plan_entries_equal(
+    const V8ArenaFastValueCache::RequiredObjectFastPlanEntry &a,
+    const V8ArenaFastValueCache::RequiredObjectFastPlanEntry &b) noexcept {
+  if (a.raw_ptrcall != b.raw_ptrcall ||
+      a.declaring_class_id != b.declaring_class_id ||
+      a.arg0_class_id != b.arg0_class_id ||
+      a.arg_count != b.arg_count) {
+    return false;
+  }
+  for (uint8_t idx = 1u; idx < a.arg_count && idx < 4u; ++idx) {
+    if (std::memcmp(a.default_bytes[idx], b.default_bytes[idx],
+                    sizeof(a.default_bytes[idx])) != 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+void mark_v8_required_object_fast_plan_conflicted_if_present(
+    V8ArenaFastValueCache *fv,
+    GodotTSXTypedDirectObjectMethodThunk thunk) noexcept {
+  if (fv == nullptr || thunk == nullptr) return;
+  constexpr size_t kMask = V8ArenaFastValueCache::kRequiredObjectFastPlanSlots - 1u;
+  const uintptr_t key = reinterpret_cast<uintptr_t>(thunk);
+  size_t slot_idx = ((key >> 4) ^ (key >> 13)) & kMask;
+  for (size_t probe = 0; probe < V8ArenaFastValueCache::kRequiredObjectFastPlanSlots; ++probe) {
+    auto &slot = fv->required_object_fast_plans[slot_idx];
+    if (slot.thunk == nullptr) return;
+    if (slot.thunk == thunk) {
+      slot.raw_ptrcall = nullptr;
+      invalidate_v8_required_object_fast_plan_mru(fv, &slot);
+      return;
+    }
+    slot_idx = (slot_idx + 1u) & kMask;
+  }
+}
+
+void register_v8_required_object_fast_plan_entry(
+    V8ArenaFastValueCache *fv,
+    const V8ArenaFastValueCache::RequiredObjectFastPlanEntry &entry) noexcept {
+  if (fv == nullptr || entry.thunk == nullptr || entry.raw_ptrcall == nullptr) {
+    return;
+  }
+  constexpr size_t kMask = V8ArenaFastValueCache::kRequiredObjectFastPlanSlots - 1u;
+  const uintptr_t key = reinterpret_cast<uintptr_t>(entry.thunk);
+  size_t slot_idx = ((key >> 4) ^ (key >> 13)) & kMask;
+  for (size_t probe = 0; probe < V8ArenaFastValueCache::kRequiredObjectFastPlanSlots; ++probe) {
+    auto &slot = fv->required_object_fast_plans[slot_idx];
+    if (slot.thunk == nullptr) {
+      slot = entry;
+      return;
+    }
+    if (slot.thunk == entry.thunk) {
+      if (slot.raw_ptrcall == nullptr) {
+        invalidate_v8_required_object_fast_plan_mru(fv, &slot);
+        return;
+      }
+      if (!required_object_fast_plan_entries_equal(slot, entry)) {
+        slot.raw_ptrcall = nullptr;
+        invalidate_v8_required_object_fast_plan_mru(fv, &slot);
+      }
+      return;
+    }
+    slot_idx = (slot_idx + 1u) & kMask;
+  }
+}
+
 void register_v8_required_object_fast_plan(
     V8TypedObjectArena *arena,
     const V8DirectTypedMethodData *data) noexcept {
   if (arena == nullptr || data == nullptr ||
       data->direct_required_object_thunk == nullptr ||
-      data->native_plan == nullptr ||
+      godottsx_engine_typed_host() != godottsx_public_typed_api()) {
+    return;
+  }
+  V8ArenaFastValueCache *fv = get_or_create_v8_arena_fast_value_cache(arena);
+  if (fv == nullptr) return;
+  if (data->native_plan == nullptr ||
       data->native_plan->engine_method == nullptr ||
       data->native_plan->spec == nullptr ||
-      data->native_plan->spec->signature == nullptr ||
-      godottsx_engine_typed_host() != godottsx_public_typed_api()) {
+      data->native_plan->spec->signature == nullptr) {
+    mark_v8_required_object_fast_plan_conflicted_if_present(
+        fv, data->direct_required_object_thunk);
     return;
   }
   const GodotTSXNativeMethodSpec &spec = *data->native_plan->spec;
@@ -19666,13 +19750,17 @@ void register_v8_required_object_fast_plan(
       sig.arguments[0].kind != GODOTTSX_ENGINE_TYPED_VALUE_OBJECT ||
       sig.arguments[0].class_id == 0u ||
       (spec.engine_descriptor != nullptr && spec.engine_descriptor->is_static != 0)) {
+    mark_v8_required_object_fast_plan_conflicted_if_present(
+        fv, data->direct_required_object_thunk);
     return;
   }
   const void *raw_ptrcall = godottsx_public_typed::extract_ptrcall_binding(
       data->native_plan->engine_method);
-  if (raw_ptrcall == nullptr) return;
-  V8ArenaFastValueCache *fv = get_or_create_v8_arena_fast_value_cache(arena);
-  if (fv == nullptr) return;
+  if (raw_ptrcall == nullptr) {
+    mark_v8_required_object_fast_plan_conflicted_if_present(
+        fv, data->direct_required_object_thunk);
+    return;
+  }
   V8ArenaFastValueCache::RequiredObjectFastPlanEntry entry{};
   entry.thunk = data->direct_required_object_thunk;
   entry.raw_ptrcall = raw_ptrcall;
@@ -19684,27 +19772,21 @@ void register_v8_required_object_fast_plan(
     if (kind != GODOTTSX_ENGINE_TYPED_VALUE_BOOL &&
         kind != GODOTTSX_ENGINE_TYPED_VALUE_INT &&
         kind != GODOTTSX_ENGINE_TYPED_VALUE_FLOAT) {
+      mark_v8_required_object_fast_plan_conflicted_if_present(
+          fv, data->direct_required_object_thunk);
       return;
     }
     const uint32_t default_idx = idx - spec.required_argument_count;
     if (spec.defaults == nullptr || default_idx >= spec.default_count ||
         spec.defaults[default_idx].argument_index != idx ||
         spec.defaults[default_idx].initialize_storage == nullptr) {
+      mark_v8_required_object_fast_plan_conflicted_if_present(
+          fv, data->direct_required_object_thunk);
       return;
     }
     spec.defaults[default_idx].initialize_storage(entry.default_bytes[idx]);
   }
-  constexpr size_t kMask = V8ArenaFastValueCache::kRequiredObjectFastPlanSlots - 1u;
-  const uintptr_t key = reinterpret_cast<uintptr_t>(entry.thunk);
-  size_t slot_idx = ((key >> 4) ^ (key >> 13)) & kMask;
-  for (size_t probe = 0; probe < V8ArenaFastValueCache::kRequiredObjectFastPlanSlots; ++probe) {
-    auto &slot = fv->required_object_fast_plans[slot_idx];
-    if (slot.thunk == nullptr || slot.thunk == entry.thunk) {
-      slot = entry;
-      return;
-    }
-    slot_idx = (slot_idx + 1u) & kMask;
-  }
+  register_v8_required_object_fast_plan_entry(fv, entry);
 }
 
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
@@ -21187,6 +21269,93 @@ _NO_INLINE_ void record_v8_vararg_method_name_zq(
   }
 }
 
+_FORCE_INLINE_ V8ArenaFastValueCache::FixedVarargStringNameCacheEntry *
+lookup_v8_fixed_vararg_sn_binding_zq(
+    V8ArenaFastValueCache *fv,
+    const void *direct_thunk,
+    uint32_t declaring_class_id,
+    bool returns_int) noexcept {
+  if (V8_UNLIKELY(fv == nullptr || fv->fixed_vararg_sn_count == 0)) {
+    return nullptr;
+  }
+  V8ArenaFastValueCache::FixedVarargStringNameCacheEntry *matched_entry = nullptr;
+  auto &e0 = fv->fixed_vararg_sn_cache[0];
+  if (V8_LIKELY(e0.direct_thunk == direct_thunk &&
+                e0.declaring_class_id == declaring_class_id &&
+                e0.returns_int == returns_int)) {
+    matched_entry = &e0;
+  } else {
+    for (uint8_t i = 1; i < fv->fixed_vararg_sn_count; ++i) {
+      auto &e = fv->fixed_vararg_sn_cache[i];
+      if (e.direct_thunk == direct_thunk &&
+          e.declaring_class_id == declaring_class_id &&
+          e.returns_int == returns_int) {
+        matched_entry = &e;
+        break;
+      }
+    }
+  }
+  if (V8_UNLIKELY(matched_entry == nullptr || matched_entry->raw_method_bind == nullptr)) {
+    return nullptr;
+  }
+  return matched_entry;
+}
+
+_NO_INLINE_ void mark_v8_fixed_vararg_sn_binding_conflicted_if_present_zq(
+    V8ArenaFastValueCache *fv,
+    const void *direct_thunk) noexcept {
+  if (fv == nullptr || direct_thunk == nullptr) return;
+  for (uint8_t i = 0; i < fv->fixed_vararg_sn_count; ++i) {
+    auto &e = fv->fixed_vararg_sn_cache[i];
+    if (e.direct_thunk == direct_thunk) {
+      e.raw_method_bind = nullptr;
+      e.last_compat_class_id = 0u;
+    }
+  }
+}
+
+_NO_INLINE_ void register_v8_fixed_vararg_sn_binding_entry_zq(
+    V8ArenaFastValueCache *fv,
+    const void *direct_thunk,
+    uint32_t declaring_class_id,
+    bool returns_int,
+    const void *raw_mb) noexcept {
+  if (fv == nullptr || direct_thunk == nullptr || declaring_class_id == 0 ||
+      raw_mb == nullptr) {
+    return;
+  }
+  V8ArenaFastValueCache::FixedVarargStringNameCacheEntry *exact_slot = nullptr;
+  bool other_same_thunk_conflict = false;
+  for (uint8_t i = 0; i < fv->fixed_vararg_sn_count; ++i) {
+    auto &e = fv->fixed_vararg_sn_cache[i];
+    if (e.direct_thunk != direct_thunk) continue;
+    if (e.declaring_class_id == declaring_class_id && e.returns_int == returns_int) {
+      exact_slot = &e;
+    } else {
+      e.raw_method_bind = nullptr;
+      e.last_compat_class_id = 0u;
+      other_same_thunk_conflict = true;
+    }
+  }
+  if (exact_slot != nullptr) {
+    if (other_same_thunk_conflict || exact_slot->raw_method_bind == nullptr ||
+        exact_slot->raw_method_bind != raw_mb) {
+      exact_slot->raw_method_bind = nullptr;
+      exact_slot->last_compat_class_id = 0u;
+    }
+    return;
+  }
+  if (fv->fixed_vararg_sn_count >= V8ArenaFastValueCache::kFixedVarargSnCacheSlots) {
+    return;
+  }
+  fv->fixed_vararg_sn_cache[fv->fixed_vararg_sn_count++] = {
+      direct_thunk,
+      other_same_thunk_conflict ? nullptr : raw_mb,
+      declaring_class_id,
+      0u,
+      returns_int};
+}
+
 _NO_INLINE_ void cache_v8_fixed_vararg_sn_binding_zq(
     const v8::FunctionCallbackInfo<v8::Value> &args,
     uint32_t declaring_class_id,
@@ -21202,14 +21371,13 @@ _NO_INLINE_ void cache_v8_fixed_vararg_sn_binding_zq(
   V8ArenaFastValueCache *const fv = get_or_create_v8_arena_fast_value_cache(arena);
   if (fv == nullptr) return;
   for (uint8_t i = 0; i < fv->fixed_vararg_sn_count; ++i) {
-    if (fv->fixed_vararg_sn_cache[i].direct_thunk == direct_thunk &&
-        fv->fixed_vararg_sn_cache[i].declaring_class_id == declaring_class_id &&
-        fv->fixed_vararg_sn_cache[i].returns_int == returns_int) {
+    const auto &e = fv->fixed_vararg_sn_cache[i];
+    if (e.direct_thunk == direct_thunk &&
+        e.declaring_class_id == declaring_class_id &&
+        e.returns_int == returns_int &&
+        e.raw_method_bind == nullptr) {
       return;
     }
-  }
-  if (fv->fixed_vararg_sn_count >= V8ArenaFastValueCache::kFixedVarargSnCacheSlots) {
-    return;
   }
 #if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
   void *raw_dispatch = nullptr;
@@ -21235,19 +21403,28 @@ _NO_INLINE_ void cache_v8_fixed_vararg_sn_binding_zq(
       break;
     }
   }
-  if (godot_name == nullptr) return;
+  if (godot_name == nullptr) {
+    mark_v8_fixed_vararg_sn_binding_conflicted_if_present_zq(fv, direct_thunk);
+    return;
+  }
   const V8TypedConstructorData *ctor =
       arena->find_constructor_data(declaring_class_id);
-  if (ctor == nullptr || ctor->class_name.empty()) return;
+  if (ctor == nullptr || ctor->class_name.empty()) {
+    mark_v8_fixed_vararg_sn_binding_conflicted_if_present_zq(fv, direct_thunk);
+    return;
+  }
   const void *raw_mb = godottsx_public_typed::find_resolved_vararg_method_binding(
       ctor->class_name.c_str(),
       godot_name,
       returns_int
           ? GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_INT
           : GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_VOID);
-  if (raw_mb == nullptr) return;
-  fv->fixed_vararg_sn_cache[fv->fixed_vararg_sn_count++] = {
-      direct_thunk, raw_mb, declaring_class_id, 0u, returns_int};
+  if (raw_mb == nullptr) {
+    mark_v8_fixed_vararg_sn_binding_conflicted_if_present_zq(fv, direct_thunk);
+    return;
+  }
+  register_v8_fixed_vararg_sn_binding_entry_zq(
+      fv, direct_thunk, declaring_class_id, returns_int, raw_mb);
 #else
   (void)args;
 #endif
@@ -21366,25 +21543,10 @@ _NO_INLINE_ bool try_dispatch_v8_fixed_vararg_string_name_fast_zq(
   V8TypedObjectArena *const arena = V8TypedObjectArena::from_isolate(isolate);
   if (V8_UNLIKELY(arena == nullptr)) return false;
   V8ArenaFastValueCache *const fv = get_or_create_v8_arena_fast_value_cache_inline(arena);
-  if (V8_UNLIKELY(fv == nullptr || fv->fixed_vararg_sn_count == 0)) return false;
-  V8ArenaFastValueCache::FixedVarargStringNameCacheEntry *matched_entry = nullptr;
-  auto &e0 = fv->fixed_vararg_sn_cache[0];
-  if (V8_LIKELY(e0.direct_thunk == direct_thunk &&
-                e0.declaring_class_id == declaring_class_id &&
-                e0.returns_int == returns_int)) {
-    matched_entry = &e0;
-  } else {
-    for (uint8_t i = 1; i < fv->fixed_vararg_sn_count; ++i) {
-      auto &e = fv->fixed_vararg_sn_cache[i];
-      if (e.direct_thunk == direct_thunk &&
-          e.declaring_class_id == declaring_class_id &&
-          e.returns_int == returns_int) {
-        matched_entry = &e;
-        break;
-      }
-    }
-  }
-  if (V8_UNLIKELY(matched_entry == nullptr || matched_entry->raw_method_bind == nullptr)) {
+  V8ArenaFastValueCache::FixedVarargStringNameCacheEntry *const matched_entry =
+      lookup_v8_fixed_vararg_sn_binding_zq(
+          fv, direct_thunk, declaring_class_id, returns_int);
+  if (V8_UNLIKELY(matched_entry == nullptr)) {
     return false;
   }
   const void *const raw_mb = matched_entry->raw_method_bind;
@@ -24031,6 +24193,421 @@ static Dictionary run_v8_string_input_self_test(
   return report;
 }
 
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+namespace v8_tb_detail {
+std::atomic<uint64_t> g_probe_req_obj_conflict_slow_calls{0};
+std::atomic<uint64_t> g_probe_fixed_vararg_conflict_slow_calls{0};
+
+bool probe_required_object_conflict_thunk(
+    const GodotTSXValidatedObjectCall &call) {
+  g_probe_req_obj_conflict_slow_calls.fetch_add(1, std::memory_order_relaxed);
+  static GDExtensionMethodBindPtr add_child_mb =
+      gdextension_interface::classdb_get_method_bind(
+          StringName("Node")._native_ptr(),
+          StringName("add_child")._native_ptr(),
+          3863233950);
+  if (add_child_mb == nullptr || call.receiver.engine_object_ptr == nullptr ||
+      !call.arguments[0].resolved ||
+      call.arguments[0].engine_object_ptr == nullptr) {
+    return false;
+  }
+  const void *arg_ptr = call.arguments[0].engine_object_ptr;
+  uint8_t force_readable = 0;
+  int64_t internal_mode = 0;
+  const void *ptrcall_args[3] = {&arg_ptr, &force_readable, &internal_mode};
+  gdextension_interface::object_method_bind_ptrcall(
+      add_child_mb,
+      call.receiver.engine_object_ptr,
+      reinterpret_cast<const GDExtensionConstTypePtr *>(ptrcall_args),
+      nullptr);
+  return true;
+}
+
+bool probe_required_object_default_conflict_thunk(
+    const GodotTSXValidatedObjectCall &call) {
+  (void)call;
+  return false;
+}
+
+bool probe_fixed_vararg_sn_conflict_thunk(
+    const GodotTSXValidatedScalarCall &validated,
+    const void **arguments,
+    void *out_result) {
+  g_probe_fixed_vararg_conflict_slow_calls.fetch_add(1, std::memory_order_relaxed);
+  static GDExtensionMethodBindPtr emit_signal_mb =
+      gdextension_interface::classdb_get_method_bind(
+          StringName("Object")._native_ptr(),
+          StringName("emit_signal")._native_ptr(),
+          4047867050);
+  if (emit_signal_mb == nullptr || validated.receiver.engine_object_ptr == nullptr ||
+      arguments == nullptr || arguments[0] == nullptr || out_result == nullptr) {
+    return false;
+  }
+  const Variant arg0_variant(*reinterpret_cast<const StringName *>(arguments[0]));
+  const GDExtensionConstVariantPtr var_args[1] = {arg0_variant._native_ptr()};
+  Variant ret_variant;
+  GDExtensionCallError call_error{};
+  gdextension_interface::object_method_bind_call(
+      emit_signal_mb,
+      validated.receiver.engine_object_ptr,
+      var_args,
+      1,
+      ret_variant._native_ptr(),
+      &call_error);
+  if (call_error.error != GDEXTENSION_CALL_OK) return false;
+  *static_cast<int64_t *>(out_result) = int64_t(ret_variant);
+  return true;
+}
+
+void probe_fixed_vararg_sn_conflict_js_entry(
+    const v8::FunctionCallbackInfo<v8::Value> &args) {
+  dispatch_v8_generated_fixed_vararg_string_name_int_method(
+      args, JSB_CLASS_OBJECT, &probe_fixed_vararg_sn_conflict_thunk);
+}
+
+class ProbeSignalCounterCallable final : public CallableCustom {
+ public:
+  explicit ProbeSignalCounterCallable(int *counter) : counter_(counter) {}
+  uint32_t hash() const override {
+    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(this) >> 4);
+  }
+  String get_as_text() const override { return String("ProbeSignalCounterCallable"); }
+  ObjectID get_object() const override { return ObjectID(); }
+  static bool compare_equal_func(const CallableCustom *a, const CallableCustom *b) {
+    return a == b;
+  }
+  static bool compare_less_func(const CallableCustom *a, const CallableCustom *b) {
+    return a < b;
+  }
+  CompareEqualFunc get_compare_equal_func() const override { return &compare_equal_func; }
+  CompareLessFunc get_compare_less_func() const override { return &compare_less_func; }
+  bool is_valid() const override { return counter_ != nullptr; }
+  void call(const Variant **, int, Variant &r_return_value, GDExtensionCallError &r_call_error) const override {
+    if (counter_ != nullptr) *counter_ += 1;
+    r_return_value = Variant();
+    r_call_error.error = GDEXTENSION_CALL_OK;
+  }
+
+ private:
+  int *counter_ = nullptr;
+};
+
+Dictionary run_v8_thunk_cache_conflict_self_test(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    GodotTSXTypedBindingRegistry *registry,
+    V8TypedObjectArena *arena) {
+  Dictionary report;
+  report["available"] = true;
+  if (isolate == nullptr || context.IsEmpty() || registry == nullptr || arena == nullptr) {
+    report["ok"] = false;
+    return report;
+  }
+  V8ArenaFastValueCache *const fv = get_or_create_v8_arena_fast_value_cache(arena);
+  if (fv == nullptr) {
+    report["ok"] = false;
+    return report;
+  }
+
+  // --- Fixture 1: Required-Object Fast Plan Cache ---
+  bool req_initial_hit = false;
+  bool req_idempotent_kept = false;
+  bool req_pre_conflict_fast_path = false;
+  bool req_conflict_returns_nullptr = false;
+  bool req_conflict_sticky = false;
+  bool req_slow_path_correct = false;
+  bool req_default_spec_conflict_nullptr = false;
+  {
+    const auto saved_plans = fv->required_object_fast_plans;
+    const auto *saved_mru0 = fv->mru_required_object_plan_0;
+    const auto *saved_mru1 = fv->mru_required_object_plan_1;
+    fv->required_object_fast_plans = {};
+    fv->mru_required_object_plan_0 = nullptr;
+    fv->mru_required_object_plan_1 = nullptr;
+
+    GDExtensionMethodBindPtr raw_add_child =
+        gdextension_interface::classdb_get_method_bind(
+            StringName("Node")._native_ptr(),
+            StringName("add_child")._native_ptr(),
+            3863233950);
+    GDExtensionMethodBindPtr raw_remove_child =
+        gdextension_interface::classdb_get_method_bind(
+            StringName("Node")._native_ptr(),
+            StringName("remove_child")._native_ptr(),
+            1078189570);
+    if (raw_add_child != nullptr && raw_remove_child != nullptr &&
+        raw_add_child != raw_remove_child) {
+      V8ArenaFastValueCache::RequiredObjectFastPlanEntry add_entry{};
+      add_entry.thunk = &probe_required_object_conflict_thunk;
+      add_entry.raw_ptrcall = raw_add_child;
+      add_entry.declaring_class_id = JSB_CLASS_NODE;
+      add_entry.arg0_class_id = JSB_CLASS_NODE;
+      add_entry.arg_count = 3u;
+      std::memset(add_entry.default_bytes, 0, sizeof(add_entry.default_bytes));
+
+      V8ArenaFastValueCache::RequiredObjectFastPlanEntry remove_entry{};
+      remove_entry.thunk = &probe_required_object_conflict_thunk;
+      remove_entry.raw_ptrcall = raw_remove_child;
+      remove_entry.declaring_class_id = JSB_CLASS_NODE;
+      remove_entry.arg0_class_id = JSB_CLASS_NODE;
+      remove_entry.arg_count = 1u;
+
+      register_v8_required_object_fast_plan_entry(fv, add_entry);
+      const auto *hit1 = lookup_v8_required_object_fast_plan(
+          fv, &probe_required_object_conflict_thunk, JSB_CLASS_NODE);
+      req_initial_hit = (hit1 != nullptr && hit1->raw_ptrcall == raw_add_child &&
+                         fv->mru_required_object_plan_0 == hit1);
+
+      register_v8_required_object_fast_plan_entry(fv, add_entry);
+      const auto *hit2 = lookup_v8_required_object_fast_plan(
+          fv, &probe_required_object_conflict_thunk, JSB_CLASS_NODE);
+      req_idempotent_kept = (hit2 != nullptr && hit2->raw_ptrcall == raw_add_child);
+
+      Node *parent_node = memnew(Node);
+      Node *child1_node = memnew(Node);
+      Node *child2_node = memnew(Node);
+      v8::Local<v8::Value> parent_val = materialize_v8_typed_object(
+          isolate, context, registry, JSB_CLASS_NODE, 0, false, parent_node, false);
+      v8::Local<v8::Value> child1_val = materialize_v8_typed_object(
+          isolate, context, registry, JSB_CLASS_NODE, 0, false, child1_node, false);
+      v8::Local<v8::Value> child2_val = materialize_v8_typed_object(
+          isolate, context, registry, JSB_CLASS_NODE, 0, false, child2_node, false);
+      if (parent_val->IsObject() && child1_val->IsObject() && child2_val->IsObject()) {
+        v8::Local<v8::Object> parent_obj = parent_val.As<v8::Object>();
+        arena->begin_js_turn();
+        const uint64_t fast_before =
+            godottsx_engine_typed_host_client_snapshot().call_success_count;
+        const uint64_t slow_before =
+            g_probe_req_obj_conflict_slow_calls.load(std::memory_order_relaxed);
+        dispatch_v8_generated_required_object_method(
+            parent_obj, child1_val, JSB_CLASS_NODE,
+            &probe_required_object_conflict_thunk,
+            V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION,
+            isolate);
+        const uint64_t fast_after_pre =
+            godottsx_engine_typed_host_client_snapshot().call_success_count;
+        const uint64_t slow_after_pre =
+            g_probe_req_obj_conflict_slow_calls.load(std::memory_order_relaxed);
+        req_pre_conflict_fast_path =
+            (fast_after_pre == fast_before + 1u) &&
+            (slow_after_pre == slow_before) &&
+            (parent_node->get_child_count() == 1) &&
+            (child1_node->get_parent() == parent_node);
+
+        // Register a DIFFERENT ptrcall on the SAME thunk -> must mark conflicted!
+        register_v8_required_object_fast_plan_entry(fv, remove_entry);
+        const auto *after_conflict = lookup_v8_required_object_fast_plan(
+            fv, &probe_required_object_conflict_thunk, JSB_CLASS_NODE);
+        req_conflict_returns_nullptr =
+            (after_conflict == nullptr && fv->mru_required_object_plan_0 == nullptr &&
+             fv->mru_required_object_plan_1 == nullptr);
+
+        // Re-registering original entry must NOT clear the conflict tombstone.
+        register_v8_required_object_fast_plan_entry(fv, add_entry);
+        req_conflict_sticky =
+            (lookup_v8_required_object_fast_plan(
+                 fv, &probe_required_object_conflict_thunk, JSB_CLASS_NODE) == nullptr);
+
+        // Dispatch on the conflicted thunk -> must skip fast path, run slow thunk, and add child2.
+        dispatch_v8_generated_required_object_method(
+            parent_obj, child2_val, JSB_CLASS_NODE,
+            &probe_required_object_conflict_thunk,
+            V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION,
+            isolate);
+        const uint64_t fast_after_post =
+            godottsx_engine_typed_host_client_snapshot().call_success_count;
+        const uint64_t slow_after_post =
+            g_probe_req_obj_conflict_slow_calls.load(std::memory_order_relaxed);
+        req_slow_path_correct =
+            (fast_after_post == fast_after_pre) &&
+            (slow_after_post == slow_after_pre + 1u) &&
+            (parent_node->get_child_count() == 2) &&
+            (child2_node->get_parent() == parent_node);
+        arena->end_js_turn();
+      }
+      if (child2_node->get_parent() == parent_node) parent_node->remove_child(child2_node);
+      if (child1_node->get_parent() == parent_node) parent_node->remove_child(child1_node);
+      memdelete(child2_node);
+      memdelete(child1_node);
+      memdelete(parent_node);
+      (void)arena->drain_gc_queue_at_safepoint();
+
+      // Verify differing default arg bytes on same thunk + same raw_ptrcall also conflicts.
+      V8ArenaFastValueCache::RequiredObjectFastPlanEntry def_a = add_entry;
+      def_a.thunk = &probe_required_object_default_conflict_thunk;
+      def_a.default_bytes[1][0] = 0u;
+      V8ArenaFastValueCache::RequiredObjectFastPlanEntry def_b = def_a;
+      def_b.default_bytes[1][0] = 1u;
+      register_v8_required_object_fast_plan_entry(fv, def_a);
+      const bool def_hit_before =
+          lookup_v8_required_object_fast_plan(
+              fv, &probe_required_object_default_conflict_thunk, JSB_CLASS_NODE) != nullptr;
+      register_v8_required_object_fast_plan_entry(fv, def_b);
+      req_default_spec_conflict_nullptr =
+          def_hit_before &&
+          lookup_v8_required_object_fast_plan(
+              fv, &probe_required_object_default_conflict_thunk, JSB_CLASS_NODE) == nullptr;
+    }
+
+    fv->required_object_fast_plans = saved_plans;
+    fv->mru_required_object_plan_0 = saved_mru0;
+    fv->mru_required_object_plan_1 = saved_mru1;
+  }
+
+  // --- Fixture 2: Fixed-Vararg StringName Cache ---
+  bool vararg_initial_hit = false;
+  bool vararg_idempotent_kept = false;
+  bool vararg_pre_conflict_fast_path = false;
+  bool vararg_conflict_returns_nullptr = false;
+  bool vararg_conflict_sticky = false;
+  bool vararg_slow_path_correct = false;
+  {
+    const auto saved_cache = fv->fixed_vararg_sn_cache;
+    const uint8_t saved_count = fv->fixed_vararg_sn_count;
+    fv->fixed_vararg_sn_cache = {};
+    fv->fixed_vararg_sn_count = 0;
+
+    GDExtensionMethodBindPtr raw_emit_signal =
+        gdextension_interface::classdb_get_method_bind(
+            StringName("Object")._native_ptr(),
+            StringName("emit_signal")._native_ptr(),
+            4047867050);
+    GDExtensionMethodBindPtr raw_call_deferred =
+        gdextension_interface::classdb_get_method_bind(
+            StringName("Object")._native_ptr(),
+            StringName("call_deferred")._native_ptr(),
+            3400424181);
+    const void *const thunk_key =
+        reinterpret_cast<const void *>(&probe_fixed_vararg_sn_conflict_thunk);
+    if (raw_emit_signal != nullptr && raw_call_deferred != nullptr &&
+        raw_emit_signal != raw_call_deferred) {
+      register_v8_fixed_vararg_sn_binding_entry_zq(
+          fv, thunk_key, JSB_CLASS_OBJECT, true, raw_emit_signal);
+      const auto *hit1 = lookup_v8_fixed_vararg_sn_binding_zq(
+          fv, thunk_key, JSB_CLASS_OBJECT, true);
+      vararg_initial_hit = (hit1 != nullptr && hit1->raw_method_bind == raw_emit_signal);
+
+      register_v8_fixed_vararg_sn_binding_entry_zq(
+          fv, thunk_key, JSB_CLASS_OBJECT, true, raw_emit_signal);
+      const auto *hit2 = lookup_v8_fixed_vararg_sn_binding_zq(
+          fv, thunk_key, JSB_CLASS_OBJECT, true);
+      vararg_idempotent_kept = (hit2 != nullptr && hit2->raw_method_bind == raw_emit_signal);
+
+      Node *emitter_node = memnew(Node);
+      int signal_hits = 0;
+      Callable counter_callable(memnew(ProbeSignalCounterCallable(&signal_hits)));
+      const Error connect_err = emitter_node->connect(StringName("tree_exited"), counter_callable);
+      v8::Local<v8::Value> emitter_val = materialize_v8_typed_object(
+          isolate, context, registry, JSB_CLASS_NODE, 0, false, emitter_node, false);
+      v8::Local<v8::Function> invoke_fn;
+      v8::Local<v8::String> sig_name = v8::String::NewFromUtf8(
+          isolate, "tree_exited", v8::NewStringType::kInternalized).ToLocalChecked();
+      StringName warmed_sn;
+      const bool sn_warmed = arena->string_name_from_v8(sig_name, warmed_sn);
+      const uint8_t saved_arg_count = fv->fixed_vararg_sn_arg_count;
+      const uint8_t saved_arg_mru = fv->fixed_vararg_sn_arg_mru;
+      uint8_t seeded_arg_slot = V8ArenaFastValueCache::kFixedVarargSnArgSlots;
+      if (sn_warmed && saved_arg_count < V8ArenaFastValueCache::kFixedVarargSnArgSlots) {
+        seeded_arg_slot = saved_arg_count;
+        fv->fixed_vararg_sn_args[seeded_arg_slot].v8_key.Reset(isolate, sig_name);
+        fv->fixed_vararg_sn_args[seeded_arg_slot].sn_variant = Variant(warmed_sn);
+        fv->fixed_vararg_sn_arg_count = static_cast<uint8_t>(saved_arg_count + 1u);
+        fv->fixed_vararg_sn_arg_mru = seeded_arg_slot;
+      }
+      if (connect_err == OK && sn_warmed && emitter_val->IsObject() &&
+          seeded_arg_slot < V8ArenaFastValueCache::kFixedVarargSnArgSlots &&
+          v8::Function::New(context, &probe_fixed_vararg_sn_conflict_js_entry)
+              .ToLocal(&invoke_fn)) {
+        v8::Local<v8::Value> argv[1] = {sig_name};
+        const uint64_t slow_before =
+            g_probe_fixed_vararg_conflict_slow_calls.load(std::memory_order_relaxed);
+        v8::Local<v8::Value> pre_ret;
+        const bool pre_called =
+            invoke_fn->Call(context, emitter_val, 1, argv).ToLocal(&pre_ret);
+        const uint64_t slow_after_pre =
+            g_probe_fixed_vararg_conflict_slow_calls.load(std::memory_order_relaxed);
+        vararg_pre_conflict_fast_path =
+            pre_called && pre_ret->IsInt32() && pre_ret.As<v8::Int32>()->Value() == int32_t(OK) &&
+            signal_hits == 1 && slow_after_pre == slow_before;
+
+        // Register a DIFFERENT method bind on the SAME thunk -> must mark conflicted!
+        register_v8_fixed_vararg_sn_binding_entry_zq(
+            fv, thunk_key, JSB_CLASS_OBJECT, true, raw_call_deferred);
+        vararg_conflict_returns_nullptr =
+            (lookup_v8_fixed_vararg_sn_binding_zq(
+                 fv, thunk_key, JSB_CLASS_OBJECT, true) == nullptr);
+
+        // Re-registering original bind must NOT clear the conflict tombstone.
+        register_v8_fixed_vararg_sn_binding_entry_zq(
+            fv, thunk_key, JSB_CLASS_OBJECT, true, raw_emit_signal);
+        vararg_conflict_sticky =
+            (lookup_v8_fixed_vararg_sn_binding_zq(
+                 fv, thunk_key, JSB_CLASS_OBJECT, true) == nullptr);
+
+        // Invoke on the conflicted thunk -> must skip fast path, run slow thunk, emit signal, return OK.
+        v8::Local<v8::Value> post_ret;
+        const bool post_called =
+            invoke_fn->Call(context, emitter_val, 1, argv).ToLocal(&post_ret);
+        const uint64_t slow_after_post =
+            g_probe_fixed_vararg_conflict_slow_calls.load(std::memory_order_relaxed);
+        vararg_slow_path_correct =
+            post_called && post_ret->IsInt32() && post_ret.As<v8::Int32>()->Value() == int32_t(OK) &&
+            signal_hits == 2 && slow_after_post == slow_after_pre + 1u &&
+            lookup_v8_fixed_vararg_sn_binding_zq(
+                fv, thunk_key, JSB_CLASS_OBJECT, true) == nullptr;
+      }
+      if (seeded_arg_slot < V8ArenaFastValueCache::kFixedVarargSnArgSlots) {
+        fv->fixed_vararg_sn_args[seeded_arg_slot].v8_key.Reset();
+        fv->fixed_vararg_sn_args[seeded_arg_slot].sn_variant = Variant();
+        fv->fixed_vararg_sn_arg_count = saved_arg_count;
+        fv->fixed_vararg_sn_arg_mru = saved_arg_mru;
+      }
+      if (emitter_node->is_connected(StringName("tree_exited"), counter_callable)) {
+        emitter_node->disconnect(StringName("tree_exited"), counter_callable);
+      }
+      memdelete(emitter_node);
+      (void)arena->drain_gc_queue_at_safepoint();
+    }
+
+    fv->fixed_vararg_sn_cache = saved_cache;
+    fv->fixed_vararg_sn_count = saved_count;
+    arena->clear_string_name_cache_for_test();
+  }
+
+  Dictionary req_report;
+  const bool req_ok = req_initial_hit && req_idempotent_kept &&
+      req_pre_conflict_fast_path && req_conflict_returns_nullptr &&
+      req_conflict_sticky && req_slow_path_correct &&
+      req_default_spec_conflict_nullptr;
+  req_report["ok"] = req_ok;
+  req_report["initialLookupHit"] = req_initial_hit;
+  req_report["idempotentReregisterKept"] = req_idempotent_kept;
+  req_report["preConflictFastPathHit"] = req_pre_conflict_fast_path;
+  req_report["differentPtrcallConflictReturnsNullptr"] = req_conflict_returns_nullptr;
+  req_report["conflictStickyAfterReregister"] = req_conflict_sticky;
+  req_report["slowPathDispatchedWithCorrectResult"] = req_slow_path_correct;
+  req_report["differentDefaultSpecConflictReturnsNullptr"] = req_default_spec_conflict_nullptr;
+
+  Dictionary vararg_report;
+  const bool vararg_ok = vararg_initial_hit && vararg_idempotent_kept &&
+      vararg_pre_conflict_fast_path && vararg_conflict_returns_nullptr &&
+      vararg_conflict_sticky && vararg_slow_path_correct;
+  vararg_report["ok"] = vararg_ok;
+  vararg_report["initialLookupHit"] = vararg_initial_hit;
+  vararg_report["idempotentReregisterKept"] = vararg_idempotent_kept;
+  vararg_report["preConflictFastPathHit"] = vararg_pre_conflict_fast_path;
+  vararg_report["differentPtrcallConflictReturnsNullptr"] = vararg_conflict_returns_nullptr;
+  vararg_report["conflictStickyAfterReregister"] = vararg_conflict_sticky;
+  vararg_report["slowPathDispatchedWithCorrectResult"] = vararg_slow_path_correct;
+
+  report["requiredObjectFastPlanCache"] = req_report;
+  report["fixedVarargSnCache"] = vararg_report;
+  report["ok"] = req_ok && vararg_ok;
+  return report;
+}
+} // namespace v8_tb_detail
+#endif
+
 Dictionary run_v8_typed_object_arena_probe(
     void *target_isolate,
     void *target_context,
@@ -24063,6 +24640,7 @@ Dictionary run_v8_typed_object_arena_probe(
   Dictionary validation_phase_self_test;
   Dictionary trusted_call_boundary_self_test;
   Dictionary string_input_self_test;
+  Dictionary thunk_cache_conflict_self_test;
   V8TypedObjectRecord *other_record = nullptr;
   bool target_identity_same = false;
   bool target_lookup_same = false;
@@ -25552,6 +26130,21 @@ Dictionary run_v8_typed_object_arena_probe(
     ref_notice_boundary_evidence["queryCount"] = probe.query_count;
   }
 
+  {
+    v8::Isolate::Scope isolate_scope(target_v8);
+    v8::HandleScope handle_scope(target_v8);
+    const v8::Local<v8::Context> context =
+        static_cast<v8::Global<v8::Context> *>(target_context)->Get(target_v8);
+    v8::Context::Scope context_scope(context);
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+    thunk_cache_conflict_self_test = v8_tb_detail::run_v8_thunk_cache_conflict_self_test(
+        target_v8, context, target_registry, target_arena);
+#else
+    thunk_cache_conflict_self_test["available"] = false;
+    thunk_cache_conflict_self_test["ok"] = true;
+#endif
+  }
+
   const Dictionary after = target_arena->snapshot();
   const bool object_host_backend_active =
       String(after.get("lifetimeBackend", "")) ==
@@ -25565,6 +26158,7 @@ Dictionary run_v8_typed_object_arena_probe(
       bool(Variant(validation_phase_self_test.get("ok", false))) &&
       bool(Variant(trusted_call_boundary_self_test.get("ok", false))) &&
       bool(Variant(string_input_self_test.get("ok", false))) &&
+      bool(Variant(thunk_cache_conflict_self_test.get("ok", false))) &&
       target_wrapper_strong && cross_session_identity_isolated &&
       one_target_wrapper_created && host_live_once_per_session &&
       native_free_queued_for_both &&
@@ -25622,6 +26216,7 @@ Dictionary run_v8_typed_object_arena_probe(
   report["validationPhaseSelfTest"] = validation_phase_self_test;
   report["trustedCallBoundarySelfTest"] = trusted_call_boundary_self_test;
   report["stringInputSelfTest"] = string_input_self_test;
+  report["thunkCacheConflictSelfTest"] = thunk_cache_conflict_self_test;
 #if GODOTTSX_NATIVE_CALL_SPEED
   report["methodEntryViewSizeBytes"] = int64_t(sizeof(V8NativeMethodEntryView));
 #else

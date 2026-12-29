@@ -204,6 +204,28 @@ try {
     assert.equal(value.stringInputSelfTest.directInputs, bindingProfile === "speed" ? 72 : 0);
     assert.equal(value.stringInputSelfTest.legacyInputs, bindingProfile === "speed" ? 60 : 132);
     assert.equal(value.stringInputSelfTest.timingCollected, false);
+    assert.ok(value.thunkCacheConflictSelfTest, `${phase}.thunkCacheConflictSelfTest missing`);
+    assert.equal(value.thunkCacheConflictSelfTest.available, bindingProfile === "speed");
+    assert.equal(value.thunkCacheConflictSelfTest.ok, true, `${phase}.thunkCacheConflictSelfTest.ok`);
+    if (bindingProfile === "speed") {
+      const req = value.thunkCacheConflictSelfTest.requiredObjectFastPlanCache;
+      assert.equal(req.ok, true, `${phase}.requiredObjectFastPlanCache.ok`);
+      assert.equal(req.initialLookupHit, true);
+      assert.equal(req.idempotentReregisterKept, true);
+      assert.equal(req.preConflictFastPathHit, true);
+      assert.equal(req.differentPtrcallConflictReturnsNullptr, true);
+      assert.equal(req.conflictStickyAfterReregister, true);
+      assert.equal(req.slowPathDispatchedWithCorrectResult, true);
+      assert.equal(req.differentDefaultSpecConflictReturnsNullptr, true);
+      const vararg = value.thunkCacheConflictSelfTest.fixedVarargSnCache;
+      assert.equal(vararg.ok, true, `${phase}.fixedVarargSnCache.ok`);
+      assert.equal(vararg.initialLookupHit, true);
+      assert.equal(vararg.idempotentReregisterKept, true);
+      assert.equal(vararg.preConflictFastPathHit, true);
+      assert.equal(vararg.differentPtrcallConflictReturnsNullptr, true);
+      assert.equal(vararg.conflictStickyAfterReregister, true);
+      assert.equal(vararg.slowPathDispatchedWithCorrectResult, true);
+    }
     assert.deepEqual(value.validationPhaseSelfTest.failures, []);
     // Original 40 speed checks plus seven indexed-Data checks; compact unchanged.
     assert.equal(value.validationPhaseSelfTest.checks, bindingProfile === "speed" ? 47 : 22);
