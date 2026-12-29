@@ -292,11 +292,22 @@ struct EngineObjectHostSession {
 #endif
 };
 
+#if GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_V8_PUBLIC_TARGET
+enum class CoreConstructKind : uint8_t {
+  INSPECT = 0,
+  CORE_NODE = 1,
+  CORE_PLAIN_OBJECT = 2,
+};
+#endif
+
 struct EngineObjectClassHandle {
   StringName class_name;
 #if GODOTTSX_NATIVE_CALL_SPEED
   using Constructor = GodotTSXEngineObjectV1 (*)(const StringName &);
   Constructor constructor = nullptr;
+#if GODOTTSX_V8_PUBLIC_TARGET
+  CoreConstructKind core_kind = CoreConstructKind::INSPECT;
+#endif
 #endif
 };
 
@@ -1405,11 +1416,7 @@ GodotTSXEngineObjectV1 construct_via_variant(const StringName &class_name) {
 
 #if GODOTTSX_NATIVE_CALL_SPEED
 #if GODOTTSX_V8_PUBLIC_TARGET
-GodotTSXEngineObjectV1 construct_native_core_node(const StringName &class_name) {
-  return original_classdb_construct_object(class_name._native_ptr());
-}
-
-GodotTSXEngineObjectV1 construct_native_core_plain_object(const StringName &class_name) {
+GodotTSXEngineObjectV1 construct_native_core_non_ref(const StringName &class_name) {
   return original_classdb_construct_object(class_name._native_ptr());
 }
 #endif
@@ -1477,16 +1484,20 @@ GodotTSXEngineClassV1 resolve_class(const char *class_name) {
   // Template raw construction calls the native factory of an instantiable
   // ClassDB entry. Core entries survive extension and script reloads, and
   // the Node and plain Object branches are disjoint from RefCounted in
-  // Godot's class hierarchy.
+  // Godot's class hierarchy. Record the classification in data rather than
+  // distinct identical-body function pointers because MSVC /OPT:ICF folds
+  // identical COMDATs to the same address.
   if (constructor == construct_native &&
       db->class_get_api_type(name) == ClassDBSingleton::API_CORE) {
     const StringName node_name("Node");
     if (name == node_name || db->is_parent_class(name, node_name)) {
-      created->constructor = construct_native_core_node;
+      created->constructor = construct_native_core_non_ref;
+      created->core_kind = CoreConstructKind::CORE_NODE;
     } else {
       const StringName ref_name("RefCounted");
       if (name != ref_name && !db->is_parent_class(name, ref_name)) {
-        created->constructor = construct_native_core_plain_object;
+        created->constructor = construct_native_core_non_ref;
+        created->core_kind = CoreConstructKind::CORE_PLAIN_OBJECT;
       }
     }
   }
@@ -1742,10 +1753,11 @@ uint32_t construct_attached_with_state(
 #if GODOTTSX_V8_PUBLIC_TARGET
   // The factory selection certifies type only. The journal must observe the
   // actual tree state, including changes made during postinitialization.
-  if (deferred_on_main_thread != nullptr && resolved->constructor == construct_native_core_node) {
+  if (deferred_on_main_thread != nullptr &&
+      resolved->core_kind == CoreConstructKind::CORE_NODE) {
     initial_state = InitialBindingState::CORE_NODE_WITH_DEFERRED_ANCESTRY;
   } else if (initial_state == InitialBindingState::INSPECT &&
-             resolved->constructor == construct_native_core_plain_object) {
+             resolved->core_kind == CoreConstructKind::CORE_PLAIN_OBJECT) {
     initial_state = InitialBindingState::CORE_PLAIN_OBJECT;
   }
 #endif
@@ -2595,13 +2607,21 @@ Dictionary godottsx_public_binding_ownership_probe() {
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
   {
     const auto *node_class = static_cast<const EngineObjectClassHandle *>(resolve_class("Node3D"));
+    const auto *obj_class = static_cast<const EngineObjectClassHandle *>(resolve_class("Object"));
     const auto *ref_class = static_cast<const EngineObjectClassHandle *>(resolve_class("RefCounted"));
     const bool raw_template = bind_public_constructor() == construct_native;
-    const bool node_recipe = node_class != nullptr && node_class->constructor == construct_native_core_node;
+    const bool node_recipe = node_class != nullptr &&
+        node_class->constructor == construct_native_core_non_ref &&
+        node_class->core_kind == CoreConstructKind::CORE_NODE;
+    const bool plain_obj_recipe = obj_class != nullptr &&
+        obj_class->constructor == construct_native_core_non_ref &&
+        obj_class->core_kind == CoreConstructKind::CORE_PLAIN_OBJECT;
     report["coreNodeConstructorSelected"] = node_recipe;
     check("coreNodeRecipeMatchesTemplate", node_class != nullptr && node_recipe == raw_template);
+    check("corePlainObjectRecipeMatchesTemplate", obj_class != nullptr && plain_obj_recipe == raw_template);
     check("refConstructorRetainsDynamicAdmission", ref_class != nullptr &&
-        ref_class->constructor != construct_native_core_node);
+        ref_class->constructor != construct_native_core_non_ref &&
+        ref_class->core_kind == CoreConstructKind::INSPECT);
 
     Observations journal;
     const auto session = open_session(&journal, &callbacks);
@@ -2627,6 +2647,24 @@ Dictionary godottsx_public_binding_ownership_probe() {
           GODOTTSX_OBJECT_OWNERSHIP_EXPLICIT) == GODOTTSX_OBJECT_HOST_OK && journal.frees.load() == 1 &&
           journal.last_record.load() == &record && live_binding_count(session) == 0);
     }
+    // Non-deferred construction (journal overflow path) must still inspect and
+    // preserve GODOTTSX_OBJECT_BINDING_NODE instead of misclassifying as plain Object.
+    {
+      uint64_t overflow_record = 3;
+      void *overflow_node = nullptr;
+      GodotTSXObjectBindingStateV1 overflow_state{uint32_t(sizeof(GodotTSXObjectBindingStateV1))};
+      const auto overflow_res = construct_attached(
+          session, node_class, &overflow_record, &overflow_node, &overflow_state);
+      check("coreNodeNonDeferredPreservesNodeFlag",
+          overflow_res == GODOTTSX_OBJECT_HOST_OK && overflow_node != nullptr &&
+          (overflow_state.flags & GODOTTSX_OBJECT_BINDING_NODE) != 0 &&
+          (overflow_state.flags & GODOTTSX_OBJECT_BINDING_REFCOUNTED) == 0);
+      if (overflow_node != nullptr) {
+        check("coreNodeNonDeferredDestroyClean", destroy(session, overflow_node, &overflow_record,
+            GODOTTSX_OBJECT_OWNERSHIP_EXPLICIT) == GODOTTSX_OBJECT_HOST_OK &&
+            live_binding_count(session) == 0);
+      }
+    }
     check("coreNodeJournalSessionClosed", close(session));
   }
 #endif
@@ -2636,7 +2674,12 @@ Dictionary godottsx_public_binding_ownership_probe() {
 #if GODOTTSX_NATIVE_CALL_SPEED
   if (cls != nullptr) {
     const auto constructor = static_cast<const EngineObjectClassHandle *>(cls)->constructor;
-    report["publicConstructorRoute"] = constructor == construct_native ? "template-raw" :
+    const bool is_template_raw = constructor == construct_native
+#if GODOTTSX_V8_PUBLIC_TARGET
+        || constructor == construct_native_core_non_ref
+#endif
+        ;
+    report["publicConstructorRoute"] = is_template_raw ? "template-raw" :
         constructor == construct_with_editor_hint ? "editor-check" : "variant";
     report["publicClassHandleBytes"] = int64_t(sizeof(EngineObjectClassHandle));
   }

@@ -116,8 +116,7 @@
 ?teardown@V8TypedObjectArena@godot@@QEAA_NXZ
 ?get_direct_method_dispatch_data@V8TypedObjectArena@godot@@QEAAPEAUV8DirectTypedMethodDispatchData@2@IPEBD@Z
 ?receiver_turn_record_seen_before@V8TypedObjectArena@godot@@QEAA_NPEAUV8TypedObjectRecord@2@@Z
-?construct_native_core_node@pub_obj_detail@godot@@YAPEAXAEBVStringName@2@@Z
-?construct_native_core_plain_object@pub_obj_detail@godot@@YAPEAXAEBVStringName@2@@Z
+?construct_native_core_non_ref@pub_obj_detail@godot@@YAPEAXAEBVStringName@2@@Z
 ?register_typed_property_setter@GodotTSXTypedBindingRegistry@godot@@QEAAXIIP6A?AUGodotTSXTypedCallResult@2@AEAVGodotTSXTypedHandleStore@2@AEBUGodotTSXValidatedObjectCall@2@PEBUGodotTSXTypedValue@2@H@ZW4GodotTSXPackedArrayKind@2@I@Z
 ?get_direct_method_data@V8TypedObjectArena@godot@@QEAAPEAUV8DirectTypedMethodData@2@IIP6A_NAEBUGodotTSXValidatedObjectCall@2@@Z1W4GodotTSXTypedDisposalMode@2@HH_NPEBUGodotTSXNativeMethodSpec@2@3@Z
 ??$v8_signature_native_method_call_impl@$00$00$0A@$05$08@v8_tb_detail@godot@@YAXAEBV?$FunctionCallbackInfo@VValue@v8@@@v8@@_N@Z
