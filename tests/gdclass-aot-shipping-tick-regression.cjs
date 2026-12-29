@@ -9,6 +9,20 @@ const { definition } = require("./helpers/current-cpp-definition.cjs");
 const root = path.resolve(__dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8").replace(/\r/g, "");
 
+function resolveAotDispatchBody(scriptInstance, branch, helperSignature) {
+  const helperName = helperSignature.split("(")[0].trim().split(/\s+/).pop();
+  if (branch.includes(helperName + "(")) {
+    const callSite = branch.slice(0, branch.indexOf("}") + 1);
+    assert.doesNotMatch(
+      callSite,
+      /godottsx_periodic_shipping_security_tick\s*\(/u,
+      `${helperName} call site must not invoke godottsx_periodic_shipping_security_tick`,
+    );
+    return definition(scriptInstance, helperSignature);
+  }
+  return branch;
+}
+
 function verify(
   scriptInstance = read("native/godottsx_runtime/godot/godottsx_script_instance.cpp"),
   scriptLanguage = read("native/godottsx_runtime/godot/godottsx_script_language.cpp"),
@@ -22,20 +36,25 @@ function verify(
     callFunc,
     "if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr)",
   );
-  assert.doesNotMatch(
+  const callAotCombined = resolveAotDispatchBody(
+    scriptInstance,
     callAotBranch,
+    "void call_func_native_aot_cold(",
+  );
+  assert.doesNotMatch(
+    callAotCombined,
     /godottsx_periodic_shipping_security_tick\s*\(/u,
     "call_func C++20 branch must not invoke godottsx_periodic_shipping_security_tick",
   );
-  const callTripped = callAotBranch.indexOf("godottsx_is_shipping_security_tripped()");
-  const callDispatch = callAotBranch.indexOf("instance->native_aot_vtable->on_");
+  const callTripped = callAotCombined.indexOf("godottsx_is_shipping_security_tripped()");
+  const callDispatch = callAotCombined.indexOf("instance->native_aot_vtable->on_");
   assert.ok(callTripped >= 0, "call_func C++20 branch must check godottsx_is_shipping_security_tripped");
   assert.ok(
     callDispatch > callTripped,
     "call_func C++20 branch must check godottsx_is_shipping_security_tripped before dispatch",
   );
   assert.match(
-    callAotBranch.slice(callTripped, callDispatch),
+    callAotCombined.slice(callTripped, callDispatch),
     /GDEXTENSION_CALL_ERROR_INVALID_METHOD/u,
     "call_func tripped branch must still set GDEXTENSION_CALL_ERROR_INVALID_METHOD",
   );
@@ -48,15 +67,20 @@ function verify(
     notificationFunc,
     "if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr)",
   );
-  assert.doesNotMatch(
+  const notificationAotCombined = resolveAotDispatchBody(
+    scriptInstance,
     notificationAotBranch,
+    "void notification_func_native_aot_cold(",
+  );
+  assert.doesNotMatch(
+    notificationAotCombined,
     /godottsx_periodic_shipping_security_tick\s*\(/u,
     "notification_func C++20 branch must not invoke godottsx_periodic_shipping_security_tick",
   );
-  const notifTripped = notificationAotBranch.indexOf(
+  const notifTripped = notificationAotCombined.indexOf(
     "godottsx_is_shipping_security_tripped()",
   );
-  const notifDispatch = notificationAotBranch.indexOf("switch (what)");
+  const notifDispatch = notificationAotCombined.indexOf("switch (what)");
   assert.ok(
     notifTripped >= 0,
     "notification_func C++20 branch must check godottsx_is_shipping_security_tripped",
@@ -95,23 +119,37 @@ const scriptLanguage = read("native/godottsx_runtime/godot/godottsx_script_langu
 const runtimeSource = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 verify(scriptInstance, scriptLanguage, runtimeSource);
 
-const callAot = definition(
-  definition(scriptInstance, "void call_func(GodotTSXScriptInstance *instance,"),
-  "if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr)",
-);
-const notifAot = definition(
+const callAot = resolveAotDispatchBody(
+  scriptInstance,
   definition(
-    scriptInstance,
-    "void notification_func(GodotTSXScriptInstance *instance,",
+    definition(scriptInstance, "void call_func(GodotTSXScriptInstance *instance,"),
+    "if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr)",
   ),
-  "if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr)",
+  "void call_func_native_aot_cold(",
 );
+const notifAot = resolveAotDispatchBody(
+  scriptInstance,
+  definition(
+    definition(
+      scriptInstance,
+      "void notification_func(GodotTSXScriptInstance *instance,",
+    ),
+    "if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr)",
+  ),
+  "void notification_func_native_aot_cold(",
+);
+const callAotTarget = callAot.includes("void call_func_native_aot_cold(")
+  ? definition(scriptInstance, "void call_func_native_aot_cold(")
+  : callAot;
+const notifAotTarget = notifAot.includes("void notification_func_native_aot_cold(")
+  ? definition(scriptInstance, "void notification_func_native_aot_cold(")
+  : notifAot;
 for (const [label, si, sl] of [
   [
     "call_func re-adds periodic tick",
     scriptInstance.replace(
-      callAot,
-      callAot.replace(
+      callAotTarget,
+      callAotTarget.replace(
         "godottsx_is_shipping_security_tripped()",
         "godottsx_periodic_shipping_security_tick() || godottsx_is_shipping_security_tripped()",
       ),
@@ -121,8 +159,8 @@ for (const [label, si, sl] of [
   [
     "notification_func re-adds periodic tick",
     scriptInstance.replace(
-      notifAot,
-      notifAot.replace(
+      notifAotTarget,
+      notifAotTarget.replace(
         "godottsx_is_shipping_security_tripped()",
         "godottsx_periodic_shipping_security_tick() || godottsx_is_shipping_security_tripped()",
       ),
@@ -132,16 +170,16 @@ for (const [label, si, sl] of [
   [
     "call_func drops tripped check",
     scriptInstance.replace(
-      callAot,
-      callAot.replace("godottsx_is_shipping_security_tripped()", "false"),
+      callAotTarget,
+      callAotTarget.replace("godottsx_is_shipping_security_tripped()", "false"),
     ),
     scriptLanguage,
   ],
   [
     "notification_func drops tripped check",
     scriptInstance.replace(
-      notifAot,
-      notifAot.replace("godottsx_is_shipping_security_tripped()", "false"),
+      notifAotTarget,
+      notifAotTarget.replace("godottsx_is_shipping_security_tripped()", "false"),
     ),
     scriptLanguage,
   ],

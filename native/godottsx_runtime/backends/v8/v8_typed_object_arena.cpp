@@ -8702,9 +8702,7 @@ void V8TypedObjectArena::recycle_record_on_owner_thread(
     // 回收会推进 generation 并让 slot 可被复用，是 I3 的最后一道边界：
     // 正常路径此时 js_object 已空，这里只兜住任何漏置空的分支。
     clear_published_receiver_token(record);
-    if (V8_UNLIKELY(record != nullptr && record->js_owned_node_listed)) {
     unlink_js_owned_node_record(record);
-  }
     if (!detach_engine_object_host_binding(record, &identity_revoked)) return;
   }
   // generation 耗尽时会直接返回，两条 detach 路径都必须先清除 Host 标识。
