@@ -2,7 +2,7 @@
 
 [English](../en/11_performance_comparison.md) | **简体中文**
 
-本文记录 GodotTSX 与另外三种 Godot 脚本方案在同一台 Windows 电脑上的实测结果：GodotJS、静态类型 GDScript、Godot C#（.NET）。数据来自 2026-12-14 至 2026-12-15 的 7 次正式运行，表中每个数字都由各进程的原始逐轮耗时计算得到。GodotTSX 更慢的结果同样列出。后续优化工作完成后会重新测量，并更新本文。
+本文记录 GodotTSX 与另外三种 Godot 脚本方案在同一台 Windows 电脑上的实测结果：GodotJS、静态类型 GDScript、Godot C#（.NET）。其中宿主 B（GodotTSX 默认写法与推荐写法、C#、GDScript）的数据来自 2026-12-29 基于 `v0.1.2` 运行时的 2 次正式复测；宿主 A（GodotJS、GodotTSX、GDScript）的数据来自 2026-12-14 至 2026-12-15 优化前的 4 次正式运行。表中每个数字都由各进程的原始逐轮耗时计算得到，GodotTSX 更慢的结果同样完整列出。
 
 只在同一宿主、同一次运行之内比较。不同宿主、不同运行之间的数字不直接比较，原因见第 2.2 节。
 
@@ -12,11 +12,14 @@
 
 下文的比值都是“GodotTSX 耗时 ÷ 对方耗时”，小于 1 表示 GodotTSX 更快。
 
-- **GodotJS（宿主 A）**：release 运行中，25 个场景的 GodotTSX 耗时都低于 GodotJS，比值 0.012 到 0.986。其中 3 个场景有比值大于 1 的组：`object_return_first_materialization`（0.986，2 组大于 1）、`node_parent_destroy`（0.918，1 组为 1.113）、`scene_churn`（0.977，1 组为 1.020）。shipping 发布包运行中，25 个场景也都更低，比值 0.014 到 0.936；`signal_callback`（0.936）有 1 组为 1.055。
-- **GDScript**：宿主 A 上 GodotTSX 在 23 个场景更慢（1.095 到 4.507），在 `property_get_set`（0.882）和 `builtin_vector_method`（0.230）更快。宿主 B 上 GodotTSX 在 24 个场景更慢（1.029 到 5.635），只有 `builtin_vector_method` 更快（0.260）。
-- **C#（宿主 B）**：在双方都执行的 15 个场景中，GodotTSX 在 8 个场景更慢：`property_get_set` 10.362、`method_call` 7.905、`vector3_write` 4.045、`object_identity_cache_hit` 3.043、`builtin_vector_method` 2.510、`signal_callback` 2.289、`scene_churn` 1.223、`object_create_free` 1.075。在 5 个场景更快：`array_create_push_get_mutate` 0.272、`dictionary_create_set_get_mutate` 0.389、`object_explicit_free` 0.898、`object_return_first_materialization` 0.905、`node_parent_destroy` 0.932。`frame_mixed`（1.796）和 `data_pipeline`（0.612）中 C# 用托管数组代替引擎 `Packed*Array`，这两项不作快慢结论。10 个 packed 场景 C# 没有测。
-- **每帧回调**：宿主 A 上 GodotTSX 每帧耗时是 GodotJS 的 1.020 到 1.292 倍，是 GDScript 的 1.870 到 3.506 倍。宿主 B 上是 C# 的 3.604 到 5.884 倍，是 GDScript 的 1.956 到 3.825 倍。
-- **推荐写法（宿主 B）**：与默认写法相比，`vector3_write` 的耗时比为 0.746，`builtin_vector_method` 为 0.185，`frame_mixed` 为 0.930，`data_pipeline` 为 0.782。packed 场景为 0.014 到 0.084，但推荐写法不再创建引擎容器，做的不是同一件事（见第 5 节）。
+- **GDScript（宿主 B，2026-12-29 `v0.1.2`）**：
+  - **默认写法**（不带类型标注的 JavaScript，不使用 `TypedArray`）：25 个场景几何平均 `1.311`（排除 10 个引擎 `Packed*Array` 场景后其余 15 个场景几何平均 `0.888`）。GodotTSX 在 6 个场景更快（`builtin_vector_method` `0.259`、`property_get_set` `0.264`、`frame_mixed` `0.495`、`method_call` `0.555`、`object_identity_cache_hit` `0.755`、`signal_callback` `0.972`），在 19 个场景更慢（9 个非 packed 场景 `1.059` 到 `2.062`，10 个引擎 `Packed*Array` 逐下标读写场景 `1.427` 到 `2.938`）。
+  - **推荐写法**（带类型 TypeScript 启用局部向量标量化；packed 部分改用 JS `TypedArray`、`string[]` 与 `defineStruct` 游标，工作内容差异见第 5 节）：25 个场景几何平均 `0.360`（排除 10 个独立 packed 场景后其余 15 个场景几何平均 `0.742`）。GodotTSX 在 18 个场景耗时更低（8 个非独立 packed 场景 `0.048` 到 `0.949`，含 `frame_mixed` `0.440` 与 `data_pipeline` `0.902`；10 个独立 packed 场景 `0.048` 到 `0.336`），在 7 个场景更慢（`object_return_first_materialization` `1.054`、`array_create_push_get_mutate` `1.172`、`dictionary_create_set_get_mutate` `1.191`、`scene_churn` `1.234`、`object_create_free` `1.415`、`node_parent_destroy` `1.564`、`object_explicit_free` `2.146`）。
+- **C#（宿主 B，2026-12-29 `v0.1.2`）**：
+  - 在双方调用同一组引擎 API、工作内容直接可比的 13 个场景中（排除 10 个 packed 场景以及 `frame_mixed`、`data_pipeline`，原因见第 5 节），默认写法在 6 个场景更快（`array_create_push_get_mutate` `0.179`、`dictionary_create_set_get_mutate` `0.228`、`object_explicit_free` `0.723`、`node_parent_destroy` `0.838`、`object_return_first_materialization` `0.879`、`scene_churn` `0.967`），在 6 个场景更慢（`vector3_write` `3.544`、`property_get_set` `1.949`、`method_call` `1.857`、`signal_callback` `1.310`、`object_identity_cache_hit` `1.286`、`object_create_free` `1.086`）；`builtin_vector_method` 几何平均为 `0.891`，但 5 组范围跨 1（`0.682–2.511`，受 .NET 默认分层编译影响）。推荐写法将 `vector3_write` 降至 `1.802`，`builtin_vector_method` 降至 `0.165`（局部标量化后可能受循环不变量外提影响，见第 5 节）。
+  - 在双方均以各自语言原生数组/集合代替引擎 `Packed*Array` 的 `frame_mixed`、`data_pipeline` 与 10 个独立 packed 场景中，推荐写法在 11 个场景耗时更低（`frame_mixed` `0.616`、`data_pipeline` `0.249`、9 个 packed 场景 `0.106` 到 `0.517`），在 `packed_byte_array_create_index_read_write`（`2.759`）更慢；25 个场景推荐写法 ÷ C# 几何平均为 `0.541`。
+- **每帧回调（宿主 B，2026-12-29 `v0.1.2`）**：6 个单元（1000 / 4000 节点 × 3 种模式）中，GodotTSX 每帧耗时是 GDScript 的 `0.889` 到 `1.272` 倍（几何平均 `1.090`；其中 `signal_2arg` 在 1000 和 4000 节点下分别为 `0.941` 和 `0.889`，5 组均低于 GDScript；`empty` 为 `1.135` 和 `1.124`；`method_call` 为 `1.238` 和 `1.272`），是 C# 的 `1.299` 到 `2.602` 倍（几何平均 `1.755`）。
+- **GodotJS 与宿主 A（2026-12-14 至 2026-12-15 优化前基线）**：release 运行中，25 个场景的 GodotTSX 耗时都低于 GodotJS，比值 `0.012` 到 `0.986`（其中 `object_return_first_materialization` `0.986`、`node_parent_destroy` `0.918`、`scene_churn` `0.977` 存在单组大于 1）；shipping 发布包运行中，25 个场景也都更低，比值 `0.014` 到 `0.936`（`signal_callback` `0.936` 有 1 组为 `1.055`）。同一批优化前宿主 A 运行中，每帧回调耗时是 GodotJS 的 `1.020` 到 `1.292` 倍。
 
 ---
 
@@ -50,8 +53,9 @@ GodotJS 是 Godot 的引擎模块，需要和引擎一起编译；C# 需要官�
 
 | 方案 | 版本与设置 |
 | :--- | :--- |
-| GodotTSX（release） | Windows 运行时 DLL，`speed` 绑定配置（Windows 和 Android 上 V8 新工程的默认配置），SHA256 `8afd9526b420b63617e211079ac8061ee560d6613e288bbdbf8d9edd96865804`，V8 13.6.233.17 |
-| GodotTSX（shipping） | shipping 版运行时 DLL（`speed` 配置），导出前的 SHA256 为 `128dd89969d338c56aa6fdf8fed14284dc8d22004b2bceeb78d0cb9a7587fa66`。由官方 Godot 4.6.2 编辑器以宿主 A 为导出模板导出成发布包：脚本以 V8 字节码存放在 PCK 中，包内的运行时 DLL 由导出流程从上述 DLL 生成（SHA256 `33077ed3cf1351daa74c2306e1119c3c7181d0eac81ee6ca827b630c08c28abe`），包内可执行文件就是宿主 A。发布包运行时不报告 V8 版本，13.6.233.17 取自构建记录 |
+| GodotTSX（宿主 B，`v0.1.2`） | 2026-12-29 宿主 B 复测使用的 Windows 运行时 DLL（`speed` 绑定配置，Windows 和 Android 上 V8 新工程的默认配置），SHA256 `45e283c60fe13071213c9887ca8d26e1195bb68ebec2fe4cf48d250fb2d5be38`，V8 13.6.233.17，由官方编辑器以宿主 B 为导出模板导出成发布包 |
+| GodotTSX（宿主 A 优化前 release） | 2026-12-14/15 宿主 A 运行使用的 Windows 运行时 DLL（`speed` 配置），SHA256 `8afd9526b420b63617e211079ac8061ee560d6613e288bbdbf8d9edd96865804`，V8 13.6.233.17 |
+| GodotTSX（宿主 A 优化前 shipping） | 2026-12-15 宿主 A shipping 运行使用的运行时 DLL（`speed` 配置），导出前的 SHA256 为 `128dd89969d338c56aa6fdf8fed14284dc8d22004b2bceeb78d0cb9a7587fa66`。由官方 Godot 4.6.2 编辑器以宿主 A 为导出模板导出成发布包：脚本以 V8 字节码存放在 PCK 中，包内的运行时 DLL 由导出流程从上述 DLL 生成（SHA256 `33077ed3cf1351daa74c2306e1119c3c7181d0eac81ee6ca827b630c08c28abe`），包内可执行文件就是宿主 A。发布包运行时不报告 V8 版本，13.6.233.17 取自构建记录 |
 | GodotJS | 源码提交 `b1d8b3f4d4688d216657364ddc53db0813444411`（[GodotJS](https://github.com/godotjs/GodotJS)），链接与 GodotTSX 相同的 V8 13.6.233.17 静态库。该提交默认使用 V8 12.4.254.21，这里为了让两者的 V8 版本一致改为 13.6.233.17 |
 | GDScript | 测试脚本使用静态类型写法 |
 | C# | `Godot.NET.Sdk/4.6.2`，目标框架 `net8.0`，以 `ExportRelease` 配置编译（Release 优化）；运行时为 .NET 8.0.29（各 C# 进程记录的 `dotnetRuntimeVersion`）。测量工具没有设置 `DOTNET_*` 运行参数，分层编译保持默认 |
@@ -69,7 +73,7 @@ GodotJS 是 Godot 的引擎模块，需要和引擎一起编译；C# 需要官�
 - 在每一轮里，所有进程先依次执行同一个场景，再进入下一个场景。进程的先后顺序每轮轮换，场景的起始位置每轮轮换，每组的初始顺序也不同。
 - 每个场景先预热 20 轮，再计时 20 轮。计时只包住场景循环本身，清理在计时之外。计时用 Godot 的 `Time.get_ticks_usec()`，每轮耗时除以迭代次数，得到“纳秒/次”。
 - 各进程的业务结果（校验值）都经过比对，必须一致，用来确认各方做的是同一件事。
-- 每次正式运行只执行一次，不挑选结果。唯一的例外是 shipping 对比：第一次正式运行在第 4 组中止，原因是运行期间仓库里的文件被修改，工具的工作区一致性检查让一个 GodotJS 进程以非零状态退出，这次运行没有产生结果。随后用同一个发布包完整重跑了一次，本文使用重跑的结果。
+- 每次正式运行只采用第一次满足第 3.3 节同库对照有效判定的结果，不挑选场景。例外有两次：一是宿主 A 的 shipping 对比，第一次运行在第 4 组中止（运行期间仓库文件被修改，工作区一致性检查使一个 GodotJS 进程退出，未产生结果），随后用同一个发布包完整重跑了一次；二是 2026-12-29 宿主 B 参考组复测，第一次尝试的总 A/A 为 `0.9850`（低于有效下限 `0.99`），按规则整体判为无效并保留原始无效记录，随即完整重跑第二次（总 A/A `1.0001`），本文使用第二次的结果。
 
 ### 3.2 统计方法
 
@@ -86,15 +90,14 @@ GodotJS 是 Godot 的引擎模块，需要和引擎一起编译；C# 需要官�
 | :--- | :--- | :---: | :--- | :--- | ---: | :---: | :---: | :---: |
 | GodotJS 对比（release） | 2026-12-14 | A | GodotJS a、GodotJS b、GodotTSX | GodotJS | 0.9943 | 0.99–1.01 | 0.976–1.008 | 23%–45% |
 | GodotJS 对比（shipping） | 2026-12-15 | A | GodotJS a、GodotJS b、GodotTSX 发布包 | GodotJS | 0.9998 | 0.99–1.01 | 0.973–1.013 | 16%–25% |
-| 参考组（宿主 A） | 2026-12-15 | A | GodotTSX a、GodotTSX b、GDScript | GodotTSX | 1.0004 | 0.99–1.01 | 0.965–1.018 | 16%–47% |
-| 参考组（宿主 B） | 2026-12-15 | B | GodotTSX a、GodotTSX b、C#、GDScript | GodotTSX | 0.9974 | 0.99–1.01 | 0.965–1.028 | 17%–40% |
-| 推荐写法（宿主 B） | 2026-12-15 | B | GodotTSX a、GodotTSX b、GodotTSX 推荐写法、C#、GDScript | GodotTSX | 0.9964 | 0.99–1.01 | 0.968–1.014 | 15%–22% |
-| 每帧组（宿主 A） | 2026-12-15 | A | GodotJS a、GodotJS b、GodotTSX、GDScript | GodotJS | 0.9996 | 0.98–1.02 | 0.991–1.006 | 28%–41% |
-| 每帧组（宿主 B） | 2026-12-15 | B | GodotTSX a、GodotTSX b、C#、GDScript | GodotTSX | 0.9885 | 0.98–1.02 | 0.947–1.021 | 30%–41% |
+| 参考组（宿主 A，优化前） | 2026-12-15 | A | GodotTSX a、GodotTSX b、GDScript | GodotTSX | 1.0004 | 0.99–1.01 | 0.965–1.018 | 16%–47% |
+| 每帧组（宿主 A，优化前） | 2026-12-15 | A | GodotJS a、GodotJS b、GodotTSX、GDScript | GodotJS | 0.9996 | 0.98–1.02 | 0.991–1.006 | 28%–41% |
+| 参考组与推荐写法（宿主 B，`v0.1.2`） | 2026-12-29 | B | GodotTSX a、GodotTSX b、GodotTSX 推荐写法、C#、GDScript | GodotTSX | 1.0001 | 0.99–1.01 | 0.969–1.041 | 18%–51% |
+| 每帧组（宿主 B，`v0.1.2`） | 2026-12-29 | B | GodotTSX a、GodotTSX b、C#、GDScript | GodotTSX | 0.9990 | 0.98–1.02 | 0.976–1.026 | 26%–78% |
 
-- 7 次运行的总 A/A 都在有效范围内。只有每帧组（宿主 B）的 `empty_1000` 单元 A/A 为 0.947，低于 0.95，这个单元的结果误差较大。
+- 上表 6 次正式运行的总 A/A 都在有效范围内，且没有任何单个场景或单元的 A/A 超出 `0.95–1.05`。
 - 整机 CPU 占用是协调进程在每组运行期间统计的全部逻辑处理器平均占用，包括被测进程自己。每帧组取该组 6 个单元的平均。
-- “推荐写法（宿主 B）”这次运行中，5 个 C# 进程有 4 个在部分场景没有完成 JIT 优化，所以本文不使用这次运行的 C# 和 GDScript 数字，只使用其中“推荐写法 ÷ 默认写法”的比值。
+- 2026-12-29 的宿主 B 参考组在同一轮中同时测量了默认写法（GodotTSX a/b）、推荐写法、C#（含以托管数组执行的 10 个 packed 场景）和 GDScript，第 4.3 节和第 4.4 节均取自这次运行。
 
 ### 3.4 场景说明
 
@@ -140,7 +143,7 @@ GodotJS 是 Godot 的引擎模块，需要和引擎一起编译；C# 需要官�
 | `signal_2arg` | 不处理 `_process`。驱动节点每帧发出一次带两个整数参数的信号 `frame_tick(1, 6)`，每个节点都连接了这个信号，回调把两个参数相加后累加 |
 
 - 每帧的计时从驱动节点的 `_process`（`process_priority = -10`）开始，到收尾节点的 `_process`（`process_priority = 10`）结束，覆盖这一帧中全部节点的脚本调用。
-- 每 13 帧为一段，每段第 1 帧丢弃。先预热 60 帧（5 段），再计时 180 帧（15 段）。各进程按段交替执行，每组的单元顺序轮换。结束时逐个核对节点的累加值。
+- 每 13 帧为一段，每段第 1 帧丢弃。宿主 A（2026-12-15）先预热 60 个有效帧（5 段），宿主 B（2026-12-29）先预热 360 个有效帧（30 段），随后均计时 180 个有效帧（15 段）。各进程按段交替执行，每组的单元顺序轮换。结束时逐个核对节点的累加值。
 - 各方写法：
 
 | 方案 | 脚本形式 | `method_call` 的 `_process` | `signal_2arg` 的连接 |
@@ -226,7 +229,7 @@ GodotTSX 中 `getProcessPriority2()` 对应引擎方法 `get_process_priority()`
 - 25 个场景的几何平均都小于 1。`signal_callback` 有 1 组为 1.055。
 - 这次运行和 release 运行是两次独立的运行，GodotJS 基准进程不同，两张表的耗时不互相比较。
 
-### 4.2 GodotTSX 与 GDScript（宿主 A）
+### 4.2 GodotTSX 与 GDScript（宿主 A，2026-12-15 优化前基线）
 
 | 场景 | GDScript（ns/次） | GodotTSX（ns/次） | GodotTSX 耗时 ÷ GDScript 耗时（小于 1 表示 GodotTSX 更快） |
 | :--- | ---: | ---: | :--- |
@@ -259,43 +262,42 @@ GodotTSX 中 `getProcessPriority2()` 对应引擎方法 `get_process_priority()`
 - GodotTSX 在 23 个场景更慢，5 组结果都大于 1；在 `property_get_set` 和 `builtin_vector_method` 更快，5 组结果都小于 1。
 - 10 个 packed 场景的比值在 2.726 到 4.507 之间。
 
-### 4.3 GodotTSX 与 C#、GDScript（宿主 B）
+### 4.3 GodotTSX 默认写法与 C#、GDScript（宿主 B，`v0.1.2`）
 
-| 场景 | C#（ns/次） | GDScript（ns/次） | GodotTSX（ns/次） | GodotTSX 耗时 ÷ C# 耗时（小于 1 表示 GodotTSX 更快） | GodotTSX 耗时 ÷ GDScript 耗时（小于 1 表示 GodotTSX 更快） |
+| 场景 | C#（ns/次） | GDScript（ns/次） | GodotTSX 默认（ns/次） | GodotTSX 默认 ÷ C#（小于 1 表示 GodotTSX 更快） | GodotTSX 默认 ÷ GDScript（小于 1 表示 GodotTSX 更快） |
 | :--- | ---: | ---: | ---: | :--- | :--- |
-| `object_create_free` | 2,071 | 1,232 | 2,226 | 1.075 (1.025–1.104) | 1.806 (1.783–1.839) |
-| `object_return_first_materialization` | 20,737 | 17,505 | 18,775 | 0.905 (0.881–0.926) | 1.073 (1.051–1.096) |
-| `object_identity_cache_hit` | 40.04 | 72.33 | 121.8 | 3.043 (2.901–3.194) | 1.685 (1.578–1.819) |
-| `object_explicit_free` | 1,002 | 368.6 | 899.9 | 0.898 (0.858–0.919) | 2.441 (2.242–2.709) |
-| `node_parent_destroy` | 2,876 | 1,368 | 2,682 | 0.932 (0.866–0.963) | 1.960 (1.879–2.053) |
-| `method_call` | 9.17 | 34.46 | 72.46 | 7.905 (7.317–8.221) | 2.103 (1.808–2.294) |
-| `property_get_set` | 14.40 | 145.0 | 149.2 | 10.362 (9.683–11.256) | 1.029 (0.921–1.139) |
-| `vector3_write` | 46.22 | 131.0 | 187.0 | 4.045 (3.882–4.176) | 1.428 (1.339–1.503) |
-| `builtin_vector_method` | 3.85 | 37.14 | 9.67 | 2.510 (2.411–2.642) | 0.260 (0.244–0.282) |
-| `signal_callback` | 144.7 | 195.3 | 331.2 | 2.289 (2.191–2.411) | 1.696 (1.632–1.789) |
-| `array_create_push_get_mutate` | 6,088 | 886.5 | 1,654 | 0.272 (0.258–0.293) | 1.866 (1.790–2.073) |
-| `dictionary_create_set_get_mutate` | 4,784 | 905.3 | 1,861 | 0.389 (0.380–0.401) | 2.056 (2.021–2.120) |
-| `packed_byte_array_create_index_read_write` | 未测 | 257.0 | 784.8 | 未测 | 3.053 (3.019–3.094) |
-| `packed_int32_array_create_index_read_write` | 未测 | 224.5 | 793.4 | 未测 | 3.534 (3.411–3.774) |
-| `packed_int64_array_create_index_read_write` | 未测 | 231.6 | 917.2 | 未测 | 3.960 (3.782–4.375) |
-| `packed_float32_array_create_index_read_write` | 未测 | 234.8 | 814.1 | 未测 | 3.467 (3.340–3.667) |
-| `packed_float64_array_create_index_read_write` | 未测 | 236.5 | 808.2 | 未测 | 3.418 (3.318–3.530) |
-| `packed_string_array_create_index_read_write` | 未测 | 714.4 | 2,118 | 未测 | 2.965 (2.895–3.108) |
-| `packed_vector2_array_create_index_read_write` | 未测 | 322.7 | 1,695 | 未测 | 5.251 (5.088–5.346) |
-| `packed_vector3_array_create_index_read_write` | 未测 | 334.7 | 1,886 | 未测 | 5.635 (5.403–5.906) |
-| `packed_vector4_array_create_index_read_write` | 未测 | 378.8 | 2,043 | 未测 | 5.391 (5.201–5.873) |
-| `packed_color_array_create_index_read_write` | 未测 | 405.3 | 2,023 | 未测 | 4.991 (4.793–5.256) |
-| `frame_mixed`（C# 工作内容不同） | 240,764 | 308,617 | 432,423 | 1.796 (1.741–1.833) | 1.401 (1.339–1.444) |
-| `scene_churn` | 1,163,851 | 886,822 | 1,422,934 | 1.223 (1.180–1.250) | 1.605 (1.534–1.653) |
-| `data_pipeline`（C# 工作内容不同） | 1,182,139 | 316,585 | 723,249 | 0.612 (0.602–0.633) | 2.285 (2.219–2.397) |
+| `object_create_free` | 1,565 | 1,194 | 1,698 | 1.086 (1.033–1.130) | 1.422 (1.400–1.454) |
+| `object_return_first_materialization` | 20,124 | 16,694 | 17,682 | 0.879 (0.856–0.897) | 1.059 (1.032–1.108) |
+| `object_identity_cache_hit` | 39.40 | 67.09 | 50.66 | 1.286 (1.196–1.490) | 0.755 (0.703–0.865) |
+| `object_explicit_free` | 1,016 | 356.1 | 734.5 | 0.723 (0.675–0.802) | 2.062 (1.986–2.102) |
+| `node_parent_destroy` | 2,553 | 1,387 | 2,141 | 0.838 (0.770–0.877) | 1.544 (1.480–1.607) |
+| `method_call` | 9.67 | 32.33 | 17.95 | 1.857 (1.790–2.014) | 0.555 (0.519–0.583) |
+| `property_get_set` | 19.08 | 140.6 | 37.19 | 1.949 (1.413–2.682) | 0.264 (0.239–0.275) |
+| `vector3_write` | 44.71 | 125.7 | 158.5 | 3.544 (3.352–3.756) | 1.261 (1.131–1.412) |
+| `builtin_vector_method` | 10.55 | 36.29 | 9.40 | 0.891 (0.682–2.511) | 0.259 (0.255–0.264) |
+| `signal_callback` | 142.2 | 191.7 | 186.3 | 1.310 (1.263–1.368) | 0.972 (0.942–0.998) |
+| `array_create_push_get_mutate` | 5,506 | 826.5 | 985.5 | 0.179 (0.169–0.186) | 1.192 (1.169–1.213) |
+| `dictionary_create_set_get_mutate` | 4,530 | 850.4 | 1,033 | 0.228 (0.223–0.234) | 1.214 (1.162–1.242) |
+| `packed_byte_array_create_index_read_write`（C# 用托管数组） | 11.76 | 238.0 | 483.3 | 41.087 (36.951–44.284) | 2.030 (2.004–2.072) |
+| `packed_int32_array_create_index_read_write`（C# 用托管数组） | 63.60 | 214.5 | 481.9 | 7.576 (7.201–7.977) | 2.246 (2.174–2.332) |
+| `packed_int64_array_create_index_read_write`（C# 用托管数组） | 158.6 | 226.9 | 630.9 | 3.979 (3.281–4.386) | 2.780 (2.718–2.848) |
+| `packed_float32_array_create_index_read_write`（C# 用托管数组） | 227.3 | 226.2 | 544.6 | 2.396 (2.317–2.514) | 2.407 (2.309–2.457) |
+| `packed_float64_array_create_index_read_write`（C# 用托管数组） | 93.96 | 230.2 | 548.6 | 5.839 (5.541–6.119) | 2.383 (2.320–2.459) |
+| `packed_string_array_create_index_read_write`（C# 用托管数组） | 312.8 | 697.3 | 995.2 | 3.182 (2.623–3.491) | 1.427 (1.370–1.457) |
+| `packed_vector2_array_create_index_read_write`（C# 用托管数组） | 86.94 | 311.0 | 913.9 | 10.511 (8.207–25.104) | 2.938 (2.900–2.981) |
+| `packed_vector3_array_create_index_read_write`（C# 用托管数组） | 115.1 | 325.1 | 901.4 | 7.830 (5.191–8.963) | 2.773 (2.674–2.858) |
+| `packed_vector4_array_create_index_read_write`（C# 用托管数组） | 105.9 | 371.3 | 937.8 | 8.853 (8.672–8.962) | 2.526 (2.485–2.605) |
+| `packed_color_array_create_index_read_write`（C# 用托管数组） | 156.7 | 396.5 | 962.6 | 6.142 (5.226–8.825) | 2.428 (2.308–2.624) |
+| `frame_mixed`（C# 工作内容不同） | 213,648 | 299,263 | 148,138 | 0.693 (0.653–0.726) | 0.495 (0.481–0.524) |
+| `scene_churn` | 1,105,113 | 871,515 | 1,068,904 | 0.967 (0.926–0.985) | 1.226 (1.175–1.262) |
+| `data_pipeline`（C# 工作内容不同） | 1,104,633 | 304,396 | 347,771 | 0.315 (0.300–0.322) | 1.142 (1.113–1.179) |
 
-- C#：在可比的 13 个场景中，GodotTSX 在 8 个场景更慢，5 个场景更快，5 组结果的方向都一致。
-- GDScript：GodotTSX 在 24 个场景更慢，只有 `builtin_vector_method` 更快。`property_get_set` 为 1.029，5 组在 0.921 到 1.139 之间，有的组大于 1，有的组小于 1。
-- “未测”：这次运行中 C# 跳过了 10 个 packed 场景，原因见第 5 节。`frame_mixed` 和 `data_pipeline` 中 C# 的工作内容不同，比值只作参考。
+- C#：在工作内容直接可比的 13 个场景中，GodotTSX 默认写法在 6 个场景更快（5 组都小于 1），在 6 个场景更慢（5 组都大于 1）；`builtin_vector_method` 几何平均为 `0.891`，但 5 组范围为 `0.682–2.511`（部分组内新启动的 C# 进程停留在 .NET 默认分层编译初阶层）。10 个 packed 场景、`frame_mixed` 和 `data_pipeline` 中 C# 使用托管数组而非引擎 `Packed*Array`（见第 5 节），与默认写法的引擎容器跨边界调用做的不是同一件事。
+- GDScript：GodotTSX 默认写法在 6 个场景更快（5 组都小于 1），在 19 个场景更慢（5 组都大于 1）。
 
-### 4.4 推荐写法（宿主 B）
+### 4.4 推荐写法（宿主 B，`v0.1.2`）
 
-推荐写法只改动下面这些场景，其余 11 个场景两边运行相同的代码。数据来自“推荐写法（宿主 B）”这次运行，比较对象是同一次运行中的 GodotTSX a（默认写法）。
+推荐写法只改动下面 14 个场景，其余 11 个场景与默认写法运行相同的代码。数据与第 4.3 节来自同一次宿主 B 正式运行（2026-12-29），因此可直接在同次运行内与默认写法、C# 和 GDScript 比较。
 
 - `vector3_write`：在带类型的 TypeScript 模块中写 `rootNode.position = new Vector3(...)`，release 构建把它改写为标量写入，不分配 `Vector3` 对象。
 - `builtin_vector_method`：对局部 `Vector3` 调用 `normalized()` 和 `dot()`，release 构建改写为局部浮点运算。
@@ -303,30 +305,41 @@ GodotTSX 中 `getProcessPriority2()` 对应引擎方法 `get_process_priority()`
 - `frame_mixed`：Vector3 部分同上；PackedByteArray 部分改用 `Uint8Array(1)`；其余引擎调用不变。
 - `data_pipeline`：Packed*Array 部分改用 `Uint8Array(1)`、`string[]` 和 `defineStruct` 游标（构建时内联）；Array、Dictionary、TypedArray 的引擎往返不变。
 
-| 场景 | 默认写法（ns/次） | 推荐写法（ns/次） | 推荐写法耗时 ÷ 默认写法耗时（小于 1 表示推荐写法更快） |
-| :--- | ---: | ---: | :--- |
-| `vector3_write` | 171.2 | 127.6 | 0.746 (0.705–0.797) |
-| `builtin_vector_method` | 9.31 | 1.72 | 0.185 (0.183–0.189) |
-| `packed_byte_array_create_index_read_write` | 732.9 | 33.38 | 0.046 (0.043–0.047) |
-| `packed_int32_array_create_index_read_write` | 728.3 | 34.26 | 0.047 (0.045–0.049) |
-| `packed_int64_array_create_index_read_write` | 888.3 | 74.49 | 0.084 (0.079–0.086) |
-| `packed_float32_array_create_index_read_write` | 770.9 | 34.84 | 0.045 (0.044–0.046) |
-| `packed_float64_array_create_index_read_write` | 764.2 | 30.66 | 0.040 (0.039–0.043) |
-| `packed_string_array_create_index_read_write` | 2,043 | 27.79 | 0.014 (0.013–0.014) |
-| `packed_vector2_array_create_index_read_write` | 1,635 | 36.01 | 0.022 (0.021–0.023) |
-| `packed_vector3_array_create_index_read_write` | 1,842 | 35.46 | 0.019 (0.019–0.020) |
-| `packed_vector4_array_create_index_read_write` | 1,908 | 36.43 | 0.019 (0.018–0.020) |
-| `packed_color_array_create_index_read_write` | 1,889 | 38.62 | 0.020 (0.020–0.021) |
-| `frame_mixed` | 401,432 | 373,187 | 0.930 (0.916–0.949) |
-| `data_pipeline` | 685,092 | 535,401 | 0.782 (0.767–0.800) |
+| 场景 | 默认写法（ns/次） | 推荐写法（ns/次） | 推荐 ÷ 默认 | 推荐 ÷ C# | 推荐 ÷ GDScript |
+| :--- | ---: | ---: | :--- | :--- | :--- |
+| `object_create_free` | 1,698 | 1,690 | 0.995 (0.970–1.024) | 1.080 (1.013–1.150) | 1.415 (1.360–1.479) |
+| `object_return_first_materialization` | 17,682 | 17,598 | 0.995 (0.967–1.007) | 0.874 (0.862–0.883) | 1.054 (1.040–1.072) |
+| `object_identity_cache_hit` | 50.66 | 52.05 | 1.027 (0.859–1.226) | 1.321 (1.225–1.474) | 0.776 (0.708–0.862) |
+| `object_explicit_free` | 734.5 | 764.2 | 1.040 (0.931–1.137) | 0.752 (0.699–0.782) | 2.146 (1.956–2.258) |
+| `node_parent_destroy` | 2,141 | 2,169 | 1.013 (0.984–1.037) | 0.849 (0.776–0.902) | 1.564 (1.491–1.606) |
+| `method_call` | 17.95 | 18.42 | 1.026 (0.998–1.064) | 1.906 (1.823–2.047) | 0.570 (0.527–0.603) |
+| `property_get_set` | 37.19 | 36.20 | 0.973 (0.929–1.025) | 1.897 (1.449–2.627) | 0.257 (0.245–0.264) |
+| `vector3_write` | 158.5 | 80.58 | 0.509 (0.472–0.545) | 1.802 (1.720–1.928) | 0.641 (0.580–0.667) |
+| `builtin_vector_method` | 9.40 | 1.75 | 0.186 (0.180–0.192) | 0.165 (0.123–0.468) | 0.048 (0.047–0.050) |
+| `signal_callback` | 186.3 | 181.9 | 0.976 (0.937–1.027) | 1.279 (1.229–1.324) | 0.949 (0.907–0.967) |
+| `array_create_push_get_mutate` | 985.5 | 968.7 | 0.983 (0.958–1.000) | 0.176 (0.168–0.184) | 1.172 (1.147–1.195) |
+| `dictionary_create_set_get_mutate` | 1,033 | 1,013 | 0.981 (0.955–1.010) | 0.224 (0.218–0.229) | 1.191 (1.160–1.209) |
+| `packed_byte_array_create_index_read_write` | 483.3 | 32.45 | 0.067 (0.066–0.068) | 2.759 (2.481–2.920) | 0.136 (0.133–0.139) |
+| `packed_int32_array_create_index_read_write` | 481.9 | 32.85 | 0.068 (0.066–0.071) | 0.517 (0.492–0.537) | 0.153 (0.152–0.154) |
+| `packed_int64_array_create_index_read_write` | 630.9 | 76.21 | 0.121 (0.115–0.131) | 0.481 (0.430–0.517) | 0.336 (0.327–0.359) |
+| `packed_float32_array_create_index_read_write` | 544.6 | 31.46 | 0.058 (0.056–0.061) | 0.138 (0.135–0.141) | 0.139 (0.136–0.143) |
+| `packed_float64_array_create_index_read_write` | 548.6 | 30.46 | 0.056 (0.054–0.057) | 0.324 (0.311–0.349) | 0.132 (0.128–0.140) |
+| `packed_string_array_create_index_read_write` | 995.2 | 33.19 | 0.033 (0.033–0.034) | 0.106 (0.086–0.116) | 0.048 (0.046–0.050) |
+| `packed_vector2_array_create_index_read_write` | 913.9 | 35.05 | 0.038 (0.037–0.039) | 0.403 (0.307–0.975) | 0.113 (0.110–0.115) |
+| `packed_vector3_array_create_index_read_write` | 901.4 | 34.96 | 0.039 (0.038–0.041) | 0.304 (0.201–0.352) | 0.108 (0.103–0.116) |
+| `packed_vector4_array_create_index_read_write` | 937.8 | 36.03 | 0.038 (0.037–0.040) | 0.340 (0.327–0.355) | 0.097 (0.095–0.100) |
+| `packed_color_array_create_index_read_write` | 962.6 | 38.94 | 0.040 (0.039–0.041) | 0.248 (0.215–0.358) | 0.098 (0.095–0.102) |
+| `frame_mixed` | 148,138 | 131,565 | 0.888 (0.850–0.912) | 0.616 (0.591–0.639) | 0.440 (0.415–0.452) |
+| `scene_churn` | 1,068,904 | 1,075,859 | 1.007 (0.981–1.031) | 0.974 (0.942–0.991) | 1.234 (1.195–1.259) |
+| `data_pipeline` | 347,771 | 274,596 | 0.790 (0.760–0.808) | 0.249 (0.239–0.258) | 0.902 (0.896–0.910) |
 
-- 两边代码相同的 11 个场景中，这个比值在 0.941 到 1.026 之间。所以两边相差 6% 以内的结果，不能归因于写法改动。
-- packed 场景的推荐写法不创建引擎容器，和默认写法做的不是同一件事，见第 5 节。
-- `builtin_vector_method` 的推荐写法结果可能受循环不变量外提影响，见第 5 节。
+- 两边代码相同的 11 个场景中，“推荐 ÷ 默认”的几何平均在 `0.973` 到 `1.040` 之间，属于同进程测量波动范围。
+- 10 个 packed 场景的推荐写法不创建引擎容器，与 GDScript 的引擎 `Packed*Array` 做的不是同一件事（与 C# 托管数组写法同属各自虚拟机的原生数组操作），详见第 5 节。
+- `builtin_vector_method` 的推荐写法结果可能受循环不变量外提影响，详见第 5 节。
 
 ### 4.5 每帧回调
 
-**宿主 A：GodotTSX、GodotJS、GDScript**
+**宿主 A：GodotTSX、GodotJS、GDScript（2026-12-15 优化前基线）**
 
 | 单元 | 节点数 | GodotJS（µs/帧） | GodotTSX（µs/帧） | GDScript（µs/帧） | GodotTSX 耗时 ÷ GodotJS 耗时（小于 1 表示 GodotTSX 更快） | GodotTSX 耗时 ÷ GDScript 耗时（小于 1 表示 GodotTSX 更快） |
 | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
@@ -340,30 +353,29 @@ GodotTSX 中 `getProcessPriority2()` 对应引擎方法 `get_process_priority()`
 - 6 个单元中 GodotTSX 都比 GodotJS 慢。`empty`（1000 节点）为 1.020，5 组在 0.987 到 1.065 之间，有 1 组小于 1。
 - 6 个单元中 GodotTSX 都比 GDScript 慢。
 
-**宿主 B：GodotTSX、C#、GDScript**
+**宿主 B：GodotTSX、C#、GDScript（2026-12-29 `v0.1.2`）**
 
 | 单元 | 节点数 | C#（µs/帧） | GDScript（µs/帧） | GodotTSX（µs/帧） | GodotTSX 耗时 ÷ C# 耗时（小于 1 表示 GodotTSX 更快） | GodotTSX 耗时 ÷ GDScript 耗时（小于 1 表示 GodotTSX 更快） |
 | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
-| `empty` | 1000 | 185.9 | 192.5 | 669.9 | 3.604 (2.824–4.789) | 3.480 (2.904–4.229) |
-| `empty` | 4000 | 709.0 | 830.5 | 2,784.7 | 3.928 (3.690–4.087) | 3.353 (3.123–3.653) |
-| `method_call` | 1000 | 164.3 | 210.9 | 806.9 | 4.912 (4.648–5.299) | 3.825 (3.728–4.071) |
-| `method_call` | 4000 | 779.6 | 1,039.2 | 3,763.0 | 4.827 (4.463–5.088) | 3.621 (3.394–3.885) |
-| `signal_2arg` | 1000 | 80.2 | 178.2 | 404.7 | 5.048 (4.910–5.188) | 2.271 (2.130–2.378) |
-| `signal_2arg` | 4000 | 360.3 | 1,083.7 | 2,120.1 | 5.884 (5.664–6.284) | 1.956 (1.640–2.181) |
+| `empty` | 1000 | 152.6 | 177.9 | 201.8 | 1.323 (1.077–1.801) | 1.135 (1.094–1.280) |
+| `empty` | 4000 | 707.2 | 817.7 | 918.7 | 1.299 (1.206–1.366) | 1.124 (0.980–1.175) |
+| `method_call` | 1000 | 173.7 | 227.4 | 281.5 | 1.621 (1.516–1.788) | 1.238 (1.163–1.396) |
+| `method_call` | 4000 | 787.4 | 977.0 | 1,242.5 | 1.578 (1.392–1.698) | 1.272 (1.163–1.427) |
+| `signal_2arg` | 1000 | 65.6 | 177.9 | 167.4 | 2.551 (2.425–2.892) | 0.941 (0.912–0.998) |
+| `signal_2arg` | 4000 | 291.2 | 852.4 | 757.9 | 2.602 (2.355–2.968) | 0.889 (0.839–0.946) |
 
-- 6 个单元中 GodotTSX 都比 C# 和 GDScript 慢。
-- `empty`（1000 节点）这个单元的 A/A 为 0.947，组间范围也较宽（2.824 到 4.789），误差比其他单元大。
+- 6 个单元几何平均：GodotTSX ÷ C# 为 `1.755`，GodotTSX ÷ GDScript 为 `1.090`。
+- 与 C# 相比，6 个单元中 GodotTSX 都更慢；与 GDScript 相比，`empty` 和 `method_call` 四个单元更慢（其中 `empty` 4000 节点有 1 组为 `0.980`），`signal_2arg` 两个单元更快（5 组均小于 1）。
 
 ---
 
 ## 5. 不可直接比较的项
 
-- **C# 的 `frame_mixed` 和 `data_pipeline`**：C# 中 Packed*Array 部分用托管数组（`frame_mixed` 为 `List<byte>`，`data_pipeline` 为 `List<byte>`、`List<string>`、`List<Vector3>`、`List<Color>`），不调用引擎的 Packed*Array，工作内容与其他方不同。表中比值只作参考，不作快慢结论。
-- **C# 的 packed 场景**：GodotSharp 没有引擎侧的 Packed*Array 容器类型，C# 的常规写法是托管数组 `T[]`，不调用引擎的 Packed*Array API。宿主 B 正式运行中 C# 跳过了这 10 个场景。
-- **推荐写法的 packed 场景**：用 JS TypedArray（`Uint8Array` 等）、`string[]` 和 `Float32Array`，不创建引擎容器，也不经过引擎边界，与默认写法和 GDScript 的 Packed*Array 做的不是同一件事。如果拿它和 C# 的托管数组写法比较，比较的是 V8 与 .NET 各自的数组处理，与引擎交互无关；在补测推荐写法的那次运行中，C# 在部分轮次出现 GC 尖峰，本文没有给出这组对比。
-- **`builtin_vector_method` 的推荐写法**：循环中的向量不变，每次迭代的计算结果相同。改写为局部浮点运算后，V8 可能把计算移到循环外，1.72 ns/次可能低于每次实际计算的成本。
+- **C# 的 `frame_mixed` 和 `data_pipeline`**：C# 中 Packed*Array 部分用托管集合（`frame_mixed` 为 `List<byte>`，`data_pipeline` 为 `List<byte>`、`List<string>`、`List<Vector3>`、`List<Color>`），不调用引擎的 Packed*Array。它们与默认写法和 GDScript 做的不是同一件事；与同样改用语言原生数组/游标的推荐写法相比时，这一部分测到的是 V8 与 .NET 各自的内存操作加其余引擎调用。
+- **C# 与推荐写法的 10 个 packed 场景**：GodotSharp 的常规写法是托管数组 `T[]`，推荐写法用 JS `TypedArray`（`Uint8Array` 等）、`string[]` 和 `Float32Array`。两者都不创建引擎侧 `Packed*Array` 容器，也不经过引擎边界，因此与默认写法和 GDScript 的引擎 `Packed*Array` 做的不是同一件事；推荐写法与 C# 在这 10 项上的比值反映的是 V8 与 .NET 各自的原生数组创建和下标读写（其中部分场景如 `packed_vector2_array` 的 C# 组间范围较宽，受 .NET 默认分层编译影响）。
+- **`builtin_vector_method` 的推荐写法**：循环中的向量不变，每次迭代的计算结果相同。改写为局部浮点运算后，V8 可能把计算移到循环外，1.75 ns/次可能低于每次实际计算的成本。
 - **GDScript 的 `object_return_first_materialization` 和 `object_identity_cache_hit`**：GDScript 没有脚本包装对象这一步，测到的工作比 JS 方案和 C# 少。
-- **跨宿主、跨运行**：宿主 A 是自行编译的版本，宿主 B 是官方模板；每次运行的基准进程和机器负载也不同。不同表之间的耗时不直接比较。
+- **跨宿主、跨运行**：宿主 A 是 2026-12-14/15 自行编译的版本（运行优化前 DLL），宿主 B 是官方模板（2026-12-29 运行 `v0.1.2` DLL）；每次运行的基准进程和机器负载也不同。不同表之间的耗时不直接比较。
 
 ---
 

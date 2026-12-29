@@ -1,0 +1,152 @@
+name: Build & Deploy WebGL2 3D Sample (GitHub Pages)
+
+on:
+  release:
+    types:
+      - published
+  push:
+    branches:
+      - main
+    paths:
+      - "sample-game/squash-the-creeps-3d/**"
+      - "tools/package-web-h5/**"
+      - ".github/workflows/pages-demo.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: pages-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+env:
+  GODOT_VERSION: "4.6.2-stable"
+
+jobs:
+  build-web-h5-demo:
+    name: Build Squash the Creeps (3D) WebGL2 H5
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      pages_enabled: ${{ steps.check_pages.outputs.enabled }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies & build SDK
+        run: |
+          npm ci
+          npm run build
+
+      - name: Download official Godot 4.6.2 Linux headless editor
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot-bin"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot-bin"
+          chmod +x "$RUNNER_TEMP/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Download Linux & Web Wasm runtimes from latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REL_TAG="$(gh release view --repo "${{ github.repository }}" --json tagName --jq '.tagName')"
+          if [ -z "$REL_TAG" ]; then
+            echo "::error::No published GitHub Release found in ${{ github.repository }}"
+            exit 1
+          fi
+          CACHE_DIR="$HOME/.godottsx/cache/$REL_TAG"
+          mkdir -p "$CACHE_DIR"
+          gh release download "$REL_TAG" \
+            --repo "${{ github.repository }}" \
+            --dir "$CACHE_DIR" \
+            --pattern "godottsx-runtime-linux-x86_64.tar.gz" \
+            --pattern "godottsx-runtime-web-wasm.tar.gz" \
+            --pattern "SHA256SUMS.txt"
+          (
+            cd "$CACHE_DIR"
+            grep -E 'godottsx-runtime-(linux-x86_64|web-wasm)\.tar\.gz$' SHA256SUMS.txt | sha256sum -c -
+          )
+          echo "RELEASE_TAG=$REL_TAG" >> "$GITHUB_ENV"
+
+      - name: Stage, export & package Squash the Creeps (3D) WebGL2 H5
+        run: |
+          STAGE_PROJ="$RUNNER_TEMP/squash-the-creeps-3d"
+          H5_OUT="$RUNNER_TEMP/pages-site"
+          cp -R sample-game/squash-the-creeps-3d "$STAGE_PROJ"
+
+          node tools/godottsx-cli/godottsx-cli.cjs install-runtime \
+            --project "$STAGE_PROJ" \
+            --platforms linux,web \
+            --profile compact \
+            --version "$RELEASE_TAG"
+          node tools/godottsx-cli/godottsx-cli.cjs bundle --project "$STAGE_PROJ" --release
+
+          mkdir -p "$STAGE_PROJ/build/web"
+          "$GODOT_BIN" --headless --path "$STAGE_PROJ" --import --quit
+          "$GODOT_BIN" --headless --path "$STAGE_PROJ" --export-release "Web" build/web/index.html
+
+          node tools/godottsx-cli/godottsx-cli.cjs export-web-h5 \
+            --project "$STAGE_PROJ" \
+            --channel standard \
+            --compression gz \
+            --scale-mode responsive \
+            --max-dpr 2 \
+            --title "Squash the Creeps (3D) - GodotTSX" \
+            --no-zip \
+            --out "$H5_OUT"
+
+          touch "$H5_OUT/.nojekyll"
+          test -s "$H5_OUT/index.html"
+          test -s "$H5_OUT/godot/index.wasm.gz"
+          test -s "$H5_OUT/godot/index.pck.gz"
+          test -s "$H5_OUT/assets/godottsx-game-bundle.js"
+
+      - name: Upload downloadable WebGL2 H5 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: squash-the-creeps-3d-web-h5
+          path: ${{ runner.temp }}/pages-site
+
+      - name: Check whether GitHub Pages (GitHub Actions source) is enabled
+        id: check_pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BUILD_TYPE="$(gh api "repos/${{ github.repository }}/pages" --jq '.build_type' 2>/dev/null || true)"
+          if [ "$BUILD_TYPE" = "workflow" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not yet set to 'GitHub Actions' in repository Settings -> Pages. Built WebGL2 H5 bundle uploaded as workflow artifact 'squash-the-creeps-3d-web-h5'."
+          fi
+
+      - name: Upload GitHub Pages artifact
+        if: steps.check_pages.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/pages-site
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    if: needs.build-web-h5-demo.outputs.pages_enabled == 'true'
+    needs: build-web-h5-demo
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

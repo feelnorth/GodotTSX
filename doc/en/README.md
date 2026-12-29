@@ -2,13 +2,13 @@
 
 **English** | [简体中文](../README.md)
 
-**GodotTSX** is a commercial-grade, high-performance TypeScript scripting solution for **Godot 4.6+**. Built strictly on Godot's official public `GDExtension` ABI, it runs out of the box **without patching engine source code or recompiling the Godot Editor and official export templates**.
+**GodotTSX** is a TypeScript scripting runtime and build toolchain for **Godot 4.6+**. Built on Godot's official public `GDExtension` ABI, it runs on stock Godot builds **without patching engine source code or recompiling the Godot Editor and official export templates**.
 
 Back to Repository Home: [`README.md`](../../README.md)
 
-## v0.1.0 Release
+## Release Assets (`v0.1.2`)
 
-Download matching assets from one [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) entry (for example `v0.1.0`): `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the platform runtime archives you need (Windows, macOS, Linux, Android, Web, or `godottsx-runtime-all-platforms.tar.gz`), and `SHA256SUMS.txt` into a separate download folder, and verify `SHA256SUMS.txt` before extracting or copying. Never mix files across versions.
+Download matching assets from one [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) entry (for example `v0.1.2`): `godottsx-addon.zip` (or `godottsx-assetlib.zip` for the Godot Asset Library installer), `godottsx-toolchain.tar.gz`, the platform runtime archives you need (Windows, macOS, Linux, Android, iOS, Web, or `godottsx-runtime-all-platforms.tar.gz`), and `SHA256SUMS.txt` into a separate download folder, and verify `SHA256SUMS.txt` before extracting or copying. Never mix files across versions.
 
 From a standalone project root, run `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs` (in a source checkout, replace the entire `node $cli` prefix with `npm run godottsx --`). Use the full source repository for C++20 AOT, binding trimming, or custom native builds. Start with [01. Installation & Project Initialization](./01_install.md) for the complete setup and delivery path.
 
@@ -19,7 +19,7 @@ From a standalone project root, run `node ./libs/godottsx/tools/godottsx-cli/god
 ```mermaid
 flowchart LR
     A["TypeScript Source\n(scripts/*.ts / *.aot.ts)"] --> B["godottsx-cli Pipeline"]
-    B --> C["Development Mode (--watch)\nMillisecond Incremental Build + SourceMap + Stateful HMR"]
+    B --> C["Development Mode (--watch)\nIncremental Build + SourceMap + Stateful HMR"]
     B --> D["Production Release (export-* / hotupdate-build)\nVector/Cursor Inlining + ts2cpp / TS2CPP v2 C++20 + AEAD Bytecode"]
     C --> E["Stock Godot 4.6+ Engine\n(V8 / JSC / HarmonyOS JSVM / Web & Mini-Games)"]
     D --> E

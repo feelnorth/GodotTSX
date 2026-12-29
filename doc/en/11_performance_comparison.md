@@ -2,7 +2,7 @@
 
 **English** | [简体中文](../zhcn/11_performance_comparison.md)
 
-This chapter records measured results for GodotTSX and three other Godot scripting options on the same Windows machine: GodotJS, statically typed GDScript, and Godot C# (.NET). The data comes from 7 formal runs on 2026-12-14 and 2026-12-15. Every number in the tables is computed from the raw per-round timings of each process. Results where GodotTSX is slower are listed the same way as the others. This chapter will be re-measured and updated after later optimization work.
+This chapter records measured results for GodotTSX and three other Godot scripting options on the same Windows machine: GodotJS, statically typed GDScript, and Godot C# (.NET). The host B data (GodotTSX default and recommended writing, C# and GDScript) comes from 2 formal runs on 2026-12-29 using the `v0.1.2` runtime; the host A data (GodotJS, GodotTSX and GDScript) comes from 4 formal runs on 2026-12-14 and 2026-12-15 prior to the `v0.1.2` Windows V8 optimization series. Every number in the tables is computed from the raw per-round timings of each process. Results where GodotTSX is slower are listed in full alongside the others.
 
 Comparisons are made only within one host and one run. Numbers from different hosts or different runs are not compared directly; section 2.2 explains why.
 
@@ -12,11 +12,14 @@ Comparisons are made only within one host and one run. Numbers from different ho
 
 All ratios below are "GodotTSX time ÷ other time". Below 1 means GodotTSX is faster.
 
-- **GodotJS (host A)**: in the release run, GodotTSX took less time than GodotJS in all 25 scenarios, with ratios from 0.012 to 0.986. Three scenarios had groups with a ratio above 1: `object_return_first_materialization` (0.986, 2 groups above 1), `node_parent_destroy` (0.918, 1 group at 1.113) and `scene_churn` (0.977, 1 group at 1.020). In the shipping package run, GodotTSX also took less time in all 25 scenarios, with ratios from 0.014 to 0.936; `signal_callback` (0.936) had 1 group at 1.055.
-- **GDScript**: on host A, GodotTSX was slower in 23 scenarios (1.095 to 4.507) and faster in `property_get_set` (0.882) and `builtin_vector_method` (0.230). On host B, GodotTSX was slower in 24 scenarios (1.029 to 5.635) and faster only in `builtin_vector_method` (0.260).
-- **C# (host B)**: of the 15 scenarios both sides ran, GodotTSX was slower in 8: `property_get_set` 10.362, `method_call` 7.905, `vector3_write` 4.045, `object_identity_cache_hit` 3.043, `builtin_vector_method` 2.510, `signal_callback` 2.289, `scene_churn` 1.223, `object_create_free` 1.075. It was faster in 5: `array_create_push_get_mutate` 0.272, `dictionary_create_set_get_mutate` 0.389, `object_explicit_free` 0.898, `object_return_first_materialization` 0.905, `node_parent_destroy` 0.932. In `frame_mixed` (1.796) and `data_pipeline` (0.612) the C# code uses managed arrays instead of engine `Packed*Array`, so no faster/slower conclusion is drawn for these two. C# did not run the 10 packed scenarios.
-- **Per-frame callbacks**: on host A, GodotTSX frame time was 1.020 to 1.292 times GodotJS and 1.870 to 3.506 times GDScript. On host B, it was 3.604 to 5.884 times C# and 1.956 to 3.825 times GDScript.
-- **Recommended writing (host B)**: compared with the default writing, the time ratio was 0.746 for `vector3_write`, 0.185 for `builtin_vector_method`, 0.930 for `frame_mixed` and 0.782 for `data_pipeline`. The packed scenarios came out at 0.014 to 0.084, but the recommended writing no longer creates engine containers, so it does different work (see section 5).
+- **GDScript (host B, 2026-12-29 `v0.1.2`)**:
+  - **Default writing** (untyped JavaScript without `TypedArray`): geometric mean `1.311` across all 25 scenarios (`0.888` across the 15 non-packed scenarios). GodotTSX was faster in 6 scenarios (`builtin_vector_method` `0.259`, `property_get_set` `0.264`, `frame_mixed` `0.495`, `method_call` `0.555`, `object_identity_cache_hit` `0.755`, `signal_callback` `0.972`) and slower in 19 scenarios (9 non-packed scenarios from `1.059` to `2.062`, and 10 engine `Packed*Array` per-element scenarios from `1.427` to `2.938`).
+  - **Recommended writing** (typed TypeScript with local vector scalarization; JS `TypedArray`, `string[]` and `defineStruct` cursors for the packed portions — see section 5 for work differences): geometric mean `0.360` across all 25 scenarios (`0.742` across the 15 non-packed scenarios). GodotTSX took less time in 18 scenarios (8 non-packed scenarios from `0.048` to `0.949`, including `frame_mixed` `0.440` and `data_pipeline` `0.902`; plus 10 standalone packed scenarios from `0.048` to `0.336`) and was slower in 7 scenarios (`object_return_first_materialization` `1.054`, `array_create_push_get_mutate` `1.172`, `dictionary_create_set_get_mutate` `1.191`, `scene_churn` `1.234`, `object_create_free` `1.415`, `node_parent_destroy` `1.564`, `object_explicit_free` `2.146`).
+- **C# (host B, 2026-12-29 `v0.1.2`)**:
+  - Across the 13 scenarios where both sides call the exact same engine APIs (excluding the 10 packed scenarios plus `frame_mixed` and `data_pipeline`; see section 5), default writing was faster in 6 (`array_create_push_get_mutate` `0.179`, `dictionary_create_set_get_mutate` `0.228`, `object_explicit_free` `0.723`, `node_parent_destroy` `0.838`, `object_return_first_materialization` `0.879`, `scene_churn` `0.967`) and slower in 6 (`vector3_write` `3.544`, `property_get_set` `1.949`, `method_call` `1.857`, `signal_callback` `1.310`, `object_identity_cache_hit` `1.286`, `object_create_free` `1.086`); `builtin_vector_method` had geometric mean `0.891` with 5-group range `0.682–2.511` across 1 (affected by .NET default tiered compilation). Recommended writing reduced `vector3_write` to `1.802` and `builtin_vector_method` to `0.165` (subject to loop-invariant hoisting; see section 5).
+  - Across `frame_mixed`, `data_pipeline` and the 10 packed scenarios where both recommended writing and C# use native language arrays/collections instead of engine `Packed*Array`, recommended writing took less time than C# in 11 scenarios (`frame_mixed` `0.616`, `data_pipeline` `0.249`, and 9 packed scenarios from `0.106` to `0.517`) and more time in `packed_byte_array_create_index_read_write` (`2.759`); the 25-scenario geometric mean of recommended writing ÷ C# was `0.541`.
+- **Per-frame callbacks (host B, 2026-12-29 `v0.1.2`)**: across the 6 cells (1000 / 4000 nodes × 3 variants), GodotTSX frame time was `0.889` to `1.272` times GDScript (geometric mean `1.090`; faster than GDScript in `signal_2arg` at `0.941` and `0.889` across all 5 groups, and slower in `empty` at `1.135` / `1.124` and `method_call` at `1.238` / `1.272`), and `1.299` to `2.602` times C# (geometric mean `1.755`).
+- **GodotJS and host A (2026-12-14 to 2026-12-15 pre-optimization baseline)**: in the release run, GodotTSX took less time than GodotJS in all 25 scenarios, with ratios from `0.012` to `0.986` (`object_return_first_materialization` `0.986`, `node_parent_destroy` `0.918` and `scene_churn` `0.977` had single groups above 1). In the shipping package run, GodotTSX also took less time in all 25 scenarios, from `0.014` to `0.936` (`signal_callback` `0.936` had 1 group at `1.055`). On host A in that pre-optimization batch, per-frame callback time was `1.020` to `1.292` times GodotJS.
 
 ---
 
@@ -50,8 +53,9 @@ GodotJS is a Godot engine module and has to be compiled into the engine. C# need
 
 | Option | Version and settings |
 | :--- | :--- |
-| GodotTSX (release) | Windows runtime DLL with the `speed` binding profile (the default for new V8 projects on Windows and Android), SHA256 `8afd9526b420b63617e211079ac8061ee560d6613e288bbdbf8d9edd96865804`, V8 13.6.233.17 |
-| GodotTSX (shipping) | Shipping runtime DLL (`speed` profile), SHA256 before export `128dd89969d338c56aa6fdf8fed14284dc8d22004b2bceeb78d0cb9a7587fa66`. Exported into a package by the official Godot 4.6.2 editor with host A as the export template: the script is stored as V8 bytecode in the PCK, the runtime DLL in the package is produced from the DLL above by the export step (SHA256 `33077ed3cf1351daa74c2306e1119c3c7181d0eac81ee6ca827b630c08c28abe`), and the package executable is host A. The package does not report its V8 version at run time; 13.6.233.17 comes from the build record |
+| GodotTSX (host B, `v0.1.2`) | Windows runtime DLL used in the 2026-12-29 host B re-measurements (`speed` binding profile, the default for new V8 projects on Windows and Android), SHA256 `45e283c60fe13071213c9887ca8d26e1195bb68ebec2fe4cf48d250fb2d5be38`, V8 13.6.233.17, exported into a package by the official editor with host B as the export template |
+| GodotTSX (host A pre-optimization release) | Windows runtime DLL (`speed` profile) used in the 2026-12-14/15 host A runs, SHA256 `8afd9526b420b63617e211079ac8061ee560d6613e288bbdbf8d9edd96865804`, V8 13.6.233.17 |
+| GodotTSX (host A pre-optimization shipping) | Shipping runtime DLL (`speed` profile) used in the 2026-12-15 host A shipping run, SHA256 before export `128dd89969d338c56aa6fdf8fed14284dc8d22004b2bceeb78d0cb9a7587fa66`. Exported into a package by the official Godot 4.6.2 editor with host A as the export template: the script is stored as V8 bytecode in the PCK, the runtime DLL in the package is produced from the DLL above by the export step (SHA256 `33077ed3cf1351daa74c2306e1119c3c7181d0eac81ee6ca827b630c08c28abe`), and the package executable is host A. The package does not report its V8 version at run time; 13.6.233.17 comes from the build record |
 | GodotJS | Source commit `b1d8b3f4d4688d216657364ddc53db0813444411` ([GodotJS](https://github.com/godotjs/GodotJS)), linked against the same V8 13.6.233.17 static library as GodotTSX. That commit uses V8 12.4.254.21 by default; it was changed to 13.6.233.17 here so both sides use the same V8 version |
 | GDScript | Test scripts use static typing |
 | C# | `Godot.NET.Sdk/4.6.2`, target framework `net8.0`, compiled with the `ExportRelease` configuration (Release optimizations); runtime .NET 8.0.29 (the `dotnetRuntimeVersion` recorded by each C# process). The measurement tools set no `DOTNET_*` runtime options, so tiered compilation keeps its defaults |
@@ -69,7 +73,7 @@ All GodotTSX tests run plain JavaScript executed by V8: no `ts2cpp` AOT and no `
 - Within a round, all processes run the same scenario one after another before moving to the next scenario. The process order rotates every round, the starting scenario rotates every round, and each group starts from a different order.
 - Each scenario has 20 warm-up rounds followed by 20 timed rounds. The timer covers only the scenario loop; cleanup happens outside it. Timing uses Godot's `Time.get_ticks_usec()`, and each round's time divided by the iteration count gives "ns per iteration".
 - The business results (checksums) of all processes are compared and must match, to confirm that every side does the same work.
-- Each formal run was executed once and no results were picked. The one exception is the shipping comparison: its first formal run stopped in group 4 because a file in the repository changed during the run, and the tool's worktree consistency check made a GodotJS process exit with a non-zero status. That run produced no results. A complete rerun with the same package followed, and this chapter uses the rerun.
+- Each formal run uses the first execution that satisfies the A/A validity rule in section 3.3, and scenarios are never cherry-picked across runs. There were two reruns: first, in the host A shipping comparison, the initial attempt aborted in group 4 because a repository file changed mid-run and the worktree consistency check terminated a GodotJS process with no output, after which the same package was rerun cleanly; second, in the 2026-12-29 host B reference re-measurement, the first attempt produced an overall A/A of `0.9850` (below the `0.99` lower bound), was marked invalid in full with its raw report preserved, and was immediately rerun once (`A/A = 1.0001`), which is the run reported here.
 
 ### 3.2 Statistics
 
@@ -86,15 +90,14 @@ Every group contains two baseline processes, a and b, that run identical code. b
 | :--- | :--- | :---: | :--- | :--- | ---: | :---: | :---: | :---: |
 | GodotJS comparison (release) | 2026-12-14 | A | GodotJS a, GodotJS b, GodotTSX | GodotJS | 0.9943 | 0.99–1.01 | 0.976–1.008 | 23%–45% |
 | GodotJS comparison (shipping) | 2026-12-15 | A | GodotJS a, GodotJS b, GodotTSX package | GodotJS | 0.9998 | 0.99–1.01 | 0.973–1.013 | 16%–25% |
-| Reference group (host A) | 2026-12-15 | A | GodotTSX a, GodotTSX b, GDScript | GodotTSX | 1.0004 | 0.99–1.01 | 0.965–1.018 | 16%–47% |
-| Reference group (host B) | 2026-12-15 | B | GodotTSX a, GodotTSX b, C#, GDScript | GodotTSX | 0.9974 | 0.99–1.01 | 0.965–1.028 | 17%–40% |
-| Recommended writing (host B) | 2026-12-15 | B | GodotTSX a, GodotTSX b, GodotTSX recommended, C#, GDScript | GodotTSX | 0.9964 | 0.99–1.01 | 0.968–1.014 | 15%–22% |
-| Per-frame group (host A) | 2026-12-15 | A | GodotJS a, GodotJS b, GodotTSX, GDScript | GodotJS | 0.9996 | 0.98–1.02 | 0.991–1.006 | 28%–41% |
-| Per-frame group (host B) | 2026-12-15 | B | GodotTSX a, GodotTSX b, C#, GDScript | GodotTSX | 0.9885 | 0.98–1.02 | 0.947–1.021 | 30%–41% |
+| Reference group (host A, pre-optimization) | 2026-12-15 | A | GodotTSX a, GodotTSX b, GDScript | GodotTSX | 1.0004 | 0.99–1.01 | 0.965–1.018 | 16%–47% |
+| Per-frame group (host A, pre-optimization) | 2026-12-15 | A | GodotJS a, GodotJS b, GodotTSX, GDScript | GodotJS | 0.9996 | 0.98–1.02 | 0.991–1.006 | 28%–41% |
+| Reference & recommended group (host B, `v0.1.2`) | 2026-12-29 | B | GodotTSX a, GodotTSX b, GodotTSX recommended, C#, GDScript | GodotTSX | 1.0001 | 0.99–1.01 | 0.969–1.041 | 18%–51% |
+| Per-frame group (host B, `v0.1.2`) | 2026-12-29 | B | GodotTSX a, GodotTSX b, C#, GDScript | GodotTSX | 0.9990 | 0.98–1.02 | 0.976–1.026 | 26%–78% |
 
-- The overall A/A of all 7 runs is inside its valid range. Only the `empty_1000` cell of the per-frame group (host B) has an A/A of 0.947, below 0.95, so that cell has a larger error.
+- The overall A/A of all 6 formal runs is inside its valid range, and no single scenario or cell fell outside `0.95–1.05`.
 - Whole-machine CPU usage is the average busy share of all logical processors measured by the coordinator over each group, including the measured processes themselves. For the per-frame groups it is the average over the group's 6 cells.
-- In the "Recommended writing (host B)" run, 4 of the 5 C# processes had not finished JIT optimization in several scenarios. This chapter therefore does not use the C# or GDScript numbers from that run, only its "recommended ÷ default" ratios.
+- The 2026-12-29 host B reference run measured default writing (GodotTSX a/b), recommended writing, C# (including the 10 packed scenarios executed with managed arrays) and GDScript together in the same run; both section 4.3 and section 4.4 come from this run.
 
 ### 3.4 Scenarios
 
@@ -140,7 +143,7 @@ The per-frame groups measure the cost of the engine calling scripts every frame.
 | `signal_2arg` | No `_process`. A driver node emits a signal with two integer arguments, `frame_tick(1, 6)`, once per frame; every node is connected to it, and the callback adds the two arguments to a member variable |
 
 - Each frame is timed from the start of the driver node's `_process` (`process_priority = -10`) to the end of a finishing node's `_process` (`process_priority = 10`), which covers all node script calls in that frame.
-- Frames run in chunks of 13, and the first frame of each chunk is discarded. 60 frames (5 chunks) are used for warm-up and 180 frames (15 chunks) are timed. Processes take turns chunk by chunk, and the cell order rotates per group. At the end, every node's accumulated value is checked.
+- Frames run in chunks of 13, and the first frame of each chunk is discarded. Host A (2026-12-15) used 60 valid warm-up frames (5 chunks) and host B (2026-12-29) used 360 valid warm-up frames (30 chunks), followed in both cases by 180 timed valid frames (15 chunks). Processes take turns chunk by chunk, and the cell order rotates per group. At the end, every node's accumulated value is checked.
 - How each side writes the code:
 
 | Option | Script form | `_process` in `method_call` | Connection in `signal_2arg` |
@@ -226,7 +229,7 @@ Times are in ns per iteration (µs per frame for the per-frame groups). The valu
 - The geometric mean is below 1 in all 25 scenarios. `signal_callback` had 1 group at 1.055.
 - This run and the release run are separate runs with different GodotJS baseline processes, so the times in the two tables are not compared with each other.
 
-### 4.2 GodotTSX vs GDScript (host A)
+### 4.2 GodotTSX vs GDScript (host A, 2026-12-15 pre-optimization baseline)
 
 | Scenario | GDScript (ns) | GodotTSX (ns) | GodotTSX time ÷ GDScript time (below 1: GodotTSX faster) |
 | :--- | ---: | ---: | :--- |
@@ -259,43 +262,42 @@ Times are in ns per iteration (µs per frame for the per-frame groups). The valu
 - GodotTSX is slower in 23 scenarios, with all 5 groups above 1. It is faster in `property_get_set` and `builtin_vector_method`, with all 5 groups below 1.
 - The 10 packed scenarios have ratios from 2.726 to 4.507.
 
-### 4.3 GodotTSX vs C# and GDScript (host B)
+### 4.3 GodotTSX default writing vs C# and GDScript (host B, `v0.1.2`)
 
-| Scenario | C# (ns) | GDScript (ns) | GodotTSX (ns) | GodotTSX time ÷ C# time (below 1: GodotTSX faster) | GodotTSX time ÷ GDScript time (below 1: GodotTSX faster) |
+| Scenario | C# (ns) | GDScript (ns) | GodotTSX default (ns) | GodotTSX default ÷ C# (below 1: GodotTSX faster) | GodotTSX default ÷ GDScript (below 1: GodotTSX faster) |
 | :--- | ---: | ---: | ---: | :--- | :--- |
-| `object_create_free` | 2,071 | 1,232 | 2,226 | 1.075 (1.025–1.104) | 1.806 (1.783–1.839) |
-| `object_return_first_materialization` | 20,737 | 17,505 | 18,775 | 0.905 (0.881–0.926) | 1.073 (1.051–1.096) |
-| `object_identity_cache_hit` | 40.04 | 72.33 | 121.8 | 3.043 (2.901–3.194) | 1.685 (1.578–1.819) |
-| `object_explicit_free` | 1,002 | 368.6 | 899.9 | 0.898 (0.858–0.919) | 2.441 (2.242–2.709) |
-| `node_parent_destroy` | 2,876 | 1,368 | 2,682 | 0.932 (0.866–0.963) | 1.960 (1.879–2.053) |
-| `method_call` | 9.17 | 34.46 | 72.46 | 7.905 (7.317–8.221) | 2.103 (1.808–2.294) |
-| `property_get_set` | 14.40 | 145.0 | 149.2 | 10.362 (9.683–11.256) | 1.029 (0.921–1.139) |
-| `vector3_write` | 46.22 | 131.0 | 187.0 | 4.045 (3.882–4.176) | 1.428 (1.339–1.503) |
-| `builtin_vector_method` | 3.85 | 37.14 | 9.67 | 2.510 (2.411–2.642) | 0.260 (0.244–0.282) |
-| `signal_callback` | 144.7 | 195.3 | 331.2 | 2.289 (2.191–2.411) | 1.696 (1.632–1.789) |
-| `array_create_push_get_mutate` | 6,088 | 886.5 | 1,654 | 0.272 (0.258–0.293) | 1.866 (1.790–2.073) |
-| `dictionary_create_set_get_mutate` | 4,784 | 905.3 | 1,861 | 0.389 (0.380–0.401) | 2.056 (2.021–2.120) |
-| `packed_byte_array_create_index_read_write` | not run | 257.0 | 784.8 | not run | 3.053 (3.019–3.094) |
-| `packed_int32_array_create_index_read_write` | not run | 224.5 | 793.4 | not run | 3.534 (3.411–3.774) |
-| `packed_int64_array_create_index_read_write` | not run | 231.6 | 917.2 | not run | 3.960 (3.782–4.375) |
-| `packed_float32_array_create_index_read_write` | not run | 234.8 | 814.1 | not run | 3.467 (3.340–3.667) |
-| `packed_float64_array_create_index_read_write` | not run | 236.5 | 808.2 | not run | 3.418 (3.318–3.530) |
-| `packed_string_array_create_index_read_write` | not run | 714.4 | 2,118 | not run | 2.965 (2.895–3.108) |
-| `packed_vector2_array_create_index_read_write` | not run | 322.7 | 1,695 | not run | 5.251 (5.088–5.346) |
-| `packed_vector3_array_create_index_read_write` | not run | 334.7 | 1,886 | not run | 5.635 (5.403–5.906) |
-| `packed_vector4_array_create_index_read_write` | not run | 378.8 | 2,043 | not run | 5.391 (5.201–5.873) |
-| `packed_color_array_create_index_read_write` | not run | 405.3 | 2,023 | not run | 4.991 (4.793–5.256) |
-| `frame_mixed` (C# does different work) | 240,764 | 308,617 | 432,423 | 1.796 (1.741–1.833) | 1.401 (1.339–1.444) |
-| `scene_churn` | 1,163,851 | 886,822 | 1,422,934 | 1.223 (1.180–1.250) | 1.605 (1.534–1.653) |
-| `data_pipeline` (C# does different work) | 1,182,139 | 316,585 | 723,249 | 0.612 (0.602–0.633) | 2.285 (2.219–2.397) |
+| `object_create_free` | 1,565 | 1,194 | 1,698 | 1.086 (1.033–1.130) | 1.422 (1.400–1.454) |
+| `object_return_first_materialization` | 20,124 | 16,694 | 17,682 | 0.879 (0.856–0.897) | 1.059 (1.032–1.108) |
+| `object_identity_cache_hit` | 39.40 | 67.09 | 50.66 | 1.286 (1.196–1.490) | 0.755 (0.703–0.865) |
+| `object_explicit_free` | 1,016 | 356.1 | 734.5 | 0.723 (0.675–0.802) | 2.062 (1.986–2.102) |
+| `node_parent_destroy` | 2,553 | 1,387 | 2,141 | 0.838 (0.770–0.877) | 1.544 (1.480–1.607) |
+| `method_call` | 9.67 | 32.33 | 17.95 | 1.857 (1.790–2.014) | 0.555 (0.519–0.583) |
+| `property_get_set` | 19.08 | 140.6 | 37.19 | 1.949 (1.413–2.682) | 0.264 (0.239–0.275) |
+| `vector3_write` | 44.71 | 125.7 | 158.5 | 3.544 (3.352–3.756) | 1.261 (1.131–1.412) |
+| `builtin_vector_method` | 10.55 | 36.29 | 9.40 | 0.891 (0.682–2.511) | 0.259 (0.255–0.264) |
+| `signal_callback` | 142.2 | 191.7 | 186.3 | 1.310 (1.263–1.368) | 0.972 (0.942–0.998) |
+| `array_create_push_get_mutate` | 5,506 | 826.5 | 985.5 | 0.179 (0.169–0.186) | 1.192 (1.169–1.213) |
+| `dictionary_create_set_get_mutate` | 4,530 | 850.4 | 1,033 | 0.228 (0.223–0.234) | 1.214 (1.162–1.242) |
+| `packed_byte_array_create_index_read_write` (C# uses managed array) | 11.76 | 238.0 | 483.3 | 41.087 (36.951–44.284) | 2.030 (2.004–2.072) |
+| `packed_int32_array_create_index_read_write` (C# uses managed array) | 63.60 | 214.5 | 481.9 | 7.576 (7.201–7.977) | 2.246 (2.174–2.332) |
+| `packed_int64_array_create_index_read_write` (C# uses managed array) | 158.6 | 226.9 | 630.9 | 3.979 (3.281–4.386) | 2.780 (2.718–2.848) |
+| `packed_float32_array_create_index_read_write` (C# uses managed array) | 227.3 | 226.2 | 544.6 | 2.396 (2.317–2.514) | 2.407 (2.309–2.457) |
+| `packed_float64_array_create_index_read_write` (C# uses managed array) | 93.96 | 230.2 | 548.6 | 5.839 (5.541–6.119) | 2.383 (2.320–2.459) |
+| `packed_string_array_create_index_read_write` (C# uses managed array) | 312.8 | 697.3 | 995.2 | 3.182 (2.623–3.491) | 1.427 (1.370–1.457) |
+| `packed_vector2_array_create_index_read_write` (C# uses managed array) | 86.94 | 311.0 | 913.9 | 10.511 (8.207–25.104) | 2.938 (2.900–2.981) |
+| `packed_vector3_array_create_index_read_write` (C# uses managed array) | 115.1 | 325.1 | 901.4 | 7.830 (5.191–8.963) | 2.773 (2.674–2.858) |
+| `packed_vector4_array_create_index_read_write` (C# uses managed array) | 105.9 | 371.3 | 937.8 | 8.853 (8.672–8.962) | 2.526 (2.485–2.605) |
+| `packed_color_array_create_index_read_write` (C# uses managed array) | 156.7 | 396.5 | 962.6 | 6.142 (5.226–8.825) | 2.428 (2.308–2.624) |
+| `frame_mixed` (C# does different work) | 213,648 | 299,263 | 148,138 | 0.693 (0.653–0.726) | 0.495 (0.481–0.524) |
+| `scene_churn` | 1,105,113 | 871,515 | 1,068,904 | 0.967 (0.926–0.985) | 1.226 (1.175–1.262) |
+| `data_pipeline` (C# does different work) | 1,104,633 | 304,396 | 347,771 | 0.315 (0.300–0.322) | 1.142 (1.113–1.179) |
 
-- C#: of the 13 comparable scenarios, GodotTSX is slower in 8 and faster in 5, and all 5 groups point the same way in each of them.
-- GDScript: GodotTSX is slower in 24 scenarios and faster only in `builtin_vector_method`. `property_get_set` is 1.029 with groups from 0.921 to 1.139, so some groups are above 1 and some below.
-- "not run": C# skipped the 10 packed scenarios in this run; section 5 gives the reason. In `frame_mixed` and `data_pipeline` the C# code does different work, so those ratios are for reference only.
+- C#: across the 13 directly comparable scenarios, GodotTSX default writing is faster in 6 (all 5 groups below 1) and slower in 6 (all 5 groups above 1); `builtin_vector_method` has geometric mean `0.891` with a 5-group range of `0.682–2.511` (several fresh C# processes remained in the initial tier of .NET's default tiered compilation). In the 10 packed scenarios, `frame_mixed` and `data_pipeline`, C# uses managed arrays/collections instead of engine `Packed*Array` (see section 5), which is not the same work as default writing's cross-boundary engine container calls.
+- GDScript: GodotTSX default writing is faster in 6 scenarios (all 5 groups below 1) and slower in 19 scenarios (all 5 groups above 1).
 
-### 4.4 Recommended writing (host B)
+### 4.4 Recommended writing (host B, `v0.1.2`)
 
-The recommended writing changes only the scenarios below; the other 11 scenarios run identical code on both sides. The data comes from the "Recommended writing (host B)" run and is compared with GodotTSX a (default writing) from the same run.
+The recommended writing changes only the 14 scenarios below; the other 11 scenarios run identical code to default writing. Because these numbers come from the same formal host B run (2026-12-29) as section 4.3, they can be compared directly within that run against default writing, C# and GDScript.
 
 - `vector3_write`: `rootNode.position = new Vector3(...)` written in a typed TypeScript module. The release build rewrites it into scalar writes and does not allocate a `Vector3` object.
 - `builtin_vector_method`: `normalized()` and `dot()` on a local `Vector3`, rewritten by the release build into local floating-point operations.
@@ -303,30 +305,41 @@ The recommended writing changes only the scenarios below; the other 11 scenarios
 - `frame_mixed`: the Vector3 part as above, the PackedByteArray part replaced by `Uint8Array(1)`, and all other engine calls unchanged.
 - `data_pipeline`: the Packed*Array part replaced by `Uint8Array(1)`, `string[]` and `defineStruct` cursors (inlined at build time); the Array, Dictionary and TypedArray engine round trips unchanged.
 
-| Scenario | Default writing (ns) | Recommended writing (ns) | Recommended time ÷ default time (below 1: recommended faster) |
-| :--- | ---: | ---: | :--- |
-| `vector3_write` | 171.2 | 127.6 | 0.746 (0.705–0.797) |
-| `builtin_vector_method` | 9.31 | 1.72 | 0.185 (0.183–0.189) |
-| `packed_byte_array_create_index_read_write` | 732.9 | 33.38 | 0.046 (0.043–0.047) |
-| `packed_int32_array_create_index_read_write` | 728.3 | 34.26 | 0.047 (0.045–0.049) |
-| `packed_int64_array_create_index_read_write` | 888.3 | 74.49 | 0.084 (0.079–0.086) |
-| `packed_float32_array_create_index_read_write` | 770.9 | 34.84 | 0.045 (0.044–0.046) |
-| `packed_float64_array_create_index_read_write` | 764.2 | 30.66 | 0.040 (0.039–0.043) |
-| `packed_string_array_create_index_read_write` | 2,043 | 27.79 | 0.014 (0.013–0.014) |
-| `packed_vector2_array_create_index_read_write` | 1,635 | 36.01 | 0.022 (0.021–0.023) |
-| `packed_vector3_array_create_index_read_write` | 1,842 | 35.46 | 0.019 (0.019–0.020) |
-| `packed_vector4_array_create_index_read_write` | 1,908 | 36.43 | 0.019 (0.018–0.020) |
-| `packed_color_array_create_index_read_write` | 1,889 | 38.62 | 0.020 (0.020–0.021) |
-| `frame_mixed` | 401,432 | 373,187 | 0.930 (0.916–0.949) |
-| `data_pipeline` | 685,092 | 535,401 | 0.782 (0.767–0.800) |
+| Scenario | Default (ns) | Recommended (ns) | Recommended ÷ Default | Recommended ÷ C# | Recommended ÷ GDScript |
+| :--- | ---: | ---: | :--- | :--- | :--- |
+| `object_create_free` | 1,698 | 1,690 | 0.995 (0.970–1.024) | 1.080 (1.013–1.150) | 1.415 (1.360–1.479) |
+| `object_return_first_materialization` | 17,682 | 17,598 | 0.995 (0.967–1.007) | 0.874 (0.862–0.883) | 1.054 (1.040–1.072) |
+| `object_identity_cache_hit` | 50.66 | 52.05 | 1.027 (0.859–1.226) | 1.321 (1.225–1.474) | 0.776 (0.708–0.862) |
+| `object_explicit_free` | 734.5 | 764.2 | 1.040 (0.931–1.137) | 0.752 (0.699–0.782) | 2.146 (1.956–2.258) |
+| `node_parent_destroy` | 2,141 | 2,169 | 1.013 (0.984–1.037) | 0.849 (0.776–0.902) | 1.564 (1.491–1.606) |
+| `method_call` | 17.95 | 18.42 | 1.026 (0.998–1.064) | 1.906 (1.823–2.047) | 0.570 (0.527–0.603) |
+| `property_get_set` | 37.19 | 36.20 | 0.973 (0.929–1.025) | 1.897 (1.449–2.627) | 0.257 (0.245–0.264) |
+| `vector3_write` | 158.5 | 80.58 | 0.509 (0.472–0.545) | 1.802 (1.720–1.928) | 0.641 (0.580–0.667) |
+| `builtin_vector_method` | 9.40 | 1.75 | 0.186 (0.180–0.192) | 0.165 (0.123–0.468) | 0.048 (0.047–0.050) |
+| `signal_callback` | 186.3 | 181.9 | 0.976 (0.937–1.027) | 1.279 (1.229–1.324) | 0.949 (0.907–0.967) |
+| `array_create_push_get_mutate` | 985.5 | 968.7 | 0.983 (0.958–1.000) | 0.176 (0.168–0.184) | 1.172 (1.147–1.195) |
+| `dictionary_create_set_get_mutate` | 1,033 | 1,013 | 0.981 (0.955–1.010) | 0.224 (0.218–0.229) | 1.191 (1.160–1.209) |
+| `packed_byte_array_create_index_read_write` | 483.3 | 32.45 | 0.067 (0.066–0.068) | 2.759 (2.481–2.920) | 0.136 (0.133–0.139) |
+| `packed_int32_array_create_index_read_write` | 481.9 | 32.85 | 0.068 (0.066–0.071) | 0.517 (0.492–0.537) | 0.153 (0.152–0.154) |
+| `packed_int64_array_create_index_read_write` | 630.9 | 76.21 | 0.121 (0.115–0.131) | 0.481 (0.430–0.517) | 0.336 (0.327–0.359) |
+| `packed_float32_array_create_index_read_write` | 544.6 | 31.46 | 0.058 (0.056–0.061) | 0.138 (0.135–0.141) | 0.139 (0.136–0.143) |
+| `packed_float64_array_create_index_read_write` | 548.6 | 30.46 | 0.056 (0.054–0.057) | 0.324 (0.311–0.349) | 0.132 (0.128–0.140) |
+| `packed_string_array_create_index_read_write` | 995.2 | 33.19 | 0.033 (0.033–0.034) | 0.106 (0.086–0.116) | 0.048 (0.046–0.050) |
+| `packed_vector2_array_create_index_read_write` | 913.9 | 35.05 | 0.038 (0.037–0.039) | 0.403 (0.307–0.975) | 0.113 (0.110–0.115) |
+| `packed_vector3_array_create_index_read_write` | 901.4 | 34.96 | 0.039 (0.038–0.041) | 0.304 (0.201–0.352) | 0.108 (0.103–0.116) |
+| `packed_vector4_array_create_index_read_write` | 937.8 | 36.03 | 0.038 (0.037–0.040) | 0.340 (0.327–0.355) | 0.097 (0.095–0.100) |
+| `packed_color_array_create_index_read_write` | 962.6 | 38.94 | 0.040 (0.039–0.041) | 0.248 (0.215–0.358) | 0.098 (0.095–0.102) |
+| `frame_mixed` | 148,138 | 131,565 | 0.888 (0.850–0.912) | 0.616 (0.591–0.639) | 0.440 (0.415–0.452) |
+| `scene_churn` | 1,068,904 | 1,075,859 | 1.007 (0.981–1.031) | 0.974 (0.942–0.991) | 1.234 (1.195–1.259) |
+| `data_pipeline` | 347,771 | 274,596 | 0.790 (0.760–0.808) | 0.249 (0.239–0.258) | 0.902 (0.896–0.910) |
 
-- In the 11 scenarios where both sides run identical code, this ratio ranged from 0.941 to 1.026. Differences within about 6% between the two sides can therefore not be attributed to the change in writing.
-- In the packed scenarios the recommended writing creates no engine containers and does different work from the default writing; see section 5.
-- The `builtin_vector_method` result for the recommended writing may be affected by loop-invariant hoisting; see section 5.
+- In the 11 scenarios where both writings run identical code, the geometric mean of "Recommended ÷ Default" ranges from `0.973` to `1.040`, within normal run-to-run measurement variance.
+- In the 10 packed scenarios, recommended writing creates no engine containers and does different work from GDScript's engine `Packed*Array` (both recommended writing and C# measure native VM array operations here); see section 5.
+- The `builtin_vector_method` result for recommended writing may be affected by loop-invariant hoisting; see section 5.
 
 ### 4.5 Per-frame callbacks
 
-**Host A: GodotTSX, GodotJS, GDScript**
+**Host A: GodotTSX, GodotJS, GDScript (2026-12-15 pre-optimization baseline)**
 
 | Cell | Nodes | GodotJS (µs/frame) | GodotTSX (µs/frame) | GDScript (µs/frame) | GodotTSX time ÷ GodotJS time (below 1: GodotTSX faster) | GodotTSX time ÷ GDScript time (below 1: GodotTSX faster) |
 | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
@@ -340,30 +353,29 @@ The recommended writing changes only the scenarios below; the other 11 scenarios
 - GodotTSX is slower than GodotJS in all 6 cells. `empty` with 1000 nodes is 1.020, with groups from 0.987 to 1.065; 1 group is below 1.
 - GodotTSX is slower than GDScript in all 6 cells.
 
-**Host B: GodotTSX, C#, GDScript**
+**Host B: GodotTSX, C#, GDScript (2026-12-29 `v0.1.2`)**
 
 | Cell | Nodes | C# (µs/frame) | GDScript (µs/frame) | GodotTSX (µs/frame) | GodotTSX time ÷ C# time (below 1: GodotTSX faster) | GodotTSX time ÷ GDScript time (below 1: GodotTSX faster) |
 | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
-| `empty` | 1000 | 185.9 | 192.5 | 669.9 | 3.604 (2.824–4.789) | 3.480 (2.904–4.229) |
-| `empty` | 4000 | 709.0 | 830.5 | 2,784.7 | 3.928 (3.690–4.087) | 3.353 (3.123–3.653) |
-| `method_call` | 1000 | 164.3 | 210.9 | 806.9 | 4.912 (4.648–5.299) | 3.825 (3.728–4.071) |
-| `method_call` | 4000 | 779.6 | 1,039.2 | 3,763.0 | 4.827 (4.463–5.088) | 3.621 (3.394–3.885) |
-| `signal_2arg` | 1000 | 80.2 | 178.2 | 404.7 | 5.048 (4.910–5.188) | 2.271 (2.130–2.378) |
-| `signal_2arg` | 4000 | 360.3 | 1,083.7 | 2,120.1 | 5.884 (5.664–6.284) | 1.956 (1.640–2.181) |
+| `empty` | 1000 | 152.6 | 177.9 | 201.8 | 1.323 (1.077–1.801) | 1.135 (1.094–1.280) |
+| `empty` | 4000 | 707.2 | 817.7 | 918.7 | 1.299 (1.206–1.366) | 1.124 (0.980–1.175) |
+| `method_call` | 1000 | 173.7 | 227.4 | 281.5 | 1.621 (1.516–1.788) | 1.238 (1.163–1.396) |
+| `method_call` | 4000 | 787.4 | 977.0 | 1,242.5 | 1.578 (1.392–1.698) | 1.272 (1.163–1.427) |
+| `signal_2arg` | 1000 | 65.6 | 177.9 | 167.4 | 2.551 (2.425–2.892) | 0.941 (0.912–0.998) |
+| `signal_2arg` | 4000 | 291.2 | 852.4 | 757.9 | 2.602 (2.355–2.968) | 0.889 (0.839–0.946) |
 
-- GodotTSX is slower than both C# and GDScript in all 6 cells.
-- The `empty` cell with 1000 nodes has an A/A of 0.947 and a wide group range (2.824 to 4.789), so its error is larger than in the other cells.
+- 6-cell geometric mean: GodotTSX ÷ C# is `1.755`, and GodotTSX ÷ GDScript is `1.090`.
+- Compared with C#, GodotTSX is slower in all 6 cells. Compared with GDScript, GodotTSX is slower in the four `empty` and `method_call` cells (`empty` at 4000 nodes has 1 group at `0.980`) and faster in both `signal_2arg` cells (all 5 groups below 1).
 
 ---
 
 ## 5. Items that are not directly comparable
 
-- **C# `frame_mixed` and `data_pipeline`**: the C# code uses managed collections for the Packed*Array part (`List<byte>` in `frame_mixed`; `List<byte>`, `List<string>`, `List<Vector3>` and `List<Color>` in `data_pipeline`) and does not call the engine's Packed*Array, so it does different work from the other sides. The ratios are for reference only, and no faster/slower conclusion is drawn.
-- **C# packed scenarios**: GodotSharp has no engine-side Packed*Array container type; the usual C# writing is a managed array `T[]`, which does not call the engine's Packed*Array API. C# skipped these 10 scenarios in the formal host B run.
-- **Packed scenarios in the recommended writing**: they use JS typed arrays (`Uint8Array` and so on), `string[]` and `Float32Array`, create no engine containers and do not cross the engine boundary, so they do different work from the default writing and from GDScript's Packed*Array. Comparing them with the C# managed-array writing would compare how V8 and .NET each handle arrays, with no engine interaction involved; in the run that measured the recommended writing, C# showed GC spikes in some rounds. This chapter does not give that comparison.
-- **`builtin_vector_method` in the recommended writing**: the vector in the loop does not change, so every iteration computes the same result. Once rewritten into local floating-point operations, V8 may move the computation out of the loop, and 1.72 ns per iteration may be below the real per-iteration cost.
+- **C# `frame_mixed` and `data_pipeline`**: the C# code uses managed collections for the Packed*Array part (`List<byte>` in `frame_mixed`; `List<byte>`, `List<string>`, `List<Vector3>` and `List<Color>` in `data_pipeline`) and does not call the engine's Packed*Array. It does different work from default writing and GDScript; when compared with recommended writing (which likewise replaces those portions with native JS arrays/cursors), that part of the workload compares V8 and .NET native memory operations alongside the remaining engine calls.
+- **The 10 packed scenarios in C# and recommended writing**: GodotSharp's usual pattern is a managed array `T[]`, while recommended writing uses JS `TypedArray` (`Uint8Array` and so on), `string[]` and `Float32Array`. Neither creates engine-side `Packed*Array` containers or crosses the engine boundary, so both do different work from default writing and GDScript's engine `Packed*Array`; comparing recommended writing against C# on these 10 items reflects V8 vs .NET native array allocation and indexed read/write (wider C# group ranges in items like `packed_vector2_array` reflect .NET default tiered compilation).
+- **`builtin_vector_method` in the recommended writing**: the vector in the loop does not change, so every iteration computes the same result. Once rewritten into local floating-point operations, V8 may move the computation out of the loop, and 1.75 ns per iteration may be below the real per-iteration cost.
 - **GDScript `object_return_first_materialization` and `object_identity_cache_hit`**: GDScript has no script wrapper object step, so it measures less work than the JS options and C#.
-- **Across hosts and runs**: host A is a self-built binary and host B is the official template; each run also has its own baseline processes and machine load. Times from different tables are not compared directly.
+- **Across hosts and runs**: host A is a self-built binary from 2026-12-14/15 (running the pre-optimization DLL) and host B is the official template (running the `v0.1.2` DLL on 2026-12-29); each run also has its own baseline processes and machine load. Times from different tables are not compared directly.
 
 ---
 

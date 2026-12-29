@@ -6,8 +6,8 @@
 
 ## 常见问题（FAQ）
 
-### Q0：正式版（如 `v0.1.0`）应该下载哪些文件？
-从 GitHub Releases 选择同一正式发行条目并记录其发布标签（`$releaseTag`，例如 `v0.1.0`），按需下载 `godottsx-addon.zip`、`godottsx-toolchain.tar.gz`、所需平台运行时归档（如 `godottsx-runtime-windows-x86_64.tar.gz`、`godottsx-runtime-web-wasm.tar.gz` 或 `godottsx-runtime-all-platforms.tar.gz`）以及 `SHA256SUMS.txt` 到独立下载目录。切勿混用不同版本的文件。
+### Q0：正式版（如 `v0.1.2`）应该下载哪些文件？
+从 GitHub Releases 选择同一正式发行条目并记录其发布标签（`$releaseTag`，例如 `v0.1.2`），按需下载 `godottsx-addon.zip`（或 `godottsx-assetlib.zip`）、`godottsx-toolchain.tar.gz`、所需平台运行时归档（如 `godottsx-runtime-windows-x86_64.tar.gz`、`godottsx-runtime-web-wasm.tar.gz` 或 `godottsx-runtime-all-platforms.tar.gz`）以及 `SHA256SUMS.txt` 到独立下载目录。切勿混用不同版本的文件。
 
 ### Q0.1：独立工具链和源码仓库的 CLI 入口有什么区别？
 独立工程在项目根目录使用 `node .\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs`。源码仓库路线需将**整段 `node $cli` 命令前缀**替换为 `npm run godottsx --`（不要只替换 `$cli`，否则会生成无效的 `node npm ...` 命令）。独立工具链的 Windows 导出默认交付签名混淆 V8 字节码，不支持 `--gdclass-aot`、`--trim-bindings` 或显式 `.aot.ts`；这些能力需要完整源码仓库、原生链接输入和对应宿主工具。
@@ -17,7 +17,7 @@
 
 ```powershell
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "v0.1.0"
+$releaseTag = "v0.1.2"
 Set-Location -LiteralPath $project
 $cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
 
@@ -103,10 +103,10 @@ MathUtil.calc(10, 20);
 
 | 子命令 | 常用参数 | 功能说明 |
 | :--- | :--- | :--- |
-| **`init`** | `--project <dir>` `[--profile compact\|speed]` `[--with-starter]` `[--no-enable-plugin]` | 初始化 Godot 项目，自动部署 `addons/`、`libs/godottsx/`、`tsconfig.json`、防虚胖 Web 导出预设、`godottsx.minigame.json` 与 `.gitignore` 私钥保护 |
+| **`init`** | `--project <dir>` `[--profile compact\|speed]` `[--with-starter]` `[--no-enable-plugin]` | 初始化 Godot 项目，自动部署 `addons/`、`libs/godottsx/`、`tsconfig.json`、排除开发期目录的 Web 导出预设、`godottsx.minigame.json` 与 `.gitignore` 私钥保护 |
 | **`upgrade`** | `--project <dir>` `[--profile compact\|speed]` `[--dry-run]` | 预览或执行脚本迁移并刷新受管配置与 SDK 声明（保留业务脚本不变；独立包模式下不会切换已安装的运行库，需按 [01_install.md §5](./01_install.md#5-升级已有项目) 先移出待换版运行库再重跑 `install-runtime`） |
 | **`new-script`** | `--project <dir> --name <ClassName>` `[--base Node3D]` `[--dir scripts/ts]` | 生成带标准 `@gdclass` 装饰器模板的 TypeScript 组件脚本（默认目录为 `scripts/ts`） |
-| **`bundle`** | `--project <dir>` `[--profile compact\|speed]` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | 编译项目 TypeScript 脚本；开发期配合 `--sourcemap --watch` 开启毫秒级单文件增量编译与 HMR |
+| **`bundle`** | `--project <dir>` `[--profile compact\|speed]` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | 编译项目 TypeScript 脚本；开发期配合 `--sourcemap --watch` 开启单文件增量编译与 HMR |
 | **`codegen`** | `--project <dir>` | 扫描工程场景与脚本结构，刷新项目级路径与节点辅助类型声明 |
 | **`install-runtime`** | `--project <dir>` `[--platforms host\|windows,android,web\|all]` `[--profile compact\|speed]` `[--version <tag>]` `[--cache-dir <dir>]` `[--with-starter]` `[--binaries-only]` `[--force]` | 安装或复用指定版本的运行库（已装同档优先复用 `skipped: true`，`--version` 仅选缓存/下载标签；离线从 `%USERPROFILE%\.godottsx\cache\<tag>` 读取已校验归档且不要传 `--force`） |
 | **`doctor`** | `--project <dir>` `[--profile compact\|speed]` `[--version <tag>]` `[--cache-dir <dir>]` | 检查 Node、工程文件、SDK、运行库与 Web 模板状态，并报告目标缓存归档是否存在（不做版本/同批一致校验，需另核对清单与 `SHA256SUMS.txt`） |

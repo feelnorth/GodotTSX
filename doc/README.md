@@ -2,13 +2,13 @@
 
 [English](./en/README.md) | **简体中文**
 
-**GodotTSX** 是面向 **Godot 4.6+** 的商业级高性能 TypeScript 编程解决方案。基于 Godot 官方标准 `GDExtension` 接口构建，**无需修改或重新编译 Godot 编辑器与官方导出模板**，开箱即用。
+**GodotTSX** 是面向 **Godot 4.6+** 的 TypeScript 脚本运行时与工程工具链。它基于 Godot 官方公共 `GDExtension` 接口实现，**不需要修改引擎源码，也不需要重新编译 Godot 编辑器或官方导出模板**。
 
 返回仓库主页：[`README.zh-CN.md`](../README.zh-CN.md)（[English Home](../README.md)）
 
-## v0.1.0 正式版
+## 发行版本（`v0.1.2`）
 
-从 [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择同一发行条目（例如 `v0.1.0`），将 `godottsx-addon.zip`、`godottsx-toolchain.tar.gz`、所需运行时归档（Windows、macOS、Linux、Android、Web 或合并包 `godottsx-runtime-all-platforms.tar.gz`）和 `SHA256SUMS.txt` 下载到独立目录，并在解压与复制前先校验 `SHA256SUMS.txt`，切勿混用不同版本的文件。
+从 [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择同一发行条目（例如 `v0.1.2`），将 `godottsx-addon.zip`（或 Godot Asset Library 安装包 `godottsx-assetlib.zip`）、`godottsx-toolchain.tar.gz`、所需运行时归档（Windows、macOS、Linux、Android、iOS、Web 或合并包 `godottsx-runtime-all-platforms.tar.gz`）和 `SHA256SUMS.txt` 下载到独立目录，并在解压与复制前先校验 `SHA256SUMS.txt`，切勿混用不同版本的文件。
 
 独立工程在项目根执行 `node ./libs/godottsx/tools/godottsx-cli/godottsx-cli.cjs`（源码仓库可将整段 `node $cli` 前缀替换为 `npm run godottsx --`）。需要 C++20 AOT、绑定裁剪或自定义原生编译时请改用完整源码仓库。完整安装和交付步骤从 [01. 安装与项目初始化](./zhcn/01_install.md) 开始。
 
@@ -19,7 +19,7 @@
 ```mermaid
 flowchart LR
     A["TypeScript 源码\n(scripts/*.ts / *.aot.ts)"] --> B["godottsx-cli 编译管线"]
-    B --> C["开发调试态 (--watch)\n毫秒级增量编译 + SourceMap + 保状态 HMR"]
+    B --> C["开发调试态 (--watch)\n单文件增量编译 + SourceMap + 保状态 HMR"]
     B --> D["生产发布态 (export-* / hotupdate-build)\nVector/游标内联 + ts2cpp 原生机器码 + 无源码字节码加密"]
     C --> E["Godot 4.6+ 标准引擎\n(V8 / JSC / Web & 小游戏)"]
     D --> E

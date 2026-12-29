@@ -6,8 +6,8 @@
 
 ## Frequently Asked Questions (FAQ)
 
-### Q0: Which files should I download for a release (e.g. `v0.1.0`)?
-Choose one release entry on GitHub Releases and note its release tag (`$releaseTag`, for example `v0.1.0`). Download the assets you need from that same entry into a separate download folder: `godottsx-addon.zip`, `godottsx-toolchain.tar.gz`, the platform runtime archive(s) you need (such as `godottsx-runtime-windows-x86_64.tar.gz`, `godottsx-runtime-web-wasm.tar.gz`, or `godottsx-runtime-all-platforms.tar.gz`), and `SHA256SUMS.txt`. Never mix files across different releases.
+### Q0: Which files should I download for a release (e.g. `v0.1.2`)?
+Choose one release entry on GitHub Releases and note its release tag (`$releaseTag`, for example `v0.1.2`). Download the assets you need from that same entry into a separate download folder: `godottsx-addon.zip` (or `godottsx-assetlib.zip`), `godottsx-toolchain.tar.gz`, the platform runtime archive(s) you need (such as `godottsx-runtime-windows-x86_64.tar.gz`, `godottsx-runtime-web-wasm.tar.gz`, or `godottsx-runtime-all-platforms.tar.gz`), and `SHA256SUMS.txt`. Never mix files across different releases.
 
 ### Q0.1: How is the standalone CLI different from the source-repository CLI?
 In a standalone project, run `node .\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs` from the project root. In a source checkout, **replace the entire `node $cli` prefix** with `npm run godottsx --` (do not replace only `$cli`, which would produce an invalid `node npm ...` command). The standalone Windows exporter delivers signed, obfuscated V8 bytecode and does not support `--gdclass-aot`, `--trim-bindings`, or explicit `.aot.ts` modules; those features require the full source repository, native link inputs, and their host tools.
@@ -17,7 +17,7 @@ For a new or first-time setup, follow [Installation & Project Initialization](./
 
 ```powershell
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "v0.1.0"
+$releaseTag = "v0.1.2"
 Set-Location -LiteralPath $project
 $cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
 
@@ -100,7 +100,7 @@ Source-repository syntax (from the repository root, replacing the entire `node $
 | **`init`** | `--project <dir>` `[--profile compact\|speed]` `[--with-starter]` `[--no-enable-plugin]` | Initialize a Godot project with `addons/`, `libs/godottsx/`, `tsconfig.json`, clean Web export preset, `godottsx.minigame.json`, and `.gitignore` key guards |
 | **`upgrade`** | `--project <dir>` `[--profile compact\|speed]` `[--dry-run]` | Preview/run lifecycle migrations and refresh managed project configs & SDK declarations while preserving gameplay scripts (in standalone mode it does not switch already-installed runtimes; follow [01_install.md §5](./01_install.md#5-upgrading-an-existing-project)) |
 | **`new-script`** | `--project <dir> --name <ClassName>` `[--base Node3D]` `[--dir scripts/ts]` | Scaffold a `@gdclass` TypeScript component script (defaults to `scripts/ts`) |
-| **`bundle`** | `--project <dir>` `[--profile compact\|speed]` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | Bundle project TypeScript; combine with `--sourcemap --watch` during development for millisecond incremental builds & HMR |
+| **`bundle`** | `--project <dir>` `[--profile compact\|speed]` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | Bundle project TypeScript; combine with `--sourcemap --watch` during development for incremental builds & HMR |
 | **`codegen`** | `--project <dir>` | Scan project scenes and scripts to refresh strongly-typed project environment declarations |
 | **`install-runtime`** | `--project <dir>` `[--platforms host\|windows,android,web\|all]` `[--profile compact\|speed]` `[--version <tag>]` `[--cache-dir <dir>]` `[--with-starter]` `[--binaries-only]` `[--force]` | Install or reuse a runtime for one explicit release (reuses already-installed same-profile runtimes with `skipped: true`; `--version` selects cache/download tag; offline reads `%USERPROFILE%\.godottsx\cache\<tag>` without `--force`) |
 | **`doctor`** | `--project <dir>` `[--profile compact\|speed]` `[--version <tag>]` `[--cache-dir <dir>]` | Check Node, project files, SDK, runtime binaries, Web template status, and target cache file presence (does not verify release/batch alignment; check manifests and `SHA256SUMS.txt` separately) |

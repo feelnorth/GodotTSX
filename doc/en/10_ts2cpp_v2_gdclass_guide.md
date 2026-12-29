@@ -2,7 +2,7 @@
 
 **English** | [简体中文](../zhcn/10_ts2cpp_v2_gdclass_guide.md)
 
-Beyond compiling standalone pure-math files (`*.aot.ts`) into multi-core kernels (covered in [Chapter 06: Performance, `defineStruct` & `ts2cpp` AOT](./06_performance_and_aot.md)), GodotTSX includes **`TS2CPP v2` — an IL2CPP-class hybrid compiler for full gameplay architectures**.
+Beyond compiling standalone pure-math files (`*.aot.ts`) into multi-core kernels (covered in [Chapter 06: Performance, `defineStruct` & `ts2cpp` AOT](./06_performance_and_aot.md)), GodotTSX includes **`TS2CPP v2` — a static C++20 compiler for strongly-typed gameplay classes and helper modules**.
 
 When `--gdclass-aot` is enabled (optional on Windows / Android exports, and **enabled by default on HarmonyOS NEXT native exports**), the build pipeline inspects your entire TypeScript project with the TypeScript `TypeChecker`:
 - **100% statically typed `@gdclass` components and cross-file helper modules free of `any` or dynamic reflection** are automatically transpiled into **C++20** and linked directly into the native runtime binary (`.dll` / `.so`) as stripped machine code;
@@ -10,14 +10,14 @@ When `--gdclass-aot` is enabled (optional on Windows / Android exports, and **en
 
 ---
 
-## 1. Defense-in-Depth Against AI-Era Reverse Engineering
+## 1. Binary Layout and Symbol Handling
 
-Even when plaintext JS is compiled into bytecode, reverse-engineering agents can often reconstruct game logic if readable engine class/method strings or contiguous function layouts remain exposed. `TS2CPP v2` eliminates semantic recovery cues across four physical layers:
+`TS2CPP v2` applies four mechanisms when emitting native code:
 
-1. **Direct Compilation to Native C++20 Machine Code**: Eligible `@gdclass` scripts produce zero JS bytecode, compiling directly to optimized `x86_64` / `ARM64` native instructions with zero GC allocations.
-2. **`.rdata`-Zero Plaintext Engine Strings & Per-Build Shuffled Bare `ptrcall` Slots**: Generated C++ never resolves methods by plaintext names at call sites. Instead, it invokes bare `GDExtensionMethodBindPtr` slots indexed through a per-package cryptographically shuffled table (`engine_ptrcall.hpp`), while ClassDB registration strings are XOR-encrypted at compile time (leaving zero plaintext engine method names in `.rdata`).
-3. **Multi-TU Sharding & Physical Linker Function Interleaving**: Generated C++ methods are sharded across multiple translation units and physically interleaved across tens of thousands of runtime functions in `.text` via MSVC `/Gy` + `/ORDER` (Windows) and LLVM Clang `--symbol-ordering-file` (Android / HarmonyOS NEXT), eliminating any contiguous "business logic address block".
-4. **Live `HotUpdate` Escape Hatch**: Runtime instantiation checks an atomic hot-update override gate — if an online `.jse` patch delivers a newer version of an AOT-compiled class, nodes seamlessly switch to the patched bytecode implementation without shipping a new native binary.
+1. **Direct Compilation to C++20 Machine Code**: Eligible `@gdclass` scripts produce no JS bytecode and compile directly to `x86_64` / `ARM64` native instructions without JS heap allocations.
+2. **No Plaintext Engine Method Strings in `.rdata` & Per-Build Shuffled `ptrcall` Slots**: Generated C++ does not resolve methods by plaintext names at call sites. It invokes `GDExtensionMethodBindPtr` slots indexed through a per-package shuffled table (`engine_ptrcall.hpp`), while ClassDB registration strings are XOR-encoded at compile time.
+3. **Multi-TU Sharding & Linker Function Ordering**: Generated C++ methods are split across multiple translation units and interleaved with runtime functions in `.text` via MSVC `/Gy` + `/ORDER` (Windows) and LLVM Clang `--symbol-ordering-file` (Android / HarmonyOS NEXT), avoiding a single contiguous block of gameplay symbols.
+4. **Live `HotUpdate` Override**: Runtime instantiation checks a hot-update override gate — if an online `.jse` patch delivers a newer version of an AOT-compiled class, nodes switch to the patched bytecode implementation without replacing the native binary.
 
 ---
 

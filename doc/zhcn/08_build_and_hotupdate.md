@@ -16,7 +16,7 @@
 
 ## 1. 可视化构建与全平台发布中心（推荐）
 
-参照商业引擎（Unity `Build Profiles` / Cocos Creator `构建发布`）的分栏交互设计，GodotTSX 在编辑器内提供了独立的构建发布中心：
+GodotTSX 在编辑器内提供了按平台分栏配置的独立构建与发布窗口：
 
 - **打开方式**：
   1. 顶部菜单栏点击 **`项目 (Project) -> 工具 (Tools) -> GodotTSX: 打开构建与全平台发布中心...`**（弹出 `1060 × 700` 可自由缩放独立窗口）；
@@ -157,7 +157,7 @@ GodotTSX 原生支持与 Cocos Creator 3.8 对齐的国内全部 **13 大主流�
 # 模式 A：本地分包模式（主 PCK 自动压缩打入 godot-pack 分包，免配服务器直接提审）
 npm run godottsx -- export-minigame --project E:/my_godot_game --platform qq --app-id 1108100302
 
-# 模式 B：远程 CDN 模式（首包彻底剥离 PCK，真机首次下载后按 SHA-256 持久化缓存至本地磁盘，二次启动秒开）
+# 模式 B：远程 CDN 模式（首包剥离 PCK，首次下载后按 SHA-256 缓存至本地磁盘，后续启动直接读取本地缓存）
 npm run godottsx -- export-minigame \
   --project E:/my_godot_game \
   --platform wechat \
@@ -269,7 +269,7 @@ npm run godottsx -- export-web-h5 \
 ```
 
 ### 框架内置底层运行时能力（`boot-h5.js`）
-- **Brotli + Gzip 双流式解压 + IndexedDB SHA-256 持久化缓存（二次秒开）**：CDN 返回 `Content-Encoding: br` 时原生零拷贝直通（Wasm + PCK 体积平均缩减约 `66%`）；纯静态托管无自定义头时自动回退浏览器 C++ 原生 `DecompressionStream('gzip')` 并校验 `\0asm` / `GDPC` 魔数。首次解压产物按 `rawSha256` 写入 `IndexedDB`，二次访问直接 **`0 KB` 网络流量秒开**（版本升级自动失效、无痕模式/配额不足自动平滑降级）。
+- **Brotli + Gzip 双流式解压 + IndexedDB SHA-256 持久化缓存**：CDN 返回 `Content-Encoding: br` 时直接流式读取（Wasm + PCK 体积平均缩减约 `66%`）；纯静态托管无自定义响应头时自动回退浏览器原生 `DecompressionStream('gzip')` 并校验 `\0asm` / `GDPC` 魔数。首次解压产物按 `rawSha256` 写入 `IndexedDB`，二次访问复用本地缓存、免重复下载（版本升级自动失效、无痕模式/配额不足自动回退）。
 - **移动端首屏触摸音频自动解锁 + 切后台静音**：自动接管追踪 `AudioContext` / `webkitAudioContext`，首屏任意触摸/点击/按键立即解锁 iOS Safari / Android WebView 音频输出，切后台（`visibilitychange` / `pagehide`）自动暂停音频，切回前台自动恢复。
 - **自适应 DPR 画布与零耦合宿主事件总线**：通过 `--max-dpr` 限制渲染像素倍率（防止 3× 高分屏移动 GPU 降频掉帧），支持 `responsive` / `fit-landscape` / `fit-portrait` 缩放与横竖屏旋转提示；并暴露纯技术生命周期总线 `window.GodotTSXWebHost`（`on` / `off` / `getState` / `unlockAudio` / `suspendAudio` / `resumeAudio` / `resize` / `setMaxDpr`），方便业务层自行外挂渠道统计或状态回调。
 

@@ -24,7 +24,7 @@ sample-game/high-performance-patterns/
 ## 快速复用与一键实机核验
 
 1. **复制到你的游戏工程**：可将 `scripts/kernels/` 与 `scripts/workers/` 下的模板直接复制到任意通过 `godottsx init` 初始化的 Godot 4.6 项目中使用。
-2. **自动化双模式实机验证**：在仓库根目录下运行以下命令，脚本会自动初始化临时 Godot 4.6.2 工程、执行 `tsc --noEmit`（`strict: true`）严格类型检查，并分别在 **开发增量模式** 与 **商业加固加密 `.exe` 模式**（验证导出函数编译为原生 C++ 机器码且多核并发开启）下无头运行核验：
+2. **自动化双模式实机验证**：在仓库根目录下运行以下命令，脚本会自动初始化临时 Godot 4.6.2 工程、执行 `tsc --noEmit`（`strict: true`）严格类型检查，并分别在 **开发增量模式** 与 **发布加密 `.exe` 模式**（验证导出函数编译为原生 C++ 机器码且多核并发开启）下无头运行核验：
 
 ```bash
 npm run test:developer-guide-patterns

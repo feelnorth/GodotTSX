@@ -2,7 +2,7 @@
 
 [English](../en/10_ts2cpp_v2_gdclass_guide.md) | **简体中文**
 
-除了将独立纯数学计算文件（`*.aot.ts`）编译为多线程核函数（详见 [06. 性能优化、`defineStruct` 与 `ts2cpp`](./06_performance_and_aot.md)）之外，GodotTSX 内置了面向完整游戏业务架构的 **`TS2CPP v2`（IL2CPP 级混合编译器）**。
+除了将独立纯数学计算文件（`*.aot.ts`）编译为多线程核函数（详见 [06. 性能优化、`defineStruct` 与 `ts2cpp`](./06_performance_and_aot.md)）之外，GodotTSX 还提供面向强类型业务类与辅助模块的 **`TS2CPP v2` 静态编译器**。
 
 在开启 `--gdclass-aot`（Windows / Android 导出可选开启，**HarmonyOS NEXT 鸿蒙原生导出默认全量开启**）时，构建管线会自动通过 TypeScript `TypeChecker` 扫描全项目源码：
 - **凡是 100% 静态强类型、不含 `any` 与动态反射的 `@gdclass` 组件类及跨文件辅助模块**，会自动转译为原生 **C++20** 并直接链接进运行时动态库（`.dll` / `.so`）成为无符号机器码；
@@ -10,14 +10,14 @@
 
 ---
 
-## 1. 为什么 `TS2CPP v2` 能大幅抬高 AI 时代逆向门槛
+## 1. 编译产物结构与符号处理
 
-传统脚本加密（即便采用无源码字节码）一旦被攻击者 hook 虚拟机加载点或提取常量池，大模型仍可根据保留的引擎类名与方法名字符串快速还原业务逻辑。`TS2CPP v2` 从四个物理层面消除语义线索：
+`TS2CPP v2` 在生成原生代码时做以下四项处理：
 
-1. **业务逻辑直接坍缩为 C++20 原生机器码**：符合强类型规范的 `@gdclass` 组件不再生成任何 JS 字节码，全部编译为平台原生指令（x86_64 / ARM64），零 GC 分配。
-2. **`.rdata` 零明文引擎 API 字符串 + 单包随机洗牌裸 `ptrcall` 槽位**：生成的 C++ 代码不走常规可读名称查找，而是通过每包独立随机种子打乱的整数槽位表（`engine_ptrcall.hpp`）直接发起 `GDExtensionMethodBindPtr` 裸指针调用，ClassDB 类名与方法名在编译期全量异或加密，二进制只读数据段（`.rdata`）中不存在明文引擎方法名。
-3. **多编译单元（Multi-TU）分片与链接器函数地址物理洗牌**：业务生成的 C++ 函数被拆分至多个编译单元，并通过 MSVC `/Gy` + `/ORDER`（Windows）与 LLVM Clang `--symbol-ordering-file`（Android / HarmonyOS NEXT）将业务函数与引擎运行时数万个底层函数在 `.text` 代码段中随机交错混排，彻底消灭“连续地址区间即业务逻辑”的逆向靶标。
-4. **保留热更新逃生舱**：运行时内置热更版本覆写门禁——当线上 `HotUpdate` 下发了某个类的热修补丁包（`.jse`）时，引擎会自动将对应节点实例切回热更字节码逻辑，兼顾原生机器码防护与线上紧急修 Bug 能力。
+1. **强类型类编译为 C++20 机器码**：符合强类型规范的 `@gdclass` 组件不再生成 JS 字节码，直接编译为目标架构原生指令（x86_64 / ARM64），不经过 JS 堆分配。
+2. **只读数据段（`.rdata`）隐去明文方法名 + 单包随机裸 `ptrcall` 槽位**：生成的 C++ 代码不按明文名称动态查找方法，而是通过每包独立随机种子打乱的整数槽位表（`engine_ptrcall.hpp`）直接调用 `GDExtensionMethodBindPtr`，ClassDB 注册类名与方法名在编译期做异或编码。
+3. **多编译单元（Multi-TU）分片与链接器函数顺序混排**：生成的 C++ 函数拆分至多个编译单元，并通过 MSVC `/Gy` + `/ORDER`（Windows）与 LLVM Clang `--symbol-ordering-file`（Android / HarmonyOS NEXT）与运行时函数在 `.text` 段中交错排列，避免所有业务函数集中在同一连续地址段。
+4. **保留热更新覆写入口**：运行时保留热更版本检查——当线上 `HotUpdate` 下发了某个类的补丁包（`.jse`）时，对应节点实例会切回补丁字节码执行，无需重新分发原生动态库。
 
 ---
 

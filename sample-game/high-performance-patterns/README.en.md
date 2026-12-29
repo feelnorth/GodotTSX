@@ -25,7 +25,7 @@ sample-game/high-performance-patterns/
 ## Reuse & One-Command Headless Verification
 
 1. **Copy into Your Project**: Drop templates under `scripts/kernels/` and `scripts/workers/` directly into any Godot 4.6 project initialized via `godottsx init`.
-2. **Automated Dual-Mode Verification**: Run the command below from the repository root to initialize an isolated Godot 4.6.2 project, pass `tsc --noEmit` (`strict: true`), and execute headless verification in both **incremental development mode** and **hardened commercial encrypted `.exe` mode** (verifying native C++ machine-code AOT compilation and multi-core execution):
+2. **Automated Dual-Mode Verification**: Run the command below from the repository root to initialize an isolated Godot 4.6.2 project, pass `tsc --noEmit` (`strict: true`), and execute headless verification in both **incremental development mode** and **release encrypted `.exe` mode** (verifying native C++ machine-code AOT compilation and multi-core execution):
 
 ```bash
 npm run test:developer-guide-patterns

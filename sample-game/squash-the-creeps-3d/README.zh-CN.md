@@ -4,7 +4,7 @@
 
 本项目是对 Godot 官方 **"你的第一个 3D 游戏"（`Squash the Creeps`）** 示例（来源：[`godotengine/godot-demo-projects`](https://github.com/godotengine/godot-demo-projects)，MIT 开源协议）的 **1:1 强类型 TypeScript 完整移植版**。
 
-由于 Godot 官方仓库同时维护了完全同场景、同美术的 **GDScript 版** 与 **C# (.NET) 版**，本示例可直接作为 **GDScript vs C# vs GodotTSX (TypeScript)** 的三语言同场景写法与性能对照标杆。
+由于 Godot 官方仓库同时维护了同场景、同美术资源的 **GDScript 版** 与 **C# (.NET) 版**，本示例可直接用于 **GDScript、C# 与 GodotTSX (TypeScript)** 的同场景代码写法与运行对照。
 
 ---
 
@@ -35,7 +35,7 @@ sample-game/squash-the-creeps-3d/
 # 1. 为示例工程部署 GodotTSX 运行时插件、.d.ts 类型声明与纯净导出预设
 npm run godottsx -- init --project sample-game/squash-the-creeps-3d
 
-# 2. 编译 TypeScript 脚本（开发期加 --watch 开启毫秒级增量编译与 HMR）
+# 2. 编译 TypeScript 脚本（开发期加 --watch 开启单文件增量编译与 HMR）
 npm run godottsx -- bundle --project sample-game/squash-the-creeps-3d --sourcemap
 
 # 3. 用官方 Godot 4.6.2+ 打开 sample-game/squash-the-creeps-3d/project.godot 按 F5 即可游玩！
