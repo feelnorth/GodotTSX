@@ -2,13 +2,13 @@
 
 **English** | [简体中文](../zhcn/01_install.md)
 
-This guide integrates GodotTSX `v0.1.1` into a new or existing Godot 4.6–4.8 project. It keeps both the standalone offline/online route and the full source-repository route.
+This guide integrates GodotTSX `v0.1.2` into a new or existing Godot 4.6–4.8 project. It keeps both the standalone offline/online route and the full source-repository route.
 
 ---
 
 ## 0. Choose assets from one release entry
 
-Choose your target release entry on [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) (for example `v0.1.1`, shown below as `$releaseTag`) and never mix files across different entries. Place the downloaded archives and `SHA256SUMS.txt` in a separate download folder (`$downloadDir`), not inside the Godot project root.
+Choose your target release entry on [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) (for example `v0.1.2`, shown below as `$releaseTag`) and never mix files across different entries. Place the downloaded archives and `SHA256SUMS.txt` in a separate download folder (`$downloadDir`), not inside the Godot project root.
 
 | Asset | Purpose |
 | --- | --- |
@@ -58,7 +58,7 @@ Before extracting or copying any file, verify every selected archive against the
 ```powershell
 $downloadDir = "D:\Downloads\godottsx-release"
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "v0.1.1" # Replace with your target GodotTSX release tag
+$releaseTag = "v0.1.2" # Replace with your target GodotTSX release tag
 
 $sumsPath = Join-Path $downloadDir "SHA256SUMS.txt"
 if (-not (Test-Path -LiteralPath $sumsPath)) { throw "Missing SHA256SUMS.txt: $sumsPath" }

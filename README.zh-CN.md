@@ -32,7 +32,7 @@
 
 ## 发行资产与版本兼容
 
-从 [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择对应正式发行条目（例如 `v0.1.1`），按需将轻量插件 `godottsx-addon.zip`（或面向 Godot Asset Library `忽略资产根目录` 机制打包的 `godottsx-assetlib.zip`）、独立工具链 `godottsx-toolchain.tar.gz`、所需平台运行时归档（Windows、macOS、Linux、Android、iOS、Web 或全平台合并包 `godottsx-runtime-all-platforms.tar.gz`）和 `SHA256SUMS.txt` 下载到独立的下载目录，在解压与复制前先按 `SHA256SUMS.txt` 校验所选归档，切勿混用不同版本的资产。
+从 [GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择对应正式发行条目（例如 `v0.1.2`），按需将轻量插件 `godottsx-addon.zip`（或面向 Godot Asset Library `忽略资产根目录` 机制打包的 `godottsx-assetlib.zip`）、独立工具链 `godottsx-toolchain.tar.gz`、所需平台运行时归档（Windows、macOS、Linux、Android、iOS、Web 或全平台合并包 `godottsx-runtime-all-platforms.tar.gz`）和 `SHA256SUMS.txt` 下载到独立的下载目录，在解压与复制前先按 `SHA256SUMS.txt` 校验所选归档，切勿混用不同版本的资产。
 
 本地离线实机验收已在 Windows x86_64 环境下验证官方原版 Godot **4.6.2 / 4.7.2 / 4.8**（原生 GDExtension V8 运行库、编辑器插件与完整 3D 示例闭环）、V8 compact 与 speed 两档、Windows 独立导出与 PCK 补丁、Web 静态单 WASM 与 H5（对应 Godot 4.6.2）、微信和抖音项目生成。需要 C++20 AOT、绑定裁剪或自定义原生编译时，请使用完整源码仓库和对应宿主工具。
 
@@ -62,9 +62,9 @@
 ### 1. 一键接入 Godot 项目
 
 #### 方式 A：Godot 编辑器内一键安装向导（推荐，类 HybridCLR 体验，免 clone 仓库）
-1. 通过 Godot 编辑器 **AssetLib** 搜索安装 **GodotTSX - TypeScript Runtime & Studio**，或从同一个正式发行条目（例如 `v0.1.1`）把 `godottsx-addon.zip`（离线安装时同时下载 `godottsx-toolchain.tar.gz`、所需运行时归档和 `SHA256SUMS.txt`）下载到独立下载目录，校验 `SHA256SUMS.txt` 后，将 `addons/` 解压到任意 Godot 4.6.2–4.8 项目根目录；
+1. 通过 Godot 编辑器 **AssetLib** 搜索安装 **GodotTSX - TypeScript Runtime & Studio**，或从同一个正式发行条目（例如 `v0.1.2`）把 `godottsx-addon.zip`（离线安装时同时下载 `godottsx-toolchain.tar.gz`、所需运行时归档和 `SHA256SUMS.txt`）下载到独立下载目录，校验 `SHA256SUMS.txt` 后，将 `addons/` 解压到任意 Godot 4.6.2–4.8 项目根目录；
 2. 打开 Godot **项目设置 -> 插件** 启用 **GodotTSX Studio**，编辑器会自动弹出 **`GodotTSX 一键安装与环境向导 (Installer)`**（随时也可通过 **项目 -> 工具 -> GodotTSX: 一键安装与环境向导 (Installer)...** 打开）；插件界面会自动跟随 Godot 编辑器语言切换 **中文 / English**（也可在项目设置 `godottsx/editor/language` 中显式指定 `"auto"` / `"zh"` / `"en"`）；
-3. 确认向导中的“发行版本标签”（如 `v0.1.1`，或保持 `latest` 获取最新正式版；离线环境需先按 [01. 安装与项目初始化](./doc/zhcn/01_install.md) 准备好 `%USERPROFILE%\.godottsx\cache\<releaseTag>\` 缓存与已解压或已缓存的 `godottsx-toolchain.tar.gz`）；
+3. 确认向导中的“发行版本标签”（如 `v0.1.2`，或保持 `latest` 获取最新正式版；离线环境需先按 [01. 安装与项目初始化](./doc/zhcn/01_install.md) 准备好 `%USERPROFILE%\.godottsx\cache\<releaseTag>\` 缓存与已解压或已缓存的 `godottsx-toolchain.tar.gz`）；
 4. 点 **「一键安装所选平台并初始化项目」** 安装运行库、`.d.ts` / `tsconfig.json` / `.vscode/launch.json` 与可选示例脚本，再点 **「重启编辑器激活插件」** 即可开写。Web / 小游戏等导出运行库可按需安装。
 
 #### 方式 B：命令行一键初始化
@@ -72,7 +72,7 @@
 
 ```powershell
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "v0.1.1" # 替换为目标 GodotTSX 发行标签
+$releaseTag = "v0.1.2" # 替换为目标 GodotTSX 发行标签
 Set-Location -LiteralPath $project
 $cli = ".\libs\godottsx\tools\godottsx-cli\godottsx-cli.cjs"
 

@@ -43,7 +43,7 @@ struct GodotTSXValidatedObject {
   GodotTSXEngineObjectV1 engine_object_ptr = nullptr;
   Object **native_ptr_slot = nullptr;
 };
-static_assert(sizeof(GodotTSXValidatedObject) == 32);
+static_assert(sizeof(GodotTSXValidatedObject) == (sizeof(void *) == 8 ? 32 : 20));
 
 GodotTSXEngineObjectV1 godottsx_validated_engine_object(
     const GodotTSXValidatedObject &object);

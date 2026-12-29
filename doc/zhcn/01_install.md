@@ -2,13 +2,13 @@
 
 [English](../en/01_install.md) | **简体中文**
 
-本文介绍如何把 GodotTSX `v0.1.1` 接入全新的或已有的 Godot 4.6–4.8 项目。独立离线/在线安装路线与完整源码仓库路线均保留。
+本文介绍如何把 GodotTSX `v0.1.2` 接入全新的或已有的 Godot 4.6–4.8 项目。独立离线/在线安装路线与完整源码仓库路线均保留。
 
 ---
 
 ## 0. 先选择同一版本的发行资产
 
-从 [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择目标发行条目（例如 `v0.1.1`，下文示例统一用 `$releaseTag` 变量表示），切勿混合不同条目的文件。将下载的归档与 `SHA256SUMS.txt` 统一放到一个独立的下载目录（例如 `$downloadDir`），不要直接堆在 Godot 项目目录内。
+从 [GodotTSX GitHub Releases](https://github.com/feelnorth/GodotTSX/releases) 选择目标发行条目（例如 `v0.1.2`，下文示例统一用 `$releaseTag` 变量表示），切勿混合不同条目的文件。将下载的归档与 `SHA256SUMS.txt` 统一放到一个独立的下载目录（例如 `$downloadDir`），不要直接堆在 Godot 项目目录内。
 
 | 资产 | 用途 |
 | --- | --- |
@@ -58,7 +58,7 @@ node tools/windows-v8-public-gdextension/official-godot-receipts.cjs
 ```powershell
 $downloadDir = "D:\Downloads\godottsx-release"
 $project = "D:\Projects\Godot TSX Demo"
-$releaseTag = "v0.1.1" # 替换为所选 GodotTSX 发行条目的实际标签
+$releaseTag = "v0.1.2" # 替换为所选 GodotTSX 发行条目的实际标签
 
 $sumsPath = Join-Path $downloadDir "SHA256SUMS.txt"
 if (-not (Test-Path -LiteralPath $sumsPath)) { throw "Missing SHA256SUMS.txt: $sumsPath" }
