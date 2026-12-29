@@ -85,5 +85,6 @@ flowchart LR
 
 ## 配套示例工程
 
+- **[Dodge the Creeps (2D) — 零外部资产 2D 入门示例](../sample-game/dodge-the-creeps-2d/README.zh-CN.md)** — 基于内置 2D 节点（`Polygon2D`、`Area2D`、`RigidBody2D`、`CanvasLayer`）实现的完整 2D 躲避玩法示例，支持键盘与触屏拖拽控制。
 - **[Squash the Creeps (3D) — Godot 官方 MIT 示例 1:1 TypeScript 移植](../sample-game/squash-the-creeps-3d/README.zh-CN.md)** — 零 `.gd` 胶水的完整 3D 动作游戏官方示例移植，覆盖物理碰撞、`@gdsignal`、`@gdcomp`、移动端虚拟摇杆与跳跃控制（`TouchControls.ts`）以及 GDScript / C# / TypeScript 三语同场对照——已完成 Windows / WebGL2 H5 / Android / 微信小游戏 / 抖音小游戏五端实机验证。
 - **[高性能与多线程综合示例](../sample-game/high-performance-patterns/README.md)** — 包含 `*.aot.ts` 原生核函数、`import * as` 聚合调用、`defineStruct` 零 GC 游标、`parallelFor` 与 `WorkerPool.run` 完整可运行代码。

@@ -84,7 +84,25 @@ function extractObjectField(inner, key) {
   return { present: true, value: pieces.length > 0 ? pieces[0].trim() : "" };
 }
 
-function parseDecoratorExports(lines) {
+function formatMetadataLoc(filePath, lineNumber) {
+  const cleanFile = String(filePath || "").trim();
+  if (!cleanFile && !(lineNumber > 0)) return "";
+  if (cleanFile && lineNumber > 0) return ` (${cleanFile}:${lineNumber})`;
+  if (cleanFile) return ` (${cleanFile})`;
+  return ` (line ${lineNumber})`;
+}
+
+function stripCommentsForDecoratorCheck(source) {
+  return String(source || "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+}
+
+function hasExplicitGdDecoratorInSource(source) {
+  return /^\s*@(?:gdclass|gdexport|gdtool)\b/m.test(stripCommentsForDecoratorCheck(source));
+}
+
+function parseDecoratorExports(lines, filePath = "") {
   const exports = [];
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i].trim();
@@ -126,7 +144,9 @@ function parseDecoratorExports(lines) {
     decl = decl.replace(/^(?:public|private|protected|readonly)\s+/, "");
     const propMatch = /^([A-Za-z_][A-Za-z0-9_]*)/.exec(decl);
     if (!propMatch) {
-      throw new Error("godottsx_exports_invalid");
+      throw new Error(
+        `godottsx_exports_invalid${formatMetadataLoc(filePath, i + 1)}: @gdexport 装饰器后未找到有效的属性名声明，示例：@gdexport("float") speed = 200;`,
+      );
     }
     let type = "variant";
     if (argBody.startsWith("{") && argBody.endsWith("}")) {
@@ -143,7 +163,12 @@ function parseDecoratorExports(lines) {
 function parseTsAuthoringScriptMetadata(source, options = {}) {
   const text = String(source || "");
   const lines = text.split(/\r?\n/);
-  const commercial = options.commercial === true;
+  const optObj = typeof options === "string" ? { filePath: options } : (options || {});
+  const commercial = optObj.commercial === true;
+  const filePath = String(optObj.filePath || "").trim();
+  const hasGdClassDecorator = /^\s*@gdclass\b/m.test(stripCommentsForDecoratorCheck(text));
+  const gdClassLineIdx = lines.findIndex((l) => /^\s*@gdclass\b/.test(l));
+  const gdClassLine = gdClassLineIdx >= 0 ? gdClassLineIdx + 1 : 0;
   const result = {
     className: "",
     baseType: "Node",
@@ -155,6 +180,7 @@ function parseTsAuthoringScriptMetadata(source, options = {}) {
     owner: "typescript",
     exports: [],
     hasExplicitDirectives: false,
+    hasGdClassDecorator,
   };
 
   const arg = extractBalancedGdClassArgs(text);
@@ -179,25 +205,40 @@ function parseTsAuthoringScriptMetadata(source, options = {}) {
       if (apF.present) {
         if (apF.value === "true") result.autoProcess = true;
         else if (apF.value === "false") result.autoProcess = false;
-        else throw new Error("godottsx_auto_process_invalid");
+        else {
+          throw new Error(
+            `godottsx_auto_process_invalid${formatMetadataLoc(filePath, gdClassLine)}: @gdclass 的 autoProcess 仅支持布尔字面量 true 或 false（当前值：${apF.value || "<empty>"}）。`,
+          );
+        }
       }
       const lcF = extractObjectField(inner, "lifecycle");
       if (lcF.present) {
         if (!lcF.value.startsWith("[") || !lcF.value.endsWith("]")) {
-          throw new Error("godottsx_lifecycle_invalid");
+          throw new Error(
+            `godottsx_lifecycle_invalid${formatMetadataLoc(filePath, gdClassLine)}: @gdclass 的 lifecycle 必须是字符串数组（如 ["start", "update"]），常规脚本无需手动填写 lifecycle，直接定义 _ready / _process / _physics_process / _input 即可自动推导。`,
+          );
         }
         const lcInner = lcF.value.slice(1, -1).trim();
-        result.lifecycle = lcInner ? parseLifecycle(splitTopLevelCsv(lcInner).map(unquote).join(",")) : [];
+        result.lifecycle = lcInner ? parseLifecycle(splitTopLevelCsv(lcInner).map(unquote).join(","), filePath, gdClassLine) : [];
       }
     }
   }
 
-  if (!result.className) {
-    const classMatch = /^\s*export\s+(?:default\s+)?class\s+([A-Za-z_][A-Za-z0-9_]*)/m.exec(text);
-    if (classMatch) result.className = classMatch[1];
+  const hasExportedClassDecl = /^\s*export\s+(?:default\s+)?class\s+([A-Za-z_][A-Za-z0-9_]*)/m.exec(text);
+  if (!result.className && hasExportedClassDecl) {
+    result.className = hasExportedClassDecl[1];
+  }
+  if (hasGdClassDecorator && !hasExportedClassDecl) {
+    const unexportedClassMatch = /^\s*class\s+([A-Za-z_][A-Za-z0-9_]*)/m.exec(text);
+    if (unexportedClassMatch) {
+      const clsLine = lines.findIndex((l) => /^\s*class\s+[A-Za-z_]/.test(l)) + 1;
+      throw new Error(
+        `godottsx_class_missing${formatMetadataLoc(filePath, clsLine || gdClassLine)}: 检测到 @gdclass 装饰的类 "${unexportedClassMatch[1]}" 未导出，请在 class 前添加 export（即 export class ${unexportedClassMatch[1]} extends GodotBehaviour {}）。`,
+      );
+    }
   }
 
-  result.exports = parseDecoratorExports(lines);
+  result.exports = parseDecoratorExports(lines, filePath);
 
   const hasMethodInLines = (names) =>
     lines.some((rawLine) => {
@@ -209,10 +250,10 @@ function parseTsAuthoringScriptMetadata(source, options = {}) {
     });
 
   if (!result.bundleManifestPath) {
-    const sourceFile = options.sourceFile || ts.createSourceFile(
-      typeof options === "string" ? options : "component.ts", text, ts.ScriptTarget.Latest, true);
+    const sourceFile = optObj.sourceFile || ts.createSourceFile(
+      filePath || "component.ts", text, ts.ScriptTarget.Latest, true);
     result.eventCallbacks = [];
-    const inferred = inferGdClassLifecycle(sourceFile, options.checker, result.className, options.lifecycleSources, result.eventCallbacks);
+    const inferred = inferGdClassLifecycle(sourceFile, optObj.checker, result.className, optObj.lifecycleSources, result.eventCallbacks);
     if (result.lifecycle.length === 0) result.lifecycle = inferred;
     else if (inferred.includes("notification")) result.lifecycle.push("notification");
   }
@@ -228,11 +269,15 @@ function parseTsAuthoringScriptMetadata(source, options = {}) {
   }
 
   if (!result.className) {
-    throw new Error("godottsx_class_missing");
+    throw new Error(
+      `godottsx_class_missing${formatMetadataLoc(filePath, gdClassLine)}: 未找到导出的组件类声明，请使用 @gdclass("MyComponent") export class MyComponent extends GodotBehaviour<Node> {}。`,
+    );
   }
   if (result.bundleManifestPath && hasMethodInLines(["_notification"])) result.lifecycle.push("notification");
   if (commercial && !result.bundleManifestPath) {
-    throw new Error("godottsx_manifest_missing");
+    throw new Error(
+      `godottsx_manifest_missing${formatMetadataLoc(filePath, gdClassLine)}: 商业独立清单校验要求 @gdclass({ manifest: "res://..." }) 提供非空 manifest 路径。`,
+    );
   }
   return result;
 }
@@ -241,14 +286,16 @@ function parseGodotTSXScriptMetadata(source, options = {}) {
   return parseTsAuthoringScriptMetadata(source, options);
 }
 
-function parseLifecycle(value) {
+function parseLifecycle(value, filePath = "", lineNumber = 0) {
   if (!value) {
     return [];
   }
   const result = value.split(",").map((item) => item.trim());
   for (const item of result) {
     if (!item || !ALLOWED_LIFECYCLE.has(item)) {
-      throw new Error("godottsx_lifecycle_invalid");
+      throw new Error(
+        `godottsx_lifecycle_invalid${formatMetadataLoc(filePath, lineNumber)}: 不支持的 lifecycle 项 "${item || "<empty>"}"，允许值为 start、update、physics_update、input、dispose。`,
+      );
     }
   }
   return result;
@@ -267,4 +314,10 @@ function parseExports(value) {
   });
 }
 
-module.exports = { parseGodotTSXScriptMetadata, parseTsAuthoringScriptMetadata, parseLifecycle, parseExports };
+module.exports = {
+  parseGodotTSXScriptMetadata,
+  parseTsAuthoringScriptMetadata,
+  parseLifecycle,
+  parseExports,
+  hasExplicitGdDecoratorInSource,
+};

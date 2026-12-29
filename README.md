@@ -399,6 +399,7 @@ GodotTSX/
 │   ├── package-web-h5/                   # WebGL2 H5 packager (Standard / Itch / Poki / Discord / Telegram)
 │   └── package-domestic-minigame/        # RPK X.509 signer, GDPC .pck auditor & DevTools launcher
 └── sample-game/
+    ├── dodge-the-creeps-2d/              # Zero-asset 2D survival sample (Area2D / RigidBody2D / HUD)
     ├── squash-the-creeps-3d/             # Official MIT Godot "Squash the Creeps (3D)" TypeScript port
     └── high-performance-patterns/        # Runnable AOT, struct cursor & multithreading sample
 ```
@@ -439,6 +440,7 @@ Tutorials and reference guides are available in **English** ([`doc/en/README.md`
 
 ### Companion Sample Projects
 
+- **[Dodge the Creeps (2D) — Zero-Asset 2D Starter Sample](./sample-game/dodge-the-creeps-2d/README.md)** — Self-contained 2D survival game built with `Polygon2D`, `Area2D`, `RigidBody2D`, `CanvasLayer` HUD, keyboard + pointer/touch controls, and headless verification (`npm run test:dodge-the-creeps-2d`).
 - **[Squash the Creeps (3D) — Official MIT TypeScript Port](./sample-game/squash-the-creeps-3d/README.md)** — 3D action demo ported 1:1 from Godot's official `godot-demo-projects` (`MIT` license), demonstrating `@gdclass` / `@gdnode` / `@gdcomp` / `@gdsignal` / `asScript` and touch virtual joystick controls (`TouchControls.ts`).
 - **[Performance & Multithreading Sample](./sample-game/high-performance-patterns/README.en.md)** — Runnable showcase covering `.aot.ts` kernels, `import * as` calls, `defineStruct` cursors, `parallelFor`, and `WorkerPool` (verified via `npm run test:developer-guide-patterns`).
 

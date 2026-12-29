@@ -454,6 +454,10 @@ export class GodotBehaviour {
     }
     /** 节点释放时自动断开所连接的信号。 */
     listenSignal(target, signalName, callback) {
+        if (target === null || target === undefined) {
+            const compName = (this && this.constructor && this.constructor.name) || "GodotBehaviour";
+            throw new TypeError(`[GodotTSX] ${compName}.listenSignal("${String(signalName)}") 失败：目标对象为 ${String(target)}。请检查 @gdnode / this.$() 节点路径与场景树是否一致，并确保在 _ready() 之后绑定子节点信号。`);
+        }
         const rawTarget = (target && typeof target === "object" && "nativeObject" in target
             ? target.nativeObject
             : target);

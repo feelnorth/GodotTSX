@@ -632,6 +632,12 @@ export class GodotBehaviour<
     signalName: string,
     callback: (...args: TArgs) => void,
   ): () => void {
+    if (target === null || target === undefined) {
+      const compName = (this && this.constructor && this.constructor.name) || "GodotBehaviour";
+      throw new TypeError(
+        `[GodotTSX] ${compName}.listenSignal("${String(signalName)}") 失败：目标对象为 ${String(target)}。请检查 @gdnode / this.$() 节点路径与场景树是否一致，并确保在 _ready() 之后绑定子节点信号。`,
+      );
+    }
     const rawTarget = (
       target && typeof target === "object" && "nativeObject" in (target as Record<string, unknown>)
         ? (target as { nativeObject: unknown }).nativeObject

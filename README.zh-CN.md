@@ -392,6 +392,7 @@ GodotTSX Studio (底部停靠栏 & 独立构建配置窗口)
 
 ### 配套示例工程
 
+- **[Dodge the Creeps (2D) — 零外部资产 2D 入门示例](./sample-game/dodge-the-creeps-2d/README.zh-CN.md)** — 使用内置 `Polygon2D`、`Area2D`、`RigidBody2D`、`CanvasLayer` HUD 编写的 2D 躲避玩法工程，包含键盘与触屏拖拽控制（可通过 `npm run test:dodge-the-creeps-2d` 执行无头回归）。
 - **[Squash the Creeps (3D) — Godot 官方 MIT 示例 TypeScript 移植](./sample-game/squash-the-creeps-3d/README.zh-CN.md)** — 移植自 Godot 官方 `godot-demo-projects`（`MIT` 协议）的 3D 示例，演示 `@gdclass` / `@gdnode` / `@gdcomp` / `@gdsignal` / `asScript` 用法与移动端虚拟摇杆控制（`TouchControls.ts`）。
 - **[性能与多线程示例](./sample-game/high-performance-patterns/README.md)** — 涵盖 `.aot.ts` 核函数、`import * as` 调用、`defineStruct` 游标、`parallelFor` 与 `WorkerPool` 的可运行代码模板（可通过 `npm run test:developer-guide-patterns` 验证）。
 

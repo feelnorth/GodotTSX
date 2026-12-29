@@ -889,13 +889,53 @@ function writeVscodeDebugLaunchConfig(projectDir) {
   return launchPath;
 }
 
-function tryParseBehaviourMetadata(source) {
+function hasAstGdDecorator(source, filePath = "component.ts") {
   try {
-    const meta = parseTsAuthoringScriptMetadata(source);
+    const ts = require("typescript");
+    const sf = ts.createSourceFile(filePath || "component.ts", String(source || ""), ts.ScriptTarget.Latest, true);
+    const getDecName = (dec) => {
+      const expr = dec.expression;
+      const target = ts.isCallExpression(expr) ? expr.expression : expr;
+      if (ts.isIdentifier(target)) return target.text;
+      if (ts.isPropertyAccessExpression(target)) return target.name.text;
+      return "";
+    };
+    const gdNames = new Set(["gdclass", "gdexport", "gdtool"]);
+    for (const stmt of sf.statements) {
+      if (ts.isClassDeclaration(stmt)) {
+        const clsDecs = ts.canHaveDecorators(stmt) ? (ts.getDecorators(stmt) || []) : [];
+        if (clsDecs.some((d) => gdNames.has(getDecName(d)))) return true;
+        for (const mem of stmt.members || []) {
+          const memDecs = ts.canHaveDecorators(mem) ? (ts.getDecorators(mem) || []) : [];
+          if (memDecs.some((d) => gdNames.has(getDecName(d)))) return true;
+        }
+      }
+    }
+  } catch {
+    // ignore AST fallback errors
+  }
+  const { hasExplicitGdDecoratorInSource } = getScriptMetadataMod();
+  return typeof hasExplicitGdDecoratorInSource === "function"
+    ? hasExplicitGdDecoratorInSource(source)
+    : false;
+}
+
+function tryParseBehaviourMetadata(source, filePath = "") {
+  try {
+    const meta = parseTsAuthoringScriptMetadata(source, { filePath });
     if (meta && meta.className) {
       return meta;
     }
-  } catch {
+  } catch (err) {
+    const msg = String((err && err.message) || err || "");
+    const isExplicitMetadataFault =
+      msg.includes("godottsx_exports_invalid") ||
+      msg.includes("godottsx_auto_process_invalid") ||
+      msg.includes("godottsx_lifecycle_invalid") ||
+      msg.includes("godottsx_manifest_missing");
+    if (isExplicitMetadataFault || hasAstGdDecorator(source, filePath)) {
+      throw err;
+    }
     // non-behaviour utility/helper .ts module
   }
   return null;
@@ -916,10 +956,20 @@ function isDefaultProjectBundleTarget(meta) {
 
 function scanProjectTsBehaviours(projectDir) {
   const results = [];
+  const explicitClassOwners = new Map();
   for (const file of scanAllProjectTsFiles(projectDir)) {
     const source = fs.readFileSync(file.absPath, "utf8");
-    const meta = tryParseBehaviourMetadata(source);
+    const meta = tryParseBehaviourMetadata(source, file.relPath);
     if (!meta || !isDefaultProjectBundleTarget(meta)) continue;
+    if (meta.hasGdClassDecorator) {
+      const prevRel = explicitClassOwners.get(meta.className);
+      if (prevRel && prevRel !== file.relPath) {
+        throw new Error(
+          `godottsx_duplicate_class_name: 组件类名 "${meta.className}" 在 "${prevRel}" 与 "${file.relPath}" 中重复声明 @gdclass，请重命名其中一个类或调整 @gdclass({ name: "..." })，避免打包注册时互相覆盖。`,
+        );
+      }
+      explicitClassOwners.set(meta.className, file.relPath);
+    }
     results.push({
       absPath: file.absPath,
       relPath: file.relPath,
@@ -927,6 +977,7 @@ function scanProjectTsBehaviours(projectDir) {
       className: meta.className,
       baseType: meta.baseType,
       isTool: meta.isTool,
+      hasGdClassDecorator: Boolean(meta.hasGdClassDecorator),
       exports: meta.exports,
     });
   }
@@ -1281,6 +1332,89 @@ function collectProjectDoctorReport(projectDir, flags = {}) {
     projectChecks.sdkTypes &&
     projectChecks.sdkRuntime &&
     nodeMajor >= 20;
+
+  // 额外检测 TypeScript 源码与 bundle/godottsx.bundle.json 的同步状态（不改变既有 ready / projectChecks 布尔契约）
+  const bundleManifestPath = path.join(projectDir, "bundle/godottsx.bundle.json");
+  let tsFiles = [];
+  if (projectChecks.projectGodot) {
+    try {
+      tsFiles = scanAllProjectTsFiles(projectDir);
+    } catch {
+      tsFiles = [];
+    }
+  }
+  let bundleStale = false;
+  let bundleStaleReason = "";
+  let bundleStaleFiles = [];
+  let bundleStaleTotalCount = 0;
+  if (tsFiles.length > 0 && !projectChecks.bundleManifest) {
+    bundleStale = true;
+    bundleStaleReason = "missing_bundle";
+    bundleStaleTotalCount = tsFiles.length;
+    bundleStaleFiles = tsFiles.slice(0, 10).map((f) => f.relPath);
+  } else if (tsFiles.length > 0 && projectChecks.bundleManifest) {
+    try {
+      const manifestMtimeMs = Math.trunc(fs.statSync(bundleManifestPath).mtimeMs);
+      const newerFiles = [];
+      for (const f of tsFiles) {
+        try {
+          const tsMtimeMs = Math.trunc(fs.statSync(f.absPath).mtimeMs);
+          if (tsMtimeMs > manifestMtimeMs + 50) {
+            newerFiles.push(f.relPath);
+          }
+        } catch {
+          // ignore racing temp file
+        }
+      }
+      if (newerFiles.length > 0) {
+        bundleStale = true;
+        bundleStaleReason = "ts_newer_than_bundle";
+        bundleStaleTotalCount = newerFiles.length;
+        bundleStaleFiles = newerFiles.slice(0, 10);
+      }
+    } catch {
+      // ignore stat race
+    }
+  }
+  const bundleStatus = {
+    manifestExists: projectChecks.bundleManifest,
+    tsScriptCount: tsFiles.length,
+    stale: bundleStale,
+    staleReason: bundleStaleReason,
+    staleFileCount: bundleStaleTotalCount,
+    staleFiles: bundleStaleFiles,
+  };
+
+  const hints = [];
+  if (!projectChecks.projectGodot) {
+    hints.push(`请通过 --project 指定包含 project.godot 的 Godot 4.6+ 工程根目录（当前路径：${projectDir}）。`);
+  } else {
+    const hostAvailableLocally = Boolean(
+      installedRuntimes[hostPlatform] && installedRuntimes[hostPlatform].availableInLocalRepo,
+    );
+    if (!projectChecks.hostRuntimeBinary) {
+      if (sourceRepoMode && hostAvailableLocally) {
+        hints.push(`同步本地仓库运行时与 SDK：node "${__filename}" init --project "${projectDir}"`);
+      } else {
+        hints.push(`自动下载并初始化当前平台运行时与 SDK：npx godottsx install-runtime --project "${projectDir}"`);
+      }
+    } else if (!projectChecks.gdextension || !projectChecks.tsconfig || !projectChecks.sdkTypes || !projectChecks.sdkRuntime) {
+      hints.push(`补全工程配置与 TypeScript SDK 声明：npx godottsx init --project "${projectDir}"`);
+    }
+    if (!projectChecks.editorPluginEnabled && projectChecks.editorPlugin) {
+      hints.push("可在 Godot 编辑器「项目 -> 项目设置 -> 插件」中启用 GodotTSX Studio，或重新执行 godottsx init 自动开启。");
+    }
+    if (bundleStaleReason === "missing_bundle") {
+      hints.push(
+        `检测到 ${tsFiles.length} 个 TypeScript 脚本尚未编译打包，在 Godot 中运行场景前请先执行：npx godottsx bundle --project "${projectDir}"（开发期可开启 npx godottsx watch --project "${projectDir}"）。`,
+      );
+    } else if (bundleStaleReason === "ts_newer_than_bundle") {
+      hints.push(
+        `检测到 ${bundleStaleTotalCount} 个 TypeScript 脚本修改时间晚于 bundle/godottsx.bundle.json（${bundleStaleFiles.slice(0, 3).join(", ")}${bundleStaleTotalCount > 3 ? " 等" : ""}），请执行 npx godottsx bundle --project "${projectDir}" 更新打包产物。`,
+      );
+    }
+  }
+
   return {
     ok: true,
     command: "doctor",
@@ -1297,9 +1431,38 @@ function collectProjectDoctorReport(projectDir, flags = {}) {
     installedRuntimes,
     webExportTemplate,
     projectChecks,
+    bundleStatus,
     issues,
+    hints,
     ready,
   };
+}
+
+function formatPrettyDoctorReport(report) {
+  const lines = [
+    `GodotTSX Doctor (${report.ready ? "READY" : "NOT READY"})`,
+    `  Project:  ${report.projectDir}`,
+    `  Platform: ${report.hostPlatform} (${report.bindingProfile} profile, Node ${report.nodeVersion})`,
+    "",
+    "Checks:",
+  ];
+  for (const [key, passed] of Object.entries(report.projectChecks || {})) {
+    lines.push(`  [${passed ? "OK" : "MISSING"}] ${key}`);
+  }
+  if (report.bundleStatus && report.bundleStatus.tsScriptCount > 0) {
+    lines.push(
+      `  [${report.bundleStatus.stale ? "STALE" : "OK"}] bundleFreshness (${report.bundleStatus.tsScriptCount} .ts files${report.bundleStatus.stale ? `, reason=${report.bundleStatus.staleReason}` : ""})`,
+    );
+  }
+  if (Array.isArray(report.issues) && report.issues.length > 0) {
+    lines.push("", "Issues:");
+    for (const item of report.issues) lines.push(`  - ${item}`);
+  }
+  if (Array.isArray(report.hints) && report.hints.length > 0) {
+    lines.push("", "Recommended Actions:");
+    for (const item of report.hints) lines.push(`  -> ${item}`);
+  }
+  return lines.join("\n");
 }
 
 function cmdDoctor(flags) {
@@ -1308,6 +1471,10 @@ function cmdDoctor(flags) {
     throw new Error(`项目目录不存在：${projectDir}`);
   }
   const report = collectProjectDoctorReport(projectDir, flags);
+  if (flags.pretty === true || flags.pretty === "true" || flags.human === true || flags.human === "true") {
+    console.log(formatPrettyDoctorReport(report));
+    return;
+  }
   console.log(JSON.stringify(report, null, 2));
 }
 
@@ -1735,6 +1902,7 @@ async function runBundleOnce(projectDir, flags) {
         prev.sourcemap === sourcemap &&
         prev.outRelJs === outRelJs &&
         prev.externalManifest !== undefined &&
+        prev.hasGdClassDecorator !== undefined &&
         (prev.externalManifest || outputsPresent)
       ) {
         nextFilesCache[file.relPath] = prev;
@@ -1743,7 +1911,7 @@ async function runBundleOnce(projectDir, flags) {
       }
 
       const srcText = fs.readFileSync(file.absPath, "utf8");
-      const meta = tryParseBehaviourMetadata(srcText);
+      const meta = tryParseBehaviourMetadata(srcText, file.relPath);
       const externalManifest = Boolean(meta && !isDefaultProjectBundleTarget(meta));
       if (externalManifest) {
         if (fs.existsSync(outJsPath)) fs.rmSync(outJsPath, { force: true });
@@ -1756,6 +1924,7 @@ async function runBundleOnce(projectDir, flags) {
           resPath: file.resPath,
           externalManifest: true,
           isBehaviour: false,
+          hasGdClassDecorator: false,
           className: "",
           baseType: "Node",
           isTool: false,
@@ -1773,6 +1942,7 @@ async function runBundleOnce(projectDir, flags) {
         resPath: file.resPath,
         externalManifest: false,
         isBehaviour: Boolean(meta && meta.className),
+        hasGdClassDecorator: Boolean(meta && meta.hasGdClassDecorator),
         className: meta ? meta.className : "",
         baseType: meta ? meta.baseType : "Node",
         isTool: Boolean(meta && meta.isTool),
@@ -1794,6 +1964,7 @@ async function runBundleOnce(projectDir, flags) {
     const compiledModules = [];
     const sourceMaps = [];
     const behavioursByClass = new Map();
+    const explicitClassOwners = new Map();
     for (const file of tsFiles) {
       const info = nextFilesCache[file.relPath];
       if (!info || info.externalManifest) continue;
@@ -1802,6 +1973,15 @@ async function runBundleOnce(projectDir, flags) {
         sourceMaps.push(info.outRelJs + ".map");
       }
       if (info.isBehaviour && info.className) {
+        if (info.hasGdClassDecorator) {
+          const prevRel = explicitClassOwners.get(info.className);
+          if (prevRel && prevRel !== file.relPath) {
+            throw new Error(
+              `godottsx_duplicate_class_name: 组件类名 "${info.className}" 在 "${prevRel}" 与 "${file.relPath}" 中重复声明 @gdclass，请重命名其中一个类或调整 @gdclass({ name: "..." })，避免打包注册时互相覆盖。`,
+            );
+          }
+          explicitClassOwners.set(info.className, file.relPath);
+        }
         behavioursByClass.set(info.className, info);
       }
     }
@@ -2008,7 +2188,7 @@ async function runBundleOnce(projectDir, flags) {
   } else {
     for (const file of scanAllProjectTsFiles(projectDir)) {
       const srcText = fs.readFileSync(file.absPath, "utf8");
-      const meta = tryParseBehaviourMetadata(srcText);
+      const meta = tryParseBehaviourMetadata(srcText, file.relPath);
       if (meta && !isDefaultProjectBundleTarget(meta)) continue;
       const modRel = file.relPath.replace(/\.ts$/, ".js");
       const outMod = path.join(bundleDir, modRel);
