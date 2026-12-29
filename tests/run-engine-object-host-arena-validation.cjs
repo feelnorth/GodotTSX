@@ -217,6 +217,14 @@ try {
       assert.equal(req.conflictStickyAfterReregister, true);
       assert.equal(req.slowPathDispatchedWithCorrectResult, true);
       assert.equal(req.differentDefaultSpecConflictReturnsNullptr, true);
+      assert.equal(req.icfFoldedConflictDetected, true);
+      if (process.platform === "win32") {
+        assert.equal(
+          req.icfFoldedSameAddress,
+          true,
+          `${phase}.requiredObjectFastPlanCache must verify real MSVC /OPT:ICF folding on distinct identical-body thunks`,
+        );
+      }
       const vararg = value.thunkCacheConflictSelfTest.fixedVarargSnCache;
       assert.equal(vararg.ok, true, `${phase}.fixedVarargSnCache.ok`);
       assert.equal(vararg.initialLookupHit, true);
@@ -225,6 +233,14 @@ try {
       assert.equal(vararg.differentPtrcallConflictReturnsNullptr, true);
       assert.equal(vararg.conflictStickyAfterReregister, true);
       assert.equal(vararg.slowPathDispatchedWithCorrectResult, true);
+      assert.equal(vararg.icfFoldedConflictDetected, true);
+      if (process.platform === "win32") {
+        assert.equal(
+          vararg.icfFoldedSameAddress,
+          true,
+          `${phase}.fixedVarargSnCache must verify real MSVC /OPT:ICF folding on distinct identical-body thunks`,
+        );
+      }
     }
     assert.deepEqual(value.validationPhaseSelfTest.failures, []);
     // Original 40 speed checks plus seven indexed-Data checks; compact unchanged.

@@ -3384,10 +3384,23 @@ _FORCE_INLINE_ const Variant *try_convert_primitive_to_fast_variant(
           (inst_type & 0x07) == g_v8_string_shape_seq_rep_tag_pub &&
           (inst_type & g_v8_string_shape_not_internalized_mask_pub) == 0;
       if (flat_intern) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+        bool l1_direct_eligible = true;
+        if (const Variant *hit = try_lookup_v8_string_variant_l1_fast(cache, str, &l1_direct_eligible);
+            V8_LIKELY(hit != nullptr)) {
+          if (auto *arena = V8TypedObjectArena::from_isolate(isolate)) {
+            if (auto *registry = arena->binding_registry()) {
+              registry->note_v8_string_input(l1_direct_eligible);
+            }
+          }
+          return hit;
+        }
+#else
         if (const Variant *hit = try_lookup_v8_string_variant_l1_fast(cache, str);
             V8_LIKELY(hit != nullptr)) {
           return hit;
         }
+#endif
       } else {
         String *scratch_ptr = is_key_slot ? cache->scratch_key_string_ptr
                                           : cache->scratch_val_string_ptr;
@@ -3397,10 +3410,26 @@ _FORCE_INLINE_ const Variant *try_convert_primitive_to_fast_variant(
                              : &cache->scratch_val_string;
         }
       }
-    } else if (const Variant *hit =
-                   try_lookup_v8_string_variant_l1_fast(cache, str);
-               V8_LIKELY(hit != nullptr)) {
-      return hit;
+    } else {
+#if GODOTTSX_ENABLE_TEST_PROBES
+      bool l1_direct_eligible = true;
+      if (const Variant *hit =
+              try_lookup_v8_string_variant_l1_fast(cache, str, &l1_direct_eligible);
+          V8_LIKELY(hit != nullptr)) {
+        if (auto *arena = V8TypedObjectArena::from_isolate(isolate)) {
+          if (auto *registry = arena->binding_registry()) {
+            registry->note_v8_string_input(l1_direct_eligible);
+          }
+        }
+        return hit;
+      }
+#else
+      if (const Variant *hit =
+              try_lookup_v8_string_variant_l1_fast(cache, str);
+          V8_LIKELY(hit != nullptr)) {
+        return hit;
+      }
+#endif
     }
     return resolve_v8_string_variant_slow(
         cache, isolate, str, is_key_slot, allow_str_populate, str_fallback);

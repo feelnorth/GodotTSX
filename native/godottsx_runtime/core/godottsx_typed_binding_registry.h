@@ -375,8 +375,12 @@ public:
   void note_native_slot_dispatch(uint32_t signature_id, bool numeric_frame_entry, uint32_t argument_slot_count);
 #if GODOTTSX_ENABLE_TEST_PROBES
   void note_v8_string_input(bool direct) {
+    last_v8_string_input_was_direct = direct;
     if (direct) ++v8_string_input_direct_count;
     else ++v8_string_input_legacy_count;
+  }
+  bool last_v8_string_input_was_direct_for_test() const {
+    return last_v8_string_input_was_direct;
   }
   void note_v8_native_full_callback() { ++v8_native_full_callback_count; }
   void note_v8_direct_zero_arg_scalar_dispatch() { ++v8_direct_zero_arg_scalar_dispatch_count; }
@@ -655,6 +659,7 @@ private:
   uint64_t v8_native_host_ptrcall_count = 0;
   uint64_t v8_string_input_direct_count = 0;
   uint64_t v8_string_input_legacy_count = 0;
+  bool last_v8_string_input_was_direct = false;
   uint64_t native_slot_speed_dispatch_count = 0;
   uint64_t native_slot_argument_storage_count = 0;
   uint64_t native_slot_frame_dispatch_count = 0;

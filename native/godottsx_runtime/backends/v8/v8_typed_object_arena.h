@@ -1169,13 +1169,17 @@ public:
       uint32_t captured_generation) const noexcept;
   _FORCE_INLINE_ bool receiver_turn_record_seen_before_on_owner_thread_fast(
       V8TypedObjectRecord *record) noexcept;
+  _FORCE_INLINE_ bool session_alive_on_owner_thread_fast(
+      uint32_t captured_epoch) const noexcept {
+    return !disposed && registry != nullptr && !runtime_epoch_exhausted &&
+        captured_epoch != 0 && captured_epoch == arena_runtime_id;
+  }
   _FORCE_INLINE_ bool post_call_session_valid_on_owner_thread_fast(
       uint32_t captured_epoch) const noexcept {
 #if GODOTTSX_ENABLE_TEST_PROBES
     callback_context_validation_count += 1;
 #endif
-    return !disposed && registry != nullptr && !runtime_epoch_exhausted &&
-        captured_epoch != 0 && captured_epoch == arena_runtime_id;
+    return session_alive_on_owner_thread_fast(captured_epoch);
   }
 #if GODOTTSX_ENABLE_TEST_PROBES
   void note_fast_api_direct_receiver_resolved_for_test(bool count_address_proof) const noexcept {

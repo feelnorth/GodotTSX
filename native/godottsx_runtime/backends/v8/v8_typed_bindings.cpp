@@ -21231,10 +21231,9 @@ bool try_run_v8_zero_arg_borrowed_object_fast_zq(
   if (V8_UNLIKELY(!arena->post_call_session_valid_on_owner_thread_fast(captured_epoch))) {
     return false;
   }
-  const bool receiver_turn_pinned_before =
+  bool receiver_turn_pinned =
       arena->receiver_turn_pin_valid_on_owner_thread_fast(
           fast_record, fast_epoch, fast_generation);
-  bool receiver_turn_pinned = receiver_turn_pinned_before;
   if (!receiver_turn_pinned &&
       arena->receiver_turn_record_seen_before_on_owner_thread_fast(fast_record)) {
     receiver_turn_pinned = arena->pin_admitted_fast_api_receiver_for_js_turn(
@@ -21253,9 +21252,6 @@ bool try_run_v8_zero_arg_borrowed_object_fast_zq(
       nullptr);
 
 #if GODOTTSX_ENABLE_TEST_PROBES
-  if (receiver_turn_pinned_before) {
-    arena->note_fast_api_turn_pin_admission_reuse_for_test();
-  }
   arena->note_fast_api_direct_receiver_resolved_for_test(false);
   godottsx_note_v8_fast_ptrcall_success();
 #endif
@@ -21270,7 +21266,7 @@ bool try_run_v8_zero_arg_borrowed_object_fast_zq(
   const bool still_live = receiver_turn_pinned
       ? arena->receiver_turn_pin_valid_on_owner_thread_fast(
             fast_record, fast_epoch, fast_generation)
-      : (arena->post_call_session_valid_on_owner_thread_fast(fast_epoch) &&
+      : (arena->session_alive_on_owner_thread_fast(fast_epoch) &&
          fast_record->opaque.arena == arena &&
          fast_record->opaque.runtime_id == fast_epoch &&
          fast_record->opaque.generation == fast_generation &&
@@ -24335,6 +24331,62 @@ bool probe_required_object_default_conflict_thunk(
   return false;
 }
 
+// Two genuinely distinct C++ thunks with identical non-trivial bodies so that
+// MSVC /OPT:ICF (active in Windows template_release builds including speed-release,
+// speed-test-probes, speed-shipping, and AOT monolithic links) folds them to the
+// same machine address, proving §3 conflict detection on real linker-folded thunks.
+#if defined(_MSC_VER)
+__declspec(noinline)
+#endif
+bool probe_icf_folded_required_object_thunk_a(
+    const GodotTSXValidatedObjectCall &call) {
+  return call.receiver.engine_object_ptr != nullptr &&
+      call.receiver.class_id == JSB_CLASS_NODE &&
+      call.arguments[0].resolved &&
+      call.arguments[0].engine_object_ptr != nullptr;
+}
+
+#if defined(_MSC_VER)
+__declspec(noinline)
+#endif
+bool probe_icf_folded_required_object_thunk_b(
+    const GodotTSXValidatedObjectCall &call) {
+  return call.receiver.engine_object_ptr != nullptr &&
+      call.receiver.class_id == JSB_CLASS_NODE &&
+      call.arguments[0].resolved &&
+      call.arguments[0].engine_object_ptr != nullptr;
+}
+
+#if defined(_MSC_VER)
+__declspec(noinline)
+#endif
+bool probe_icf_folded_fixed_vararg_sn_thunk_a(
+    const GodotTSXValidatedScalarCall &validated,
+    const void **arguments,
+    void *out_result) {
+  if (validated.receiver.engine_object_ptr == nullptr ||
+      arguments == nullptr || out_result == nullptr) {
+    return false;
+  }
+  *static_cast<int64_t *>(out_result) = 71;
+  return true;
+}
+
+#if defined(_MSC_VER)
+__declspec(noinline)
+#endif
+bool probe_icf_folded_fixed_vararg_sn_thunk_b(
+    const GodotTSXValidatedScalarCall &validated,
+    const void **arguments,
+    void *out_result) {
+  if (validated.receiver.engine_object_ptr == nullptr ||
+      arguments == nullptr || out_result == nullptr) {
+    return false;
+  }
+  *static_cast<int64_t *>(out_result) = 71;
+  return true;
+}
+
 bool probe_fixed_vararg_sn_conflict_thunk(
     const GodotTSXValidatedScalarCall &validated,
     const void **arguments,
@@ -24423,6 +24475,8 @@ Dictionary run_v8_thunk_cache_conflict_self_test(
   bool req_conflict_sticky = false;
   bool req_slow_path_correct = false;
   bool req_default_spec_conflict_nullptr = false;
+  bool req_icf_folded_same_addr = false;
+  bool req_icf_folded_conflict_detected = false;
   {
     const auto saved_plans = fv->required_object_fast_plans;
     const auto *saved_mru0 = fv->mru_required_object_plan_0;
@@ -24553,6 +24607,43 @@ Dictionary run_v8_thunk_cache_conflict_self_test(
           def_hit_before &&
           lookup_v8_required_object_fast_plan(
               fv, &probe_required_object_default_conflict_thunk, JSB_CLASS_NODE) == nullptr;
+
+      // Verify conflict detection on two distinct identical-body thunks folded by /OPT:ICF.
+      // Read addresses via volatile so MSVC /O2 cannot fold `&a == &b` to false pre-link.
+      const volatile uintptr_t icf_req_addr_a =
+          reinterpret_cast<uintptr_t>(&probe_icf_folded_required_object_thunk_a);
+      const volatile uintptr_t icf_req_addr_b =
+          reinterpret_cast<uintptr_t>(&probe_icf_folded_required_object_thunk_b);
+      req_icf_folded_same_addr = (icf_req_addr_a == icf_req_addr_b);
+      const auto icf_req_fn_a =
+          reinterpret_cast<GodotTSXTypedDirectObjectMethodThunk>(
+              static_cast<uintptr_t>(icf_req_addr_a));
+      const auto icf_req_fn_b =
+          reinterpret_cast<GodotTSXTypedDirectObjectMethodThunk>(
+              static_cast<uintptr_t>(icf_req_addr_b));
+      V8ArenaFastValueCache::RequiredObjectFastPlanEntry icf_a = add_entry;
+      icf_a.thunk = icf_req_fn_a;
+      V8ArenaFastValueCache::RequiredObjectFastPlanEntry icf_b = remove_entry;
+      icf_b.thunk = icf_req_fn_b;
+      register_v8_required_object_fast_plan_entry(fv, icf_a);
+      const bool icf_hit_a =
+          lookup_v8_required_object_fast_plan(fv, icf_req_fn_a, JSB_CLASS_NODE) != nullptr;
+      register_v8_required_object_fast_plan_entry(fv, icf_b);
+      if (req_icf_folded_same_addr) {
+        req_icf_folded_conflict_detected =
+            icf_hit_a &&
+            lookup_v8_required_object_fast_plan(fv, icf_req_fn_a, JSB_CLASS_NODE) == nullptr &&
+            lookup_v8_required_object_fast_plan(fv, icf_req_fn_b, JSB_CLASS_NODE) == nullptr;
+      } else {
+        // Non-ICF linkers keep distinct addresses, so both entries remain independently valid.
+        const auto *hit_a_post =
+            lookup_v8_required_object_fast_plan(fv, icf_req_fn_a, JSB_CLASS_NODE);
+        const auto *hit_b_post =
+            lookup_v8_required_object_fast_plan(fv, icf_req_fn_b, JSB_CLASS_NODE);
+        req_icf_folded_conflict_detected =
+            icf_hit_a && hit_a_post != nullptr && hit_a_post->raw_ptrcall == raw_add_child &&
+            hit_b_post != nullptr && hit_b_post->raw_ptrcall == raw_remove_child;
+      }
     }
 
     fv->required_object_fast_plans = saved_plans;
@@ -24567,6 +24658,8 @@ Dictionary run_v8_thunk_cache_conflict_self_test(
   bool vararg_conflict_returns_nullptr = false;
   bool vararg_conflict_sticky = false;
   bool vararg_slow_path_correct = false;
+  bool vararg_icf_folded_same_addr = false;
+  bool vararg_icf_folded_conflict_detected = false;
   {
     const auto saved_cache = fv->fixed_vararg_sn_cache;
     const uint8_t saved_count = fv->fixed_vararg_sn_count;
@@ -24673,6 +24766,37 @@ Dictionary run_v8_thunk_cache_conflict_self_test(
       }
       memdelete(emitter_node);
       (void)arena->drain_gc_queue_at_safepoint();
+
+      // Verify conflict detection on two distinct identical-body fixed-vararg thunks folded by /OPT:ICF.
+      const volatile uintptr_t icf_var_addr_a =
+          reinterpret_cast<uintptr_t>(&probe_icf_folded_fixed_vararg_sn_thunk_a);
+      const volatile uintptr_t icf_var_addr_b =
+          reinterpret_cast<uintptr_t>(&probe_icf_folded_fixed_vararg_sn_thunk_b);
+      vararg_icf_folded_same_addr = (icf_var_addr_a == icf_var_addr_b);
+      const void *const icf_var_key_a =
+          reinterpret_cast<const void *>(static_cast<uintptr_t>(icf_var_addr_a));
+      const void *const icf_var_key_b =
+          reinterpret_cast<const void *>(static_cast<uintptr_t>(icf_var_addr_b));
+      register_v8_fixed_vararg_sn_binding_entry_zq(
+          fv, icf_var_key_a, JSB_CLASS_OBJECT, true, raw_emit_signal);
+      const bool var_hit_a =
+          lookup_v8_fixed_vararg_sn_binding_zq(fv, icf_var_key_a, JSB_CLASS_OBJECT, true) != nullptr;
+      register_v8_fixed_vararg_sn_binding_entry_zq(
+          fv, icf_var_key_b, JSB_CLASS_OBJECT, true, raw_call_deferred);
+      if (vararg_icf_folded_same_addr) {
+        vararg_icf_folded_conflict_detected =
+            var_hit_a &&
+            lookup_v8_fixed_vararg_sn_binding_zq(fv, icf_var_key_a, JSB_CLASS_OBJECT, true) == nullptr &&
+            lookup_v8_fixed_vararg_sn_binding_zq(fv, icf_var_key_b, JSB_CLASS_OBJECT, true) == nullptr;
+      } else {
+        const auto *hit_a_post =
+            lookup_v8_fixed_vararg_sn_binding_zq(fv, icf_var_key_a, JSB_CLASS_OBJECT, true);
+        const auto *hit_b_post =
+            lookup_v8_fixed_vararg_sn_binding_zq(fv, icf_var_key_b, JSB_CLASS_OBJECT, true);
+        vararg_icf_folded_conflict_detected =
+            var_hit_a && hit_a_post != nullptr && hit_a_post->raw_method_bind == raw_emit_signal &&
+            hit_b_post != nullptr && hit_b_post->raw_method_bind == raw_call_deferred;
+      }
     }
 
     fv->fixed_vararg_sn_cache = saved_cache;
@@ -24684,7 +24808,7 @@ Dictionary run_v8_thunk_cache_conflict_self_test(
   const bool req_ok = req_initial_hit && req_idempotent_kept &&
       req_pre_conflict_fast_path && req_conflict_returns_nullptr &&
       req_conflict_sticky && req_slow_path_correct &&
-      req_default_spec_conflict_nullptr;
+      req_default_spec_conflict_nullptr && req_icf_folded_conflict_detected;
   req_report["ok"] = req_ok;
   req_report["initialLookupHit"] = req_initial_hit;
   req_report["idempotentReregisterKept"] = req_idempotent_kept;
@@ -24693,11 +24817,14 @@ Dictionary run_v8_thunk_cache_conflict_self_test(
   req_report["conflictStickyAfterReregister"] = req_conflict_sticky;
   req_report["slowPathDispatchedWithCorrectResult"] = req_slow_path_correct;
   req_report["differentDefaultSpecConflictReturnsNullptr"] = req_default_spec_conflict_nullptr;
+  req_report["icfFoldedSameAddress"] = req_icf_folded_same_addr;
+  req_report["icfFoldedConflictDetected"] = req_icf_folded_conflict_detected;
 
   Dictionary vararg_report;
   const bool vararg_ok = vararg_initial_hit && vararg_idempotent_kept &&
       vararg_pre_conflict_fast_path && vararg_conflict_returns_nullptr &&
-      vararg_conflict_sticky && vararg_slow_path_correct;
+      vararg_conflict_sticky && vararg_slow_path_correct &&
+      vararg_icf_folded_conflict_detected;
   vararg_report["ok"] = vararg_ok;
   vararg_report["initialLookupHit"] = vararg_initial_hit;
   vararg_report["idempotentReregisterKept"] = vararg_idempotent_kept;
@@ -24705,6 +24832,8 @@ Dictionary run_v8_thunk_cache_conflict_self_test(
   vararg_report["differentPtrcallConflictReturnsNullptr"] = vararg_conflict_returns_nullptr;
   vararg_report["conflictStickyAfterReregister"] = vararg_conflict_sticky;
   vararg_report["slowPathDispatchedWithCorrectResult"] = vararg_slow_path_correct;
+  vararg_report["icfFoldedSameAddress"] = vararg_icf_folded_same_addr;
+  vararg_report["icfFoldedConflictDetected"] = vararg_icf_folded_conflict_detected;
 
   report["requiredObjectFastPlanCache"] = req_report;
   report["fixedVarargSnCache"] = vararg_report;

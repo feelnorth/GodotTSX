@@ -327,6 +327,9 @@ String read_v8_primitive_string(
   if (V8_LIKELY(!bypass_input_cache)) {
     if (arena != nullptr) {
       if (const String *fast_cached = arena->find_string_input_pointer_fast(value)) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+        if (auto *registry = arena->binding_registry()) registry->note_v8_string_input(true);
+#endif
         return *fast_cached;
       }
     }
@@ -510,9 +513,19 @@ void read_v8_primitive_string_into_fast(
     if (is_one_byte) {
       if (V8_LIKELY(read_short_onebyte_v8_primitive_string_fast(
               isolate, value, length, out))) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+        if (auto *arena = V8TypedObjectArena::from_isolate(isolate)) {
+          if (auto *registry = arena->binding_registry()) registry->note_v8_string_input(true);
+        }
+#endif
         return;
       }
     } else if (read_short_v8_primitive_string(isolate, value, out)) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+      if (auto *arena = V8TypedObjectArena::from_isolate(isolate)) {
+        if (auto *registry = arena->binding_registry()) registry->note_v8_string_input(true);
+      }
+#endif
       return;
     }
   }

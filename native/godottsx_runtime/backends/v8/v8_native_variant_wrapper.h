@@ -98,6 +98,9 @@ extern std::atomic<int> g_fast_nv_external_value_offset;
 struct V8NativeVariantStringCacheEntry {
   v8::Global<v8::String> key;
   Variant value;
+#if GODOTTSX_ENABLE_TEST_PROBES
+  bool direct_eligible = true;
+#endif
 };
 
 struct V8NativeVariantFastCache {
@@ -257,7 +260,11 @@ _FORCE_INLINE_ GodotTSXNativeVariantRecord *try_require_v8_native_variant_fast(
 
 _FORCE_INLINE_ const Variant *try_lookup_v8_string_variant_l1_fast(
     const V8NativeVariantFastCache *cache,
-    v8::Local<v8::String> str) noexcept {
+    v8::Local<v8::String> str
+#if GODOTTSX_ENABLE_TEST_PROBES
+    , bool *out_direct_eligible = nullptr
+#endif
+    ) noexcept {
   if (V8_UNLIKELY(cache == nullptr || cache->l1_count == 0 || str.IsEmpty())) {
     return nullptr;
   }
@@ -265,6 +272,11 @@ _FORCE_INLINE_ const Variant *try_lookup_v8_string_variant_l1_fast(
   for (size_t i = 0; i < limit; ++i) {
     const auto &entry = cache->l1[i];
     if (!entry.key.IsEmpty() && entry.key == str) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+      if (out_direct_eligible != nullptr) {
+        *out_direct_eligible = entry.direct_eligible;
+      }
+#endif
       return &entry.value;
     }
   }

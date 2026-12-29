@@ -688,6 +688,15 @@ static void insert_v8_string_variant_l1(
   auto &l1_slot = cache->l1[idx];
   l1_slot.key.Reset(isolate, flat_intern_key);
   l1_slot.value = value;
+#if GODOTTSX_ENABLE_TEST_PROBES
+  const auto *wrapper_state = reinterpret_cast<const V8NativeVariantWrapperState *>(
+      reinterpret_cast<const uint8_t *>(cache) -
+      offsetof(V8NativeVariantWrapperState, fast_cache));
+  if (wrapper_state->registry != nullptr) {
+    l1_slot.direct_eligible =
+        wrapper_state->registry->last_v8_string_input_was_direct_for_test();
+  }
+#endif
 }
 
 const Variant *resolve_v8_string_variant_slow(
@@ -714,6 +723,15 @@ const Variant *resolve_v8_string_variant_slow(
     auto &l1_slot = cache->l1[idx];
     l1_slot.key.Reset(isolate, str);
     l1_slot.value = Variant(read_v8_primitive_string(isolate, str));
+#if GODOTTSX_ENABLE_TEST_PROBES
+    const auto *wrapper_state = reinterpret_cast<const V8NativeVariantWrapperState *>(
+        reinterpret_cast<const uint8_t *>(cache) -
+        offsetof(V8NativeVariantWrapperState, fast_cache));
+    if (wrapper_state->registry != nullptr) {
+      l1_slot.direct_eligible =
+          wrapper_state->registry->last_v8_string_input_was_direct_for_test();
+    }
+#endif
     return &l1_slot.value;
   }
   const int length = str->Length();
