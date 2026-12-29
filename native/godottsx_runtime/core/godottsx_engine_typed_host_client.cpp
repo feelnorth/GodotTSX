@@ -108,12 +108,19 @@ LoadedEngineTypedHost load_engine_typed_host() {
   return result;
 }
 
+std::atomic<const LoadedEngineTypedHost *> g_loaded_engine_typed_host_fast{nullptr};
+
 const LoadedEngineTypedHost &loaded_engine_typed_host() {
+  if (const LoadedEngineTypedHost *cached =
+          g_loaded_engine_typed_host_fast.load(std::memory_order_acquire)) {
+    return *cached;
+  }
   static LoadedEngineTypedHost result;
   static std::once_flag once;
   static const LoadedEngineTypedHost disabled;
   if (!g_probe_enabled.load(std::memory_order_acquire)) return disabled;
   std::call_once(once, []() { result = load_engine_typed_host(); });
+  g_loaded_engine_typed_host_fast.store(&result, std::memory_order_release);
   return result;
 }
 

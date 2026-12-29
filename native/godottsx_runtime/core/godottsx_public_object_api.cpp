@@ -21,6 +21,8 @@
 struct _RTL_SRWLOCK;
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(_RTL_SRWLOCK *SRWLock);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(_RTL_SRWLOCK *SRWLock);
+extern "C" __declspec(dllimport) void __stdcall FlushProcessWriteBuffers(void);
+extern "C" __declspec(dllimport) int __stdcall SwitchToThread(void);
 #elif defined(__ANDROID__) && defined(__LP64__)
 #include <unistd.h>
 #endif
@@ -40,11 +42,90 @@ inline uint32_t current_os_thread_id() noexcept {
 #endif
 
 class PublicFastMutex {
-#if defined(_WIN32)
+#if GODOTTSX_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64) && GODOTTSX_HAS_FAST_OS_THREAD_ID
+  // Asymmetric main-thread biased lock backed by FlushProcessWriteBuffers().
+  // Eliminates AcquireSRWLockExclusive/ReleaseSRWLockExclusive (ntdll + atomic
+  // RMW) on main-thread binding_free/binding_reference/lookup while preserving
+  // strict mutual exclusion with any off-thread GDExtension caller.
   void *srw_ptr_ = nullptr;
-#else
-  std::mutex mutex_;
-#endif
+  std::atomic<uint8_t> mt_active_{0};
+  std::atomic<uint8_t> off_thread_requested_{0};
+  uint8_t mt_took_srw_ = 0;
+
+  static _FORCE_INLINE_ bool fast_is_main_thread() noexcept {
+    const uint32_t mt = ::godot::g_godottsx_public_mt_tree_fast.main_os_thread_id;
+    return mt != 0 && current_os_thread_id() == mt;
+  }
+
+  _NO_INLINE_ void lock_slow(bool on_mt) noexcept {
+    if (on_mt) {
+      mt_active_.store(0, std::memory_order_release);
+      AcquireSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
+      mt_took_srw_ = 1;
+      return;
+    }
+    AcquireSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
+    off_thread_requested_.store(1, std::memory_order_release);
+    FlushProcessWriteBuffers();
+    uint32_t spins = 0;
+    while (mt_active_.load(std::memory_order_acquire) != 0) {
+      if (++spins < 64u) {
+        _mm_pause();
+      } else {
+        SwitchToThread();
+      }
+    }
+  }
+
+  _NO_INLINE_ void unlock_slow(bool on_mt) noexcept {
+    if (on_mt) {
+      mt_took_srw_ = 0;
+      ReleaseSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
+      return;
+    }
+    off_thread_requested_.store(0, std::memory_order_release);
+    ReleaseSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
+  }
+
+public:
+  constexpr PublicFastMutex() noexcept = default;
+  PublicFastMutex(const PublicFastMutex &) = delete;
+  PublicFastMutex &operator=(const PublicFastMutex &) = delete;
+
+  _FORCE_INLINE_ void lock_for_thread(bool on_mt) noexcept {
+    if (on_mt) {
+      mt_active_.store(1, std::memory_order_relaxed);
+      _ReadWriteBarrier();
+      if (off_thread_requested_.load(std::memory_order_acquire) == 0) {
+        return;
+      }
+      lock_slow(true);
+      return;
+    }
+    lock_slow(false);
+  }
+
+  _FORCE_INLINE_ void unlock_for_thread(bool on_mt) noexcept {
+    if (on_mt) {
+      if (mt_took_srw_ == 0) {
+        mt_active_.store(0, std::memory_order_release);
+        return;
+      }
+      unlock_slow(true);
+      return;
+    }
+    unlock_slow(false);
+  }
+
+  _FORCE_INLINE_ void lock() noexcept {
+    lock_for_thread(fast_is_main_thread());
+  }
+
+  _FORCE_INLINE_ void unlock() noexcept {
+    unlock_for_thread(fast_is_main_thread());
+  }
+#elif defined(_WIN32)
+  void *srw_ptr_ = nullptr;
 
 public:
   constexpr PublicFastMutex() noexcept = default;
@@ -52,20 +133,28 @@ public:
   PublicFastMutex &operator=(const PublicFastMutex &) = delete;
 
   void lock() noexcept {
-#if defined(_WIN32)
     AcquireSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
-#else
-    mutex_.lock();
-#endif
   }
 
   void unlock() noexcept {
-#if defined(_WIN32)
     ReleaseSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
-#else
-    mutex_.unlock();
-#endif
   }
+#else
+  std::mutex mutex_;
+
+public:
+  constexpr PublicFastMutex() noexcept = default;
+  PublicFastMutex(const PublicFastMutex &) = delete;
+  PublicFastMutex &operator=(const PublicFastMutex &) = delete;
+
+  void lock() noexcept {
+    mutex_.lock();
+  }
+
+  void unlock() noexcept {
+    mutex_.unlock();
+  }
+#endif
 };
 
 GDExtensionInterfaceGetProcAddress original_proc = nullptr;
@@ -500,14 +589,14 @@ _FORCE_INLINE_ PublicBinding *allocate_public_binding(void *object) {
   return binding;
 }
 
-_FORCE_INLINE_ void recycle_public_binding(PublicBinding *binding) {
+_FORCE_INLINE_ void recycle_public_binding(PublicBinding *binding, bool on_mt) {
   binding->object = nullptr;
   binding->cpp_callbacks = {};
   binding->cached_object_id.store(0, std::memory_order_relaxed);
   binding->cached_static_kind.store(0, std::memory_order_relaxed);
   binding->listed_for_shutdown = false;
   binding->previous = nullptr;
-  if (is_main_thread()) {
+  if (on_mt) {
     binding->next = main_thread_binding_free_head;
     main_thread_binding_free_head = binding;
     return;
@@ -515,6 +604,10 @@ _FORCE_INLINE_ void recycle_public_binding(PublicBinding *binding) {
   std::lock_guard<PublicFastMutex> lock(binding_pool_mutex);
   binding->next = binding_free_head;
   binding_free_head = binding;
+}
+
+_FORCE_INLINE_ void recycle_public_binding(PublicBinding *binding) {
+  recycle_public_binding(binding, is_main_thread());
 }
 
 PublicFastMutex binding_list_mutex;
@@ -804,7 +897,11 @@ void *binding_create(void *, void *object) {
     // attach transaction here, instead of publishing an empty shell and then
     // reacquiring a second lock to discover and fill it.
     binding->records.push_back({pending_attach.session, pending_attach.candidate});
+#if GODOTTSX_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+    pending_attach.session->live_bindings.add_void(1, std::memory_order_acq_rel);
+#else
     pending_attach.session->live_bindings.fetch_add(1, std::memory_order_acq_rel);
+#endif
     pending_attach.published_by_create = true;
 #if GODOTTSX_ENABLE_TEST_PROBES
     create_attach_publications.fetch_add(1, std::memory_order_relaxed);
@@ -825,7 +922,17 @@ void binding_free(void *, void *object, void *opaque) {
   void *cpp_wrapper = nullptr;
   GDExtensionInstanceBindingCallbacks cpp_callbacks{};
   {
+#if GODOTTSX_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64) && GODOTTSX_HAS_FAST_OS_THREAD_ID
+    struct ScopedBindingThreadLock {
+      PublicFastMutex &m;
+      bool mt;
+      _FORCE_INLINE_ ScopedBindingThreadLock(PublicFastMutex &p_m, bool p_mt) noexcept
+          : m(p_m), mt(p_mt) { m.lock_for_thread(mt); }
+      _FORCE_INLINE_ ~ScopedBindingThreadLock() noexcept { m.unlock_for_thread(mt); }
+    } lock(binding->mutex, on_mt);
+#else
     std::lock_guard<PublicFastMutex> lock(binding->mutex);
+#endif
     if (on_mt) {
       if (binding->cpp_wrapper != nullptr) {
         evict_main_thread_sdk_wrapper_cache(object);
@@ -847,11 +954,11 @@ void binding_free(void *, void *object, void *opaque) {
     cpp_wrapper = binding->cpp_wrapper;
     cpp_callbacks = binding->cpp_callbacks;
     binding->cpp_wrapper = nullptr;
-    unlink_unowned_binding(binding);
+    if (binding->listed_for_shutdown) unlink_unowned_binding(binding);
   }
   if (cpp_wrapper != nullptr && cpp_callbacks.free_callback != nullptr)
     cpp_callbacks.free_callback(binding_library, object, cpp_wrapper);
-  recycle_public_binding(binding);
+  recycle_public_binding(binding, on_mt);
 }
 
 GDExtensionBool binding_reference(void *, void *opaque, GDExtensionBool referenced) {
@@ -1301,6 +1408,10 @@ GodotTSXEngineObjectV1 construct_via_variant(const StringName &class_name) {
 GodotTSXEngineObjectV1 construct_native_core_node(const StringName &class_name) {
   return original_classdb_construct_object(class_name._native_ptr());
 }
+
+GodotTSXEngineObjectV1 construct_native_core_plain_object(const StringName &class_name) {
+  return original_classdb_construct_object(class_name._native_ptr());
+}
 #endif
 
 GodotTSXEngineObjectV1 construct_native(const StringName &class_name) {
@@ -1365,11 +1476,19 @@ GodotTSXEngineClassV1 resolve_class(const char *class_name) {
 #if GODOTTSX_V8_PUBLIC_TARGET
   // Template raw construction calls the native factory of an instantiable
   // ClassDB entry. Core entries survive extension and script reloads, and
-  // the Node branch is disjoint from RefCounted in Godot's class hierarchy.
+  // the Node and plain Object branches are disjoint from RefCounted in
+  // Godot's class hierarchy.
   if (constructor == construct_native &&
-      db->class_get_api_type(name) == ClassDBSingleton::API_CORE &&
-      db->is_parent_class(name, StringName("Node"))) {
-    created->constructor = construct_native_core_node;
+      db->class_get_api_type(name) == ClassDBSingleton::API_CORE) {
+    const StringName node_name("Node");
+    if (name == node_name || db->is_parent_class(name, node_name)) {
+      created->constructor = construct_native_core_node;
+    } else {
+      const StringName ref_name("RefCounted");
+      if (name != ref_name && !db->is_parent_class(name, ref_name)) {
+        created->constructor = construct_native_core_plain_object;
+      }
+    }
   }
 #endif
 #endif
@@ -1396,6 +1515,7 @@ enum class InitialBindingState {
   INSPECT,
   FRESH_NON_REF_NODE,
   CORE_NODE_WITH_DEFERRED_ANCESTRY,
+  CORE_PLAIN_OBJECT,
   BORROWED_NON_REF_NODE,
   BORROWED_NON_REF_OBJECT,
 };
@@ -1428,8 +1548,12 @@ uint32_t attach_with_state(
     if (association != nullptr) *actual = association->record;
     if (*actual == nullptr) {
       binding->records.push_back({session, candidate});
-      unlink_unowned_binding(binding);
+      if (binding->listed_for_shutdown) unlink_unowned_binding(binding);
+#if GODOTTSX_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+      session->live_bindings.add_void(1, std::memory_order_acq_rel);
+#else
       session->live_bindings.fetch_add(1, std::memory_order_acq_rel);
+#endif
       *actual = candidate;
       created = true;
     }
@@ -1441,17 +1565,22 @@ uint32_t attach_with_state(
   bool state_written = false;
   if (initial_state == InitialBindingState::FRESH_NON_REF_NODE ||
       (initial_state == InitialBindingState::CORE_NODE_WITH_DEFERRED_ANCESTRY && created) ||
+      (initial_state == InitialBindingState::CORE_PLAIN_OBJECT && created) ||
       (initial_state == InitialBindingState::BORROWED_NON_REF_NODE && created) ||
       (initial_state == InitialBindingState::BORROWED_NON_REF_OBJECT && created)) {
     const uint32_t size = state->struct_size;
     *state = {};
     state->struct_size = size;
     state->object_id = gdextension_interface::object_get_instance_id(object);
-    state->flags = initial_state == InitialBindingState::BORROWED_NON_REF_OBJECT
+    state->flags = (initial_state == InitialBindingState::BORROWED_NON_REF_OBJECT ||
+                    initial_state == InitialBindingState::CORE_PLAIN_OBJECT)
         ? 0
         : GODOTTSX_OBJECT_BINDING_NODE;
     state->reference_count = 0;
-    if (deferred_node_ancestry != nullptr) *deferred_node_ancestry = true;
+    if (deferred_node_ancestry != nullptr &&
+        initial_state != InitialBindingState::CORE_PLAIN_OBJECT) {
+      *deferred_node_ancestry = true;
+    }
     state_written = true;
   } else {
     state_written = write_binding_state(object, state, deferred_node_ancestry);
@@ -1615,6 +1744,9 @@ uint32_t construct_attached_with_state(
   // actual tree state, including changes made during postinitialization.
   if (deferred_on_main_thread != nullptr && resolved->constructor == construct_native_core_node) {
     initial_state = InitialBindingState::CORE_NODE_WITH_DEFERRED_ANCESTRY;
+  } else if (initial_state == InitialBindingState::INSPECT &&
+             resolved->constructor == construct_native_core_plain_object) {
+    initial_state = InitialBindingState::CORE_PLAIN_OBJECT;
   }
 #endif
   void *object = resolved->constructor(resolved->class_name);

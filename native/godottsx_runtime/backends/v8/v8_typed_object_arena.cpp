@@ -3408,7 +3408,7 @@ bool V8TypedObjectArena::mark_js_owned_node_state_dirty_after_validated_call(
     V8TypedObjectRecord *known_record,
     V8TypedCallbackAddressProof *address_proof,
     uint32_t proof_index) {
-  if (!js_turn_journal_active() || known_record == nullptr ||
+  if (!js_turn_journal_active_fast() || known_record == nullptr ||
       token.arena != this || token.candidate != known_record ||
       token.runtime_epoch == 0 || token.generation == 0 ||
       !(address_proof != nullptr
@@ -4614,17 +4614,20 @@ void V8TypedObjectArena::accept_engine_object_host_native_free(
       false,
       std::memory_order_release);
   // Seqlock + Dekker store-load handshake with verify_hot_slot_owner_liveness_cold():
-  // Pre-bump invalidates already-bound hot slots; seq_cst CAS publishes
-  // native_destroyed = true in the global total order before the post-CAS
-  // v8_note_record_liveness_mutation_for() performs its seq_cst load of
-  // hot_slot_bound, preventing concurrent hot-slot binding from observing
-  // native_destroyed == false while this thread observes hot_slot_bound == 0.
-  v8_note_record_liveness_mutation_for(record);
-  // 必须在返回 Host 前同步失效/删索引，不能把仅入队误当成 identity 已撤销。
-  bool expected_destroyed = false;
-  const bool first_native_free = record->native_destroyed.compare_exchange_strong(
-      expected_destroyed, true, std::memory_order_seq_cst, std::memory_order_seq_cst);
-  v8_note_record_liveness_mutation_for(record);
+  // When explicit free already published native_destroyed=true with seq_cst and
+  // ran its Dekker load before calling object_destroy(), skip the redundant
+  // failing LOCK CMPXCHG while preserving the post-check load.
+  bool first_native_free = false;
+  if (V8_LIKELY(record->native_destroyed.load(std::memory_order_acquire))) {
+    v8_note_record_liveness_mutation_for(record);
+  } else {
+    v8_note_record_liveness_mutation_for(record);
+    // 必须在返回 Host 前同步失效/删索引，不能把仅入队误当成 identity 已撤销。
+    bool expected_destroyed = false;
+    first_native_free = record->native_destroyed.compare_exchange_strong(
+        expected_destroyed, true, std::memory_order_seq_cst, std::memory_order_seq_cst);
+    v8_note_record_liveness_mutation_for(record);
+  }
   const bool identity_erased = erase_engine_identity_record(
       record,
       reinterpret_cast<uintptr_t>(object),
@@ -4731,10 +4734,30 @@ bool V8TypedObjectArena::drain_native_destroy_queue_at_safepoint() {
 #endif
   while (record != nullptr) {
     V8TypedObjectRecord *next =
-        record->pending_native_destroy_next.exchange(nullptr);
+        record->pending_native_destroy_next.load(std::memory_order_relaxed);
+    record->pending_native_destroy_next.store(nullptr, std::memory_order_relaxed);
     record->queued_for_native_destroy.store(false, std::memory_order_release);
     drained_count += 1;
-    if (owns_record_address(record) &&
+    bool record_owned = false;
+#if GODOTTSX_NATIVE_CALL_SPEED
+    if (record->arena_slot_ordinal != 0) {
+      const size_t idx = size_t(record->arena_slot_ordinal) - 1;
+      const size_t page_index = idx / kRecordsPerPage;
+      if (V8_LIKELY(page_index < pages.size())) {
+        const RecordPageStorage *page = pages[page_index].page_storage();
+        if (V8_LIKELY(page != nullptr && page->owner == this &&
+                      &page->records[idx % kRecordsPerPage] == record)) {
+          record_owned = true;
+        }
+      }
+    }
+    if (V8_UNLIKELY(!record_owned)) {
+      record_owned = owns_record_address(record);
+    }
+#else
+    record_owned = owns_record_address(record);
+#endif
+    if (record_owned &&
         record->opaque.arena == this &&
         record->opaque.runtime_id == arena_runtime_id &&
         record->opaque.generation ==
@@ -6283,16 +6306,16 @@ V8TypedObjectRecord *V8TypedObjectArena::construct_typed_object(
   }
 #if GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED
   bool ancestry_deferred = false;
+  const bool is_public_host = engine_object_host == godottsx_public_object_api();
   const bool fresh_non_ref_node_constructor = direct_receiver &&
       !refcounted_constructor && strong_non_ref_wrapper_policy &&
-      data->is_node &&
-      engine_object_host == godottsx_public_object_api();
+      data->is_node && is_public_host;
   const bool may_defer_ancestry = direct_receiver && !refcounted_constructor &&
 #if GODOTTSX_NATIVE_CALL_SPEED
       !strong_non_ref_wrapper_policy &&
 #endif
       node_state_journal_count < GODOTTSX_NODE_STATE_JOURNAL_MAX &&
-      js_turn_journal_active() && engine_object_host == godottsx_public_object_api();
+      js_turn_journal_active_fast() && is_public_host;
   const uint32_t result = fresh_non_ref_node_constructor
       ? godottsx_public_construct_attached_fresh_non_ref_node(
             engine_object_host_session, data->engine_class, record,
@@ -6336,22 +6359,55 @@ V8TypedObjectRecord *V8TypedObjectArena::construct_typed_object(
       (state.flags & GODOTTSX_OBJECT_BINDING_NODE) != 0;
   record->node_attached =
       (state.flags & GODOTTSX_OBJECT_BINDING_NODE_ATTACHED) != 0;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED
+  const auto populate_publication_proof = [&]() {
+    if (publication_address_proof != nullptr &&
+        !publication_address_proof->has(0) &&
+        record->arena_slot_ordinal != 0) {
+      const size_t page_index =
+          (size_t(record->arena_slot_ordinal) - 1) / kRecordsPerPage;
+      if (page_index < pages.size()) {
+        const RecordPageStorage *page_storage = pages[page_index].page_storage();
+        const uintptr_t page_start =
+            reinterpret_cast<uintptr_t>(page_storage->records);
+        publication_address_proof->receiver_page_start = page_start;
+        publication_address_proof->receiver_page_end =
+            page_start + sizeof(V8TypedObjectRecord) * kRecordsPerPage;
+        publication_address_proof->receiver_page = page_storage;
+        publication_address_proof->mask |= 1u;
+      }
+    }
+  };
+  populate_publication_proof();
+#endif
 #if GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED
   if (ancestry_deferred) {
-    const V8TypedReceiverTokenSnapshot token{this, record, arena_runtime_id,
-        record->opaque.generation, V8TypedReceiverTokenSnapshot::AddressOwned{}};
+    bool enqueued = false;
+    if (V8_LIKELY(node_state_journal_count < GODOTTSX_NODE_STATE_JOURNAL_MAX &&
+                  js_turn_journal_active_on_owner_thread_fast() &&
+                  record->active && !record->finalization_complete &&
+                  !record->native_destroyed.load(std::memory_order_acquire) &&
+                  record->engine_object_host_binding_active.load(std::memory_order_acquire) &&
+                  record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+                  record->node_compatible && record->host_object_key > 1)) {
+      enqueued = enqueue_node_state_for_admitted_record(
+          record, arena_runtime_id, record->opaque.generation);
+    } else {
+      // A full journal can query Host while making room. Start a fresh proof
+      // at identity publication if this admission can take that path.
 #if GODOTTSX_V8_PUBLIC_TARGET
-    // A full journal can query Host while making room. Start a fresh proof
-    // at identity publication if this admission can take that path.
-    auto *journal_address_proof = node_state_journal_count < GODOTTSX_NODE_STATE_JOURNAL_MAX
-        ? publication_address_proof
-        : nullptr;
+      if (publication_address_proof != nullptr) *publication_address_proof = {};
 #endif
-    if (mark_js_owned_node_state_dirty_after_validated_call(token, record
+      const V8TypedReceiverTokenSnapshot token{this, record, arena_runtime_id,
+          record->opaque.generation, V8TypedReceiverTokenSnapshot::AddressOwned{}};
+      enqueued = mark_js_owned_node_state_dirty_after_validated_call(
+          token, record
 #if GODOTTSX_V8_PUBLIC_TARGET
-            , journal_address_proof
+          , nullptr
 #endif
-            )) {
+          );
+    }
+    if (enqueued) {
       // No wrapper is visible yet. The existing watch path recognizes this
       // journal pin and leaves the newly bound Global strong.
       record->node_state_journal_pinned = true;
@@ -6414,22 +6470,7 @@ V8TypedObjectRecord *V8TypedObjectArena::construct_typed_object(
   }
   direct_native_record_count += 1;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED
-  if (publication_address_proof != nullptr &&
-      !publication_address_proof->has(0) &&
-      record->arena_slot_ordinal != 0) {
-    const size_t page_index =
-        (size_t(record->arena_slot_ordinal) - 1) / kRecordsPerPage;
-    if (page_index < pages.size()) {
-      const RecordPageStorage *page_storage = pages[page_index].page_storage();
-      const uintptr_t page_start =
-          reinterpret_cast<uintptr_t>(page_storage->records);
-      publication_address_proof->receiver_page_start = page_start;
-      publication_address_proof->receiver_page_end =
-          page_start + sizeof(V8TypedObjectRecord) * kRecordsPerPage;
-      publication_address_proof->receiver_page = page_storage;
-      publication_address_proof->mask |= 1u;
-    }
-  }
+  populate_publication_proof();
 #endif
   if (!publish_engine_identity_record(record
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED
@@ -7907,7 +7948,9 @@ bool V8TypedObjectArena::retire_externally_destroyed_record_on_owner_thread(
   clear_published_receiver_token(record);
 #endif
   record->js_object.Reset();
-  unlink_js_owned_node_record(record);
+  if (V8_UNLIKELY(record != nullptr && record->js_owned_node_listed)) {
+    unlink_js_owned_node_record(record);
+  }
   if (record->active && active_record_count > 0) active_record_count -= 1;
   record->active = false;
   v8_note_record_liveness_mutation_for(record);
@@ -8093,8 +8136,7 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
        !record->has_signal_connections &&
        !record->opaque.owns_handle &&
        (record->engine_object_host_binding_flags &
-           (GODOTTSX_OBJECT_BINDING_NODE | GODOTTSX_OBJECT_BINDING_REFCOUNTED)) ==
-           GODOTTSX_OBJECT_BINDING_NODE &&
+           GODOTTSX_OBJECT_BINDING_REFCOUNTED) == 0 &&
        engine_object_host == godottsx_public_object_api()) {
     // The actual type and association were established at attach. Native free
     // revokes this exact association synchronously. The local tombstone is
@@ -8109,7 +8151,9 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
                    reinterpret_cast<GodotTSXEngineObjectV1>(direct_context.owner_key))) {
       public_destroy_result = GODOTTSX_OBJECT_HOST_OK;
 #if GODOTTSX_ENABLE_TEST_PROBES
-      public_admitted_node_destroy_count += 1;
+      if ((record->engine_object_host_binding_flags & GODOTTSX_OBJECT_BINDING_NODE) != 0) {
+        public_admitted_node_destroy_count += 1;
+      }
 #endif
     }
   }
@@ -8201,7 +8245,10 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
         false);
   }
   const bool lifetime_released = !native_free_confirmed ||
-      detach_engine_object_host_binding(record, &identity_revoked);
+      (V8_LIKELY(identity_revoked &&
+                 !record->engine_object_host_binding_active.load(std::memory_order_acquire))
+           ? true
+           : detach_engine_object_host_binding(record, &identity_revoked));
   if (!lifetime_released) return false;
   clear_signal_connection_cache_for_record(record);
   if (record->opaque.owns_handle && record->opaque.object_handle != 0 &&
@@ -8269,7 +8316,9 @@ bool V8TypedObjectArena::retire_validated_deferred_record_on_owner_thread(
   record->ownership = V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
   record->opaque.owns_native_object = false;
   if (!detach_engine_object_host_binding(record, &identity_revoked)) return false;
-  unlink_js_owned_node_record(record);
+  if (V8_UNLIKELY(record != nullptr && record->js_owned_node_listed)) {
+    unlink_js_owned_node_record(record);
+  }
   clear_signal_connection_cache_for_record(record);
   record->active = false;
   record->awaiting_gc_release = false;
@@ -8396,7 +8445,9 @@ bool V8TypedObjectArena::finalize_record_release_on_owner_thread(
   clear_signal_connection_cache_for_record(record);
   if (native_was_destroyed) {
     if (was_active) engine_external_destroy_count += 1;
+    if (V8_UNLIKELY(record != nullptr && record->js_owned_node_listed)) {
     unlink_js_owned_node_record(record);
+  }
     record->active = false;
     record->awaiting_gc_release =
         record->queued_for_gc_release.load(std::memory_order_acquire);
@@ -8518,7 +8569,9 @@ void V8TypedObjectArena::tombstone_host_binding_before_release(
 #else
   clear_published_receiver_token(record);
 #endif
-  unlink_js_owned_node_record(record);
+  if (V8_UNLIKELY(record != nullptr && record->js_owned_node_listed)) {
+    unlink_js_owned_node_record(record);
+  }
   const bool was_active = record->active;
   record->native_destroyed.store(true, std::memory_order_seq_cst);
   record->active = false;
@@ -8649,7 +8702,9 @@ void V8TypedObjectArena::recycle_record_on_owner_thread(
     // 回收会推进 generation 并让 slot 可被复用，是 I3 的最后一道边界：
     // 正常路径此时 js_object 已空，这里只兜住任何漏置空的分支。
     clear_published_receiver_token(record);
+    if (V8_UNLIKELY(record != nullptr && record->js_owned_node_listed)) {
     unlink_js_owned_node_record(record);
+  }
     if (!detach_engine_object_host_binding(record, &identity_revoked)) return;
   }
   // generation 耗尽时会直接返回，两条 detach 路径都必须先清除 Host 标识。

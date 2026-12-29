@@ -110,7 +110,7 @@ _FORCE_INLINE_ bool v8_api_object_has_two_embedder_slots_fast(
       inobj_start_words >= kMinTwoEmbedderWords;
 }
 
-_FORCE_INLINE_ bool v8_try_write_typed_object_token_fast(
+_FORCE_INLINE_ bool v8_try_write_typed_object_token_fast_verified_slots(
     v8::Isolate *isolate,
     v8::Local<v8::Object> object,
     void *locator,
@@ -129,9 +129,6 @@ _FORCE_INLINE_ bool v8_try_write_typed_object_token_fast(
     return false;
   }
   const A obj = v8::internal::ValueHelper::ValueAsAddress(*object);
-  if (V8_UNLIKELY(!v8_api_object_has_two_embedder_slots_fast(obj))) {
-    return false;
-  }
   constexpr int kSlot0Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize;
   constexpr int kSlot1Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize + I::kEmbedderDataSlotSize;
   const A old0 = I::ReadRawField<A>(obj, kSlot0Off);
@@ -151,6 +148,26 @@ _FORCE_INLINE_ bool v8_try_write_typed_object_token_fast(
   }
 #endif
   return true;
+#endif
+}
+
+_FORCE_INLINE_ bool v8_try_write_typed_object_token_fast(
+    v8::Isolate *isolate,
+    v8::Local<v8::Object> object,
+    void *locator,
+    uint32_t generation) noexcept {
+#if !GODOTTSX_V8_DIRECT_EMBEDDER_WRITE_SUPPORTED
+  (void)isolate; (void)object; (void)locator; (void)generation;
+  return false;
+#else
+  using A = v8::internal::Address;
+  if (V8_UNLIKELY(object.IsEmpty())) return false;
+  const A obj = v8::internal::ValueHelper::ValueAsAddress(*object);
+  if (V8_UNLIKELY(!v8_api_object_has_two_embedder_slots_fast(obj))) {
+    return false;
+  }
+  return v8_try_write_typed_object_token_fast_verified_slots(
+      isolate, object, locator, generation);
 #endif
 }
 
@@ -998,6 +1015,71 @@ public:
 #if GODOTTSX_NATIVE_CALL_SPEED
   bool bind_borrowed_non_ref_wrapper_after_allocation(
       V8TypedObjectRecord *record, v8::Local<v8::Object> wrapper);
+  _FORCE_INLINE_ bool owns_record_with_proof_fast(
+      const V8TypedObjectRecord *record,
+      V8TypedCallbackAddressProof *address_proof) const {
+    if (V8_LIKELY(address_proof != nullptr && address_proof->has(0) &&
+                  record != nullptr)) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+      callback_address_reuse_count += 1;
+#endif
+      return true;
+    }
+    return owns_record(record, address_proof);
+  }
+  _FORCE_INLINE_ bool encode_admitted_record_locator_fast(
+      const V8TypedObjectRecord *record, void *&out,
+      const V8TypedCallbackAddressProof *address_proof = nullptr) const {
+    if (V8_LIKELY(address_proof != nullptr && address_proof->has(0) &&
+                  record != nullptr && is_owner_thread())) {
+      constexpr uintptr_t fast_maximum =
+          UINT32_MAX >> kV8TypedReceiverTokenAlignmentShift;
+      const uintptr_t fast_index = record->arena_slot_ordinal;
+      if (V8_LIKELY(fast_index > 0 && fast_index <= fast_maximum)) {
+        out = reinterpret_cast<void *>((uintptr_t(arena_runtime_id) << 32) |
+            (fast_index << kV8TypedReceiverTokenAlignmentShift) | uintptr_t(2));
+        return true;
+      }
+    }
+    return encode_record_locator(record, out, address_proof);
+  }
+  _FORCE_INLINE_ bool bind_admitted_wrapper_fast(
+      V8TypedObjectRecord *record,
+      v8::Local<v8::Object> wrapper,
+      V8TypedCallbackAddressProof *address_proof) {
+    if (V8_UNLIKELY(!is_owner_thread() ||
+                    !owns_record_with_proof_fast(record, address_proof) ||
+                    !record->active || !record->js_object.IsEmpty() ||
+                    wrapper.IsEmpty())) {
+      return false;
+    }
+    record->js_object.Reset(isolate, wrapper);
+    record->awaiting_gc_release = false;
+    wrapper_bind_count += 1;
+    return true;
+  }
+  _FORCE_INLINE_ bool keep_wrapper_strong_after_bind(
+      const V8TypedObjectRecord *record) const noexcept {
+    if (V8_UNLIKELY(record == nullptr || !record->active)) {
+      return false;
+    }
+    if (strong_non_ref_wrapper_policy &&
+        record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+        !record->direct_ref_retained) {
+      return true;
+    }
+    if (record->ownership == V8TypedObjectOwnership::ENGINE_OWNED_OBJECT) {
+      return true;
+    }
+    if (record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+        record->node_compatible && record->node_attached) {
+      return true;
+    }
+    return record->ownership == V8TypedObjectOwnership::REF_COUNTED_OBJECT &&
+        (record->ref_external_reference ||
+         (record->ref_transition_published.load(
+              std::memory_order_acquire) >> 1) != record->ref_transition_consumed_count);
+  }
 #endif
   bool keep_wrapper_strong(const V8TypedObjectRecord *record
 #if GODOTTSX_NATIVE_CALL_SPEED
@@ -1103,6 +1185,25 @@ public:
       GodotTSXTypedBindingRegistry *&out_registry,
       uint32_t &out_class_id,
       uint32_t &out_epoch) const noexcept;
+  _FORCE_INLINE_ bool fast_api_arena_admitted_for_direct_pair(
+      uint32_t &out_epoch,
+      GodotTSXTypedBindingRegistry *&out_registry) const noexcept {
+    if (V8_UNLIKELY(!is_owner_thread() || disposed || generation_exhausted ||
+                    registry == nullptr)) {
+      return false;
+    }
+    out_epoch = arena_runtime_id;
+    out_registry = registry;
+    return true;
+  }
+  _FORCE_INLINE_ bool resolve_fast_api_object_on_admitted_arena(
+      void *fast_locator,
+      uint32_t generation,
+      uint32_t current_epoch,
+      GodotTSXTypedBindingRegistry *expected_registry,
+      V8TypedObjectRecord *&out_record,
+      GodotTSXEngineObjectV1 &out_engine_ptr,
+      uint32_t &out_class_id) const noexcept;
   _FORCE_INLINE_ bool pin_admitted_fast_api_receiver_for_js_turn(
       V8TypedObjectRecord *record,
       uint32_t captured_epoch,
@@ -1111,6 +1212,12 @@ public:
       V8TypedObjectRecord *record,
       uint32_t captured_epoch,
       uint32_t captured_generation) const noexcept;
+  _FORCE_INLINE_ bool receiver_turn_pin_valid_on_owner_thread_fast(
+      V8TypedObjectRecord *record,
+      uint32_t captured_epoch,
+      uint32_t captured_generation) const noexcept;
+  _FORCE_INLINE_ bool receiver_turn_record_seen_before_on_owner_thread_fast(
+      V8TypedObjectRecord *record) noexcept;
   _FORCE_INLINE_ bool post_call_session_valid_on_owner_thread_fast(
       uint32_t captured_epoch) const noexcept {
 #if GODOTTSX_ENABLE_TEST_PROBES
@@ -1198,8 +1305,18 @@ public:
       V8CallbackSlotRole expected_role,
       uint32_t captured_epoch) const;
   // Metadata admission only; never establishes an Object address/liveness proof.
-  bool registered_method_callback_epoch_valid(uint32_t captured_epoch) const {
+  _FORCE_INLINE_ bool registered_method_callback_epoch_valid(uint32_t captured_epoch) const {
+#if GODOTTSX_NATIVE_CALL_SPEED
+    const bool owner = is_owner_thread();
+#if GODOTTSX_ENABLE_TEST_PROBES
+    if (owner) callback_context_validation_count += 1;
+#endif
+    return owner && !disposed && registry != nullptr && !runtime_epoch_exhausted &&
+        captured_epoch != 0 && captured_epoch <= kV8TypedReceiverTokenMaxValue &&
+        captured_epoch == arena_runtime_id;
+#else
     return callback_context_valid(captured_epoch) && captured_epoch == arena_runtime_id;
+#endif
   }
 #if GODOTTSX_NATIVE_CALL_SPEED
   bool encode_callback_slot_data(V8StableCallbackSlot *candidate, uint64_t &out) const;
@@ -2718,6 +2835,55 @@ _FORCE_INLINE_ bool V8TypedObjectArena::resolve_fast_api_receiver_direct_with_re
   return true;
 }
 
+_FORCE_INLINE_ bool V8TypedObjectArena::resolve_fast_api_object_on_admitted_arena(
+    void *fast_locator,
+    uint32_t generation,
+    uint32_t current_epoch,
+    GodotTSXTypedBindingRegistry *expected_registry,
+    V8TypedObjectRecord *&out_record,
+    GodotTSXEngineObjectV1 &out_engine_ptr,
+    uint32_t &out_class_id) const noexcept {
+  if (V8_UNLIKELY(generation == 0 || generation > kV8TypedReceiverTokenMaxValue)) {
+    return false;
+  }
+  const uintptr_t encoded = reinterpret_cast<uintptr_t>(fast_locator);
+  const uintptr_t alignment_mask = kV8TypedReceiverTokenAlignment - 1;
+  V8TypedObjectRecord *record = nullptr;
+  if (V8_LIKELY((encoded & alignment_mask) == 2)) {
+    if (V8_UNLIKELY(uint32_t(encoded >> 32) != current_epoch)) return false;
+    const uintptr_t ordinal = uint32_t(encoded) >> kV8TypedReceiverTokenAlignmentShift;
+    if (V8_UNLIKELY(ordinal == 0)) return false;
+    const uintptr_t index = ordinal - 1;
+    const size_t page_index = index / kRecordsPerPage;
+    if (V8_UNLIKELY(page_index >= pages.size())) return false;
+    const RecordPageStorage *page = pages[page_index].page_storage();
+    if (V8_UNLIKELY(page == nullptr || page->owner != this || page->ordinal != page_index)) {
+      return false;
+    }
+    record = const_cast<V8TypedObjectRecord *>(&page->records[index % kRecordsPerPage]);
+  } else if ((encoded & alignment_mask) == 0 && encoded != 0) {
+    record = static_cast<V8TypedObjectRecord *>(fast_locator);
+    if (V8_UNLIKELY(!owns_record_address(record))) return false;
+  } else {
+    return false;
+  }
+  if (V8_UNLIKELY(!record->active || record->opaque.arena != this ||
+      record->opaque.registry != expected_registry ||
+      record->opaque.runtime_id != current_epoch ||
+      record->opaque.generation != generation ||
+      record->opaque.owner_record != record ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      record->ownership == V8TypedObjectOwnership::NAMESPACE_OBJECT ||
+      record->opaque.class_id == 0 ||
+      record->opaque.engine_object_ptr == nullptr)) {
+    return false;
+  }
+  out_record = record;
+  out_engine_ptr = record->opaque.engine_object_ptr;
+  out_class_id = record->opaque.class_id;
+  return true;
+}
+
 _FORCE_INLINE_ bool V8TypedObjectArena::resolve_fast_api_receiver_direct(
     void *fast_locator,
     uint32_t generation,
@@ -2784,6 +2950,33 @@ _FORCE_INLINE_ bool V8TypedObjectArena::receiver_turn_pin_valid_fast(
       record->opaque.generation == captured_generation &&
       record->active && !record->finalization_complete &&
       !record->native_destroyed.load(std::memory_order_acquire);
+}
+
+_FORCE_INLINE_ bool V8TypedObjectArena::receiver_turn_pin_valid_on_owner_thread_fast(
+    V8TypedObjectRecord *record,
+    uint32_t captured_epoch,
+    uint32_t captured_generation) const noexcept {
+  return js_turn_journal_active_on_owner_thread_fast() && record != nullptr &&
+      captured_epoch == arena_runtime_id && captured_generation != 0 &&
+      record->receiver_turn_pin_queued &&
+      record->receiver_turn_pin_runtime_id == captured_epoch &&
+      record->receiver_turn_pin_generation == captured_generation &&
+      record->opaque.arena == this &&
+      record->opaque.runtime_id == captured_epoch &&
+      record->opaque.generation == captured_generation &&
+      record->active && !record->finalization_complete &&
+      !record->native_destroyed.load(std::memory_order_acquire);
+}
+
+_FORCE_INLINE_ bool V8TypedObjectArena::receiver_turn_record_seen_before_on_owner_thread_fast(
+    V8TypedObjectRecord *record) noexcept {
+  if (V8_UNLIKELY(!js_turn_journal_active_on_owner_thread_fast() ||
+                  record == nullptr)) {
+    return false;
+  }
+  if (record->receiver_turn_seen_serial == js_turn_serial) return true;
+  record->receiver_turn_seen_serial = js_turn_serial;
+  return false;
 }
 #endif
 struct V8ActiveObjectCallParticipantEntry {
