@@ -3359,6 +3359,397 @@ void snapshot_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   }
 }
 
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+_FORCE_INLINE_ const Variant *try_convert_primitive_to_fast_variant(
+    V8NativeVariantFastCache *cache,
+    v8::Isolate *isolate,
+    v8::Local<v8::Value> value,
+    bool is_key_slot,
+    bool allow_str_populate,
+    std::optional<Variant> &str_fallback) {
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  const A raw = v8::internal::ValueHelper::ValueAsAddress(*value);
+  if (!I::HasHeapObjectTag(raw)) {
+    int64_t *int_ptr = is_key_slot ? cache->scratch_key_int_ptr : cache->scratch_val_int_ptr;
+    if (V8_UNLIKELY(int_ptr == nullptr)) return nullptr;
+    *int_ptr = static_cast<int64_t>(I::SmiValue(raw));
+    return is_key_slot ? &cache->scratch_key_int : &cache->scratch_val_int;
+  }
+  const int inst_type = I::GetInstanceType(raw);
+  if (inst_type < I::kFirstNonstringType) {
+    v8::Local<v8::String> str = value.As<v8::String>();
+    if (g_v8_string_shape_state_pub.load(std::memory_order_relaxed) == 1) {
+      const bool flat_intern =
+          (inst_type & 0x07) == g_v8_string_shape_seq_rep_tag_pub &&
+          (inst_type & g_v8_string_shape_not_internalized_mask_pub) == 0;
+      if (flat_intern) {
+        if (const Variant *hit = try_lookup_v8_string_variant_l1_fast(cache, str);
+            V8_LIKELY(hit != nullptr)) {
+          return hit;
+        }
+      } else {
+        String *scratch_ptr = is_key_slot ? cache->scratch_key_string_ptr
+                                          : cache->scratch_val_string_ptr;
+        if (V8_LIKELY(scratch_ptr != nullptr && str->Length() <= 256)) {
+          read_v8_primitive_string_into_fast(isolate, str, inst_type, *scratch_ptr);
+          return is_key_slot ? &cache->scratch_key_string
+                             : &cache->scratch_val_string;
+        }
+      }
+    } else if (const Variant *hit =
+                   try_lookup_v8_string_variant_l1_fast(cache, str);
+               V8_LIKELY(hit != nullptr)) {
+      return hit;
+    }
+    return resolve_v8_string_variant_slow(
+        cache, isolate, str, is_key_slot, allow_str_populate, str_fallback);
+  }
+  if (inst_type == I::kOddballType) {
+    if (value->IsNullOrUndefined()) {
+      return &cache->scratch_nil;
+    }
+    if (!is_key_slot && value->IsBoolean() &&
+        V8_LIKELY(cache->scratch_val_bool_ptr != nullptr)) {
+      *cache->scratch_val_bool_ptr = value->IsTrue();
+      return &cache->scratch_val_bool;
+    }
+    return nullptr;
+  }
+  if (!is_key_slot && value->IsNumber()) {
+    const double number = value.As<v8::Number>()->Value();
+    if (std::isfinite(number) && std::trunc(number) == number) {
+      if (V8_UNLIKELY(std::abs(number) > double(GODOTTSX_MAX_SAFE_INTEGER) ||
+                      cache->scratch_val_int_ptr == nullptr)) {
+        return nullptr;
+      }
+      *cache->scratch_val_int_ptr = static_cast<int64_t>(number);
+      return &cache->scratch_val_int;
+    }
+    if (V8_UNLIKELY(cache->scratch_val_float_ptr == nullptr)) return nullptr;
+    *cache->scratch_val_float_ptr = number;
+    return &cache->scratch_val_float;
+  }
+  return nullptr;
+}
+
+_FORCE_INLINE_ void set_public_variant_return_inline(
+    V8NativeVariantWrapperState *state,
+    const V8NativeVariantFastCache *cache,
+    v8::Isolate *isolate,
+    GodotTSXTypedBindingRegistry *registry,
+    const Variant &value,
+    v8::ReturnValue<v8::Value> return_value) {
+  switch (fast_variant_type(cache, value)) {
+    case Variant::NIL:
+      return_value.SetUndefined();
+      return;
+    case Variant::BOOL:
+      return_value.Set(*fast_variant_payload_ptr<bool>(cache, &value));
+      return;
+    case Variant::INT: {
+      const int64_t iv = *fast_variant_payload_ptr<int64_t>(cache, &value);
+      if (V8_LIKELY(iv >= int64_t(std::numeric_limits<int32_t>::min()) &&
+                    iv <= int64_t(std::numeric_limits<int32_t>::max()))) {
+        return_value.Set(static_cast<int32_t>(iv));
+        return;
+      }
+      break;
+    }
+    case Variant::FLOAT:
+      return_value.Set(*fast_variant_payload_ptr<double>(cache, &value));
+      return;
+    case Variant::STRING: {
+      const String *str = fast_variant_payload_ptr<String>(cache, &value);
+      if (V8_UNLIKELY(str == nullptr || str->is_empty())) {
+        return_value.SetEmptyString();
+        return;
+      }
+      return_value.Set(make_v8_string(isolate, *str));
+      return;
+    }
+    default:
+      break;
+  }
+  set_public_variant_return(
+      state, isolate, v8::Local<v8::Context>(), registry, value, return_value);
+}
+
+void array_length_fast_callback(
+    v8::Local<v8::Name> property,
+    const v8::PropertyCallbackInfo<v8::Value> &info) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(info.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, info.This(), registry, Variant::ARRAY);
+  if (V8_UNLIKELY(record == nullptr)) {
+    array_length_callback(property, info);
+    return;
+  }
+  const Array *array = fast_variant_payload_ptr<Array>(cache, &record->value);
+  if (V8_UNLIKELY(array == nullptr)) return;
+  const int64_t size = array->size();
+  if (V8_LIKELY(size <= int64_t(std::numeric_limits<int32_t>::max()))) {
+    info.GetReturnValue().Set(static_cast<int32_t>(size));
+  } else {
+    info.GetReturnValue().Set(v8::Number::New(info.GetIsolate(), double(size)));
+  }
+}
+
+void array_get_fast_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(args.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, args.This(), registry, Variant::ARRAY);
+  if (V8_LIKELY(record != nullptr && args.Length() >= 1)) {
+    const v8::internal::Address raw_idx =
+        v8::internal::ValueHelper::ValueAsAddress(*args[0]);
+    if (V8_LIKELY(!v8::internal::Internals::HasHeapObjectTag(raw_idx))) {
+      const int64_t index = int64_t(v8::internal::Internals::SmiValue(raw_idx));
+      const Array *array = fast_variant_payload_ptr<Array>(cache, &record->value);
+      if (V8_LIKELY(array != nullptr && index >= 0)) {
+        const Variant *elem = reinterpret_cast<const Variant *>(
+            ::godot::gdextension_interface::array_operator_index_const(
+                array->_native_ptr(), index));
+        if (V8_LIKELY(elem != nullptr)) {
+          set_public_variant_return_inline(
+              state, cache, args.GetIsolate(), registry, *elem,
+              args.GetReturnValue());
+          return;
+        }
+      }
+    }
+  }
+  array_get_callback(args);
+}
+
+void array_set_fast_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(args.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, args.This(), registry, Variant::ARRAY);
+  if (V8_LIKELY(record != nullptr && args.Length() >= 2)) {
+    const v8::internal::Address raw_idx =
+        v8::internal::ValueHelper::ValueAsAddress(*args[0]);
+    if (V8_LIKELY(!v8::internal::Internals::HasHeapObjectTag(raw_idx))) {
+      const int64_t index = int64_t(v8::internal::Internals::SmiValue(raw_idx));
+      Array *array = fast_variant_payload_ptr<Array>(cache, &record->value);
+      if (V8_LIKELY(array != nullptr && index >= 0 && index < array->size())) {
+        std::optional<Variant> str_fallback;
+        const Variant *val = try_convert_primitive_to_fast_variant(
+            cache, args.GetIsolate(), args[1], false, true, str_fallback);
+        if (V8_LIKELY(val != nullptr)) {
+          array->set(index, *val);
+          args.GetReturnValue().SetUndefined();
+          return;
+        }
+      }
+    }
+  }
+  array_set_callback(args);
+}
+
+void array_push_fast_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(args.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, args.This(), registry, Variant::ARRAY);
+  if (V8_LIKELY(record != nullptr && args.Length() == 1)) {
+    std::optional<Variant> str_fallback;
+    const Variant *val = try_convert_primitive_to_fast_variant(
+        cache, args.GetIsolate(), args[0], false, true, str_fallback);
+    if (V8_LIKELY(val != nullptr)) {
+      Array *array = fast_variant_payload_ptr<Array>(cache, &record->value);
+      if (V8_LIKELY(array != nullptr)) {
+        array->push_back(*val);
+        const int64_t new_size = array->size();
+        if (V8_LIKELY(new_size <= int64_t(std::numeric_limits<int32_t>::max()))) {
+          args.GetReturnValue().Set(static_cast<int32_t>(new_size));
+        } else {
+          args.GetReturnValue().Set(
+              v8::Number::New(args.GetIsolate(), double(new_size)));
+        }
+        return;
+      }
+    }
+  }
+  array_push_callback(args);
+}
+
+void array_clear_fast_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(args.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, args.This(), registry, Variant::ARRAY);
+  if (V8_UNLIKELY(record == nullptr)) {
+    array_clear_callback(args);
+    return;
+  }
+  Array *array = fast_variant_payload_ptr<Array>(cache, &record->value);
+  if (V8_LIKELY(array != nullptr)) array->clear();
+  args.GetReturnValue().SetUndefined();
+}
+
+void dictionary_get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(args.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, args.This(), registry, Variant::DICTIONARY);
+  const int argc = args.Length();
+  if (V8_LIKELY(record != nullptr && (argc == 1 || argc == 2))) {
+    v8::Isolate *isolate = args.GetIsolate();
+    std::optional<Variant> key_fallback;
+    const Variant *key = try_convert_primitive_to_fast_variant(
+        cache, isolate, args[0], true, true, key_fallback);
+    if (V8_LIKELY(key != nullptr)) {
+      std::optional<Variant> def_fallback;
+      const Variant *def_val = &cache->scratch_nil;
+      if (argc == 2) {
+        def_val = try_convert_primitive_to_fast_variant(
+            cache, isolate, args[1], false, false, def_fallback);
+      }
+      if (V8_LIKELY(def_val != nullptr)) {
+        const Dictionary *dictionary =
+            fast_variant_payload_ptr<Dictionary>(cache, &record->value);
+        if (V8_LIKELY(dictionary != nullptr)) {
+          const Variant result = dictionary->get(*key, *def_val);
+          set_public_variant_return_inline(
+              state, cache, isolate, registry, result, args.GetReturnValue());
+          return;
+        }
+      }
+    }
+  }
+  get_callback(args);
+}
+
+void dictionary_set_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(args.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, args.This(), registry, Variant::DICTIONARY);
+  if (V8_LIKELY(record != nullptr && args.Length() >= 2)) {
+    v8::Isolate *isolate = args.GetIsolate();
+    std::optional<Variant> key_fallback;
+    const Variant *key = try_convert_primitive_to_fast_variant(
+        cache, isolate, args[0], true, true, key_fallback);
+    if (V8_LIKELY(key != nullptr)) {
+      std::optional<Variant> val_fallback;
+      const Variant *val = try_convert_primitive_to_fast_variant(
+          cache, isolate, args[1], false, false, val_fallback);
+      if (V8_LIKELY(val != nullptr)) {
+        Dictionary *dictionary =
+            fast_variant_payload_ptr<Dictionary>(cache, &record->value);
+        if (V8_LIKELY(dictionary != nullptr)) {
+          const bool assigned = dictionary->set(*key, *val);
+          if (V8_UNLIKELY(val == &cache->scratch_val_string &&
+                          g_v8_string_shape_state_pub.load(std::memory_order_relaxed) == 1)) {
+            const v8::internal::Address raw_val =
+                v8::internal::ValueHelper::ValueAsAddress(*args[1]);
+            const int vt = v8::internal::Internals::GetInstanceType(raw_val);
+            if ((vt & 0x07) == g_v8_string_shape_seq_rep_tag_pub &&
+                (vt & g_v8_string_shape_not_internalized_mask_pub) == 0) {
+              populate_v8_string_variant_cache_slow(
+                  cache, isolate, args[1].As<v8::String>(), *val);
+            }
+          }
+          args.GetReturnValue().Set(assigned);
+          return;
+        }
+      }
+    }
+  }
+  set_callback(args);
+}
+
+void dictionary_has_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(args.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, args.This(), registry, Variant::DICTIONARY);
+  if (V8_LIKELY(record != nullptr && args.Length() >= 1)) {
+    std::optional<Variant> key_fallback;
+    const Variant *key = try_convert_primitive_to_fast_variant(
+        cache, args.GetIsolate(), args[0], true, true, key_fallback);
+    if (V8_LIKELY(key != nullptr)) {
+      const Dictionary *dictionary =
+          fast_variant_payload_ptr<Dictionary>(cache, &record->value);
+      if (V8_LIKELY(dictionary != nullptr)) {
+        args.GetReturnValue().Set(dictionary->has(*key));
+        return;
+      }
+    }
+  }
+  has_callback(args);
+}
+
+void dictionary_erase_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(args.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, args.This(), registry, Variant::DICTIONARY);
+  if (V8_LIKELY(record != nullptr && args.Length() >= 1)) {
+    std::optional<Variant> key_fallback;
+    const Variant *key = try_convert_primitive_to_fast_variant(
+        cache, args.GetIsolate(), args[0], true, true, key_fallback);
+    if (V8_LIKELY(key != nullptr)) {
+      Dictionary *dictionary =
+          fast_variant_payload_ptr<Dictionary>(cache, &record->value);
+      if (V8_LIKELY(dictionary != nullptr)) {
+        args.GetReturnValue().Set(dictionary->erase(*key));
+        return;
+      }
+    }
+  }
+  erase_callback(args);
+}
+
+void dictionary_clear_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *state = static_cast<V8NativeVariantWrapperState *>(
+      extract_v8_external_value_fast(args.Data()));
+  GodotTSXTypedBindingRegistry *registry =
+      get_v8_native_variant_wrapper_registry_fast(state);
+  V8NativeVariantFastCache *cache = get_v8_native_variant_fast_cache(state);
+  GodotTSXNativeVariantRecord *record = try_require_v8_native_variant_fast(
+      cache, args.This(), registry, Variant::DICTIONARY);
+  if (V8_UNLIKELY(record == nullptr)) {
+    clear_callback(args);
+    return;
+  }
+  Dictionary *dictionary =
+      fast_variant_payload_ptr<Dictionary>(cache, &record->value);
+  if (V8_LIKELY(dictionary != nullptr)) dictionary->clear();
+  args.GetReturnValue().SetUndefined();
+}
+#endif
+
 void set_method(
     V8NativeVariantWrapperState *state,
     v8::Isolate *isolate,
@@ -5498,6 +5889,19 @@ bool install_v8_native_variant_container_methods(
       "dispose",
       v8_native_variant_dispose_callback);
   if (type == Variant::ARRAY) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+    set_method(state, isolate, object_template, "get", array_get_fast_callback);
+    set_method(state, isolate, object_template, "set", array_set_fast_callback);
+    set_method(state, isolate, object_template, "push", array_push_fast_callback);
+    set_method(state, isolate, object_template, "clear", array_clear_fast_callback);
+    set_method(state, isolate, object_template, "erase", array_erase_callback);
+    object_template->SetNativeDataProperty(
+        make_string(isolate, "length"),
+        array_length_fast_callback,
+        nullptr,
+        v8::External::New(isolate, state),
+        v8::ReadOnly);
+#else
     set_method(state, isolate, object_template, "get", array_get_callback);
     set_method(state, isolate, object_template, "set", array_set_callback);
     set_method(state, isolate, object_template, "push", array_push_callback);
@@ -5509,6 +5913,7 @@ bool install_v8_native_variant_container_methods(
         nullptr,
         v8::External::New(isolate, state),
         v8::ReadOnly);
+#endif
   } else if (is_packed_type(type)) {
     switch (type) {
       case Variant::PACKED_BYTE_ARRAY:
@@ -5555,12 +5960,24 @@ bool install_v8_native_variant_container_methods(
         return false;
     }
   } else {
-    set_method(state, isolate, object_template, "get", get_callback);
-    set_method(state, isolate, object_template, "set", set_callback);
-    set_method(state, isolate, object_template, "clear", clear_callback);
-    set_method(state, isolate, object_template, "has", has_callback);
-    set_method(state, isolate, object_template, "erase", erase_callback);
-    set_method(state, isolate, object_template, "entries", entries_callback);
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+    if (type == Variant::DICTIONARY) {
+      set_method(state, isolate, object_template, "get", dictionary_get_callback);
+      set_method(state, isolate, object_template, "set", dictionary_set_callback);
+      set_method(state, isolate, object_template, "clear", dictionary_clear_callback);
+      set_method(state, isolate, object_template, "has", dictionary_has_callback);
+      set_method(state, isolate, object_template, "erase", dictionary_erase_callback);
+      set_method(state, isolate, object_template, "entries", entries_callback);
+    } else
+#endif
+    {
+      set_method(state, isolate, object_template, "get", get_callback);
+      set_method(state, isolate, object_template, "set", set_callback);
+      set_method(state, isolate, object_template, "clear", clear_callback);
+      set_method(state, isolate, object_template, "has", has_callback);
+      set_method(state, isolate, object_template, "erase", erase_callback);
+      set_method(state, isolate, object_template, "entries", entries_callback);
+    }
   }
   return true;
 }

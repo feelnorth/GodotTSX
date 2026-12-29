@@ -1,5 +1,6 @@
 #include "v8_native_variant_wrapper.h"
 #include "v8_native_variant_container_methods.h"
+#include "v8_string_conversion.h"
 #include "../../core/godottsx_bundle_crypto.h"
 
 #if defined(GODOTTSX_WITH_V8)
@@ -24,6 +25,9 @@ namespace godot {
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
 std::atomic<int> g_v8_nv_bigint_instance_type{-1};
+std::atomic<int> g_fast_nv_wrapper_layout_state{0};
+std::atomic<int> g_fast_nv_external_instance_type{-1};
+std::atomic<int> g_fast_nv_external_value_offset{-1};
 #endif
 
 namespace v8_nw_detail {}
@@ -37,10 +41,6 @@ void *v8_native_variant_disposed_lifetime_tag() {
 }
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
-std::atomic<int> g_fast_nv_wrapper_layout_state{0};
-std::atomic<int> g_fast_nv_external_instance_type{-1};
-std::atomic<int> g_fast_nv_external_value_offset{-1};
-
 #if defined(_MSC_VER)
 #pragma code_seg(push, ".text$zz")
 #endif
@@ -179,10 +179,6 @@ _NO_INLINE_ void ensure_fast_nv_wrapper_layout_verified(
 #pragma code_seg(pop)
 #endif
 
-_FORCE_INLINE_ bool is_v8_nv_wrapper_fast_ready() noexcept {
-  return g_fast_nv_wrapper_layout_state.load(std::memory_order_relaxed) == 1;
-}
-
 _FORCE_INLINE_ int check_v8_nv_wrapper_exact_two_fields_fast(
     v8::Local<v8::Object> object) noexcept {
   using A = v8::internal::Address;
@@ -269,6 +265,138 @@ _FORCE_INLINE_ int check_nv_wrapper_slot0_and_slot1_state_fast(
   }
   return reinterpret_cast<const void *>(
       I::ReadRawField<uintptr_t>(raw_slot1, ext_off)) == expected_state ? 1 : 0;
+}
+
+_FORCE_INLINE_ bool write_nv_wrapper_slot0_fast(
+    v8::Isolate *isolate,
+    v8::Local<v8::Object> object,
+    void *ptr) noexcept {
+  if (V8_UNLIKELY(!is_v8_nv_wrapper_fast_ready() || isolate == nullptr ||
+                  object.IsEmpty() ||
+                  (reinterpret_cast<uintptr_t>(ptr) & uintptr_t(1)) != 0)) {
+    return false;
+  }
+  if (V8_UNLIKELY(check_v8_nv_wrapper_exact_two_fields_fast(object) != 1)) {
+    return false;
+  }
+  using A = v8::internal::Address;
+  using I = v8::internal::Internals;
+  const A obj = v8::internal::ValueHelper::ValueAsAddress(*object);
+  constexpr int kSlot0Off = I::kJSAPIObjectWithEmbedderSlotsHeaderSize;
+  const A old0 = I::ReadRawField<A>(obj, kSlot0Off);
+  if (V8_UNLIKELY(I::HasHeapObjectTag(old0) &&
+                  old0 != I::GetRoot(isolate, I::kUndefinedValueRootIndex))) {
+    return false;
+  }
+  *reinterpret_cast<A *>(obj - v8::internal::kHeapObjectTag + kSlot0Off) =
+      reinterpret_cast<A>(ptr);
+  return true;
+}
+#endif
+
+_FORCE_INLINE_ bool try_write_nv_wrapper_slot0_fast(
+    v8::Isolate *isolate,
+    v8::Local<v8::Object> object,
+    void *ptr) noexcept {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  return write_nv_wrapper_slot0_fast(isolate, object, ptr);
+#else
+  (void)isolate;
+  (void)object;
+  (void)ptr;
+  return false;
+#endif
+}
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+void init_v8_native_variant_fast_cache(V8NativeVariantFastCache *cache) {
+  if (cache == nullptr) return;
+  cache->l1_count = 0;
+  cache->l1_next = 0;
+  cache->variant_data_offset = 0;
+  cache->scratch_nil = Variant();
+  cache->scratch_key_int = Variant(int64_t(0));
+  cache->scratch_key_int_ptr = VariantInternal::get_int(&cache->scratch_key_int);
+  cache->scratch_val_int = Variant(int64_t(0));
+  cache->scratch_val_int_ptr = VariantInternal::get_int(&cache->scratch_val_int);
+  cache->scratch_val_float = Variant(0.0);
+  cache->scratch_val_float_ptr =
+      VariantInternal::get_float(&cache->scratch_val_float);
+  cache->scratch_val_bool = Variant(false);
+  cache->scratch_val_bool_ptr =
+      VariantInternal::get_bool(&cache->scratch_val_bool);
+  cache->scratch_key_string = Variant(String());
+  cache->scratch_key_string_ptr =
+      VariantInternal::get_string(&cache->scratch_key_string);
+  cache->scratch_val_string = Variant(String());
+  cache->scratch_val_string_ptr =
+      VariantInternal::get_string(&cache->scratch_val_string);
+#if !GODOTTSX_SHIPPING
+  if (const char *force_fail = std::getenv("JSB_TEST_FORCE_V8_CALIBRATION_FAIL");
+      force_fail != nullptr && force_fail[0] == '1' && force_fail[1] == '\0') {
+    return;
+  }
+#endif
+  const auto offset_of = [](const Variant &v, const void *payload) -> ptrdiff_t {
+    if (payload == nullptr) return -1;
+    const ptrdiff_t diff =
+        reinterpret_cast<const uint8_t *>(payload) -
+        reinterpret_cast<const uint8_t *>(v._native_ptr());
+    if (diff <= 0 || diff >= static_cast<ptrdiff_t>(sizeof(Variant)) ||
+        (diff & 7) != 0) {
+      return -1;
+    }
+    return diff;
+  };
+  Variant probe_str(String("a"));
+  Variant probe_arr((Array()));
+  Variant probe_dict((Dictionary()));
+  const ptrdiff_t off_int = offset_of(cache->scratch_val_int, cache->scratch_val_int_ptr);
+  const ptrdiff_t off_flt = offset_of(cache->scratch_val_float, cache->scratch_val_float_ptr);
+  const ptrdiff_t off_bool = offset_of(cache->scratch_val_bool, cache->scratch_val_bool_ptr);
+  const ptrdiff_t off_str = offset_of(probe_str, VariantInternal::get_string(&probe_str));
+  const ptrdiff_t off_arr = offset_of(probe_arr, VariantInternal::get_array(&probe_arr));
+  const ptrdiff_t off_dict = offset_of(probe_dict, VariantInternal::get_dictionary(&probe_dict));
+  const auto type_matches = [](const Variant &v, Variant::Type expected) -> bool {
+    return v.get_type() == expected &&
+        *reinterpret_cast<const uint32_t *>(v._native_ptr()) ==
+            static_cast<uint32_t>(expected);
+  };
+  if (off_int > 0 && off_int == off_flt && off_int == off_bool &&
+      off_int == off_str && off_int == off_arr && off_int == off_dict &&
+      type_matches(cache->scratch_nil, Variant::NIL) &&
+      type_matches(cache->scratch_val_int, Variant::INT) &&
+      type_matches(cache->scratch_val_float, Variant::FLOAT) &&
+      type_matches(cache->scratch_val_bool, Variant::BOOL) &&
+      type_matches(probe_str, Variant::STRING) &&
+      type_matches(probe_arr, Variant::ARRAY) &&
+      type_matches(probe_dict, Variant::DICTIONARY)) {
+    cache->variant_data_offset = off_int;
+  }
+}
+
+void clear_v8_native_variant_fast_cache(V8NativeVariantFastCache *cache) {
+  if (cache == nullptr) return;
+  for (auto &entry : cache->l1) {
+    entry.key.Reset();
+    entry.value = Variant();
+  }
+  cache->l1_count = 0;
+  cache->l1_next = 0;
+  cache->variant_data_offset = 0;
+  cache->scratch_nil = Variant();
+  cache->scratch_key_int = Variant();
+  cache->scratch_key_int_ptr = nullptr;
+  cache->scratch_val_int = Variant();
+  cache->scratch_val_int_ptr = nullptr;
+  cache->scratch_val_float = Variant();
+  cache->scratch_val_float_ptr = nullptr;
+  cache->scratch_val_bool = Variant();
+  cache->scratch_val_bool_ptr = nullptr;
+  cache->scratch_key_string = Variant();
+  cache->scratch_key_string_ptr = nullptr;
+  cache->scratch_val_string = Variant();
+  cache->scratch_val_string_ptr = nullptr;
 }
 #endif
 
@@ -501,6 +629,9 @@ struct V8NativeVariantLifetimeToken {
 struct V8NativeVariantWrapperState {
   bool has_allocated_wrappers = false;
   GodotTSXTypedBindingRegistry *registry = nullptr;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  V8NativeVariantFastCache fast_cache;
+#endif
   // These two External values are created once per runtime.  Wrapper
   // instances only publish one of the shared markers; the record keeps the
   // owner-thread token back pointer used to validate the live wrapper.
@@ -539,6 +670,76 @@ struct V8NativeVariantWrapperState {
 };
 static_assert(offsetof(V8NativeVariantWrapperState, has_allocated_wrappers) == 0,
     "has_allocated_wrappers must remain at offset 0 for inline safepoint check");
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+static_assert(offsetof(V8NativeVariantWrapperState, registry) == sizeof(void *),
+    "registry must remain at sizeof(void*) for inline fast callback access");
+static_assert(offsetof(V8NativeVariantWrapperState, fast_cache) == 2 * sizeof(void *),
+    "fast_cache must remain at 2*sizeof(void*) for inline fast callback access");
+
+static void insert_v8_string_variant_l1(
+    V8NativeVariantFastCache *cache,
+    v8::Isolate *isolate,
+    v8::Local<v8::String> flat_intern_key,
+    const Variant &value) {
+  const size_t idx = cache->l1_next++ & (V8NativeVariantFastCache::kL1Slots - 1);
+  if (cache->l1_count < V8NativeVariantFastCache::kL1Slots) {
+    cache->l1_count += 1;
+  }
+  auto &l1_slot = cache->l1[idx];
+  l1_slot.key.Reset(isolate, flat_intern_key);
+  l1_slot.value = value;
+}
+
+const Variant *resolve_v8_string_variant_slow(
+    V8NativeVariantFastCache *cache,
+    v8::Isolate *isolate,
+    v8::Local<v8::String> str,
+    bool is_key_slot,
+    bool allow_populate,
+    std::optional<Variant> &out_local_fallback) {
+  if (V8_UNLIKELY(cache == nullptr || isolate == nullptr || str.IsEmpty())) {
+    if (isolate != nullptr && !str.IsEmpty()) {
+      out_local_fallback.emplace(read_v8_primitive_string(isolate, str));
+      return &(*out_local_fallback);
+    }
+    return nullptr;
+  }
+  if (allow_populate &&
+      is_v8_flat_internalized_short_string_fast(isolate, str)) {
+    const size_t idx =
+        cache->l1_next++ & (V8NativeVariantFastCache::kL1Slots - 1);
+    if (cache->l1_count < V8NativeVariantFastCache::kL1Slots) {
+      cache->l1_count += 1;
+    }
+    auto &l1_slot = cache->l1[idx];
+    l1_slot.key.Reset(isolate, str);
+    l1_slot.value = Variant(read_v8_primitive_string(isolate, str));
+    return &l1_slot.value;
+  }
+  const int length = str->Length();
+  String *scratch_ptr = is_key_slot ? cache->scratch_key_string_ptr
+                                    : cache->scratch_val_string_ptr;
+  if (V8_LIKELY(length <= 256 && scratch_ptr != nullptr)) {
+    const v8::internal::Address raw =
+        v8::internal::ValueHelper::ValueAsAddress(*str);
+    const int inst_type = v8::internal::Internals::GetInstanceType(raw);
+    read_v8_primitive_string_into_fast(isolate, str, inst_type, *scratch_ptr);
+    return is_key_slot ? &cache->scratch_key_string : &cache->scratch_val_string;
+  }
+  out_local_fallback.emplace(read_v8_primitive_string(isolate, str));
+  return &(*out_local_fallback);
+}
+
+void populate_v8_string_variant_cache_slow(
+    V8NativeVariantFastCache *cache,
+    v8::Isolate *isolate,
+    v8::Local<v8::String> str,
+    const Variant &value) {
+  if (cache == nullptr || isolate == nullptr || str.IsEmpty()) return;
+  if (!is_v8_flat_internalized_short_string_fast(isolate, str)) return;
+  insert_v8_string_variant_l1(cache, isolate, str, value);
+}
+#endif
 
 #if GODOTTSX_NATIVE_VARIANT_VALUE_FAST
 // V8 destroys a BackingStore exactly once.  The arena keeps the record
@@ -767,7 +968,9 @@ bool dispose_v8_native_variant_wrapper(
     return false;
   }
   unwatch_v8_native_variant_wrapper(token);
-  object->SetAlignedPointerInInternalField(0, nullptr);
+  if (V8_UNLIKELY(!try_write_nv_wrapper_slot0_fast(isolate, object, nullptr))) {
+    object->SetAlignedPointerInInternalField(0, nullptr);
+  }
   object->SetInternalField(
       1,
       state->disposed_lifetime_marker.Get(isolate));
@@ -836,6 +1039,14 @@ bool initialize_v8_native_variant_wrapper(
     GodotTSXTypedBindingRegistry *registry,
     v8::Local<v8::Object> object,
     Variant value);
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+bool initialize_v8_native_variant_wrapper_empty(
+    V8NativeVariantWrapperState *state,
+    v8::Isolate *isolate,
+    GodotTSXTypedBindingRegistry *registry,
+    v8::Local<v8::Object> object,
+    Variant::Type type);
+#endif
 
 #if GODOTTSX_NATIVE_VARIANT_VALUE_FAST
 bool install_v8_native_variant_backing_store(
@@ -916,6 +1127,16 @@ void v8_native_container_factory_callback(
         "Typed native containers must be created with new.");
     return;
   }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  if (!initialize_v8_native_variant_wrapper_empty(
+          state,
+          isolate,
+          state->registry,
+          args.This(),
+          type)) {
+    return;
+  }
+#else
   if (!initialize_v8_native_variant_wrapper(
           state,
           isolate,
@@ -924,6 +1145,7 @@ void v8_native_container_factory_callback(
           make_empty_native_builtin(type))) {
     return;
   }
+#endif
   if (args.Length() == 0 || !binding->requires_initializer) {
     args.GetReturnValue().Set(args.This());
     return;
@@ -1090,6 +1312,9 @@ V8NativeVariantWrapperState *create_v8_native_variant_wrapper_state(
     return nullptr;
   }
   state->free_lifetime_tokens.reserve(256);
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  init_v8_native_variant_fast_cache(&state->fast_cache);
+#endif
   return state.release();
 }
 
@@ -1098,6 +1323,9 @@ void dispose_v8_native_variant_wrapper_state(
   if (state == nullptr) return;
   release_all_v8_native_variant_watchers(state);
   clear_v8_native_container_factory_state(state);
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  clear_v8_native_variant_fast_cache(&state->fast_cache);
+#endif
   state->active_lifetime_marker.Reset();
   state->disposed_lifetime_marker.Reset();
 #if GODOTTSX_NATIVE_VARIANT_VALUE_FAST
@@ -1362,7 +1590,13 @@ bool initialize_v8_native_variant_wrapper(
     return false;
   }
 
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  if (V8_UNLIKELY(!write_nv_wrapper_slot0_fast(isolate, object, record))) {
+    object->SetAlignedPointerInInternalField(0, record);
+  }
+#else
   object->SetAlignedPointerInInternalField(0, record);
+#endif
   object->SetInternalField(
       1,
       state->active_lifetime_marker.Get(isolate));
@@ -1400,6 +1634,115 @@ bool initialize_v8_native_variant_wrapper(
   return true;
 #endif
 }
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+bool initialize_v8_native_variant_wrapper_empty(
+    V8NativeVariantWrapperState *state,
+    v8::Isolate *isolate,
+    GodotTSXTypedBindingRegistry *registry,
+    v8::Local<v8::Object> object,
+    Variant::Type type) {
+  bool valid_field_count = false;
+  if (!object.IsEmpty()) {
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+    if (V8_LIKELY(is_v8_nv_wrapper_fast_ready())) {
+      const int fast_fc = check_v8_nv_wrapper_exact_two_fields_fast(object);
+      valid_field_count =
+          (fast_fc >= 0) ? (fast_fc == 1) : (object->InternalFieldCount() == 2);
+    } else
+#endif
+    {
+      valid_field_count = object->InternalFieldCount() == 2;
+    }
+  }
+  if (state == nullptr || isolate == nullptr || registry == nullptr ||
+      !valid_field_count || state->registry != registry) {
+    if (isolate != nullptr) {
+      throw_v8_native_variant_error(
+          isolate,
+          "JSB_RUNTIME_MISMATCH",
+          "Native Variant wrapper state is unavailable.");
+    }
+    return false;
+  }
+
+  GodotTSXNativeVariantArena *arena = &registry->native_variants();
+  GodotTSXNativeVariantRecord *record = arena->allocate_empty_builtin(type);
+  if (V8_UNLIKELY(record == nullptr)) {
+    record = arena->allocate(make_empty_native_builtin(type));
+  }
+  if (V8_UNLIKELY(record == nullptr)) {
+    throw_v8_native_variant_error(
+        isolate,
+        "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+        "Native Variant record allocation failed.");
+    return false;
+  }
+  state->has_allocated_wrappers = true;
+#if GODOTTSX_NATIVE_VARIANT_VALUE_FAST
+  bool backing_store_owned_by_v8 = false;
+  if (install_v8_native_variant_backing_store(
+          state, isolate, object, record, backing_store_owned_by_v8)) {
+    return true;
+  }
+  if (!backing_store_owned_by_v8) {
+    arena->cancel_unpublished_record(record);
+  }
+  throw_v8_native_variant_error(
+      isolate,
+      "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+      "Native Variant backing-store installation failed.");
+  return false;
+#else
+  V8NativeVariantLifetimeToken *lifetime =
+      watch_v8_native_variant_wrapper(state, isolate, object, record);
+  if (V8_UNLIKELY(lifetime == nullptr)) {
+    arena->cancel_unpublished_record(record);
+    throw_v8_native_variant_error(
+        isolate,
+        "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+        "Native Variant weak lifetime allocation failed.");
+    return false;
+  }
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  if (V8_UNLIKELY(!write_nv_wrapper_slot0_fast(isolate, object, record))) {
+    object->SetAlignedPointerInInternalField(0, record);
+  }
+#else
+  object->SetAlignedPointerInInternalField(0, record);
+#endif
+  object->SetInternalField(1, state->active_lifetime_marker.Get(isolate));
+#if !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+  if (V8_UNLIKELY(g_fast_nv_wrapper_layout_state.load(std::memory_order_relaxed) == 0)) {
+    ensure_fast_nv_wrapper_layout_verified(isolate, object, record, state);
+  }
+#endif
+  bool lifetime_installed = true;
+#ifdef DEBUG_ENABLED
+  if (state->force_lifetime_install_failure) {
+    lifetime_installed = false;
+    if (state->inject_pending_exception_on_lifetime_failure) {
+      isolate->ThrowException(v8::Exception::Error(
+          make_v8_native_variant_string(
+              isolate,
+              "JSB_TEST_PENDING_LIFETIME_INSTALL_EXCEPTION")));
+    }
+  }
+#endif
+  if (V8_UNLIKELY(!lifetime_installed)) {
+    dispose_v8_native_variant_wrapper(state, isolate, object, record);
+    if (!isolate->HasPendingException()) {
+      throw_v8_native_variant_error(
+          isolate,
+          "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+          "Native Variant lifetime property installation failed.");
+    }
+    return false;
+  }
+  return true;
+#endif
+}
+#endif
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
 _NO_INLINE_ v8::Local<v8::Object> clone_v8_native_variant_boilerplate_zr(

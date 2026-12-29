@@ -2,6 +2,8 @@
 
 #if defined(GODOTTSX_WITH_V8)
 
+#include <godot_cpp/godot.hpp>
+
 #if GODOTTSX_ENABLE_TEST_PROBES || GODOTTSX_NATIVE_CALL_SPEED
 #include "v8_typed_object_arena.h"
 #endif
@@ -86,20 +88,14 @@ bool read_short_onebyte_v8_primitive_string_fast(
   }
   std::array<uint8_t, GODOTTSX_STRING_INPUT_CAPACITY> bytes;
   value->WriteOneByteV2(isolate, 0, uint32_t(length), bytes.data());
-  for (int index = 0; index < length; ++index) {
-    if (V8_UNLIKELY(bytes[index] == 0)) {
-      return false;
-    }
+  if (V8_UNLIKELY(std::memchr(bytes.data(), 0, static_cast<size_t>(length)) != nullptr)) {
+    return false;
   }
-  String converted;
-  if (converted.resize(int64_t(length) + 1) != OK) return false;
-  char32_t *destination = converted.ptrw();
-  if (destination == nullptr) return false;
-  for (int index = 0; index < length; ++index) {
-    destination[index] = static_cast<char32_t>(bytes[index]);
-  }
-  destination[length] = U'\0';
-  out = std::move(converted);
+  out.~String();
+  gdextension_interface::string_new_with_latin1_chars_and_len(
+      out._native_ptr(),
+      reinterpret_cast<const char *>(bytes.data()),
+      int64_t(length));
   return true;
 }
 
@@ -210,8 +206,20 @@ _NO_INLINE_ void calibrate_v8_string_shape_once(v8::Isolate *isolate) noexcept {
     g_v8_string_shape_cal.cons_rep_tag = cons_tag;
     g_v8_string_shape_cal.seq_rep_tag = seq_tag;
     g_v8_string_shape_cal.not_internalized_mask = not_int_ok ? diff_one : 0;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    if (not_int_ok) {
+      g_v8_string_shape_seq_rep_tag_pub = seq_tag;
+      g_v8_string_shape_not_internalized_mask_pub = diff_one;
+      g_v8_string_shape_state_pub.store(1, std::memory_order_release);
+    } else {
+      g_v8_string_shape_state_pub.store(-1, std::memory_order_release);
+    }
+#endif
     g_v8_string_shape_cal.state.store(1, std::memory_order_release);
   } else {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+    g_v8_string_shape_state_pub.store(-1, std::memory_order_release);
+#endif
     g_v8_string_shape_cal.state.store(-1, std::memory_order_release);
   }
 }
@@ -396,16 +404,13 @@ v8::Local<v8::String> make_v8_string(
   const char32_t *source = value.ptr();
   if (source_length <= static_cast<int64_t>(GODOTTSX_STACK_UTF16_CAPACITY)) {
     std::array<uint8_t, GODOTTSX_STACK_UTF16_CAPACITY> latin1_buf;
-    bool all_latin1 = true;
+    uint32_t or_acc = 0;
     for (int64_t index = 0; index < source_length; ++index) {
       const uint32_t cp = static_cast<uint32_t>(source[index]);
-      if (cp > 0xFFU) {
-        all_latin1 = false;
-        break;
-      }
+      or_acc |= cp;
       latin1_buf[static_cast<size_t>(index)] = static_cast<uint8_t>(cp);
     }
-    if (all_latin1) {
+    if (V8_LIKELY((or_acc & ~0xFFU) == 0U)) {
       return v8::String::NewFromOneByte(
           isolate,
           latin1_buf.data(),
@@ -463,6 +468,57 @@ v8::Local<v8::String> make_v8_string(
       v8::NewStringType::kNormal,
       static_cast<int>(target_length)).ToLocalChecked();
 }
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && !defined(V8_ENABLE_CHECKS) && !defined(V8_COMPRESS_POINTERS) && !defined(V8_ENABLE_SANDBOX)
+std::atomic<int> g_v8_string_shape_state_pub{0};
+int g_v8_string_shape_seq_rep_tag_pub = -1;
+int g_v8_string_shape_not_internalized_mask_pub = 0;
+
+bool is_v8_flat_internalized_short_string_fast(
+    v8::Isolate *isolate,
+    v8::Local<v8::String> value) noexcept {
+  if (isolate == nullptr || value.IsEmpty()) return false;
+  int cal_state = g_v8_string_shape_cal.state.load(std::memory_order_acquire);
+  if (V8_UNLIKELY(cal_state == 0)) {
+    calibrate_v8_string_shape_once(isolate);
+    cal_state = g_v8_string_shape_cal.state.load(std::memory_order_acquire);
+  }
+  if (V8_UNLIKELY(cal_state != 1)) return false;
+  const int not_int_mask = g_v8_string_shape_cal.not_internalized_mask;
+  if (V8_UNLIKELY(not_int_mask == 0)) return false;
+  const v8::internal::Address raw =
+      v8::internal::ValueHelper::ValueAsAddress(*value);
+  if (V8_UNLIKELY(!v8::internal::Internals::HasHeapObjectTag(raw))) return false;
+  const int instance_type = v8::internal::Internals::GetInstanceType(raw);
+  if (V8_UNLIKELY(instance_type >= v8::internal::Internals::kFirstNonstringType)) {
+    return false;
+  }
+  if ((instance_type & 0x07) != g_v8_string_shape_cal.seq_rep_tag) return false;
+  if ((instance_type & not_int_mask) != 0) return false;
+  return value->Length() <= GODOTTSX_STRING_INPUT_CAPACITY;
+}
+
+void read_v8_primitive_string_into_fast(
+    v8::Isolate *isolate,
+    v8::Local<v8::String> value,
+    int instance_type,
+    String &out) {
+  const int length = value->Length();
+  if (V8_LIKELY(length <= GODOTTSX_STRING_INPUT_CAPACITY)) {
+    const bool is_one_byte =
+        (instance_type & v8::internal::Internals::kStringEncodingMask) != 0;
+    if (is_one_byte) {
+      if (V8_LIKELY(read_short_onebyte_v8_primitive_string_fast(
+              isolate, value, length, out))) {
+        return;
+      }
+    } else if (read_short_v8_primitive_string(isolate, value, out)) {
+      return;
+    }
+  }
+  out = read_v8_primitive_string(isolate, value);
+}
+#endif
 
 #if !GODOTTSX_SHIPPING
 void get_v8_string_shape_calibration_for_diagnostics(
