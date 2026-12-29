@@ -654,6 +654,121 @@ _NO_INLINE_ void call_func_slow_cold(GodotTSXScriptInstance *instance, const Str
     error->error = has_method_func(instance, name) ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
   }
 }
+
+_NO_INLINE_ void call_func_native_aot_cold(
+    GodotTSXScriptInstance *instance,
+    const GodotTSXScriptLanguage *lang,
+    const StringName *name,
+    const Variant **args,
+    GDExtensionInt argument_count,
+    Variant *ret,
+    GDExtensionCallError *error) {
+  if (godottsx_is_shipping_security_tripped()) {
+    if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+    if (error != nullptr) error->error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+    return;
+  }
+  if (lang != nullptr) {
+    if (sn_raw_eq(*name, lang->sn_process)) {
+      const bool ok = (instance->native_aot_vtable->on_process != nullptr);
+      if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
+        const double delta = static_cast<double>(*args[0]);
+        instance->dispatched_process_in_call = true;
+        instance->native_aot_vtable->on_process(instance->native_aot_state, delta);
+      }
+      if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+      if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
+    if (sn_raw_eq(*name, lang->sn_physics_process)) {
+      const bool ok = (instance->native_aot_vtable->on_physics_process != nullptr);
+      if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
+        const double delta = static_cast<double>(*args[0]);
+        instance->dispatched_physics_process_in_call = true;
+        instance->native_aot_vtable->on_physics_process(instance->native_aot_state, delta);
+      }
+      if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+      if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
+    if (sn_raw_eq(*name, lang->sn_ready) || sn_raw_eq(*name, lang->sn_exit_tree)) {
+      if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+      if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
+      return;
+    }
+    if (sn_raw_eq(*name, lang->sn_input) && instance->native_aot_vtable->on_input != nullptr) {
+      if (instance->native_aot_ready_dispatched) {
+        instance->native_aot_vtable->on_input(
+            instance->native_aot_state,
+            (argument_count > 0 && args != nullptr) ? args[0] : nullptr);
+      }
+      if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+      if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
+      return;
+    }
+  }
+  if (instance->native_aot_vtable->call_method != nullptr) {
+    const uint64_t mhash = godottsx_fnv1a64_string_name(*name);
+    if (instance->native_aot_vtable->call_method(
+            instance->native_aot_state,
+            mhash,
+            args,
+            static_cast<int>(argument_count),
+            ret)) {
+      if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
+      return;
+    }
+  }
+  if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+  if (error != nullptr) {
+    error->error = has_method_func(instance, name) ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+  }
+}
+
+_NO_INLINE_ void notification_func_native_aot_cold(
+    GodotTSXScriptInstance *instance,
+    int32_t what) {
+  if (godottsx_is_shipping_security_tripped()) {
+    return;
+  }
+  switch (what) {
+    case Node::NOTIFICATION_READY:
+      if (!instance->native_aot_ready_dispatched) {
+        instance->native_aot_ready_dispatched = true;
+        if (instance->native_aot_vtable->on_ready != nullptr) {
+          instance->native_aot_vtable->on_ready(instance->native_aot_state);
+        }
+      }
+      return;
+    case Node::NOTIFICATION_PROCESS:
+      if (instance->dispatched_process_in_call) {
+        instance->dispatched_process_in_call = false;
+        return;
+      }
+      if (instance->native_aot_ready_dispatched && instance->native_aot_vtable->on_process != nullptr) {
+        const double delta = instance->owner_node != nullptr ? instance->owner_node->get_process_delta_time() : 0.016;
+        instance->native_aot_vtable->on_process(instance->native_aot_state, delta);
+      }
+      return;
+    case Node::NOTIFICATION_PHYSICS_PROCESS:
+      if (instance->dispatched_physics_process_in_call) {
+        instance->dispatched_physics_process_in_call = false;
+        return;
+      }
+      if (instance->native_aot_ready_dispatched && instance->native_aot_vtable->on_physics_process != nullptr) {
+        const double delta = instance->owner_node != nullptr ? instance->owner_node->get_physics_process_delta_time() : 0.02;
+        instance->native_aot_vtable->on_physics_process(instance->native_aot_state, delta);
+      }
+      return;
+    case Node::NOTIFICATION_EXIT_TREE:
+      if (instance->native_aot_ready_dispatched && instance->native_aot_vtable->on_exit_tree != nullptr) {
+        instance->native_aot_vtable->on_exit_tree(instance->native_aot_state);
+      }
+      return;
+    default:
+      return;
+  }
+}
 #if defined(_MSC_VER)
 #pragma code_seg()
 #endif
@@ -704,67 +819,8 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
   }
 #endif
 
-  if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) {
-    if (godottsx_is_shipping_security_tripped()) {
-      if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
-      if (error != nullptr) error->error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-      return;
-    }
-    if (lang != nullptr) {
-      if (sn_raw_eq(*name, lang->sn_process)) {
-        const bool ok = (instance->native_aot_vtable->on_process != nullptr);
-        if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
-          const double delta = static_cast<double>(*args[0]);
-          instance->dispatched_process_in_call = true;
-          instance->native_aot_vtable->on_process(instance->native_aot_state, delta);
-        }
-        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
-        if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-        return;
-      }
-      if (sn_raw_eq(*name, lang->sn_physics_process)) {
-        const bool ok = (instance->native_aot_vtable->on_physics_process != nullptr);
-        if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
-          const double delta = static_cast<double>(*args[0]);
-          instance->dispatched_physics_process_in_call = true;
-          instance->native_aot_vtable->on_physics_process(instance->native_aot_state, delta);
-        }
-        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
-        if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-        return;
-      }
-      if (sn_raw_eq(*name, lang->sn_ready) || sn_raw_eq(*name, lang->sn_exit_tree)) {
-        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
-        if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
-        return;
-      }
-      if (sn_raw_eq(*name, lang->sn_input) && instance->native_aot_vtable->on_input != nullptr) {
-        if (instance->native_aot_ready_dispatched) {
-          instance->native_aot_vtable->on_input(
-              instance->native_aot_state,
-              (argument_count > 0 && args != nullptr) ? args[0] : nullptr);
-        }
-        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
-        if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
-        return;
-      }
-    }
-    if (instance->native_aot_vtable->call_method != nullptr) {
-      const uint64_t mhash = godottsx_fnv1a64_string_name(*name);
-      if (instance->native_aot_vtable->call_method(
-              instance->native_aot_state,
-              mhash,
-              args,
-              static_cast<int>(argument_count),
-              ret)) {
-        if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
-        return;
-      }
-    }
-    if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
-    if (error != nullptr) {
-      error->error = has_method_func(instance, name) ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-    }
+  if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) [[unlikely]] {
+    call_func_native_aot_cold(instance, lang, name, args, argument_count, ret, error);
     return;
   }
 
@@ -1004,47 +1060,9 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
     return;
   }
 
-  if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) {
-    if (godottsx_is_shipping_security_tripped()) {
-      return;
-    }
-    switch (what) {
-      case Node::NOTIFICATION_READY:
-        if (!instance->native_aot_ready_dispatched) {
-          instance->native_aot_ready_dispatched = true;
-          if (instance->native_aot_vtable->on_ready != nullptr) {
-            instance->native_aot_vtable->on_ready(instance->native_aot_state);
-          }
-        }
-        return;
-      case Node::NOTIFICATION_PROCESS:
-        if (instance->dispatched_process_in_call) {
-          instance->dispatched_process_in_call = false;
-          return;
-        }
-        if (instance->native_aot_ready_dispatched && instance->native_aot_vtable->on_process != nullptr) {
-          const double delta = instance->owner_node != nullptr ? instance->owner_node->get_process_delta_time() : 0.016;
-          instance->native_aot_vtable->on_process(instance->native_aot_state, delta);
-        }
-        return;
-      case Node::NOTIFICATION_PHYSICS_PROCESS:
-        if (instance->dispatched_physics_process_in_call) {
-          instance->dispatched_physics_process_in_call = false;
-          return;
-        }
-        if (instance->native_aot_ready_dispatched && instance->native_aot_vtable->on_physics_process != nullptr) {
-          const double delta = instance->owner_node != nullptr ? instance->owner_node->get_physics_process_delta_time() : 0.02;
-          instance->native_aot_vtable->on_physics_process(instance->native_aot_state, delta);
-        }
-        return;
-      case Node::NOTIFICATION_EXIT_TREE:
-        if (instance->native_aot_ready_dispatched && instance->native_aot_vtable->on_exit_tree != nullptr) {
-          instance->native_aot_vtable->on_exit_tree(instance->native_aot_state);
-        }
-        return;
-      default:
-        return;
-    }
+  if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) [[unlikely]] {
+    notification_func_native_aot_cold(instance, what);
+    return;
   }
 
   switch (what) {
