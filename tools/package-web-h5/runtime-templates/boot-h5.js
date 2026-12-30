@@ -310,6 +310,250 @@
         return true;
       });
     },
+    bundles: null,
+  };
+
+  // ---------------------------------------------------------------------------
+  // 3.5 Browser H5 2B AssetBundle Runtime (IndexedDB + Layered MEMFS + Safe Unmount)
+  // ---------------------------------------------------------------------------
+  var h5BundleMountedByPackId = Object.create(null);
+  var h5BundleMemfsBytes = 0;
+  var h5BundleCacheHits = 0;
+  var h5BundleCacheMisses = 0;
+
+  function safeGetH5EmscriptenFS(mainModule) {
+    if (mainModule && mainModule.__godottsxEmscriptenFS) return mainModule.__godottsxEmscriptenFS;
+    if (mainModule) {
+      try {
+        var desc = Object.getOwnPropertyDescriptor(mainModule, "FS");
+        if (desc && !desc.get && desc.value) return desc.value;
+      } catch (_e) {}
+    }
+    return root.FS || null;
+  }
+
+  function resolveH5WasmPackContext() {
+    var mainModule = (root.__engine && root.__engine.module) || root.__godottsxGodotModule || null;
+    if (!mainModule) return null;
+    var ex = mainModule.__godottsxStaticWasmExports || mainModule.wasmExports || mainModule.asm || mainModule;
+    return {
+      mainModule: mainModule,
+      exports: ex,
+      FS: safeGetH5EmscriptenFS(mainModule),
+      getHeapU8: function () {
+        var h = mainModule.HEAPU8 || mainModule.HEAP8 || mainModule.HEAP32;
+        if (h && h.buffer) return new Uint8Array(h.buffer);
+        var mem = mainModule.wasmMemory || mainModule.memory || (ex && ex.memory);
+        return mem && mem.buffer ? new Uint8Array(mem.buffer) : null;
+      },
+      alloc: function (len) {
+        if (ex && typeof ex.godottsx_typed_abi_alloc === "function") return ex.godottsx_typed_abi_alloc(len) >>> 0;
+        if (typeof mainModule._malloc === "function") return mainModule._malloc(len) >>> 0;
+        throw new Error("H5 WASM module lacks alloc/_malloc export");
+      },
+      free: function (ptr) {
+        if (!ptr) return;
+        if (ex && typeof ex.godottsx_typed_abi_free === "function") ex.godottsx_typed_abi_free(ptr);
+        else if (typeof mainModule._free === "function") mainModule._free(ptr);
+      },
+    };
+  }
+
+  function resolveH5PackFn(ex, name) {
+    if (!ex) return null;
+    if (typeof ex[name] === "function") return ex[name];
+    if (typeof ex["_" + name] === "function") return ex["_" + name];
+    return null;
+  }
+
+  async function computeH5Sha256Hex(u8) {
+    if (root.crypto && root.crypto.subtle && typeof root.crypto.subtle.digest === "function") {
+      var digest = await root.crypto.subtle.digest("SHA-256", u8);
+      var dv = new Uint8Array(digest);
+      var hex = "";
+      for (var i = 0; i < dv.length; i += 1) hex += ("00" + dv[i].toString(16)).slice(-2);
+      return hex;
+    }
+    return "";
+  }
+
+  function joinH5BundleUrl(baseUrl, relPath) {
+    var rel = String(relPath || "").replace(/^\/+/, "");
+    if (/^https?:\/\//i.test(rel) || rel.startsWith("./") || rel.startsWith("../")) return rel;
+    var base = String(baseUrl || "").replace(/\/+$/, "");
+    return base ? base + "/" + rel : "./" + rel;
+  }
+
+  async function fetchAndCacheH5BundleBytes(bundle, baseUrl, customFetchBytes) {
+    var cacheKey = "bundle:" + String(bundle.name || bundle.fileName || "");
+    var idbMeta = {
+      kind: "pck",
+      rawSha256: String(bundle.sha256 || "").toLowerCase(),
+      rawBytes: Number(bundle.bytes || 0),
+    };
+    var cached = await readCachedAsset(cacheKey, idbMeta);
+    if (cached && cached.byteLength > 0) {
+      h5BundleCacheHits += 1;
+      return { bytes: cached, fromCache: true };
+    }
+
+    h5BundleCacheMisses += 1;
+    var decoded = null;
+    if (typeof customFetchBytes === "function") {
+      decoded = await customFetchBytes(joinH5BundleUrl(baseUrl, bundle.relPath));
+      if (!(decoded instanceof Uint8Array)) decoded = new Uint8Array(decoded);
+    } else {
+      var comp = bundle.compressed || {};
+      var tries = [];
+      if (comp.brPath) tries.push({ codec: "br", url: joinH5BundleUrl(baseUrl, comp.brPath) });
+      if (comp.gzPath) tries.push({ codec: "gz", url: joinH5BundleUrl(baseUrl, comp.gzPath) });
+      tries.push({ codec: "raw", url: joinH5BundleUrl(baseUrl, bundle.relPath) });
+      var lastErr = null;
+      for (var i = 0; i < tries.length; i += 1) {
+        var cand = tries[i];
+        try {
+          var resp = await origFetch(cand.url, { credentials: "same-origin" });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          var ce = String(resp.headers.get("content-encoding") || "").toLowerCase();
+          var rawBuf = new Uint8Array(await resp.arrayBuffer());
+          if (cand.codec === "raw" || (cand.codec === "br" && ce.indexOf("br") >= 0) || (cand.codec === "gz" && ce.indexOf("gzip") >= 0)) {
+            decoded = rawBuf;
+          } else if (hasExpectedMagic(rawBuf, "pck")) {
+            decoded = rawBuf;
+          } else if (cand.codec === "br" && supportsNativeDecompression("brotli")) {
+            var brSt = new Response(rawBuf).body.pipeThrough(new root.DecompressionStream("brotli"));
+            decoded = new Uint8Array(await new Response(brSt).arrayBuffer());
+          } else if (cand.codec === "gz" && supportsNativeDecompression("gzip")) {
+            var gzSt = new Response(rawBuf).body.pipeThrough(new root.DecompressionStream("gzip"));
+            decoded = new Uint8Array(await new Response(gzSt).arrayBuffer());
+          } else {
+            throw new Error("Unsupported encoding " + cand.codec);
+          }
+          if (hasExpectedMagic(decoded, "pck")) break;
+          decoded = null;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      if (!decoded) {
+        throw new Error("Failed to fetch H5 bundle " + bundle.name + ": " + String(lastErr && lastErr.message || lastErr));
+      }
+    }
+
+    if (idbMeta.rawBytes > 0 && decoded.byteLength !== idbMeta.rawBytes) {
+      throw new Error("H5 bundle byte size mismatch for " + bundle.name + ": expected " + idbMeta.rawBytes + ", got " + decoded.byteLength);
+    }
+    if (idbMeta.rawSha256) {
+      var actualSha = await computeH5Sha256Hex(decoded);
+      if (actualSha && actualSha !== idbMeta.rawSha256) {
+        throw new Error("H5 bundle SHA-256 mismatch for " + bundle.name + ": expected " + idbMeta.rawSha256 + ", got " + actualSha);
+      }
+    }
+    writeCachedAsset(cacheKey, idbMeta, decoded);
+    return { bytes: decoded, fromCache: false };
+  }
+
+  root.GodotTSXWebHost.bundles = {
+    mode: "web-h5-memfs",
+    supportsHostDiskZeroMemfs: false,
+    supportsUnmount: true,
+    catalogUrl: cfg.bundleCatalogUrl || "",
+    prefetchToDisk: async function (bundle, baseUrl, customFetchBytes) {
+      var fetched = await fetchAndCacheH5BundleBytes(bundle, baseUrl, customFetchBytes);
+      return {
+        localPath: "/godottsx_bundles/" + String(bundle.fileName || "bundle.pck").replace(/[^a-zA-Z0-9._-]/g, "_"),
+        bytes: fetched.bytes.byteLength,
+        fromCache: fetched.fromCache,
+      };
+    },
+    ensureCachedAndMount: async function (bundle, baseUrl, customFetchBytes) {
+      var fetched = await fetchAndCacheH5BundleBytes(bundle, baseUrl, customFetchBytes);
+      var ctx = resolveH5WasmPackContext();
+      if (!ctx || !ctx.exports || !ctx.FS) {
+        throw new Error("Godot Web WASM runtime is not ready to mount bundle: " + bundle.name);
+      }
+      var mountFn = resolveH5PackFn(ctx.exports, "godottsx_pack_mount_layered");
+      if (!mountFn) {
+        throw new Error("WASM template lacks godottsx_pack_mount_layered export");
+      }
+      try {
+        ctx.FS.mkdir("/godottsx_bundles");
+      } catch (_e) {}
+      var safeFile = String(bundle.fileName || "bundle.pck").replace(/[^a-zA-Z0-9._-]/g, "_");
+      var memfsPath = "/godottsx_bundles/" + safeFile;
+      ctx.FS.writeFile(memfsPath, fetched.bytes);
+
+      var pathBytes = new TextEncoder().encode(memfsPath);
+      var ptr = ctx.alloc(pathBytes.byteLength);
+      var packId = 0;
+      try {
+        var heap = ctx.getHeapU8();
+        heap.set(pathBytes, ptr);
+        packId = Number(mountFn(ptr, pathBytes.byteLength, Number(bundle.priority || 0) | 0, 1)) >>> 0;
+      } finally {
+        ctx.free(ptr);
+      }
+      if (packId === 0) {
+        try {
+          ctx.FS.unlink(memfsPath);
+        } catch (_e) {}
+        throw new Error("godottsx_pack_mount_layered failed for " + memfsPath);
+      }
+      h5BundleMountedByPackId[packId] = {
+        memfsPath: memfsPath,
+        memfsBytes: fetched.bytes.byteLength,
+        bundleName: bundle.name,
+      };
+      h5BundleMemfsBytes += fetched.bytes.byteLength;
+      return {
+        packId: packId,
+        localPath: memfsPath,
+        memfsBytes: fetched.bytes.byteLength,
+        diskBytes: fetched.bytes.byteLength,
+        fromCache: fetched.fromCache,
+      };
+    },
+    unmountPack: async function (packId) {
+      var ctx = resolveH5WasmPackContext();
+      var unmountFn = ctx && ctx.exports ? resolveH5PackFn(ctx.exports, "godottsx_pack_unmount") : null;
+      if (!unmountFn) {
+        return { ok: false, busy: false, reclaimedMemfsBytes: 0 };
+      }
+      var rc = Number(unmountFn(Number(packId) >>> 0, 0)) | 0;
+      if (rc === 1) {
+        return { ok: false, busy: true, reclaimedMemfsBytes: 0 };
+      }
+      if (rc !== 0) {
+        return { ok: false, busy: false, reclaimedMemfsBytes: 0 };
+      }
+      var rec = h5BundleMountedByPackId[packId];
+      var reclaimed = 0;
+      if (rec) {
+        if (ctx.FS && rec.memfsPath) {
+          try {
+            ctx.FS.unlink(rec.memfsPath);
+          } catch (_e) {}
+        }
+        reclaimed = rec.memfsBytes;
+        h5BundleMemfsBytes = Math.max(0, h5BundleMemfsBytes - reclaimed);
+        delete h5BundleMountedByPackId[packId];
+      }
+      return { ok: true, busy: false, reclaimedMemfsBytes: reclaimed };
+    },
+    getActiveOpenFiles: function (packId) {
+      var ctx = resolveH5WasmPackContext();
+      var fn = ctx && ctx.exports ? resolveH5PackFn(ctx.exports, "godottsx_pack_active_open_files") : null;
+      return fn ? Number(fn(Number(packId) >>> 0)) >>> 0 : 0;
+    },
+    getStats: function () {
+      return {
+        mode: "web-h5-memfs",
+        totalMemfsBytes: h5BundleMemfsBytes,
+        mountedCount: Object.keys(h5BundleMountedByPackId).length,
+        cacheHits: h5BundleCacheHits,
+        cacheMisses: h5BundleCacheMisses,
+      };
+    },
   };
 
   // ---------------------------------------------------------------------------

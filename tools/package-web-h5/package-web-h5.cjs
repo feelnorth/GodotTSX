@@ -568,6 +568,46 @@ function packageWebH5(options = {}) {
     }
   }
 
+  // 5.5 可选拷贝编译好的资源分包目录（仅当工程已编译 asset-bundles.catalog.json 时自动随包产出，无分包零改动）
+  let bundleCatalogUrl = "";
+  let stagedBundleSummary = null;
+  if (options.includeAssetBundles !== false) {
+    const candidateCatalogPath = options.bundleCatalogPath
+      ? path.resolve(projectDir, options.bundleCatalogPath)
+      : path.join(projectDir, "build", "asset-bundles", "asset-bundles.catalog.json");
+    if (fs.existsSync(candidateCatalogPath) && fs.statSync(candidateCatalogPath).isFile()) {
+      const catalogDir = path.dirname(candidateCatalogPath);
+      const catalogObj = JSON.parse(fs.readFileSync(candidateCatalogPath, "utf8"));
+      const bundlesOutDir = path.join(outputDir, "bundles");
+      fs.mkdirSync(bundlesOutDir, { recursive: true });
+      fs.copyFileSync(candidateCatalogPath, path.join(bundlesOutDir, "asset-bundles.catalog.json"));
+      let copiedCount = 0;
+      let totalBundleBytes = 0;
+      for (const b of Array.isArray(catalogObj.bundles) ? catalogObj.bundles : []) {
+        const relList = [b.relPath];
+        if (b.compressed && b.compressed.brPath) relList.push(b.compressed.brPath);
+        if (b.compressed && b.compressed.gzPath) relList.push(b.compressed.gzPath);
+        for (const rel of relList) {
+          if (!rel) continue;
+          const srcFile = path.join(catalogDir, rel);
+          if (fs.existsSync(srcFile) && fs.statSync(srcFile).isFile()) {
+            const dstFile = path.join(bundlesOutDir, rel);
+            fs.mkdirSync(path.dirname(dstFile), { recursive: true });
+            fs.copyFileSync(srcFile, dstFile);
+          }
+        }
+        copiedCount += 1;
+        totalBundleBytes += Number(b.bytes || 0);
+      }
+      bundleCatalogUrl = "./bundles/asset-bundles.catalog.json";
+      stagedBundleSummary = {
+        catalogUrl: bundleCatalogUrl,
+        bundleCount: copiedCount,
+        totalRawBytes: totalBundleBytes,
+      };
+    }
+  }
+
   // 6. 写入外部配置文件 assets/h5-config.js（零内联 <script>，严格 CSP 合规）
   const fileSizes = {};
   for (const [k, meta] of Object.entries(compressedAssets)) {
@@ -587,6 +627,7 @@ function packageWebH5(options = {}) {
     enableIdbCache: options.enableIdbCache !== false,
     preventIframeScrollKeys: spec.preventIframeScrollKeys,
     enableTelegramViewportExpand: spec.enableTelegramViewportExpand,
+    ...(bundleCatalogUrl ? { bundleCatalogUrl } : {}),
     fileSizes,
     compressedAssets,
   };
@@ -666,6 +707,7 @@ function packageWebH5(options = {}) {
         totalGzCoreBytes > 0 ? Number((((totalRawCoreBytes - totalGzCoreBytes) / totalRawCoreBytes) * 100).toFixed(1)) : 0,
     },
     assets: compressedAssets,
+    ...(stagedBundleSummary ? { assetBundles: stagedBundleSummary } : {}),
   };
   fs.writeFileSync(
     path.join(outputDir, "godottsx-h5-manifest.json"),
@@ -745,6 +787,9 @@ function parseCliArgs(argv) {
     if (vWebDir !== undefined) { opts.webBuildDir = vWebDir; continue; }
     const vBrQ = readVal("--brotli-quality");
     if (vBrQ !== undefined) { opts.brotliQuality = Number(vBrQ); continue; }
+    const vBundleCatalog = readVal("--bundle-catalog");
+    if (vBundleCatalog !== undefined) { opts.bundleCatalogPath = vBundleCatalog; continue; }
+    if (arg === "--no-asset-bundles") { opts.includeAssetBundles = false; continue; }
     if (arg === "--zip") { opts.zip = true; continue; }
     if (arg === "--no-zip") { opts.zip = false; continue; }
     if (arg === "--no-idb-cache") { opts.enableIdbCache = false; continue; }

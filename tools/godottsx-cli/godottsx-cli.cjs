@@ -97,6 +97,12 @@ function getExportProfilesStoreMod() {
 function getWebH5PackagerMod() {
   return loadToolModule("../package-web-h5/package-web-h5.cjs", "Web H5 打包");
 }
+function getAssetBundleConfigMod() {
+  return loadToolModule("../godottsx-asset-bundle/bundle-config.cjs", "跨平台资源分包配置");
+}
+function getAssetBundleCompilerMod() {
+  return loadToolModule("../godottsx-asset-bundle/compile-asset-bundles.cjs", "跨平台资源分包编译与审计");
+}
 
 const scanAllProjectTsFiles = (...args) => getProjectTypeScriptMod().scanAllProjectTsFiles(...args);
 const validateProjectHooks = (...args) => getLifecycleMigrationMod().validateProjectHooks(...args);
@@ -199,6 +205,7 @@ const SDK_MODULES = Object.freeze([
   "godottsx/index.js",
   "godottsx/struct-view.js",
   "godottsx/hot-update.js",
+  "godottsx/asset-bundle.js",
   "godottsx/worker-runtime.js",
 ]);
 
@@ -4887,6 +4894,12 @@ async function main() {
     cmdOpenDevTools(flags, positionals || []);
   } else if (command === "audit-minigame") {
     cmdAuditMiniGame(flags, positionals || []);
+  } else if (command === "bundles-init") {
+    cmdBundlesInit(flags);
+  } else if (command === "bundles-build") {
+    cmdBundlesBuild(flags);
+  } else if (command === "bundles-audit") {
+    cmdBundlesAudit(flags);
   } else if (command === "hotupdate-build") {
     await cmdHotUpdateBuild(flags);
   } else if (command === "symbolicate") {
@@ -4919,7 +4932,10 @@ async function main() {
         "  quickgame-cert --project <dir> [--cn <CommonName>] [--org <Studio>] [--country CN] [--years 25] [--overwrite]",
         "  open-devtools --project <dir> --platform <wechat|...|honor|ohos> [--target-dir <dir>] [--ide <exePath>] [--dry-run]",
         "  audit-minigame --project <dir> [--platform wechat] [--out <exportDir>] [--fail-on-error]",
-        "  hotupdate-build --project <dir> [--version 1.1.0] [--target minigame|windows|all] [--out <dir>] [--out-sym <file>] [--key <secret>]",
+        "  bundles-init --project <dir> [--out godottsx.bundles.json] [--force]",
+        "  bundles-build --project <dir> [--config godottsx.bundles.json] [--out build/asset-bundles] [--platform all|minigame|web-h5|android|ios|windows] [--version 1.0.0] [--compression none|br|gz|br-gz] [--sign] [--key-file <path>]",
+        "  bundles-audit --project <dir> [--catalog build/asset-bundles/asset-bundles.catalog.json] [--public-key <hex>] [--fail-on-error]",
+        "  hotupdate-build --project <dir> [--version 1.1.0] [--target minigame|windows|all] [--out <dir>] [--out-sym <file>] [--bundle-catalog <path>] [--key <secret>]",
         "  symbolicate --sym <hotupdate.jse.sym.json> --error <JB_TVM_TRAP:...>",
         "  trim-native --project <dir> [--platform windows|android] [--arch x86_64|arm64] [--profile compact|speed] [--shipping] [--out <file>]",
         "  trim-scan --project <dir> [--trim-config <path>] [--fail-on-error]",
@@ -5345,6 +5361,28 @@ async function runHotUpdateBuild(projectDir, flags = {}) {
     ? path.resolve(projectDir, String(flags.out))
     : path.join(projectDir, "build", "hotupdate", version);
 
+  let bundleCatalogFields = {};
+  if (flags["bundle-catalog"] !== undefined && String(flags["bundle-catalog"]).trim()) {
+    const catalogAbsPath = path.resolve(projectDir, String(flags["bundle-catalog"]).trim());
+    if (!fs.existsSync(catalogAbsPath) || !fs.statSync(catalogAbsPath).isFile()) {
+      throw new Error(`指定的资源分包目录不存在：${catalogAbsPath}`);
+    }
+    const catalogBytes = fs.readFileSync(catalogAbsPath);
+    const catalogParsed = JSON.parse(catalogBytes.toString("utf8"));
+    if (!catalogParsed || !Array.isArray(catalogParsed.bundles)) {
+      throw new Error(`资源分包目录格式无效：${catalogAbsPath}`);
+    }
+    const totalBundleBytes = catalogParsed.bundles.reduce((acc, b) => acc + Number((b && b.bytes) || 0), 0);
+    bundleCatalogFields = {
+      assetBundleCatalogUrl: flags["bundle-catalog-url"]
+        ? String(flags["bundle-catalog-url"]).trim()
+        : "asset-bundles.catalog.json",
+      assetBundleCatalogSha256: crypto.createHash("sha256").update(catalogBytes).digest("hex"),
+      assetBundleCount: catalogParsed.bundles.length,
+      assetBundleTotalBytes: totalBundleBytes,
+    };
+  }
+
   const outputs = {};
 
   if (target === "minigame" || target === "all") {
@@ -5392,6 +5430,7 @@ async function runHotUpdateBuild(projectDir, flags = {}) {
       typedAcceleratedSymbols: mg.tvmStats.acceleratedDetails,
       hotspotDiagnostics: mg.hotspotDiagnostics,
       npmBundledModules: mg.npmBundledModules,
+      ...bundleCatalogFields,
     };
 
     const symBuffer = Buffer.from(JSON.stringify(mg.symbolMap, null, 2) + "\n", "utf8");
@@ -5425,6 +5464,7 @@ async function runHotUpdateBuild(projectDir, flags = {}) {
       typedAcceleratedCount: mg.tvmStats.acceleratedDetails.length,
       hotspotDiagnostics: mg.hotspotDiagnostics,
       npmBundledModules: mg.npmBundledModules,
+      ...bundleCatalogFields,
     };
   }
 
@@ -5480,6 +5520,7 @@ async function runHotUpdateBuild(projectDir, flags = {}) {
         pckUrl: "patch.windows.pck",
         pckSha256,
         pckBytes: pckBuf.length,
+        ...bundleCatalogFields,
       };
       const manifestBuf = Buffer.from(JSON.stringify(winManifest, null, 2) + "\n", "utf8");
       const patchPckPath = path.join(outDir, "patch.windows.pck");
@@ -6026,6 +6067,102 @@ function cmdOpenDevTools(flags, positionals) {
   return summary;
 }
 
+function runBundlesInit(projectDir, flags = {}) {
+  const resolvedProjectDir = path.resolve(projectDir);
+  const { createStarterBundleConfig, DEFAULT_BUNDLE_CONFIG_FILENAME } = getAssetBundleConfigMod();
+  const targetPath = path.resolve(resolvedProjectDir, String(flags.out || DEFAULT_BUNDLE_CONFIG_FILENAME));
+  const force = flags.force === true || flags.force === "true";
+  if (fs.existsSync(targetPath) && !force) {
+    throw new Error(`资源分包配置已存在：${targetPath}（如需覆盖请传入 --force）。`);
+  }
+  const starter = createStarterBundleConfig();
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  fs.writeFileSync(targetPath, JSON.stringify(starter, null, 2) + "\n", "utf8");
+  return {
+    ok: true,
+    command: "bundles-init",
+    projectDir: resolvedProjectDir,
+    configPath: targetPath,
+    schema: starter.schema,
+    ruleCount: starter.bundles.length,
+  };
+}
+
+function cmdBundlesInit(flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const summary = runBundlesInit(projectDir, flags);
+  if (!flags.silent) {
+    console.log(JSON.stringify(summary, null, 2));
+  }
+  return summary;
+}
+
+function runBundlesBuild(projectDir, flags = {}) {
+  const resolvedProjectDir = path.resolve(projectDir);
+  const { compileProjectAssetBundles } = getAssetBundleCompilerMod();
+  const overrides = {};
+  if (typeof flags.platform === "string" && flags.platform.trim()) {
+    overrides.targetPlatform = flags.platform.trim();
+  }
+  if (typeof flags.version === "string" && flags.version.trim()) {
+    overrides.version = flags.version.trim();
+  }
+  if (typeof flags.compression === "string" && flags.compression.trim()) {
+    overrides.compression = flags.compression.trim();
+  }
+  if (flags.sign === true || flags.sign === "true") {
+    overrides.signCatalog = true;
+  }
+  const result = compileProjectAssetBundles({
+    projectDir: resolvedProjectDir,
+    configPath: typeof flags.config === "string" ? flags.config : "",
+    outDir: typeof flags.out === "string" ? flags.out : "",
+    overrides,
+    ed25519SigningKey: typeof flags["key-file"] === "string" ? flags["key-file"] : "",
+  });
+  return {
+    ...result,
+    command: "bundles-build",
+    bundleCount: result.catalog.bundles.length,
+    signed: Boolean(result.catalog.signature),
+  };
+}
+
+function cmdBundlesBuild(flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const summary = runBundlesBuild(projectDir, flags);
+  if (!flags.silent) {
+    console.log(JSON.stringify(summary, null, 2));
+  }
+  return summary;
+}
+
+function runBundlesAudit(projectDir, flags = {}) {
+  const resolvedProjectDir = path.resolve(projectDir);
+  const { auditAssetBundleCatalog } = getAssetBundleCompilerMod();
+  const report = auditAssetBundleCatalog({
+    projectDir: resolvedProjectDir,
+    catalogPath: typeof flags.catalog === "string" ? flags.catalog : "",
+    expectedPublicKeyHex: typeof flags["public-key"] === "string" ? flags["public-key"] : "",
+  });
+  return {
+    ...report,
+    command: "bundles-audit",
+  };
+}
+
+function cmdBundlesAudit(flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const report = runBundlesAudit(projectDir, flags);
+  if (!flags.silent) {
+    console.log(JSON.stringify(report, null, 2));
+  }
+  if ((flags["fail-on-error"] === true || flags["fail-on-error"] === "true") && !report.ok) {
+    process.exitCode = 1;
+  }
+  return report;
+}
+
 function cmdAuditMiniGame(flags, positionals) {
   const projectDir = path.resolve(String(flags.project || process.cwd()));
   const platform = String(flags.platform || positionals[0] || "wechat").trim().toLowerCase();
@@ -6065,6 +6202,12 @@ module.exports = {
   cmdQuickGameCert,
   cmdOpenDevTools,
   cmdAuditMiniGame,
+  runBundlesInit,
+  runBundlesBuild,
+  runBundlesAudit,
+  cmdBundlesInit,
+  cmdBundlesBuild,
+  cmdBundlesAudit,
   runHotUpdateBuild,
   scanProjectTsBehaviours,
   syncBinariesAndEditor,

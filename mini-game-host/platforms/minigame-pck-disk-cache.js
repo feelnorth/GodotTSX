@@ -632,6 +632,152 @@
       });
     }
 
+    function statSizeSyncSafe(filePath) {
+      if (!fsManager || !filePath) return -1;
+      if (typeof fsManager.statSync === "function") {
+        try {
+          var st = fsManager.statSync(filePath, false);
+          if (st && typeof st.size === "number" && st.size >= 0) return st.size;
+        } catch (_e1) {
+          try {
+            var st2 = fsManager.statSync(filePath);
+            if (st2 && typeof st2.size === "number" && st2.size >= 0) return st2.size;
+          } catch (_e2) {
+            return -1;
+          }
+        }
+      }
+      return -1;
+    }
+
+    // 2A 零 MEMFS 分包磁盘缓存：直接将分包 .pck 落盘至 USER_DATA_PATH/godottsx_pck_cache 并返回本地磁盘路径，
+    // 命中时不把整个文件读入 JS 堆或 Emscripten MEMFS，由 C++ PackSourceHostDisk 按 64KiB 窗口直读！
+    function ensureBundleFileOnDiskAsync(bundleEntry, baseUrl, extraOpts) {
+      var optsObj = extraOpts || {};
+      var fetchBytesFn = typeof optsObj.fetchBytes === "function" ? optsObj.fetchBytes : null;
+      var computeSha256Hex = typeof optsObj.computeSha256Hex === "function" ? optsObj.computeSha256Hex : null;
+      if (!bundleEntry || !bundleEntry.name) {
+        return Promise.reject(new Error("AssetBundle 条目缺少 name。"));
+      }
+      var sha256 = String(bundleEntry.sha256 || "").trim().toLowerCase();
+      var expectedBytes = Number(bundleEntry.bytes || 0);
+      var shortHash = sha256 ? sha256.slice(0, 16) : "unhashed";
+      var safeName = String(bundleEntry.name || "bundle")
+        .replace(/[^a-zA-Z0-9._-]/g, "_")
+        .slice(0, 40);
+      var assetKey = "bundle:" + bundleEntry.name;
+      var cacheFileName = "bundle_" + safeName + "_" + shortHash + ".pck";
+      var cacheFilePath = cacheDir ? joinPosix(cacheDir, cacheFileName) : "";
+      var relPath = String(bundleEntry.relPath || bundleEntry.fileName || "").replace(/^\/+/, "");
+      var url = /^https?:\/\//i.test(relPath)
+        ? relPath
+        : String(baseUrl || "").replace(/\/+$/, "") + "/" + relPath;
+
+      // 1. 磁盘缓存命中检测（零全量读入内存！仅校验索引 + 磁盘实际字节大小）
+      if (canUseDiskCache() && cacheFilePath) {
+        ensureCacheDirSync();
+        var idx = loadIndex();
+        var hit = null;
+        for (var i = 0; i < idx.entries.length; i += 1) {
+          var cand = idx.entries[i];
+          if (cand && cand.assetKey === assetKey && cand.sha256 === sha256 && cand.fileName === cacheFileName) {
+            hit = cand;
+            break;
+          }
+        }
+        var diskSize = statSizeSyncSafe(cacheFilePath);
+        if (hit && diskSize > 0 && (expectedBytes <= 0 || diskSize === expectedBytes)) {
+          hit.lastAccessAt = Date.now();
+          saveIndex(idx);
+          emitLog("info", "bundle-disk-cache-hit", {
+            bundle: bundleEntry.name,
+            fileName: cacheFileName,
+            bytes: diskSize,
+          });
+          return Promise.resolve({
+            localPath: cacheFilePath,
+            bytes: diskSize,
+            fromCache: true,
+          });
+        }
+      }
+
+      // 2. 未命中：清理同分包旧版与超配额文件后下载
+      if (canUseDiskCache()) {
+        ensureCacheDirSync();
+        var preIndex = loadIndex();
+        evictStaleAndEnforceQuota(preIndex, assetKey, sha256, expectedBytes);
+        saveIndex(preIndex);
+      }
+
+      var downloadPromise = fetchBytesFn
+        ? Promise.resolve(fetchBytesFn(url)).then(function (u8) {
+            return toExactArrayBuffer(u8);
+          })
+        : downloadRemoteBytesWithProgress(url, expectedBytes, optsObj.onProgress || null);
+
+      return downloadPromise.then(function (ab) {
+        var u8 = toUint8(ab);
+        if (expectedBytes > 0 && u8.byteLength !== expectedBytes) {
+          throw new Error(
+            "AssetBundle 分包 " + bundleEntry.name + " 字节数不匹配：期望 " + expectedBytes + "，实际 " + u8.byteLength,
+          );
+        }
+        if (sha256 && computeSha256Hex) {
+          var actualSha = String(computeSha256Hex(u8) || "").toLowerCase();
+          if (actualSha !== sha256) {
+            throw new Error(
+              "AssetBundle 分包 " + bundleEntry.name + " SHA-256 校验失败：期望 " + sha256 + "，实际 " + actualSha,
+            );
+          }
+        }
+
+        if (!canUseDiskCache() || !cacheFilePath) {
+          return {
+            localPath: "",
+            bytes: u8.byteLength,
+            fromCache: false,
+            memoryBytes: u8,
+          };
+        }
+
+        return writeBinaryFileAsync(cacheFilePath, ab)
+          .catch(function (writeErr) {
+            if (isQuotaExceededError(writeErr)) {
+              clearAllCachedFiles();
+              return writeBinaryFileAsync(cacheFilePath, ab);
+            }
+            throw writeErr;
+          })
+          .then(function () {
+            var postIdx = loadIndex();
+            postIdx.entries = postIdx.entries.filter(function (e) {
+              return e && e.fileName !== cacheFileName;
+            });
+            postIdx.entries.push({
+              assetKey: assetKey,
+              fileName: cacheFileName,
+              sha256: sha256,
+              byteLength: u8.byteLength,
+              fastDigest: computeFastContentDigestHex(u8),
+              lastAccessAt: Date.now(),
+              url: url,
+            });
+            saveIndex(postIdx);
+            emitLog("info", "bundle-disk-cache-stored", {
+              bundle: bundleEntry.name,
+              fileName: cacheFileName,
+              bytes: u8.byteLength,
+            });
+            return {
+              localPath: cacheFilePath,
+              bytes: u8.byteLength,
+              fromCache: false,
+            };
+          });
+      });
+    }
+
     return {
       cacheDir: cacheDir,
       maxCacheBytes: maxCacheBytes,
@@ -639,6 +785,7 @@
       loadIndex: loadIndex,
       clearAllCachedFiles: clearAllCachedFiles,
       loadOrDownloadRemotePack: loadOrDownloadRemotePack,
+      ensureBundleFileOnDiskAsync: ensureBundleFileOnDiskAsync,
     };
   }
 

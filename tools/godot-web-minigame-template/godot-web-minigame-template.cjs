@@ -57,7 +57,7 @@ function patchGodotStaticWasmExportRegistry(source) {
   const pattern =
     "function receiveInstance(instance,module){wasmExports=instance.exports;assignWasmExports(wasmExports);updateMemoryViews();return wasmExports}";
   const replacement =
-    'function receiveInstance(instance,module){wasmExports=instance.exports;Module.__godottsxStaticWasmExports=wasmExports;if(wasmExports&&wasmExports.memory){Object.defineProperty(Module,"wasmMemory",{value:wasmExports.memory,configurable:true,enumerable:true,writable:true})}assignWasmExports(wasmExports);updateMemoryViews();return wasmExports}';
+    'function receiveInstance(instance,module){wasmExports=instance.exports;Module.__godottsxStaticWasmExports=wasmExports;if(typeof FS==="object"&&FS){Module.__godottsxEmscriptenFS=FS}if(wasmExports&&wasmExports.memory){Object.defineProperty(Module,"wasmMemory",{value:wasmExports.memory,configurable:true,enumerable:true,writable:true})}assignWasmExports(wasmExports);updateMemoryViews();return wasmExports}';
   const patched = text.replace(pattern, replacement);
   if (patched === text) {
     throw new Error("Unable to patch Godot static wasm export registry in index.js.");

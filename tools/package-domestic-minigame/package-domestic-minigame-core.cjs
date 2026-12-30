@@ -80,6 +80,7 @@ function packageDomesticMiniGame(options = {}) {
   const exportedWebRuntimePath = path.join(webBuildDir, "godottsx_runtime.wasm");
   const universalAdapterSource = path.join(root, "mini-game-host", "platforms", "universal-godot-adapter.js");
   const pckDiskCacheSource = path.join(root, "mini-game-host", "platforms", "minigame-pck-disk-cache.js");
+  const bundleDiskBridgeSource = path.join(root, "mini-game-host", "platforms", "minigame-bundle-disk-bridge.js");
   const bootSplashSource = path.join(root, "mini-game-host", "platforms", "minigame-boot-splash.js");
   const universalHotUpdateSource = path.join(root, "mini-game-host", "platforms", "universal-hotupdate-runtime.js");
   const universalSdkDir = path.join(root, "mini-game-host", "platforms", "universal-godot-sdk");
@@ -131,6 +132,7 @@ function packageDomesticMiniGame(options = {}) {
   assertFile(path.join(webBuildDir, "index.pck"), "缺少 Godot Web 导出资源包 index.pck。");
   assertFile(universalAdapterSource, "缺少通用小游戏 Godot 适配器源码。");
   assertFile(pckDiskCacheSource, "缺少通用小游戏远程 PCK 磁盘缓存模块源码。");
+  assertFile(bundleDiskBridgeSource, "缺少通用小游戏 2A 零 MEMFS 分包磁盘直读桥源码。");
   assertFile(bootSplashSource, "缺少通用小游戏首屏零上下文污染启动进度条源码。");
   assertFile(universalHotUpdateSource, "缺少通用小游戏 13 平台双核热更新运行时源码。");
   assertDirectory(universalSdkDir, "缺少通用小游戏 Godot SDK 目录。");
@@ -146,6 +148,7 @@ function packageDomesticMiniGame(options = {}) {
   const adapterTargetRel = `adapter/${platform}-godot-adapter.js`;
   fs.copyFileSync(universalAdapterSource, path.join(outputDir, adapterTargetRel));
   fs.copyFileSync(pckDiskCacheSource, path.join(outputDir, "adapter", "minigame-pck-disk-cache.js"));
+  fs.copyFileSync(bundleDiskBridgeSource, path.join(outputDir, "adapter", "minigame-bundle-disk-bridge.js"));
   fs.copyFileSync(bootSplashSource, path.join(outputDir, "adapter", "minigame-boot-splash.js"));
   fs.copyFileSync(universalHotUpdateSource, path.join(outputDir, "adapter", "universal-hotupdate-runtime.js"));
   fs.copyFileSync(minigameCompatSource, path.join(outputDir, "adapter", "godottsx-minigame-compat.js"));

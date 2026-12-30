@@ -51,6 +51,7 @@ const sdkModules = [
   "godottsx/index.js",
   "godottsx/struct-view.js",
   "godottsx/hot-update.js",
+  "godottsx/asset-bundle.js",
   "godottsx/worker-runtime.js",
 ];
 

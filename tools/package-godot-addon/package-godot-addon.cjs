@@ -28,6 +28,9 @@ const STANDALONE_TOOL_FILES = Object.freeze([
   "tools/godottsx-vector-scalarizer/scalarize-ts-vectors.cjs",
   "tools/godottsx-vector-scalarizer/inline-struct-cursors.cjs",
   "tools/godottsx-vector-scalarizer/inline-private-class-fields.cjs",
+  "tools/godottsx-asset-bundle/pck-writer.cjs",
+  "tools/godottsx-asset-bundle/bundle-config.cjs",
+  "tools/godottsx-asset-bundle/compile-asset-bundles.cjs",
   "tools/native-runtime-build-toolchain/download-runtime-binaries.cjs",
 ]);
 

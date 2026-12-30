@@ -63,6 +63,7 @@ const expectedScriptNames = [
   "test",
   "test:android-v8-emulator",
   "test:android-v8-gdextension",
+  "test:asset-bundles",
   "test:breakthrough-trifecta",
   "test:cross-platform-multithreading",
   "test:cross-platform-stage",

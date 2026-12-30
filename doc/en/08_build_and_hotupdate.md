@@ -316,4 +316,63 @@ export function onMainSceneEnteredSafely(): void {
 
 ---
 
+## 6. Cross-Platform On-Demand Asset Bundles & Safe Unmount (`AssetBundle`)
+
+When medium-to-large games ship hundreds of megabytes of textures, meshes, scenes, and levels, single-PCK initial downloads and Web/Mini-Game memory ceilings become bottlenecks. GodotTSX ships a **zero-config single-PCK compatible** cross-platform Asset Bundle system that keeps official Godot Editor and official native export templates untouched:
+
+- **Deterministic Build-Time Bundle Compiler**: Reads `godottsx.bundles.json`, resolves full `.tscn` / `.tres` / `.import` / `.uid` / `uid://` dependency graphs, hoists shared assets with **zero duplication (`autoExtractShared`)** and automatic cycle breaking, trims platform VRAM texture variants (`.astc/.etc2` vs `.s3tc/.bptc`), strips global `uid_cache.bin` from sub-PCKs so sub-packs never clobber the host UID table, and emits deterministic Godot 4 `GDPC` v3 `.pck` files plus an Ed25519-signable `asset-bundles.catalog.json`.
+- **Mini-Game 2A Zero-MEMFS Host-Disk Streaming**: The static Web WASM template embeds `PackSourceHostDisk` with a 64 KiB read-ahead window backed by `minigame-bundle-disk-bridge.js` (`openSync`/`readSync` + LRU `fd` pool), reading bytes directly from `USER_DATA_PATH` on disk with **0 bytes copied into Emscripten MEMFS** — eliminating 120 MB+ OOM crashes on Mini-Games.
+- **Browser H5 2B Layered Safe Unmount**: Extends `PackedData` in the static Web WASM template with layered mount/unmount, active open-file `ERR_BUSY` protection, and shadow restoration. `GodotTSXWebHost.bundles` pairs with `IndexedDB` caching and reclaims 100% of MEMFS memory on unmount via `_godottsx_pack_unmount` + `FS.unlink`.
+- **Native & Editor Zero-Intrusion**: Desktop/mobile native builds download bundles to `user://godottsx_bundles/` and call official `ProjectSettings.load_resource_pack` (OS disk seek, 0 payload RAM). Editor mode automatically skips bundle mounting and loads `res://` directly.
+
+### 6.1 Initialize, Compile & Audit
+```bash
+# 1. Scaffold starter godottsx.bundles.json rules
+npm run godottsx -- bundles-init --project E:/my_godot_game
+
+# 2. Compile deterministic Godot 4 PCK v3 bundles with optional Ed25519 catalog signature
+npm run godottsx -- bundles-build \
+  --project E:/my_godot_game \
+  --platform minigame \
+  --version 1.0.0 \
+  --sign
+
+# 3. Audit dependency graph, duplicate assets, uid_cache isolation, SHA-256 & signature
+npm run godottsx -- bundles-audit \
+  --project E:/my_godot_game \
+  --fail-on-error
+
+# 4. Optional: coordinate bundle catalog digest inside hotupdate manifest
+npm run godottsx -- hotupdate-build \
+  --project E:/my_godot_game \
+  --version 1.1.0 \
+  --target minigame \
+  --bundle-catalog build/asset-bundles/asset-bundles.catalog.json
+```
+You can also manage bundle initialization, builds, and audits visually in the Godot Editor under **Publish Center -> Batch & Pipeline Tools -> Asset Bundles (.pck)**.
+
+### 6.2 TypeScript Runtime Usage (`AssetBundle`)
+```ts
+import { AssetBundle } from "godottsx/godot";
+
+export async function enterChapter1(): Promise<void> {
+  // 1. Initialize catalog (auto-skips mounting in Editor mode for zero-friction iteration)
+  await AssetBundle.init({
+    catalogUrl: "https://cdn.example.com/bundles/asset-bundles.catalog.json",
+    baseUrl: "https://cdn.example.com/bundles",
+    unusedGraceMs: 15_000,
+  });
+
+  // 2. Automatically downloads, verifies, and mounts target bundle + shared dependencies in topological order
+  const sceneHandle = await AssetBundle.load("res://levels/chapter_01/main.tscn");
+  console.log("Loaded:", sceneHandle.path, "from bundle:", sceneHandle.bundleName);
+
+  // 3. Release handle and safely unmount unused bundles (defers cleanly if any file stream is still open)
+  sceneHandle.release();
+  await AssetBundle.gcUnused({ force: true });
+}
+```
+
+---
+
 Previous: [Multithreading & Zero-Copy Concurrency](./07_multithreading.md) ｜ Next: [FAQ & CLI Command Reference](./09_faq_and_cli.md)

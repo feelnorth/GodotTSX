@@ -147,6 +147,12 @@ function main() {
     path.join(outputDir, "adapter", "douyin-godot-adapter.js"),
   );
   fs.copyFileSync(minigameCompatSource, path.join(outputDir, "adapter", "godottsx-minigame-compat.js"));
+  for (const extraAdapterFile of ["minigame-pck-disk-cache.js", "minigame-bundle-disk-bridge.js"]) {
+    const extraSrc = path.join(root, "mini-game-host", "platforms", extraAdapterFile);
+    if (fs.existsSync(extraSrc)) {
+      fs.copyFileSync(extraSrc, path.join(outputDir, "adapter", extraAdapterFile));
+    }
+  }
   copyDir(webBuildDir, path.join(outputDir, "godot"), filePath => {
     const baseLower = path.basename(filePath).toLowerCase();
     if (

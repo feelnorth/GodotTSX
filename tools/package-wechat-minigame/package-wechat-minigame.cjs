@@ -134,6 +134,12 @@ function main() {
   const assets = createGodotWebAssets(remoteAssetBaseUrl, isStaticSingleWasm);
   writeCompactMiniGameJs(minigameCompatSource, path.join(outputDir, "adapter", "godottsx-minigame-compat.js"));
   writeCompactMiniGameJs(adapterSource, path.join(outputDir, "adapter", "wechat-godot-adapter.js"));
+  for (const extraAdapterFile of ["minigame-pck-disk-cache.js", "minigame-bundle-disk-bridge.js"]) {
+    const extraSrc = path.join(root, "mini-game-host", "platforms", extraAdapterFile);
+    if (fs.existsSync(extraSrc)) {
+      writeCompactMiniGameJs(extraSrc, path.join(outputDir, "adapter", extraAdapterFile));
+    }
+  }
   replaceDirectory(godotSdkSource, path.join(outputDir, "godot-sdk"));
   replaceDirectory(sharedSdkSource, path.join(outputDir, "mini-game-host", "shared-sdk"));
   const minigameResources = buildMiniGameJsResources({

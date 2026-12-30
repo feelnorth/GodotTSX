@@ -502,6 +502,7 @@ function auditMiniGamePackageAndAssets({
   projectDir,
   platform = "wechat",
   outputDir = "",
+  bundleCatalogPath = "",
 }) {
   const resolvedProjectDir = path.resolve(projectDir);
   const cleanPlatform = String(platform || "wechat").trim().toLowerCase();
@@ -518,6 +519,41 @@ function auditMiniGamePackageAndAssets({
 
   const errors = [...textureAudit.issues];
   const warnings = [...textureAudit.warnings];
+
+  // 可选：如工程已编译跨平台资源分包目录，一并纳入包体合规体检（校验依赖环、重复资源、uid_cache 泄漏、签名和大小）
+  let bundleAudit = null;
+  const resolvedCatalogPath = bundleCatalogPath
+    ? path.resolve(resolvedProjectDir, bundleCatalogPath)
+    : path.join(resolvedProjectDir, "build", "asset-bundles", "asset-bundles.catalog.json");
+  if (fs.existsSync(resolvedCatalogPath) && fs.statSync(resolvedCatalogPath).isFile()) {
+    try {
+      const { auditAssetBundleCatalog } = require("../godottsx-asset-bundle/compile-asset-bundles.cjs");
+      bundleAudit = auditAssetBundleCatalog({
+        projectDir: resolvedProjectDir,
+        catalogPath: resolvedCatalogPath,
+      });
+      for (const bErr of bundleAudit.errors || []) {
+        errors.push({
+          code: bErr.code || "ASSET_BUNDLE_AUDIT_ERROR",
+          severity: "error",
+          message: `[资源分包] ${bErr.message}`,
+        });
+      }
+      for (const bWarn of bundleAudit.warnings || []) {
+        warnings.push({
+          code: bWarn.code || "ASSET_BUNDLE_AUDIT_WARNING",
+          severity: "warning",
+          message: `[资源分包] ${bWarn.message}`,
+        });
+      }
+    } catch (bundleErr) {
+      warnings.push({
+        code: "ASSET_BUNDLE_AUDIT_SKIPPED",
+        severity: "warning",
+        message: `无法校验资源分包目录 (${resolvedCatalogPath})：${bundleErr && bundleErr.message ? bundleErr.message : bundleErr}`,
+      });
+    }
+  }
 
   if (quotaAudit.inspected) {
     if (quotaAudit.mainOverLimit) {
@@ -592,6 +628,7 @@ function auditMiniGamePackageAndAssets({
           })),
         }
       : pckAudit,
+    ...(bundleAudit ? { bundleAudit } : {}),
   };
 
   report.formattedSummary = formatAuditSummaryText(report);
@@ -643,6 +680,13 @@ function formatAuditSummaryText(report) {
     for (const item of (p.topEntries || []).slice(0, 5)) {
       lines.push(`  - ${formatBytesHuman(item.bytes).padStart(9, " ")}  [${item.category}] ${item.path}`);
     }
+  }
+
+  if (report.bundleAudit) {
+    const b = report.bundleAudit;
+    lines.push(
+      `[资源分包体检] 版本: ${b.version || "unknown"} | 目标平台: ${b.targetPlatform || "all"} | 分包数: ${b.bundleCount || 0} | 总大小: ${formatBytesHuman(b.totalPckBytes || 0)} | 错误: ${b.errorCount || 0}`,
+    );
   }
 
   for (const err of report.errors) {

@@ -586,6 +586,8 @@ export class HotUpdateManager {
                 activeVersion: baseVer,
                 activeSlot: st.activeSlot,
                 entryScene: remote.entryScene,
+                assetBundleCatalogUrl: remote.assetBundleCatalogUrl,
+                assetBundleCatalogSha256: remote.assetBundleCatalogSha256,
             };
         }
         const nextSlot = defaultChooseNextSlot(st.activeSlot);
@@ -681,6 +683,8 @@ export class HotUpdateManager {
             activeVersion: remote.version,
             activeSlot: nextSlot,
             entryScene: remote.entryScene,
+            assetBundleCatalogUrl: remote.assetBundleCatalogUrl,
+            assetBundleCatalogSha256: remote.assetBundleCatalogSha256,
             skippedCachedVendor,
             downloadedPayloadBytes,
             savedVendorBytes,

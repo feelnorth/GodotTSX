@@ -155,6 +155,35 @@
     gameGlobal.__godottsxPckDiskCache = pckDiskCache;
   }
 
+  function loadBundleDiskBridgeModule() {
+    if (root.__godottsxMiniGameBundleDiskBridge) {
+      return root.__godottsxMiniGameBundleDiskBridge;
+    }
+    if (typeof require === "function") {
+      var bCands = ["./minigame-bundle-disk-bridge.js", "../platforms/minigame-bundle-disk-bridge.js"];
+      for (var bi = 0; bi < bCands.length; bi += 1) {
+        try {
+          return require(bCands[bi]);
+        } catch (_err) {
+          // 尝试下一候选路径
+        }
+      }
+    }
+    return null;
+  }
+
+  var bundleDiskBridgeMod = loadBundleDiskBridgeModule();
+  if (bundleDiskBridgeMod && typeof bundleDiskBridgeMod.createMiniGameBundleDiskBridge === "function") {
+    var bundleDiskBridge = bundleDiskBridgeMod.createMiniGameBundleDiskBridge({
+      root: root,
+      hostApi: hostApi,
+      pckDiskCache: pckDiskCache,
+      maxOpenFds: Number(root.__godottsxMaxOpenBundleFds || 0),
+      emitLog: emitRuntimeLog,
+    });
+    bundleDiskBridge.installOnGlobal(root);
+  }
+
   var systemInfo = resolveSystemInfo();
   root.GameGlobal = gameGlobal;
   if (hostApi && !root[primaryNs]) {

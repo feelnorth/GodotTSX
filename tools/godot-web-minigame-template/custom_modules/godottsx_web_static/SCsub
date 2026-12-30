@@ -24,7 +24,7 @@ for src_root, dst_prefix in (
     if os.name == "nt" and src_root != posix_root:
         prefix_flags.append(f"-ffile-prefix-map={src_root}={dst_prefix}")
 env_module.AppendUnique(CCFLAGS=prefix_flags)
-env_module.add_source_files(env.modules_sources, "register_types.cpp")
+env_module.add_source_files(env.modules_sources, ["register_types.cpp", "godottsx_host_disk_pack.cpp"])
 
 env.Append(LIBS=[env.File(runtime_lib), env.File(godot_cpp_lib)])
 env["EXPORTED_FUNCTIONS"] += [
@@ -93,4 +93,12 @@ env["EXPORTED_FUNCTIONS"] += [
     "_jb_hu_tick_instance_n",
     "_jb_hu_call_instance_json",
     "_jb_hu_call_module_export_json",
+    "_godottsx_pack_capabilities",
+    "_godottsx_pack_mount_layered",
+    "_godottsx_pack_mount_host_disk",
+    "_godottsx_pack_unmount",
+    "_godottsx_pack_active_open_files",
+    "_godottsx_pack_mounted_count",
+    "_godottsx_pack_has_res_path",
+    "_godottsx_pack_read_res_bytes",
 ]

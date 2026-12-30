@@ -429,6 +429,7 @@ function runReleaseVariant(overrideDllPath, allowStale) {
       "godottsx/godot-typed-internal.js",
       "godottsx/godot-variant-types.js",
       "godottsx/hot-update.js",
+  "godottsx/asset-bundle.js",
       "godottsx/index.js",
       "godottsx/struct-view.js",
       "godottsx/worker-runtime.js",

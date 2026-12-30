@@ -320,4 +320,63 @@ export function onMainSceneEnteredSafely(): void {
 
 ---
 
+## 6. 跨平台按需资源分包与安全卸载（`AssetBundle`）
+
+当中大型游戏包含数百 MB 的贴图、模型、场景与关卡资源时，单 PCK 首包下载体积与 Web/小游戏内存占用会成为瓶颈。GodotTSX 内置了**对编辑器与官方原生模板零侵入、单 PCK 默认零配置兼容**的跨平台资源分包系统（`AssetBundle`）：
+
+- **编译期确定性分包编译器**：读取项目根目录 `godottsx.bundles.json`，自动解析 `.tscn` / `.tres` / `.import` / `.uid` / `uid://` 完整依赖图，执行**共享资源零重复自动抽包（`autoExtractShared`）**与拓扑环拆解，按目标平台裁剪桌面/移动端 VRAM 贴图变体（`.astc/.etc2` vs `.s3tc/.bptc`），自动剔除子包中的全局 `uid_cache.bin` 避免覆盖宿主索引，生成确定性 Godot 4 `GDPC` v3 `.pck` 及支持 Ed25519 签名的 `asset-bundles.catalog.json`。
+- **小游戏 2A 零 MEMFS 磁盘偏移直读**：静态 Web WASM 模板内置 `PackSourceHostDisk` 与 64 KiB 预读窗口，配合 `minigame-bundle-disk-bridge.js` 的 LRU `fd` 池，经宿主 `openSync` / `readSync` 直接从 `USER_DATA_PATH` 磁盘按偏移读取分包字节，**0 字节进入 Emscripten MEMFS**，彻底突破小游戏 120 MB+ 资源 OOM 限制。
+- **海外浏览器 H5 2B 分层安全卸载**：在静态 Web WASM 模板中扩展 `PackedData` 分层挂载/卸载、句柄活跃引用保护（文件仍被打开时返回 `ERR_BUSY` 延迟卸载）与覆盖回退；`GodotTSXWebHost.bundles` 结合 `IndexedDB` 持久化缓存，卸载分包时自动执行 `_godottsx_pack_unmount` + `FS.unlink`，立即 100% 回收 MEMFS 内存。
+- **原生端与编辑器零侵入**：Windows / Android / iOS / macOS / Linux / 鸿蒙直接复刻官方 Godot 模板，将分包落盘至 `user://godottsx_bundles/` 后调用 `ProjectSettings.load_resource_pack` 走操作系统磁盘寻道（0 正文 RAM）；编辑器开发期自动跳过分包挂载，直接读 `res://` 源资源。
+
+### 6.1 初始化、编译与合规体检
+```bash
+# 1. 生成默认 godottsx.bundles.json 分包规则模板
+npm run godottsx -- bundles-init --project E:/my_godot_game
+
+# 2. 编译分包（支持 --platform all|minigame|web-h5|android|ios|windows、--compression none|br|gz|br-gz、--sign）
+npm run godottsx -- bundles-build \
+  --project E:/my_godot_game \
+  --platform minigame \
+  --version 1.0.0 \
+  --sign
+
+# 3. 执行分包合规体检（校验依赖无环、零重复资源、无 uid_cache 泄漏、SHA-256 与 Ed25519 签名）
+npm run godottsx -- bundles-audit \
+  --project E:/my_godot_game \
+  --fail-on-error
+
+# 4. 可选：将分包目录摘要协同写入热更新清单，实现代码热更与资源分包同版本发布
+npm run godottsx -- hotupdate-build \
+  --project E:/my_godot_game \
+  --version 1.1.0 \
+  --target minigame \
+  --bundle-catalog build/asset-bundles/asset-bundles.catalog.json
+```
+你也可以在 Godot 编辑器 **「发布中心 -> 批量与引擎管线 -> 跨平台资源分包 (.pck)」** 中可视化初始化、编译与体检。
+
+### 6.2 TypeScript 运行时接入（`AssetBundle`）
+```ts
+import { AssetBundle } from "godottsx/godot";
+
+export async function enterChapter1(): Promise<void> {
+  // 1. 初始化清单（编辑器内自动进入 skip 模式，无需先编译分包即可运行）
+  await AssetBundle.init({
+    catalogUrl: "https://cdn.example.com/bundles/asset-bundles.catalog.json",
+    baseUrl: "https://cdn.example.com/bundles",
+    unusedGraceMs: 15_000,
+  });
+
+  // 2. 自动按拓扑顺序下载校验并挂载目标分包及其全部共享依赖包，返回带引用计数的句柄
+  const sceneHandle = await AssetBundle.load("res://levels/chapter_01/main.tscn");
+  console.log("已加载关卡资源:", sceneHandle.path, "所属分包:", sceneHandle.bundleName);
+
+  // 3. 切关卡时释放句柄并执行安全卸载与 MEMFS 内存回收（若有打开中流文件则自动延迟不崩溃）
+  sceneHandle.release();
+  await AssetBundle.gcUnused({ force: true });
+}
+```
+
+---
+
 上一篇：[多线程与零拷贝并发](./07_multithreading.md) ｜ 下一篇：[常见问题（FAQ）与 CLI 命令参考](./09_faq_and_cli.md)

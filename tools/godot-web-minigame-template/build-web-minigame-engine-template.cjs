@@ -96,6 +96,18 @@ const REQUIRED_COLOCATED_HOTUPDATE_EXPORTS = Object.freeze([
   "jb_hu_call_module_export_json",
 ]);
 
+// 与 Phase 2 跨平台资源分包静态模板补丁（2A 宿主磁盘直读 + 2B 分层安全卸载）严格对齐的 8 项导出。
+const REQUIRED_ASSET_BUNDLE_PACK_EXPORTS = Object.freeze([
+  "godottsx_pack_capabilities",
+  "godottsx_pack_mount_layered",
+  "godottsx_pack_mount_host_disk",
+  "godottsx_pack_unmount",
+  "godottsx_pack_active_open_files",
+  "godottsx_pack_mounted_count",
+  "godottsx_pack_has_res_path",
+  "godottsx_pack_read_res_bytes",
+]);
+
 const FORBIDDEN_RELEASE_DIAGNOSTIC_EXPORT_PATTERN = /(?:p3_diag|record_api_signal)/i;
 const RELEASE_BROTLI_OPTIONS = Object.freeze({
   params: Object.freeze({
@@ -444,6 +456,428 @@ function ensureWebEmscriptenClockPatch(srcRoot) {
   return true;
 }
 
+// Godot 4.6 PackedData 分层挂载、活跃 FileAccess 句柄门禁、覆盖回退与安全卸载补丁（Phase 2B），
+// 同时为 Phase 2A 的 PackSourceHostDisk 提供 owned_source 生命周期托管。
+function ensureLayeredPackAndHostDiskPatch(srcRoot) {
+  const headerPath = path.join(srcRoot, "core", "io", "file_access_pack.h");
+  const cppPath = path.join(srcRoot, "core", "io", "file_access_pack.cpp");
+  if (!fs.existsSync(headerPath) || !fs.existsSync(cppPath)) {
+    throw new Error(`缺少 Godot PackedData 源码文件：${headerPath} / ${cppPath}`);
+  }
+
+  const sentinel = "/* GODOTTSX_LAYERED_PACK_UNMOUNT_PATCH_V1 */";
+  let changed = false;
+
+  // 1. Patch file_access_pack.h
+  const origHeader = fs.readFileSync(headerPath, "utf8");
+  if (!origHeader.includes(sentinel)) {
+    let h = origHeader;
+    const pfAnchor = /(\t\tbool delta;\r?\n\t\};)/;
+    if (!pfAnchor.test(h)) {
+      throw new Error("未能在 file_access_pack.h 定位 PackedFile::delta 锚点。");
+    }
+    h = h.replace(
+      pfAnchor,
+      `\t\tbool delta;\n\t\tuint32_t layer_pack_id = 0; ${sentinel}\n\t};`,
+    );
+
+    const privAnchor = /(\tPackedDir \*root = nullptr;)/;
+    if (!privAnchor.test(h)) {
+      throw new Error("未能在 file_access_pack.h 定位 PackedData::root 锚点。");
+    }
+    h = h.replace(
+      privAnchor,
+      [
+        "\tstruct LayeredPackFileEntry {",
+        "\t\tuint32_t pack_id = 0;",
+        "\t\tint32_t priority = 0;",
+        "\t\tuint64_t mount_seq = 0;",
+        "\t\tPackedFile file;",
+        "\t};",
+        "\tstruct MountedPackLayer {",
+        "\t\tuint32_t pack_id = 0;",
+        "\t\tint32_t priority = 0;",
+        "\t\tuint64_t mount_seq = 0;",
+        "\t\tString pack_path;",
+        "\t\tPackSource *source = nullptr;",
+        "\t\tbool owned_source = false;",
+        "\t\tVector<String> simplified_paths;",
+        "\t\tuint32_t active_open_files = 0;",
+        "\t};",
+        "\tHashMap<PathMD5, Vector<LayeredPackFileEntry>, PathMD5> layered_files;",
+        "\tHashMap<uint32_t, MountedPackLayer> mounted_layers;",
+        "\tuint32_t next_layer_pack_id = 1;",
+        "\tuint64_t next_layer_mount_seq = 1;",
+        "\tuint32_t active_mounting_pack_id = 0;",
+        "\tint32_t active_mounting_priority = 0;",
+        "\tuint64_t active_mounting_seq = 0;",
+        "\tvoid _insert_dir_entry(const String &p_simplified_path);",
+        "\tvoid _erase_dir_entry(const String &p_simplified_path);",
+        "$1",
+      ].join("\n"),
+    );
+
+    const pubAnchor = /(\tError add_pack\(const String &p_path, bool p_replace_files, uint64_t p_offset\);)/;
+    if (!pubAnchor.test(h)) {
+      throw new Error("未能在 file_access_pack.h 定位 PackedData::add_pack 锚点。");
+    }
+    h = h.replace(
+      pubAnchor,
+      [
+        "$1",
+        "\tuint32_t mount_pack_layered(const String &p_path, int32_t p_priority, bool p_replace_files, uint64_t p_offset = 0, PackSource *p_custom_source = nullptr, bool p_take_ownership = false);",
+        "\tError unmount_pack_layered(uint32_t p_pack_id, bool p_force = false);",
+        "\tvoid retain_pack_open_file(uint32_t p_pack_id);",
+        "\tvoid release_pack_open_file(uint32_t p_pack_id);",
+        "\tint32_t get_pack_active_open_files(uint32_t p_pack_id) const;",
+        "\tuint32_t get_mounted_pack_count() const;",
+      ].join("\n"),
+    );
+
+    const fapFieldAnchor = /(\tRef<FileAccess> f;)/;
+    if (!fapFieldAnchor.test(h)) {
+      throw new Error("未能在 file_access_pack.h 定位 FileAccessPack::f 锚点。");
+    }
+    h = h.replace(fapFieldAnchor, "$1\n\tuint32_t retained_pack_id = 0;");
+
+    const fapCtorAnchor = /(\tFileAccessPack\(const String &p_path, const PackedData::PackedFile &p_file\);)/;
+    if (!fapCtorAnchor.test(h)) {
+      throw new Error("未能在 file_access_pack.h 定位 FileAccessPack 构造函数锚点。");
+    }
+    h = h.replace(fapCtorAnchor, "$1\n\tvirtual ~FileAccessPack() override;");
+
+    fs.writeFileSync(headerPath, h, "utf8");
+    changed = true;
+  }
+
+  // 2. Patch file_access_pack.cpp
+  const origCpp = fs.readFileSync(cppPath, "utf8");
+  if (!origCpp.includes(sentinel)) {
+    let c = origCpp;
+    const addPathRe = /void PackedData::add_path\(const String &p_pkg_path,[\s\S]*?\n\}\r?\n\r?\nvoid PackedData::remove_path/;
+    if (!addPathRe.test(c)) {
+      throw new Error("未能在 file_access_pack.cpp 定位 PackedData::add_path 块锚点。");
+    }
+    const replacementAddPath = [
+      `${sentinel}`,
+      "static constexpr int32_t PACK_LAYER_BASE_PRIORITY = -2147483647 - 1;",
+      "",
+      "void PackedData::_insert_dir_entry(const String &p_simplified_path) {",
+      "\tPackedDir *cd = root;",
+      "\tif (p_simplified_path.contains_char('/')) {",
+      "\t\tVector<String> ds = p_simplified_path.get_base_dir().split(\"/\");",
+      "\t\tfor (int j = 0; j < ds.size(); j++) {",
+      "\t\t\tif (!cd->subdirs.has(ds[j])) {",
+      "\t\t\t\tPackedDir *pd = memnew(PackedDir);",
+      "\t\t\t\tpd->name = ds[j];",
+      "\t\t\t\tpd->parent = cd;",
+      "\t\t\t\tcd->subdirs[pd->name] = pd;",
+      "\t\t\t\tcd = pd;",
+      "\t\t\t} else {",
+      "\t\t\t\tcd = cd->subdirs[ds[j]];",
+      "\t\t\t}",
+      "\t\t}",
+      "\t}",
+      "\tString filename = p_simplified_path.get_file();",
+      "\tif (!filename.is_empty()) {",
+      "\t\tcd->files.insert(filename);",
+      "\t}",
+      "}",
+      "",
+      "void PackedData::_erase_dir_entry(const String &p_simplified_path) {",
+      "\tPackedDir *cd = root;",
+      "\tif (p_simplified_path.contains_char('/')) {",
+      "\t\tVector<String> ds = p_simplified_path.get_base_dir().split(\"/\");",
+      "\t\tfor (int j = 0; j < ds.size(); j++) {",
+      "\t\t\tif (!cd->subdirs.has(ds[j])) {",
+      "\t\t\t\treturn;",
+      "\t\t\t}",
+      "\t\t\tcd = cd->subdirs[ds[j]];",
+      "\t\t}",
+      "\t}",
+      "\tcd->files.erase(p_simplified_path.get_file());",
+      "\twhile (cd != root && cd->parent != nullptr && cd->files.is_empty() && cd->subdirs.is_empty()) {",
+      "\t\tPackedDir *parent = cd->parent;",
+      "\t\tparent->subdirs.erase(cd->name);",
+      "\t\tmemdelete(cd);",
+      "\t\tcd = parent;",
+      "\t}",
+      "}",
+      "",
+      "void PackedData::add_path(const String &p_pkg_path, const String &p_path, uint64_t p_ofs, uint64_t p_size, const uint8_t *p_md5, PackSource *p_src, bool p_replace_files, bool p_encrypted, bool p_bundle, bool p_delta) {",
+      "\tString simplified_path = p_path.simplify_path().trim_prefix(\"res://\");",
+      "\tPathMD5 pmd5(simplified_path.md5_buffer());",
+      "",
+      "\tbool exists = files.has(pmd5);",
+      "",
+      "\tPackedFile pf;",
+      "\tpf.encrypted = p_encrypted;",
+      "\tpf.bundle = p_bundle;",
+      "\tpf.delta = p_delta;",
+      "\tpf.pack = p_pkg_path;",
+      "\tpf.offset = p_ofs;",
+      "\tpf.size = p_size;",
+      "\tfor (int i = 0; i < 16; i++) {",
+      "\t\tpf.md5[i] = p_md5[i];",
+      "\t}",
+      "\tpf.src = p_src;",
+      "\tpf.layer_pack_id = active_mounting_pack_id;",
+      "",
+      "\tif (p_delta) {",
+      "\t\tdelta_patches[pmd5].push_back(pf);",
+      "\t} else {",
+      "\t\tLayeredPackFileEntry le;",
+      "\t\tle.pack_id = active_mounting_pack_id;",
+      "\t\tle.priority = active_mounting_pack_id == 0 ? PACK_LAYER_BASE_PRIORITY : ((!p_replace_files && exists) ? (PACK_LAYER_BASE_PRIORITY + 1) : active_mounting_priority);",
+      "\t\tle.mount_seq = active_mounting_pack_id == 0 ? 0 : active_mounting_seq;",
+      "\t\tle.file = pf;",
+      "\t\tVector<LayeredPackFileEntry> &stack = layered_files[pmd5];",
+      "\t\tstack.push_back(le);",
+      "\t\tif (active_mounting_pack_id != 0) {",
+      "\t\t\tHashMap<uint32_t, MountedPackLayer>::Iterator L = mounted_layers.find(active_mounting_pack_id);",
+      "\t\t\tif (L) {",
+      "\t\t\t\tL->value.simplified_paths.push_back(simplified_path);",
+      "\t\t\t}",
+      "\t\t}",
+      "\t\tif (!exists || p_replace_files) {",
+      "\t\t\tint best_idx = 0;",
+      "\t\t\tfor (int k = 1; k < stack.size(); k++) {",
+      "\t\t\t\tif (stack[k].priority > stack[best_idx].priority || (stack[k].priority == stack[best_idx].priority && stack[k].mount_seq >= stack[best_idx].mount_seq)) {",
+      "\t\t\t\t\tbest_idx = k;",
+      "\t\t\t\t}",
+      "\t\t\t}",
+      "\t\t\tfiles[pmd5] = stack[best_idx].file;",
+      "\t\t\tdelta_patches[pmd5].clear();",
+      "\t\t}",
+      "\t}",
+      "",
+      "\tif (!exists) {",
+      "\t\t_insert_dir_entry(simplified_path);",
+      "\t}",
+      "}",
+      "",
+      "uint32_t PackedData::mount_pack_layered(const String &p_path, int32_t p_priority, bool p_replace_files, uint64_t p_offset, PackSource *p_custom_source, bool p_take_ownership) {",
+      "\tuint32_t pack_id = next_layer_pack_id++;",
+      "\tif (pack_id == 0) {",
+      "\t\tpack_id = next_layer_pack_id++;",
+      "\t}",
+      "\tuint64_t seq = next_layer_mount_seq++;",
+      "",
+      "\tMountedPackLayer layer;",
+      "\tlayer.pack_id = pack_id;",
+      "\tlayer.priority = p_priority;",
+      "\tlayer.mount_seq = seq;",
+      "\tlayer.pack_path = p_path;",
+      "\tlayer.source = p_custom_source;",
+      "\tlayer.owned_source = p_take_ownership;",
+      "\tlayer.active_open_files = 0;",
+      "\tmounted_layers[pack_id] = layer;",
+      "",
+      "\tconst uint32_t prev_id = active_mounting_pack_id;",
+      "\tconst int32_t prev_prio = active_mounting_priority;",
+      "\tconst uint64_t prev_seq = active_mounting_seq;",
+      "\tactive_mounting_pack_id = pack_id;",
+      "\tactive_mounting_priority = p_priority;",
+      "\tactive_mounting_seq = seq;",
+      "",
+      "\tbool ok = false;",
+      "\tif (p_custom_source != nullptr) {",
+      "\t\tok = p_custom_source->try_open_pack(p_path, p_replace_files, p_offset);",
+      "\t} else {",
+      "\t\tfor (int i = 0; i < sources.size(); i++) {",
+      "\t\t\tif (sources[i]->try_open_pack(p_path, p_replace_files, p_offset)) {",
+      "\t\t\t\tHashMap<uint32_t, MountedPackLayer>::Iterator L = mounted_layers.find(pack_id);",
+      "\t\t\t\tif (L) {",
+      "\t\t\t\t\tL->value.source = sources[i];",
+      "\t\t\t\t}",
+      "\t\t\t\tok = true;",
+      "\t\t\t\tbreak;",
+      "\t\t\t}",
+      "\t\t}",
+      "\t}",
+      "",
+      "\tactive_mounting_pack_id = prev_id;",
+      "\tactive_mounting_priority = prev_prio;",
+      "\tactive_mounting_seq = prev_seq;",
+      "",
+      "\tif (!ok) {",
+      "\t\tHashMap<uint32_t, MountedPackLayer>::Iterator L = mounted_layers.find(pack_id);",
+      "\t\tif (L) {",
+      "\t\t\tL->value.owned_source = false;",
+      "\t\t}",
+      "\t\tunmount_pack_layered(pack_id, true);",
+      "\t\treturn 0;",
+      "\t}",
+      "\treturn pack_id;",
+      "}",
+      "",
+      "Error PackedData::unmount_pack_layered(uint32_t p_pack_id, bool p_force) {",
+      "\tHashMap<uint32_t, MountedPackLayer>::Iterator L = mounted_layers.find(p_pack_id);",
+      "\tif (!L) {",
+      "\t\treturn ERR_DOES_NOT_EXIST;",
+      "\t}",
+      "\tif (!p_force && L->value.active_open_files > 0) {",
+      "\t\treturn ERR_BUSY;",
+      "\t}",
+      "\tVector<String> paths = L->value.simplified_paths;",
+      "\tPackSource *owned_src = L->value.owned_source ? L->value.source : nullptr;",
+      "\tmounted_layers.erase(p_pack_id);",
+      "",
+      "\tfor (int i = 0; i < paths.size(); i++) {",
+      "\t\tconst String &sp = paths[i];",
+      "\t\tPathMD5 pmd5(sp.md5_buffer());",
+      "\t\tHashMap<PathMD5, Vector<LayeredPackFileEntry>, PathMD5>::Iterator LE = layered_files.find(pmd5);",
+      "\t\tif (!LE) {",
+      "\t\t\tcontinue;",
+      "\t\t}",
+      "\t\tVector<LayeredPackFileEntry> kept;",
+      "\t\tfor (int j = 0; j < LE->value.size(); j++) {",
+      "\t\t\tif (LE->value[j].pack_id != p_pack_id) {",
+      "\t\t\t\tkept.push_back(LE->value[j]);",
+      "\t\t\t}",
+      "\t\t}",
+      "\t\tif (kept.is_empty()) {",
+      "\t\t\tlayered_files.erase(pmd5);",
+      "\t\t\tfiles.erase(pmd5);",
+      "\t\t\tdelta_patches.erase(pmd5);",
+      "\t\t\t_erase_dir_entry(sp);",
+      "\t\t} else {",
+      "\t\t\tLE->value = kept;",
+      "\t\t\tint best_idx = 0;",
+      "\t\t\tfor (int k = 1; k < kept.size(); k++) {",
+      "\t\t\t\tif (kept[k].priority > kept[best_idx].priority || (kept[k].priority == kept[best_idx].priority && kept[k].mount_seq >= kept[best_idx].mount_seq)) {",
+      "\t\t\t\t\tbest_idx = k;",
+      "\t\t\t\t}",
+      "\t\t\t}",
+      "\t\t\tfiles[pmd5] = kept[best_idx].file;",
+      "\t\t}",
+      "\t}",
+      "",
+      "\tif (owned_src != nullptr) {",
+      "\t\tmemdelete(owned_src);",
+      "\t}",
+      "\treturn OK;",
+      "}",
+      "",
+      "void PackedData::retain_pack_open_file(uint32_t p_pack_id) {",
+      "\tif (p_pack_id == 0) {",
+      "\t\treturn;",
+      "\t}",
+      "\tHashMap<uint32_t, MountedPackLayer>::Iterator L = mounted_layers.find(p_pack_id);",
+      "\tif (L) {",
+      "\t\tL->value.active_open_files += 1;",
+      "\t}",
+      "}",
+      "",
+      "void PackedData::release_pack_open_file(uint32_t p_pack_id) {",
+      "\tif (p_pack_id == 0) {",
+      "\t\treturn;",
+      "\t}",
+      "\tHashMap<uint32_t, MountedPackLayer>::Iterator L = mounted_layers.find(p_pack_id);",
+      "\tif (L && L->value.active_open_files > 0) {",
+      "\t\tL->value.active_open_files -= 1;",
+      "\t}",
+      "}",
+      "",
+      "int32_t PackedData::get_pack_active_open_files(uint32_t p_pack_id) const {",
+      "\tHashMap<uint32_t, MountedPackLayer>::ConstIterator L = mounted_layers.find(p_pack_id);",
+      "\tif (!L) {",
+      "\t\treturn -1;",
+      "\t}",
+      "\treturn static_cast<int32_t>(L->value.active_open_files);",
+      "}",
+      "",
+      "uint32_t PackedData::get_mounted_pack_count() const {",
+      "\treturn static_cast<uint32_t>(mounted_layers.size());",
+      "}",
+      "",
+      "void PackedData::remove_path",
+    ].join("\n");
+    c = c.replace(addPathRe, replacementAddPath);
+
+    const clearAnchor = /(void PackedData::clear\(\) \{\r?\n\tfiles\.clear\(\);\r?\n\tdelta_patches\.clear\(\);)/;
+    if (!clearAnchor.test(c)) {
+      throw new Error("未能在 file_access_pack.cpp 定位 PackedData::clear 锚点。");
+    }
+    c = c.replace(
+      clearAnchor,
+      [
+        "$1",
+        "\tlayered_files.clear();",
+        "\tfor (KeyValue<uint32_t, MountedPackLayer> &E : mounted_layers) {",
+        "\t\tif (E.value.owned_source && E.value.source != nullptr) {",
+        "\t\t\tmemdelete(E.value.source);",
+        "\t\t}",
+        "\t}",
+        "\tmounted_layers.clear();",
+      ].join("\n"),
+    );
+
+    const dtorAnchor = /(PackedData::~PackedData\(\) \{\r?\n\tif \(singleton == this\) \{\r?\n\t\tsingleton = nullptr;\r?\n\t\})/;
+    if (!dtorAnchor.test(c)) {
+      throw new Error("未能在 file_access_pack.cpp 定位 PackedData::~PackedData 锚点。");
+    }
+    c = c.replace(
+      dtorAnchor,
+      [
+        "$1",
+        "\tfor (KeyValue<uint32_t, MountedPackLayer> &E : mounted_layers) {",
+        "\t\tif (E.value.owned_source && E.value.source != nullptr) {",
+        "\t\t\tmemdelete(E.value.source);",
+        "\t\t}",
+        "\t}",
+        "\tmounted_layers.clear();",
+        "\tlayered_files.clear();",
+      ].join("\n"),
+    );
+
+    const fapCloseAnchor = /(void FileAccessPack::close\(\) \{\r?\n\tf = Ref<FileAccess>\(\);\r?\n\})/;
+    if (!fapCloseAnchor.test(c)) {
+      throw new Error("未能在 file_access_pack.cpp 定位 FileAccessPack::close 锚点。");
+    }
+    c = c.replace(
+      fapCloseAnchor,
+      [
+        "void FileAccessPack::close() {",
+        "\tf = Ref<FileAccess>();",
+        "\tif (retained_pack_id != 0) {",
+        "\t\tif (PackedData::get_singleton() != nullptr) {",
+        "\t\t\tPackedData::get_singleton()->release_pack_open_file(retained_pack_id);",
+        "\t\t}",
+        "\t\tretained_pack_id = 0;",
+        "\t}",
+        "}",
+        "",
+        "FileAccessPack::~FileAccessPack() {",
+        "\tclose();",
+        "}",
+      ].join("\n"),
+    );
+
+    const fapCtorTailAnchor = /(\tpos = 0;\r?\n\teof = false;\r?\n\})/;
+    if (!fapCtorTailAnchor.test(c)) {
+      throw new Error("未能在 file_access_pack.cpp 定位 FileAccessPack 构造函数尾部锚点。");
+    }
+    c = c.replace(
+      fapCtorTailAnchor,
+      [
+        "\tpos = 0;",
+        "\teof = false;",
+        "\tretained_pack_id = pf.layer_pack_id;",
+        "\tif (retained_pack_id != 0 && PackedData::get_singleton() != nullptr) {",
+        "\t\tPackedData::get_singleton()->retain_pack_open_file(retained_pack_id);",
+        "\t}",
+        "}",
+      ].join("\n"),
+    );
+
+    fs.writeFileSync(cppPath, c, "utf8");
+    changed = true;
+  }
+
+  return changed;
+}
+
 function resolveCliOption(argv, flagName, defaultValue) {
   let value = defaultValue;
   const prefix = `--${flagName}=`;
@@ -533,13 +967,15 @@ function optimizeMainWasmAndRepackZip(
   contractOptions = {},
 ) {
   const requireColocated = Boolean(contractOptions.requireColocated);
+  const requirePackExports = Boolean(contractOptions.requirePackExports);
   const forbidDiagnostics = contractOptions.forbidDiagnostics !== false;
   const rawBytes = fs.statSync(mainWasmPath).size;
   if (wasmOptMode === "none") {
     assertWasmTypedAbiExports(mainWasmPath);
-    if (requireColocated || forbidDiagnostics) {
+    if (requireColocated || requirePackExports || forbidDiagnostics) {
       assertWasmColocatedReleaseContract(mainWasmPath, {
         requireColocated,
+        requirePackExports,
         forbidDiagnostics,
         label: "未优化静态主模块",
       });
@@ -569,9 +1005,10 @@ function optimizeMainWasmAndRepackZip(
     `Binaryen wasm-opt（${wasmOptMode}）优化失败`,
   );
   assertWasmTypedAbiExports(tmpOptPath);
-  if (requireColocated || forbidDiagnostics) {
+  if (requireColocated || requirePackExports || forbidDiagnostics) {
     assertWasmColocatedReleaseContract(tmpOptPath, {
       requireColocated,
+      requirePackExports,
       forbidDiagnostics,
       label: `wasm-opt(${wasmOptMode}) 输出主模块`,
     });
@@ -688,6 +1125,19 @@ function assertWasmColocatedReleaseContract(wasmPathOrBuffer, options = {}) {
     throw new Error(`${label} 未满足客户端同址运行时 24 项函数导出契约（${details.join("；")}）。`);
   }
 
+  const missingPackExports = [];
+  let packExportsFound = 0;
+  for (const name of REQUIRED_ASSET_BUNDLE_PACK_EXPORTS) {
+    if (exportMap.get(name) === "function") {
+      packExportsFound += 1;
+    } else {
+      missingPackExports.push(name);
+    }
+  }
+  if (options.requirePackExports && missingPackExports.length > 0) {
+    throw new Error(`${label} 缺少跨平台资源分包 2A/2B 导出函数：${missingPackExports.join(", ")}`);
+  }
+
   const diagnosticsFound = exportsList
     .filter(entry => FORBIDDEN_RELEASE_DIAGNOSTIC_EXPORT_PATTERN.test(entry.name))
     .map(entry => `${entry.name}(${entry.kind})`)
@@ -699,6 +1149,7 @@ function assertWasmColocatedReleaseContract(wasmPathOrBuffer, options = {}) {
   return {
     typedAbiExportsCount: requiredTyped.length,
     colocatedExportsCount: colocatedFound,
+    packExportsCount: packExportsFound,
     diagnosticsFound,
   };
 }
@@ -826,6 +1277,7 @@ function validateStaticTemplateZip(zipPath, options = {}) {
 
   const contract = assertWasmColocatedReleaseContract(wasmBytes, {
     requireColocated,
+    requirePackExports: Boolean(options.requirePackExports),
     forbidDiagnostics,
     label,
   });
@@ -939,6 +1391,7 @@ function main() {
   if (!repackOnly) {
     ensureGles3Webgl2UniformBudgetPatch(godotSrcDir);
     ensureWebEmscriptenClockPatch(godotSrcDir);
+    ensureLayeredPackAndHostDiskPatch(godotSrcDir);
   }
 
   const builtZipPath = mode === "static" ? builtStaticZipPath : builtDlinkZipPath;
@@ -1054,6 +1507,7 @@ function main() {
     if (enforceColocated) {
       assertWasmColocatedReleaseContract(mainWasmPath, {
         requireColocated: true,
+        requirePackExports: true,
         forbidDiagnostics,
         label: `静态单 .wasm（${profile} 优化前）`,
       });
@@ -1065,11 +1519,12 @@ function main() {
       mainWasmPath,
       wasmOpt,
       sconsEnv,
-      { requireColocated: enforceColocated, forbidDiagnostics },
+      { requireColocated: enforceColocated, requirePackExports: true, forbidDiagnostics },
     );
     const zipValidation = validateStaticTemplateZip(targetTemplateZipPath, {
       profile,
       requireColocated: enforceColocated,
+      requirePackExports: true,
       forbidDiagnostics,
       label: `静态单 .wasm 模板 ZIP（${profile}）`,
     });
@@ -1129,6 +1584,7 @@ if (require.main === module) {
 module.exports = {
   FORBIDDEN_RELEASE_DIAGNOSTIC_EXPORT_PATTERN,
   RELEASE_BROTLI_OPTIONS,
+  REQUIRED_ASSET_BUNDLE_PACK_EXPORTS,
   REQUIRED_COLOCATED_HOTUPDATE_EXPORTS,
   REQUIRED_FAST_TYPED_ABI_EXPORTS,
   REQUIRED_TYPED_ABI_EXPORTS,
@@ -1143,6 +1599,7 @@ module.exports = {
   appendEmccPrefixMapEnv,
   buildClangFilePrefixMapFlags,
   ensureGles3Webgl2UniformBudgetPatch,
+  ensureLayeredPackAndHostDiskPatch,
   ensureWebEmscriptenClockPatch,
   main,
   mergeSconsFlags,

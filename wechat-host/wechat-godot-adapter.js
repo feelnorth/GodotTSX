@@ -79,6 +79,52 @@
   installCrypto();
   installAudioContextFallback();
   disableStreamingForMiniGameResponses();
+  installAssetBundleDiskBridge();
+
+  function installAssetBundleDiskBridge() {
+    if (typeof require !== "function") return;
+    try {
+      const cacheMod =
+        root.__godottsxMiniGamePckDiskCache ||
+        tryRequireFirst(["./minigame-pck-disk-cache.js", "../mini-game-host/platforms/minigame-pck-disk-cache.js"]);
+      const bridgeMod =
+        root.__godottsxMiniGameBundleDiskBridge ||
+        tryRequireFirst(["./minigame-bundle-disk-bridge.js", "../mini-game-host/platforms/minigame-bundle-disk-bridge.js"]);
+      if (!bridgeMod || typeof bridgeMod.createMiniGameBundleDiskBridge !== "function") return;
+      const diskCache =
+        root.__godottsxPckDiskCache ||
+        (cacheMod && typeof cacheMod.createMiniGamePckDiskCache === "function"
+          ? cacheMod.createMiniGamePckDiskCache({
+              hostApi: wx,
+              inflateRawBytesAsync: inflateRawBytesAsync,
+              maxCacheBytes: Number(root.__godottsxMaxPckCacheBytes || 0),
+              emitLog: emitRuntimeLog,
+            })
+          : null);
+      if (diskCache && !root.__godottsxPckDiskCache) {
+        root.__godottsxPckDiskCache = diskCache;
+      }
+      const bridge = bridgeMod.createMiniGameBundleDiskBridge({
+        root: root,
+        hostApi: wx,
+        pckDiskCache: diskCache,
+        maxOpenFds: Number(root.__godottsxMaxOpenBundleFds || 0),
+        emitLog: emitRuntimeLog,
+      });
+      bridge.installOnGlobal(root);
+    } catch (_err) {
+      // 可选分包磁盘直读桥加载失败不影响单 PCK 启动
+    }
+  }
+
+  function tryRequireFirst(paths) {
+    for (let i = 0; i < paths.length; i += 1) {
+      try {
+        return require(paths[i]);
+      } catch (_e) {}
+    }
+    return null;
+  }
 
   root.__godottsxCreateCanvas = createCanvas;
   root.__godottsxInstantiateWasm = instantiateWasmResponse;

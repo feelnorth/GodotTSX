@@ -38,6 +38,11 @@ export interface HotUpdateRemoteManifest {
   readonly pckUrl?: string;
   readonly pckSha256?: string;
   readonly pckBytes?: number;
+  /** 可选：协同发布的跨平台资源分包目录（`asset-bundles.catalog.json`）URL 与 SHA-256 摘要 */
+  readonly assetBundleCatalogUrl?: string;
+  readonly assetBundleCatalogSha256?: string;
+  readonly assetBundleCount?: number;
+  readonly assetBundleTotalBytes?: number;
   readonly entryScene?: string;
 }
 
@@ -68,6 +73,8 @@ export interface HotUpdateResult {
   readonly activeVersion: string;
   readonly activeSlot: "" | "slot_a" | "slot_b";
   readonly entryScene?: string;
+  readonly assetBundleCatalogUrl?: string;
+  readonly assetBundleCatalogSha256?: string;
   readonly skippedCachedVendor?: boolean;
   readonly downloadedPayloadBytes?: number;
   readonly savedVendorBytes?: number;
@@ -692,6 +699,8 @@ export class HotUpdateManager {
         activeVersion: baseVer,
         activeSlot: st.activeSlot,
         entryScene: remote.entryScene,
+        assetBundleCatalogUrl: remote.assetBundleCatalogUrl,
+        assetBundleCatalogSha256: remote.assetBundleCatalogSha256,
       };
     }
 
@@ -792,6 +801,8 @@ export class HotUpdateManager {
       activeVersion: remote.version,
       activeSlot: nextSlot,
       entryScene: remote.entryScene,
+      assetBundleCatalogUrl: remote.assetBundleCatalogUrl,
+      assetBundleCatalogSha256: remote.assetBundleCatalogSha256,
       skippedCachedVendor,
       downloadedPayloadBytes,
       savedVendorBytes,

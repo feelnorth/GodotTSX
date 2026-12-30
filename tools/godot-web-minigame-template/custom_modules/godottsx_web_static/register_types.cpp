@@ -1,4 +1,5 @@
 #include "register_types.h"
+#include "godottsx_host_disk_pack.h"
 
 #include "core/extension/gdextension.h"
 #include "core/extension/gdextension_loader.h"
@@ -449,6 +450,14 @@ void anchor_typed_abi_exports() {
 	acc ^= reinterpret_cast<uintptr_t>(&jb_hu_tick_instance_n);
 	acc ^= reinterpret_cast<uintptr_t>(&jb_hu_call_instance_json);
 	acc ^= reinterpret_cast<uintptr_t>(&jb_hu_call_module_export_json);
+	acc ^= reinterpret_cast<uintptr_t>(&godottsx_pack_capabilities);
+	acc ^= reinterpret_cast<uintptr_t>(&godottsx_pack_mount_layered);
+	acc ^= reinterpret_cast<uintptr_t>(&godottsx_pack_mount_host_disk);
+	acc ^= reinterpret_cast<uintptr_t>(&godottsx_pack_unmount);
+	acc ^= reinterpret_cast<uintptr_t>(&godottsx_pack_active_open_files);
+	acc ^= reinterpret_cast<uintptr_t>(&godottsx_pack_mounted_count);
+	acc ^= reinterpret_cast<uintptr_t>(&godottsx_pack_has_res_path);
+	acc ^= reinterpret_cast<uintptr_t>(&godottsx_pack_read_res_bytes);
 	godottsx_typed_abi_anchor_sink = acc;
 }
 

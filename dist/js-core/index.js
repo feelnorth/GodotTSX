@@ -38,6 +38,7 @@ export * from "./godot-runtime-context.js";
 export * from "./worker-runtime.js";
 export * from "./struct-view.js";
 export * from "./hot-update.js";
+export * from "./asset-bundle.js";
 export * from "./async-module-loader.js";
 export * from "./generated/godot.typed.ids.js";
 export * from "./generated/godot.typed.generated.js";

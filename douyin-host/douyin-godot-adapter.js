@@ -90,6 +90,50 @@
   installAudioContextCompat();
   installTouchLifecycle();
   installKeyboardLifecycle();
+  installDouyinAssetBundleDiskBridge();
+
+  function installDouyinAssetBundleDiskBridge() {
+    if (typeof require !== "function") return;
+    function tryReq(list) {
+      for (var i = 0; i < list.length; i += 1) {
+        try {
+          return require(list[i]);
+        } catch (_e) {}
+      }
+      return null;
+    }
+    try {
+      var cacheMod =
+        root.__godottsxMiniGamePckDiskCache ||
+        tryReq(["./minigame-pck-disk-cache.js", "../mini-game-host/platforms/minigame-pck-disk-cache.js"]);
+      var bridgeMod =
+        root.__godottsxMiniGameBundleDiskBridge ||
+        tryReq(["./minigame-bundle-disk-bridge.js", "../mini-game-host/platforms/minigame-bundle-disk-bridge.js"]);
+      if (!bridgeMod || typeof bridgeMod.createMiniGameBundleDiskBridge !== "function") return;
+      var diskCache =
+        root.__godottsxPckDiskCache ||
+        (cacheMod && typeof cacheMod.createMiniGamePckDiskCache === "function"
+          ? cacheMod.createMiniGamePckDiskCache({
+              hostApi: tt,
+              inflateRawBytesAsync: inflateRawBytesAsync,
+              maxCacheBytes: Number(root.__godottsxMaxPckCacheBytes || 0),
+            })
+          : null);
+      if (diskCache && !root.__godottsxPckDiskCache) {
+        root.__godottsxPckDiskCache = diskCache;
+        gameGlobal.__godottsxPckDiskCache = diskCache;
+      }
+      var bridge = bridgeMod.createMiniGameBundleDiskBridge({
+        root: root,
+        hostApi: tt,
+        pckDiskCache: diskCache,
+        maxOpenFds: Number(root.__godottsxMaxOpenBundleFds || 0),
+      });
+      bridge.installOnGlobal(root);
+    } catch (_err) {
+      // 可选分包磁盘直读桥加载失败不影响单 PCK 启动
+    }
+  }
   root.__godottsxDouyinAdapterSnapshot = {
     platform: 'douyin',
     apiNamespace: 'tt',

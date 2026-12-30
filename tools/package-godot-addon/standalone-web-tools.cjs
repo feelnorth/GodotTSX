@@ -52,6 +52,8 @@ const SHARED_SDK_RUNTIME_FILES = Object.freeze([
   "mini-game-host/shared-sdk/task.js",
   "mini-game-host/shared-sdk/util.js",
   "mini-game-host/shared-sdk/utils.js",
+  "mini-game-host/platforms/minigame-pck-disk-cache.js",
+  "mini-game-host/platforms/minigame-bundle-disk-bridge.js",
 ]);
 
 const WECHAT_HOST_FIXED_FILES = Object.freeze([

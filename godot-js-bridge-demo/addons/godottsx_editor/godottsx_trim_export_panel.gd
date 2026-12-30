@@ -306,6 +306,15 @@ const TARGET_NAVIGATION_GROUPS := [
 				"cta": "立即生成热更补丁包 (.jse)"
 			},
 			{
+				"id": "asset-bundles",
+				"tree_label": "跨平台资源分包 (.pck)",
+				"title": "跨平台按需加载资源分包编译器 (AssetBundle)",
+				"meta": "依赖图自动共享抽取  |  小游戏 2A 零 MEMFS 磁盘直读  |  H5 2B 安全卸载回收  |  原生直挂 PCK",
+				"default_out": "build/asset-bundles",
+				"page": "asset-bundles",
+				"cta": "立即编译资源分包 (.pck)"
+			},
+			{
 				"id": "engine-trim",
 				"tree_label": "Web 引擎模块裁剪",
 				"title": "Web / 小游戏 Wasm 引擎子系统裁剪与防裁坏体检",
@@ -350,6 +359,13 @@ var _preset_option: OptionButton
 var _profile_option: OptionButton
 var _module_checks: Dictionary = {}
 var _estimate_label: Label
+
+# Cross-Platform Asset Bundles Controls
+var _bundle_platform_option: OptionButton
+var _bundle_version_edit: LineEdit
+var _bundle_compression_option: OptionButton
+var _bundle_out_edit: LineEdit
+var _bundle_sign_check: CheckBox
 
 # Windows Controls
 var _win_out_edit: LineEdit
@@ -867,6 +883,7 @@ func _build_right_workspace(parent: Control) -> void:
 	_build_page_minigame(pages_stack)
 	_build_page_web_h5(pages_stack)
 	_build_page_hotupdate(pages_stack)
+	_build_page_asset_bundles(pages_stack)
 	_build_page_engine_trim(pages_stack)
 
 	# 3. Collapsible Build Output Console Drawer
@@ -1422,6 +1439,70 @@ func _build_page_hotupdate(stack: Control) -> void:
 	_add_form_row(grid, "安全与回滚机制", note_lbl)
 
 
+func _build_page_asset_bundles(stack: Control) -> void:
+	var page := VBoxContainer.new()
+	page.name = "PageAssetBundles"
+	page.visible = false
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 10)
+	stack.add_child(page)
+	_pages_by_key["asset-bundles"] = page
+
+	var sec := _create_section_card(page, "跨平台资源分包编译设置 (godottsx.bundles.json)")
+	var grid := _create_form_grid(sec)
+
+	_bundle_platform_option = OptionButton.new()
+	_bundle_platform_option.add_item("all（通用：保留全平台贴图变体）", 0)
+	_bundle_platform_option.add_item("minigame（小游戏：保留 ETC2/ASTC，剔除桌面 S3TC/BPTC）", 1)
+	_bundle_platform_option.add_item("web-h5（海外 H5：保留全变体 + Brotli/Gzip）", 2)
+	_bundle_platform_option.add_item("android（Android：保留 ETC2/ASTC）", 3)
+	_bundle_platform_option.add_item("ios（iOS：保留 ETC2/ASTC）", 4)
+	_bundle_platform_option.add_item("windows（Windows 桌面：保留 S3TC/BPTC）", 5)
+	_add_form_row(grid, "目标平台贴图裁剪", _bundle_platform_option)
+
+	_bundle_version_edit = LineEdit.new()
+	_bundle_version_edit.text = "1.0.0"
+	_bundle_version_edit.placeholder_text = "分包清单版本号，例如 1.0.0"
+	_add_form_row(grid, "分包清单版本", _bundle_version_edit)
+
+	_bundle_compression_option = OptionButton.new()
+	_bundle_compression_option.add_item("none（纯 .pck，适合原生与小游戏 2A 磁盘直读）", 0)
+	_bundle_compression_option.add_item("br-gz（同时产出 .pck.br 与 .pck.gz，推荐出海 H5）", 1)
+	_bundle_compression_option.add_item("br（仅产出 Brotli .pck.br）", 2)
+	_bundle_compression_option.add_item("gz（仅产出 Gzip .pck.gz）", 3)
+	_add_form_row(grid, "传输压缩伴随产物", _bundle_compression_option)
+
+	_bundle_out_edit = LineEdit.new()
+	_bundle_out_edit.text = "build/asset-bundles"
+	_bundle_out_edit.placeholder_text = "默认 build/asset-bundles"
+	_add_form_row(grid, "分包输出目录", _bundle_out_edit)
+
+	_bundle_sign_check = CheckBox.new()
+	_bundle_sign_check.text = "使用项目 Ed25519 私钥签名 asset-bundles.catalog.json（防 CDN 篡改）"
+	_bundle_sign_check.button_pressed = false
+	_add_form_row(grid, "清单防篡改签名", _bundle_sign_check)
+
+	var util_row := HBoxContainer.new()
+	util_row.add_theme_constant_override("separation", 8)
+	sec.add_child(util_row)
+
+	var init_btn := Button.new()
+	init_btn.text = "初始化 godottsx.bundles.json"
+	init_btn.pressed.connect(_on_init_asset_bundles_pressed)
+	util_row.add_child(init_btn)
+
+	var audit_btn := Button.new()
+	audit_btn.text = "运行分包合规体检"
+	audit_btn.pressed.connect(_on_audit_asset_bundles_pressed)
+	util_row.add_child(audit_btn)
+
+	var note_lbl := Label.new()
+	note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note_lbl.modulate = Color(0.76, 0.82, 0.88)
+	note_lbl.text = "编辑器开发期 AssetBundle.load() 自动跳过挂载直接读 res:// 源资源；小游戏静态 WASM 采用 2A 零 MEMFS 磁盘直读，H5 采用 2B 分层安全卸载 + FS.unlink，原生直挂 PCK 零额外内存。"
+	_add_form_row(grid, "全平台运行架构", note_lbl)
+
+
 func _build_page_engine_trim(stack: Control) -> void:
 	var page := VBoxContainer.new()
 	page.name = "PageEngineTrim"
@@ -1518,6 +1599,7 @@ const TARGET_ITEMS_EN := {
 	"web-h5": {"tree": "WebGL2 HTML5 (Itch/Poki/Discord/TG)", "title": "WebGL2 HTML5 Distribution Package", "cta": "Export WebGL2 HTML5"},
 	"batch-minigames": {"tree": "Batch Mini-Game Matrix", "title": "Batch Export All Mini-Game Targets", "cta": "Batch Build Mini-Games"},
 	"hotupdate": {"tree": "Dual-Core HotUpdate (.jse)", "title": "Cross-Platform Dual-Core HotUpdate (.jse)", "cta": "Build HotUpdate Patch"},
+	"asset-bundles": {"tree": "Asset Bundles (.pck)", "title": "Cross-Platform Asset Bundle Compiler", "cta": "Compile Asset Bundles"},
 	"engine-trim": {"tree": "Web Engine Trim", "title": "Web / Mini-Game Engine Module Trimming", "cta": "Save & Generate custom.py"}
 }
 
@@ -1795,6 +1877,9 @@ func _apply_target_selection(target_id: String, sync_tree: bool) -> void:
 		if target_id == "engine-trim":
 			_secondary_action_btn.visible = true
 			_secondary_action_btn.text = I18n.t("运行静态防裁坏体检", "Run Trim Compatibility Scan")
+		elif target_id == "asset-bundles":
+			_secondary_action_btn.visible = true
+			_secondary_action_btn.text = I18n.t("运行分包合规体检", "Audit Asset Bundles")
 		elif is_single_minigame:
 			_secondary_action_btn.visible = true
 			_secondary_action_btn.text = I18n.t("一键全量导出 13 大平台", "Export All 13 Mini-Games")
@@ -2092,6 +2177,9 @@ func _resolve_active_output_directory() -> String:
 		"web-h5":
 			if _web_h5_out_edit != null:
 				custom_rel = _web_h5_out_edit.text.strip_edges()
+		"asset-bundles":
+			if _bundle_out_edit != null:
+				custom_rel = _bundle_out_edit.text.strip_edges()
 		"batch-minigames", "hotupdate", "engine-trim":
 			custom_rel = ""
 		_:
@@ -2297,6 +2385,8 @@ func _on_generate_quickgame_cert_pressed() -> void:
 func _on_secondary_action_pressed() -> void:
 	if _selected_target_id == "engine-trim":
 		_on_scan_conflicts_pressed()
+	elif _selected_target_id == "asset-bundles":
+		_on_audit_asset_bundles_pressed()
 	else:
 		_on_export_all_minigames_pressed()
 
@@ -2332,6 +2422,8 @@ func _on_primary_action_pressed() -> void:
 			)
 		"hotupdate":
 			_on_build_hotupdate_pressed()
+		"asset-bundles":
+			_on_build_asset_bundles_pressed()
 		"engine-trim":
 			_on_generate_custom_py_pressed()
 		_:
@@ -2580,6 +2672,55 @@ func build_hotupdate_cli_args() -> Array:
 			cli_args.append("--version")
 			cli_args.append(ver)
 	return cli_args
+
+
+func build_asset_bundles_cli_args() -> Array:
+	var platforms: PackedStringArray = PackedStringArray(["all", "minigame", "web-h5", "android", "ios", "windows"])
+	var comps: PackedStringArray = PackedStringArray(["none", "br-gz", "br", "gz"])
+	var plat_idx := _bundle_platform_option.selected if _bundle_platform_option != null else 0
+	var comp_idx := _bundle_compression_option.selected if _bundle_compression_option != null else 0
+	var platform: String = platforms[clampi(plat_idx, 0, platforms.size() - 1)]
+	var compression: String = comps[clampi(comp_idx, 0, comps.size() - 1)]
+	var cli_args: Array = ["bundles-build", "--platform", platform, "--compression", compression]
+	if _bundle_version_edit != null and not _bundle_version_edit.text.strip_edges().is_empty():
+		cli_args.append("--version")
+		cli_args.append(_bundle_version_edit.text.strip_edges())
+	if _bundle_out_edit != null and not _bundle_out_edit.text.strip_edges().is_empty():
+		cli_args.append("--out")
+		cli_args.append(_bundle_out_edit.text.strip_edges())
+	if _bundle_sign_check != null and _bundle_sign_check.button_pressed:
+		cli_args.append("--sign")
+	return cli_args
+
+
+func _on_init_asset_bundles_pressed() -> void:
+	var cli_args: Array = ["bundles-init"]
+	_dispatch_export_cli(
+		cli_args,
+		"正在生成默认资源分包配置 godottsx.bundles.json...",
+		"npm run godottsx -- bundles-init --project ."
+	)
+
+
+func _on_build_asset_bundles_pressed() -> void:
+	var cli_args := build_asset_bundles_cli_args()
+	_dispatch_export_cli(
+		cli_args,
+		"正在扫描依赖图、自动抽取共享包并编译确定性 Godot 4 PCK v3 资源分包...",
+		"npm run godottsx -- " + " ".join(PackedStringArray(cli_args)) + " --project ."
+	)
+
+
+func _on_audit_asset_bundles_pressed() -> void:
+	var cli_args: Array = ["bundles-audit"]
+	if _bundle_out_edit != null and not _bundle_out_edit.text.strip_edges().is_empty():
+		cli_args.append("--catalog")
+		cli_args.append(_bundle_out_edit.text.strip_edges().path_join("asset-bundles.catalog.json"))
+	_dispatch_export_cli(
+		cli_args,
+		"正在校验资源分包目录的循环依赖、重复资源、uid_cache 隔离、SHA-256 与 Ed25519 签名...",
+		"npm run godottsx -- " + " ".join(PackedStringArray(cli_args)) + " --project ."
+	)
 
 
 func _on_export_protected_windows_pressed() -> void:
